@@ -226,6 +226,7 @@
     var src = e.data && typeof e.data === 'object' ? e.data : {};
     var data = { schema: 1, description: text(src.description, LIMITS.text) };
     data.image = src.image && typeof src.image.path === 'string' && IMAGE_PATH.test(src.image.path) ? { path: src.image.path } : null;
+    data.source = src.source && typeof src.source === 'object' && src.source.type === 'marketplace' ? { type: 'marketplace', listingId: line(src.source.listingId, 60), title: line(src.source.title, 120) } : null;
     if (kind === 'monster' || kind === 'npc') normStatBlock(src, data);
     if (kind === 'npc') {
       ['role', 'appearance', 'motivation', 'voice'].forEach(function (k) { data[k] = line(src[k], 200); });

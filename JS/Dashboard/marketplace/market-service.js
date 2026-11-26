@@ -56,8 +56,18 @@
       levelMin: r.level_min, levelMax: r.level_max, genre: r.genre || '', theme: r.theme || '', tags: r.tags || [], coverPath: r.cover_path || null,
       previewPaths: r.preview_paths || [], files: r.files || [], contentKind: r.content_kind || null, moderationNote: r.moderation_note || '',
       submittedAt: r.submitted_at, publishedAt: r.published_at, downloads: r.downloads || 0, createdAt: r.created_at, updatedAt: r.updated_at,
-      mine: r.creator_id === me(),
+      mine: r.creator_id === me(), official: !!r.official,
     };
+  }
+  // `official` (FOD Originals sold by the Fog of the Dragon team) arrives with migration 20261125120200. Until that migration
+  // runs, every query falls back to the columns it had before, so nothing breaks.
+  var officialCol = true;
+  async function listingsQuery(build) {
+    var nr = ready(); if (nr) return { error: { message: nr.message } };
+    var run = function () { var x = build(sb().from('marketplace_listings').select(officialCol ? COLS + ', official' : COLS), officialCol); return x || { data: [], error: null }; };
+    var res = await run();
+    if (res.error && officialCol && /official/.test(res.error.message || '')) { officialCol = false; res = await run(); }
+    return res;
   }
   function toRow(f) {
     var row = {};
@@ -99,21 +109,6 @@
   })();
   function assetUrl(path) { return path && /^Assets\/[\w\/.-]+$/.test(path) ? SITE_ROOT + path : ''; }
 
-  // Fallback photos: when a product has no photo in the database, use a representative image by art key.
-  var FALLBACK_PHOTOS = {
-    'dice-set': 'Assets/Pictures/store/dice-set-mimic.jpg', d20: 'Assets/Pictures/store/d20-nat1-resin.jpg',
-    screen: 'Assets/Pictures/store/dm-screen-fog.jpg', tower: 'Assets/Pictures/store/dice-tower-keep.jpg',
-    tray: 'Assets/Pictures/store/dice-tray-fog.jpg', bag: 'Assets/Pictures/store/dice-bag-hoard.jpg',
-    chest: 'Assets/Pictures/store/chest-mimic.jpg', book: 'Assets/Pictures/store/notebook-spellbook.jpg',
-    tee: 'Assets/Pictures/store/tee-mimic.jpg', cap: 'Assets/Pictures/store/cap-crit.jpg',
-    mug: 'Assets/Pictures/store/mug-dm-tears.jpg', minis: 'Assets/Pictures/store/mini-bases-pack.jpg',
-    template: 'Assets/Pictures/store/template-aoe.jpg', rings: 'Assets/Pictures/store/condition-rings.jpg',
-    mat: 'Assets/Pictures/store/mousepad-initiative.jpg', notebook: 'Assets/Pictures/store/campaign-notebook.jpg',
-    hoodie: 'Assets/Pictures/store/hoodie-dark.jpg', beanie: 'Assets/Pictures/store/beanie-dragon.jpg',
-    cup: 'Assets/Pictures/store/cup-travel.jpg', poster: 'Assets/Pictures/store/poster-art.jpg',
-    stickers: 'Assets/Pictures/store/sticker-sheet.jpg', spellbook: 'Assets/Pictures/store/spellbook-old.jpg',
-  };
-
   async function storeProducts() {
     var nr = ready(); if (nr) return nr;
     var cols = 'sku, category, name, summary, details, art, price_cents, sort';
@@ -122,29 +117,35 @@
     if (res.error && /photo/.test(res.error.message || '')) res = await sb().from('marketplace_store_products').select(cols).order('sort');
     if (res.error) return fail(res.error, 'Could not load the store.');
     return { ok: true, products: res.data.map(function (p) {
-      var artKey = String(p.art || '').split(':')[0];
-      var photoPath = p.photo || FALLBACK_PHOTOS[artKey] || '';
+      // Every product shows its own photo; one without a photo shows its drawn design (never another product's photo).
+      var photoPath = p.photo || '';
       return { sku: p.sku, category: p.category, name: p.name, summary: p.summary, details: p.details || {}, art: p.art, priceCents: p.price_cents,
-        photo: assetUrl(photoPath), photoPath: assetUrl(photoPath) ? photoPath : '', photoCredit: p.photo_credit || '', photoSource: /^https:\/\/commons\.wikimedia\.org\//.test(p.photo_source || '') ? p.photo_source : '',
+        photo: assetUrl(photoPath), photoPath: assetUrl(photoPath) ? photoPath : '', photoCredit: p.photo_credit || '', photoSource: /^https:\/\/(commons\.wikimedia\.org|www\.pexels\.com|unsplash\.com)\//.test(p.photo_source || '') ? p.photo_source : '',
         buyUrl: p.buy_url || '' };
     }) };
   }
 
   async function browse() {
     var nr = ready(); if (nr) return nr;
-    var res = await sb().from('marketplace_listings').select(COLS).eq('status', 'published').order('published_at', { ascending: false }).limit(300);
+    // Community = everything published except the official FOD Originals (they have their own tab).
+    var res = await listingsQuery(function (x, off) { x = x.eq('status', 'published'); if (off) x = x.eq('official', false); return x.order('published_at', { ascending: false }).limit(300); });
     return res.error ? fail(res.error, 'Could not load the marketplace.') : { ok: true, listings: res.data.map(fromRow) };
+  }
+  /** Paid FOD Originals: official listings sold through the normal cart and checkout (none until the migration has run). */
+  async function officialListings() {
+    var res = await listingsQuery(function (x, off) { return off ? x.eq('status', 'published').eq('official', true).order('price_cents', { ascending: false }) : null; });
+    return res.error ? fail(res.error, 'Could not load the Originals.') : { ok: true, listings: (res.data || []).map(fromRow) };
   }
   async function get(id) {
     var nr = ready(); if (nr) return nr;
-    var res = await sb().from('marketplace_listings').select(COLS).eq('id', id).maybeSingle();
+    var res = await listingsQuery(function (x) { return x.eq('id', id).maybeSingle(); });
     if (res.error) return fail(res.error, 'Could not load the listing.');
     if (!res.data) return { ok: false, notFound: true, message: 'This listing doesn\'t exist, isn\'t published yet, or was removed.' };
     return { ok: true, listing: fromRow(res.data) };
   }
   async function mine() {
     var nr = ready(); if (nr) return nr;
-    var res = await sb().from('marketplace_listings').select(COLS).eq('creator_id', me()).order('updated_at', { ascending: false });
+    var res = await listingsQuery(function (x) { return x.eq('creator_id', me()).order('updated_at', { ascending: false }); });
     return res.error ? fail(res.error, 'Could not load your listings.') : { ok: true, listings: res.data.map(fromRow) };
   }
   async function create(fields) {
@@ -212,7 +213,7 @@
 
   async function queue() {
     var nr = ready(); if (nr) return nr;
-    var res = await sb().from('marketplace_listings').select(COLS).in('status', ['pending_review']).order('submitted_at', { ascending: true });
+    var res = await listingsQuery(function (x) { return x.in('status', ['pending_review']).order('submitted_at', { ascending: true }); });
     if (res.error) return fail(res.error, 'Could not load the review queue.');
     var rep = await sb().from('marketplace_reports').select('id, listing_id, reason, details, status, created_at').eq('status', 'open').order('created_at');
     var reviews = {};
@@ -259,7 +260,7 @@
     var res = await sb().from('marketplace_library').select('listing_id, source, order_id, acquired_at').order('acquired_at', { ascending: false });
     if (res.error) return fail(res.error, 'Could not load your library.');
     var ids = res.data.map(function (x) { return x.listing_id; });
-    var ls = ids.length ? await sb().from('marketplace_listings').select(COLS).in('id', ids) : { data: [] };
+    var ls = ids.length ? await listingsQuery(function (x) { return x.in('id', ids); }) : { data: [] };
     var byId = {};
     (ls.data || []).forEach(function (r) { byId[r.id] = fromRow(r); });
     return { ok: true, items: res.data.map(function (x) { return { listing: byId[x.listing_id] || null, listingId: x.listing_id, source: x.source, orderId: x.order_id, acquiredAt: x.acquired_at }; }) };
@@ -267,9 +268,27 @@
   async function content(id) { var r = await rpc('listing_content', { p_id: id }, 'Could not open the content.'); return r.ok ? { ok: true, kind: r.data.kind, content: r.data.content } : r; }
 
   /** Adds a copy of bought/claimed content to your own Adventures or Homebrew (images aren't included). */
-  async function importContent(id, title) {
+  async function importContent(id, title, opts) {
     var c = await content(id);
     if (!c.ok) return c;
+    // A bundle (several homebrew entries in one listing, e.g. a bestiary): each entry is added; done once unless asked again.
+    if (c.kind === 'homebrew' && c.content && Array.isArray(c.content.entries) && global.FogHomebrewStore && global.FogHomebrewModel) {
+      if (!(opts && opts.again)) {
+        var have = await global.FogHomebrewStore.list();
+        if (have.ok && have.entries.some(function (x) { return x.data && x.data.source && x.data.source.listingId === id; })) return { ok: true, already: true, where: '#grimoire', label: 'Homebrew' };
+      }
+      var n = 0;
+      for (var i = 0; i < c.content.entries.length; i++) {
+        var be = c.content.entries[i];
+        var made = await global.FogHomebrewStore.create(be.kind, (be.name || 'Imported entry').slice(0, 100));
+        if (!made.ok) return made;
+        var ne = global.FogHomebrewModel.normalize(Object.assign({}, be, { id: made.entry.id, version: made.entry.version, data: Object.assign({}, be.data || {}, { image: null, source: { type: 'marketplace', listingId: id, title: title || c.content.name || '' } }) }));
+        var sv = await global.FogHomebrewStore.save(ne);
+        if (!sv.ok) return sv;
+        n++;
+      }
+      return { ok: true, where: '#grimoire', label: 'Homebrew', count: n };
+    }
     if (c.kind === 'adventure' && global.FogAdventureStore && global.FogAdventureModel) {
       var made = await global.FogAdventureStore.create({ title: (c.content.title || title || 'Imported adventure').slice(0, 100) });
       if (!made.ok) return made;
@@ -281,11 +300,65 @@
       var e = c.content;
       var hb = await global.FogHomebrewStore.create(e.kind, (e.name || title || 'Imported entry').slice(0, 100));
       if (!hb.ok) return hb;
-      var entry = global.FogHomebrewModel.normalize(Object.assign({}, e, { id: hb.entry.id, version: hb.entry.version, data: Object.assign({}, e.data || {}, { image: null }) }));
+      var entry = global.FogHomebrewModel.normalize(Object.assign({}, e, { id: hb.entry.id, version: hb.entry.version, data: Object.assign({}, e.data || {}, { image: null, source: { type: 'marketplace', listingId: id, title: title || e.name || '' } }) }));
       var ok = await global.FogHomebrewStore.save(entry);
       return ok.ok ? { ok: true, where: '#grimoire/' + hb.entry.id, label: 'Homebrew' } : ok;
     }
     return { ok: false, message: 'This listing has no content to import; download its files instead.' };
+  }
+
+  // ---- FOD Originals: official content made by the Fog of the Dragon team, bundled with the site
+  // (JS/Dashboard/marketplace/originals-*.js register into window.FogOriginals). Free for every account; adding one copies its
+  // entries into your Homebrew (and an adventure into your Adventures), marked with source.listingId = the original's id.
+  var ORIGINAL_TYPES = { adventure: 'Adventure', encounter: 'Encounter', map: 'Map', handout: 'Handout', monster: 'Monster', npc: 'NPC', 'magic-item': 'Magic item', spell: 'Spell', hazard: 'Trap & hazard' };
+  function originals() {
+    var seen = {};
+    return (global.FogOriginals || []).filter(function (o) {
+      var ok = o && /^fod-[a-z0-9-]{3,50}$/.test(o.id || '') && ORIGINAL_TYPES[o.type] && Array.isArray(o.entries) && o.entries.length && !seen[o.id];
+      if (ok) seen[o.id] = true;
+      return ok;
+    });
+  }
+  function original(id) { return originals().filter(function (o) { return o.id === id; })[0] || null; }
+  /** { ok, owned: { <original id>: [homebrew entry ids] } } from the signed-in user's Homebrew. */
+  async function originalsOwned() {
+    if (!global.FogHomebrewStore) return { ok: false, message: 'Homebrew isn\'t available here.' };
+    var r = await global.FogHomebrewStore.list();
+    if (!r.ok) return r;
+    var owned = {};
+    (r.entries || []).forEach(function (e) {
+      var s = e.data && e.data.source;
+      if (s && s.type === 'marketplace' && /^fod-/.test(s.listingId || '')) (owned[s.listingId] = owned[s.listingId] || []).push(e.id);
+    });
+    return { ok: true, owned: owned };
+  }
+  /** Copies an original into your Homebrew (every entry) and, for an adventure, into your Adventures (as a draft). */
+  async function addOriginal(id) {
+    var o = original(id);
+    if (!o) return { ok: false, message: 'That content isn\'t available any more.' };
+    var HS = global.FogHomebrewStore, HM = global.FogHomebrewModel;
+    if (!HS || !HM) return { ok: false, message: 'Homebrew isn\'t available here.' };
+    var source = { type: 'marketplace', listingId: o.id, title: o.title };
+    var added = [];
+    for (var i = 0; i < o.entries.length; i++) {
+      var e = o.entries[i];
+      var hb = await HS.create(e.kind, (e.name || o.title).slice(0, HM.LIMITS.name));
+      if (!hb.ok) return { ok: false, message: hb.message, added: added };
+      var entry = HM.normalize(Object.assign({}, e, { id: hb.entry.id, version: hb.entry.version, data: Object.assign({}, e.data || {}, { image: null, source: source }) }));
+      var saved = await HS.save(entry);
+      if (!saved.ok) return { ok: false, message: saved.message, added: added };
+      added.push(hb.entry.id);
+    }
+    var adventureId = null;
+    if (o.type === 'adventure' && o.adventure && global.FogAdventureStore && global.FogAdventureModel) {
+      var made = await global.FogAdventureStore.create({ title: (o.adventure.title || o.title).slice(0, 100) });
+      if (!made.ok) return { ok: false, message: 'The Homebrew entries were added, but the adventure could not be created: ' + made.message, added: added };
+      var a = global.FogAdventureModel.normalize(Object.assign({}, o.adventure, { id: made.adventure.id, version: made.adventure.version, status: 'draft' }));
+      var sa = await global.FogAdventureStore.save(a);
+      if (!sa.ok) return { ok: false, message: 'The Homebrew entries were added, but the adventure could not be saved: ' + sa.message, added: added };
+      adventureId = made.adventure.id;
+    }
+    return { ok: true, added: added, adventureId: adventureId };
   }
 
   async function createOrder(items, customer) {
@@ -314,7 +387,8 @@
     STORE_CATEGORIES: STORE_CATEGORIES, SRD_ATTRIBUTION: SRD_ATTRIBUTION, MEDIA: MEDIA, FILES: FILES,
     assetUrl: assetUrl, access: access, storeProducts: storeProducts, browse: browse, get: get, mine: mine, create: create, save: save, deleteDraft: deleteDraft,
     submit: submit, requestAiReview: requestAiReview, aiReview: aiReview, withdraw: withdraw, remove: remove, report: report, moderate: moderate, queue: queue, checkFile: checkFile, upload: upload, urls: urls,
-    library: library, claimFree: claimFree, content: content, importContent: importContent, stats: stats,
+    officialListings: officialListings, library: library, claimFree: claimFree, content: content, importContent: importContent, stats: stats,
+    ORIGINAL_TYPES: ORIGINAL_TYPES, originals: originals, original: original, originalsOwned: originalsOwned, addOriginal: addOriginal,
     createOrder: createOrder, payDemo: payDemo, orders: orders, order: order, setTestPlan: setTestPlan, fromRow: fromRow,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

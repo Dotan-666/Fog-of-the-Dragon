@@ -144,6 +144,20 @@
   max-width: 420px;
 }
 
+/* The missing address (root 404.html only) */
+.error-path {
+  margin: -16px 0 24px;
+  max-width: 420px;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.5);
+  overflow-wrap: anywhere;
+}
+
+.error-path code {
+  font-family: ui-monospace, Consolas, monospace;
+  color: rgba(255, 255, 255, 0.75);
+}
+
 /* Action Buttons Layout */
 .error-actions {
   display: flex;

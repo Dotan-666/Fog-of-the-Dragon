@@ -197,12 +197,14 @@
       nav: 'adventures',
       alwaysReload: true,
     },
-    // Marketplace (header icon, not a sidebar tab): official store (demo merchandise), community content, cart and checkout.
+    // Marketplace (header icon, not a sidebar tab): official store (demo checkout), FOD Originals (official content, previewed
+    // with the Homebrew renderer), community content, cart and checkout.
     marketplace: {
       fragment: 'marketplace.html',
-      styles: ['marketplace.css'],
-      scripts: ['Dashboard/adventures/adventure-model.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js', 'Dashboard/homebrew/homebrew-model.js', 'Dashboard/homebrew/homebrew-store.js',
-        'Dashboard/marketplace/store-art.js', 'Dashboard/marketplace/market-service.js', 'Dashboard/marketplace/market-page.js'],
+      styles: ['compendium.css', 'marketplace.css'],
+      scripts: HOMEBREW_SCRIPTS.concat(['Dashboard/adventures/adventure-model.js', 'Dashboard/adventures/adventure-store.js',
+        'Dashboard/marketplace/store-art.js', 'Dashboard/marketplace/originals-compendium.js', 'Dashboard/marketplace/originals-adventures.js',
+        'Dashboard/marketplace/market-service.js', 'Dashboard/marketplace/market-page.js']),
       initName: 'marketplace',
       alwaysReload: true,
     },

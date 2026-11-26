@@ -5,7 +5,7 @@
  * orthographic, square grid, readable terrain, no text, no perspective) and is stored with playable = true and its grid.
  * The model can still get it wrong, so the app shows it as "battle map (check the grid before play)".
  *
- * Provider interface (index.ts picks one from FOGGY_IMAGE_PROVIDER; only "gemini" is built):
+ * Provider: Gemini only (index.ts, generateContent with an image model):
  *   generate({ prompt, aspect }) → { ok, bytes, mime } | { ok:false, status, code, message }
  */
 
@@ -72,8 +72,14 @@ export function buildPrompt(r: ImageReq): string {
   return `${what[r.kind]}. Subject: ${r.prompt}.${style}${safe}`;
 }
 
-export function geminiImageBody(prompt: string, aspect: string) {
-  return { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: aspect } } };
+/**
+ * The generateContent body for one picture. Gemini 3 image models (Nano Banana 2.1, 3.1 Flash / Flash-Lite Image) are asked
+ * for 1K output, their cheapest size; gemini-2.5-* image models don't take imageSize, so it is left out for them.
+ */
+export function geminiImageBody(prompt: string, aspect: string, model = '') {
+  const imageConfig: Record<string, string> = { aspectRatio: aspect };
+  if (model && !/^gemini-2\./.test(model)) imageConfig.imageSize = '1K';
+  return { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig } };
 }
 
 /** The first image in a generateContent answer, or why there is none. */

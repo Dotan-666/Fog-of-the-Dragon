@@ -25,17 +25,38 @@
   var TESTERS = [USERS.tester.id];
   var PLAN_NAMES = { warlord: 'Warlord', 'dungeon-master': 'Dungeon Master', 'fogger-of-the-dragons': 'Fogger of the Dragons' };
   var PLAN_PRICE = { plan_dm_monthly: 399, plan_dm_yearly: 4549, plan_fogger_monthly: 599, plan_fogger_yearly: 6829 };
+  // Same catalog as supabase/migrations/20261125120000_store_catalog_v3.sql (sku, category, name, summary, details, art, price, photo file).
   var PRODUCTS = [
-    ['d20-nat1-resin', 'dice', 'The Betrayer D20', 'A single translucent crimson D20. We regret to inform you it remembers every natural 1.', { material: 'Resin', options: ['Crimson', 'Smoke'] }, 'd20', 1299],
-    ['dice-set-mimic', 'dice', 'Mimic Dice Set', 'Seven dice in a tiny treasure chest that might be hungry.', { pieces: 7 }, 'chest', 3499],
-    ['dice-tower-keep', 'accessories', 'The Keep Dice Tower', 'Fold-flat wooden tower. Dice go in, fate comes out.', { height: '24 cm' }, 'tower', 4499],
-    ['dm-screen-fog', 'accessories', 'DM Screen: Behind the Fog', 'Four-panel screen with SRD 5.2.1 reference tables.', { panels: 4 }, 'screen', 3999],
-    ['tee-nat1-club', 'clothing', 'T-Shirt: Nat 1 Club', '"Founding member. Lifetime dues: my dignity."', { sizes: ['S', 'M', 'L', 'XL'] }, 'tee:NAT 1 CLUB', 2799],
-    ['hoodie-fog', 'clothing', 'Hoodie: Lost in the Fog', 'Heavy hoodie with the FOD dragon on the back.', { sizes: ['S', 'M', 'L', 'XL'] }, 'hoodie', 5499],
-    ['mug-tavern', 'everyday', 'Mug: The Tavern Keeper', '"I cast Coffee. It is super effective."', { volume: '350 ml' }, 'mug:I CAST COFFEE', 1699],
-    ['stickers-crit-fails', 'everyday', 'Sticker Pack: Critical Failures', 'Twelve vinyl stickers of spells gone wrong.', { pieces: 12 }, 'stickers', 899],
-  ].map(function (p, i) { return { sku: p[0], category: p[1], name: p[2], summary: p[3], details: p[4], art: p[5], price_cents: p[6], sort: i * 10, active: true,
-    photo: p[0] === 'stickers-crit-fails' ? null : 'Assets/Pictures/store/' + p[0] + '.jpg', photo_credit: 'Photo: Test Photographer, CC BY 4.0, via Wikimedia Commons', photo_source: 'https://commons.wikimedia.org/wiki/File:Example.jpg' }; });
+    ["dice-blue-dragon-core","dice","Blue Dragon Core Dice Set","Sharp-edged clear resin dice with a blue dragon sealed inside each die, numbered in bright orange.",{"type":"Dice set","material":"Clear resin","edges":"Sharp edge","core":"Blue dragon","numbers":"Orange"},"dice-set",3999,"dice-blue-dragon-core.jpg"],
+    ["dice-skull-resin","dice","Crimson Skull Dice Set","A polyhedral set where every die is carved as a skull, in swirling crimson and bone resin with violet numbers.",{"type":"Dice set","material":"Resin","shape":"Skull-carved","colors":"Crimson and bone, violet numbers"},"dice-set",2999,"dice-skull-resin.jpg"],
+    ["dice-crimson-rune","dice","Crimson Rune Dice Set","Seven blood-red polyhedral dice with bold black numerals and black-edged faces.",{"type":"Dice set","pieces":7,"colors":"Red with black numerals"},"dice-set",1499,"dice-crimson-rune.webp"],
+    ["dice-blue-red-swirl","dice","Blue & Crimson Swirl Dice Set","Seven marbled dice that swirl deep blue into crimson, with gold numbers that stay readable across the table.",{"type":"Dice set","pieces":7,"colors":"Blue and red swirl, gold numbers"},"dice-set",1299,"dice-blue-red-swirl.webp"],
+    ["dice-blue-flash-stone","dice","Blue Flash Stone Dice Set","Dark stone-look polyhedral dice that flash electric blue in the light, inked with gold numbers.",{"type":"Dice set","pieces":7,"look":"Labradorite-style blue flash","numbers":"Gold"},"dice-set",4499,"dice-blue-flash-stone.jpg"],
+    ["dice-black-green-d100","dice","Venom Complete Dice Set with D100","An extended black polyhedral set with toxic-green numbers, including a full D100 sphere and extra dice for big rolls.",{"type":"Dice set","includes":"D100 and extended polyhedrals","colors":"Black with green numbers"},"dice-set",1999,"dice-black-green-d100.jpg"],
+    ["dice-red-dragon-eye","dice","Red Dragon Eye Dice Set","Clear sharp-edge dice, each holding a glaring red dragon eye at its heart.",{"type":"Dice set","material":"Clear resin","edges":"Sharp edge","core":"Red dragon eye"},"dice-set",3499,"dice-red-dragon-eye.jpg"],
+    ["d20-led-light-up","dice","Light-Up LED D20","An oversized D20 that glows in shifting rainbow light, with colours controlled from a phone app.",{"type":"Electronic die","lighting":"Multicolour LED","control":"Phone app"},"d20",2999,"d20-led-light-up.jpg"],
+    ["tower-red-dragon-keep","accessories","Red Dragon Keep Dice Tower","A fully painted stone keep with a crimson dragon coiled around it. Dice drop through the tower and tumble out at the dragon's feet.",{"type":"Dice tower","finish":"Hand-painted","theme":"Red dragon and stone keep"},"tower",4999,"tower-red-dragon-keep.jpg"],
+    ["tower-skull-castle","accessories","Skull Citadel Dice Tower","A towering skull crowned with castle spires. Roll into the battlements and your dice spill out of its open jaw.",{"type":"Dice tower","finish":"Ivory","theme":"Skull citadel"},"tower",3999,"tower-skull-castle.jpg"],
+    ["tower-wyrm-watch","accessories","Wyrm's Watch Dice Tower","A grey stone watchtower guarded by a red-winged dragon, sculpted in sharp detail.",{"type":"Dice tower","finish":"Grey stone with red dragon","theme":"Dragon watchtower"},"tower",4499,"tower-wyrm-watch.jpg"],
+    ["bag-goblin-head","accessories","Goblin Head Dice Bag","A plush goblin head with a drawstring top that grins at the table while it guards your dice.",{"type":"Dice bag","material":"Plush fabric","closure":"Drawstring"},"bag",2499,"bag-goblin-head.jpg"],
+    ["bag-charcoal-drawstring","accessories","Charcoal Drawstring Dice Bag","A charcoal fabric dice bag with a teal printed emblem and a drawstring closure.",{"type":"Dice bag","color":"Charcoal with teal print","closure":"Drawstring"},"bag",1699,"bag-charcoal-drawstring.jpg"],
+    ["bag-dragon-eye","accessories","Dragon Eye Dice Bag","Black dragon-scale dice bag with a glowing green dragon eye set in the front.",{"type":"Dice bag","texture":"Embossed dragon scale","color":"Black with green eye","closure":"Drawstring"},"bag",2299,"bag-dragon-eye.jpg"],
+    ["screen-roll-for-initiative","accessories","Roll for Initiative DM Screen","A folding DM screen with embossed bronze-style art of a castle and dragon, shown with its reference cards.",{"type":"DM screen","style":"Embossed bronze-look art","includes":"Reference cards (shown)"},"screen",3999,"screen-roll-for-initiative.jpg"],
+    ["screen-dungeon-master-wood","accessories","Carved Wooden DM Screen","A hinged wooden DM screen engraved with twin dragons and the words Dungeon Master.",{"type":"DM screen","material":"Wood","panels":3,"engraving":"Twin dragons, \"Dungeon Master\""},"screen",6999,"screen-dungeon-master-wood.jpg"],
+    ["screen-violet-dragon","accessories","Violet Dragon DM Screen","A dark, ornate three-panel DM screen with a violet dragon emblem framed in gold corners.",{"type":"DM screen","panels":3,"style":"Dark ornate panels, violet dragon"},"screen",5999,"screen-violet-dragon.jpg"],
+    ["screen-dragon-art","accessories","Dragonfire DM Screen with Reference Sheets","A full-colour DM screen showing a dragon over a burning landscape, with printed reference sheets and a clear insert sleeve.",{"type":"DM screen","includes":"Reference sheets and clear insert sleeve (shown)","art":"Dragon over burning landscape"},"screen",2999,"screen-dragon-art.jpg"],
+    ["mat-parchment-grid","accessories","Parchment Grid Battle Mat (36 × 24 in)","A parchment-style battle mat with a one-inch square grid and a compass rose, made to survive drinks and snacks.",{"type":"Battle mat","size":"91.4 × 61.2 cm (36 × 24 in)","grid":"1-inch squares","surface":"Multi-layer, spill-resistant"},"mat",2499,"mat-parchment-grid.webp"],
+    ["mat-neoprene-overlays","accessories","Battle Map & Game Mat with Grid Overlays","A rolled neoprene game mat that comes with a hex-grid overlay and a square-grid overlay.",{"type":"Battle mat","includes":"Neoprene mat, hex-grid overlay, square-grid overlay","mat":"Neoprene, 36 × 48 in"},"mat",4999,"mat-neoprene-overlays.jpg"],
+    ["tee-dont-worry-plan","clothing","Don't Worry, I Have a Plan T-Shirt","Navy tee with a D20 surrounded by frantic equations: \"Don't worry, I have a plan.\"",{"type":"T-shirt","color":"Navy","print":"D20 and equations, \"Don't worry, I have a plan\"","sizes":["S","M","L","XL","XXL"]},"tee:I HAVE A PLAN",2299,"tee-dont-worry-plan.webp"],
+    ["tee-dad-stat-block","clothing","DAD Stat Block T-Shirt","Black tee that turns Dad into a character sheet, complete with ability scores, skills, wielding and immunities.",{"type":"T-shirt","color":"Black","print":"\"DAD\" character stat block","sizes":["S","M","L","XL","XXL"]},"tee:DAD",2299,"tee-dad-stat-block.webp"],
+    ["tee-roll-for-concentration","clothing","Roll for Concentration T-Shirt","Black tee with a gold D20 rolling a natural 1: \"ADHD&D, Roll for Concentration.\"",{"type":"T-shirt","color":"Black","print":"\"ADHD&D, Roll for Concentration\"","sizes":["S","M","L","XL","XXL"]},"tee:ROLL FOR CONCENTRATION",2299,"tee-roll-for-concentration.webp"],
+    ["cap-i-had-a-plan","clothing","I Had a Plan Cap","White cap with a D20 rolling a natural 1 beside a sword, and \"have\" struck out for \"had\": I had a plan.",{"type":"Cap","color":"White","print":"Natural 1 D20, \"I had a plan\""},"cap",1999,"cap-i-had-a-plan.jpg"],
+    ["cap-embroidered-dice","clothing","Embroidered Dice Cap","Washed charcoal cap with a row of seven polyhedral dice embroidered in rainbow thread.",{"type":"Cap","color":"Washed charcoal","decoration":"Embroidered polyhedral dice"},"cap",2199,"cap-embroidered-dice.jpg"],
+    ["glasses-mythic-dragon","everyday","Mythic Dragon Glass Collection","A gift box of six stemless glasses, each wrapped by a different dragon clutching a glowing gem.",{"type":"Drinkware","pieces":6,"style":"Stemless glasses","packaging":"Gift box"},"cup",4999,"glasses-mythic-dragon.webp"],
+    ["mug-dragon-egg","everyday","Dragon Egg Mug","A scaled dragon-egg mug with a hatchling clinging to the rim and its tail curled into the handle.",{"type":"Drinkware","style":"Sculpted dragon egg mug"},"mug:DRAGON",2999,"mug-dragon-egg.webp"],
+    ["tankard-dungeon-master","everyday","Dungeon Master Wooden Tankard","A barrel-style wooden tankard with a carved handle and a Dungeon Master D20 emblem on the front.",{"type":"Drinkware","material":"Wood","emblem":"\"Dungeon Master\" D20"},"mug:DM",3499,"tankard-dungeon-master.jpg"]
+  ].map(function (p, i) { return { sku: p[0], category: p[1], name: p[2], summary: p[3], details: p[4], art: p[5], price_cents: p[6], sort: (i + 1) * 10, active: true,
+    photo: p[7] ? "Assets/Pictures/store/" + p[7] : null, photo_credit: null, photo_source: null, buy_url: "" }; });
 
   function uid() { return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
   function now() { return new Date().toISOString(); }
@@ -49,6 +70,25 @@
   S.reviewMode = q.get('review') || S.reviewMode || 'ai_assist';
   S.aiKey = q.get('aikey') !== '0';
   S.aiReviews = S.aiReviews || [];
+  // Paid FOD Originals = official listings (migration 20261125120200: marketplace_listings.official, default false).
+  // Two small TEST FIXTURES (not real store content) so the harness can test buying one and finding it in Homebrew.
+  S.listings.forEach(function (l) { if (l.official === undefined) l.official = false; });
+  var OFFICIAL = [
+    { id: '0f1c1a10-0000-4000-8000-000000000001', kind: 'monster', title: 'Test Premium Bestiary', price_cents: 399, level_min: 3, level_max: 9, content_kind: 'homebrew',
+      description: 'Test fixture for the harness.\n\nWhat\'s inside:\n- Test Fog Hound\n- Test Mire Wight',
+      content: { bundle: true, name: 'Test Premium Bestiary', entries: [
+        { kind: 'monster', name: 'Test Fog Hound', summary: 'Fixture', data: { size: 'Medium', type: 'Beast', alignment: 'Unaligned', ac: 13, hitDice: 4, speed: '40 ft.', abilities: { str: 14, dex: 14, con: 12, int: 3, wis: 12, cha: 6 }, cr: '1', actions: [{ name: 'Bite', mode: 'attack', attackType: 'melee', ability: 'str', dice: 1, die: 8, damageType: 'Piercing' }] } },
+        { kind: 'monster', name: 'Test Mire Wight', summary: 'Fixture', data: { size: 'Medium', type: 'Undead', alignment: 'Neutral Evil', ac: 14, hitDice: 8, speed: '30 ft.', abilities: { str: 15, dex: 14, con: 16, int: 10, wis: 13, cha: 12 }, cr: '3', actions: [{ name: 'Claw', mode: 'attack', attackType: 'melee', ability: 'str', dice: 2, die: 6, damageType: 'Slashing' }] } }] } },
+    { id: '0f1c1a10-0000-4000-8000-000000000002', kind: 'adventure', title: 'Test Premium Adventure', price_cents: 699, level_min: 5, level_max: 7, content_kind: 'adventure',
+      description: 'Test fixture for the harness.\n\nWhat\'s inside:\n- One chapter',
+      content: { title: 'Test Premium Adventure', description: 'Fixture', levelMin: 5, levelMax: 7, content: { schema: 1, chapters: [{ title: 'Chapter 1: The Test', sections: [{ kind: 'scene', title: 'Opening', playerText: 'Fog rolls in.' }] }], assets: [], encounters: [] } } },
+  ];
+  OFFICIAL.forEach(function (o) {
+    if (S.listings.some(function (l) { return l.id === o.id; })) return;
+    S.listings.push(Object.assign({ creator_id: 'fod-official-team', creator_name: 'Fog of the Dragon', status: 'published', summary: o.title + ' (test fixture).', edition: '5e-2024', origin: 'original',
+      license: 'personal-use', attribution: '', rights_confirmed: true, genre: '', theme: '', tags: ['test'], cover_path: null, preview_paths: [], files: [], moderation_note: '',
+      submitted_at: now(), published_at: now(), downloads: 0, created_at: now(), updated_at: now(), official: true }, o));
+  });
   function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
   save();
   var calls = [];

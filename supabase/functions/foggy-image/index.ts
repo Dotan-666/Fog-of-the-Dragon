@@ -1,16 +1,19 @@
 /**
  * Supabase Edge Function: foggy-image — Foggy's pictures and maps. Text models can't make image files: this uses an image
  * model (Gemini image generation through generateContent) and stores the file in the private bucket "foggy-images".
+ * Gemini is the only AI provider: one picture per request, no retries, 1K resolution on Gemini 3 image models.
  *
- * Secrets: GEMINI_API_KEY (same key; image output usually needs a paid Gemini API plan), optional FOGGY_IMAGE_MODEL
- * (default gemini-2.5-flash-image), FOGGY_IMAGE_PROVIDER (only "gemini" exists), FOGGY_DAILY_IMAGES_FOGGIE (default 10),
- * FOGGY_DAILY_IMAGES_FOGGIE_PLUS (default 40). Deploy: supabase functions deploy foggy-image --no-verify-jwt
+ * Secrets: GEMINI_API_KEY (the same paid key as the text functions; image output is not on the free tier),
+ * optional FOGGY_IMAGE_MODEL (default gemini-nano-banana-2.1, about US$0.034 per 1K image at 2026-11 prices; cheaper
+ * alternative: gemini-3.1-flash-lite-image), FOGGY_DAILY_IMAGES_FOGGIE (default 10), FOGGY_DAILY_IMAGES_FOGGIE_PLUS (default 40).
+ * Deploy: supabase functions deploy foggy-image --no-verify-jwt
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { cleanKey, explainError, badField } from '../_shared/gemini.ts';
 import { KINDS, validateRequest, buildPrompt, geminiImageBody, pickImage } from './core.ts';
 
-const MODEL = (Deno.env.get('FOGGY_IMAGE_MODEL') || '').trim() || 'gemini-2.5-flash-image';
+// gemini-2.5-flash-image (the old default) is deprecated by Google (shutdown 2027-03-15); Nano Banana 2.1 is its stable successor.
+const MODEL = (Deno.env.get('FOGGY_IMAGE_MODEL') || '').trim() || 'gemini-nano-banana-2.1';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
@@ -26,7 +29,7 @@ async function geminiProvider(key: string, prompt: string, aspect: string) {
   let res: Response;
   try {
     res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(geminiImageBody(prompt, aspect)), signal: AbortSignal.timeout(90_000),
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(geminiImageBody(prompt, aspect, MODEL)), signal: AbortSignal.timeout(90_000),
     });
   } catch { return { ok: false as const, status: 504, code: 'ai_error', message: 'The image service took too long. Try again.' }; }
   if (!res.ok) {
@@ -34,7 +37,7 @@ async function geminiProvider(key: string, prompt: string, aspect: string) {
     const e = explainError(res.status, text);
     console.error('foggy-image: provider', res.status, e.code, badField(text));
     const quota = e.code === 'busy' ? ' Image generation usually needs a paid Gemini API plan (the free tier may allow none).' : '';
-    return { ok: false as const, status: res.status, code: e.code, message: e.message + quota + (e.code === 'bad_model' ? ' Set FOGGY_IMAGE_MODEL to an image model, for example gemini-3.1-flash-image.' : '') };
+    return { ok: false as const, status: res.status, code: e.code, message: e.message + quota + (e.code === 'bad_model' ? ' Set FOGGY_IMAGE_MODEL to a Gemini image model, for example gemini-nano-banana-2.1.' : '') };
   }
   const picked = pickImage(await res.json().catch(() => null));
   if (!picked.ok) return { ok: false as const, status: 422, code: 'no_image', message: picked.reason };
@@ -64,7 +67,6 @@ Deno.serve(async (request) => {
   if (!access) return reply(503, { error: 'Foggy isn’t set up on the server yet.', code: 'not_set_up' });
   if (r.scope === 'dashboard' ? !access.dashboard : !access.campaign) return reply(403, { error: r.scope === 'campaign' ? 'Campaign Foggy is part of the Fogger of the Dragons plan.' : 'Foggy is part of the Dungeon Master and Fogger of the Dragons plans.', code: 'plan' });
   if (!access.enabled) return reply(503, { error: 'Foggy isn’t switched on yet.', code: 'not_enabled' });
-  if ((Deno.env.get('FOGGY_IMAGE_PROVIDER') || 'gemini') !== 'gemini') return reply(503, { error: 'The configured image provider isn’t supported.', code: 'not_configured' });
   const key = cleanKey(Deno.env.get('GEMINI_API_KEY'));
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
   if (!key || !serviceKey) return reply(503, { error: 'Foggy has no AI key on the server yet.', code: 'not_configured' });
@@ -76,7 +78,9 @@ Deno.serve(async (request) => {
   const used = (await admin.from('foggy_usage').select('id', { count: 'exact', head: true }).eq('owner_id', uid).eq('kind', 'image').gte('created_at', since.toISOString())).count || 0;
   if (used >= limit) return reply(429, { error: `You’ve reached today’s picture limit (${limit}). It resets at midnight UTC.`, code: 'daily_limit' });
 
-  const gen = await geminiProvider(key, buildPrompt(r), KINDS[r.kind].aspect);
+  const prompt = buildPrompt(r);
+  const aspect = KINDS[r.kind].aspect;
+  const gen = await geminiProvider(key, prompt, aspect);
   await admin.from('foggy_usage').insert({ owner_id: uid, kind: 'image' });
   if (!gen.ok) return reply(gen.status === 429 ? 429 : 502, { error: gen.message, code: gen.code });
 

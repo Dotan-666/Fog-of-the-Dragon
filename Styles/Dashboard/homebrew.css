@@ -42,6 +42,8 @@
 .homebrew-page .hb-card:hover .hb-card-art { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--primary-crimson-border); }
 .homebrew-page .hb-card-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
 .homebrew-page .hb-card-kind { font-size: 0.76rem; font-weight: 700; letter-spacing: 0; color: var(--fod-accent-text); }
+.homebrew-page .hb-tag-marketplace { display: inline-block; margin-left: 0.4em; padding: 0.1em 0.45em; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.02em; border-radius: 3px; background: var(--fod-accent-bg, rgba(214, 40, 57, 0.12)); color: var(--fod-accent-text, #d62839); vertical-align: middle; }
+:root[data-theme="light"] .homebrew-page .hb-tag-marketplace { background: rgba(155, 27, 42, 0.1); color: #9b1b2a; }
 .homebrew-page .hb-card-title { font-size: 1.08rem; line-height: 1.3; overflow-wrap: anywhere; }
 .homebrew-page .hb-card-sub { font-size: 0.84rem; color: var(--text-secondary); font-style: italic; }
 .homebrew-page .hb-card-summary { margin-top: 0.25rem; font-size: 0.84rem; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

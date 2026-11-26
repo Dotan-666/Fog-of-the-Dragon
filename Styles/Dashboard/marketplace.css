@@ -39,13 +39,26 @@
 .marketplace-page .mk-card-art { display: block; padding: 0; border: 0; background: none; cursor: pointer; aspect-ratio: 4 / 3; overflow: hidden; }
 .marketplace-page .mk-art { display: block; width: 100%; height: 100%; }
 .marketplace-page .mk-card-art { position: relative; background: var(--fod-surface-2); }
-.marketplace-page .mk-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
-.marketplace-page .mk-print { position: absolute; right: 0.5rem; bottom: 0.5rem; width: 34%; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; border: 2px solid var(--fod-surface); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+/* Product photos: the whole product stays visible (contain), letterboxed over a blurred, dimmed copy of the same photo. */
+.marketplace-page .mk-card-art.has-photo { aspect-ratio: 5 / 4; }
+.marketplace-page .mk-photo-well { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: var(--fod-surface-2); }
+.marketplace-page .mk-photo-fill { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(18px) saturate(1.1) brightness(0.55); }
+.marketplace-page .mk-photo { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; transition: transform 0.3s ease; }
+.marketplace-page .mk-card:hover .mk-photo { transform: scale(1.03); }
 .marketplace-page .mk-detail-media { display: grid; gap: 0.7rem; align-self: start; }
-.marketplace-page .mk-detail-photo { margin: 0; aspect-ratio: 4 / 3; background: var(--fod-surface-2); }
-.marketplace-page .mk-detail-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.marketplace-page .mk-detail-print { margin: 0; display: grid; grid-template-columns: 40% 1fr; gap: 0.7rem; align-items: center; }
-.marketplace-page .mk-detail-print figcaption { font-size: 0.8rem; color: var(--fod-text-muted); }
+.marketplace-page .mk-detail-photo { margin: 0; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; border: 1px solid var(--fod-border); }
+:root[data-theme="light"] .marketplace-page .mk-photo-fill { filter: blur(18px) saturate(1.05) brightness(1.02); opacity: 0.75; }
+.marketplace-page .mk-store-search { display: flex; flex-wrap: nowrap; gap: 0.5rem; align-items: center; justify-content: flex-end; }
+.marketplace-page .mk-product .mk-card-foot { flex-direction: column; align-items: stretch; gap: 0.55rem; }
+.marketplace-page .mk-product .mk-card-actions { flex-wrap: nowrap; }
+.marketplace-page .mk-product .mk-card-actions .btn { flex: 1 1 0; justify-content: center; text-align: center; white-space: nowrap; padding-left: 0.5rem; padding-right: 0.5rem; }
+.marketplace-page .mk-sort select { min-width: 10.5rem; }
+.marketplace-page .mk-store-toolbar { margin-bottom: 0.4rem; }
+.marketplace-page .mk-store-toolbar .mk-chips { margin-bottom: 0; }
+.marketplace-page .mk-type-chips { margin: 0 0 0.6rem; }
+.marketplace-page .mk-type-chips[hidden] { display: none; }
+.marketplace-page .mk-chip-sm { padding: 0.22rem 0.7rem; font-size: 0.8rem; background: transparent; }
+.marketplace-page .mk-chip-sm.is-on { background: color-mix(in srgb, var(--fod-accent) 16%, transparent); border-color: var(--fod-accent); color: var(--fod-text); }
 .marketplace-page .mk-fine a { color: var(--fod-accent-text); }
 .marketplace-page .mk-card-body { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.8rem 0.95rem 0.95rem; flex: 1; }
 .marketplace-page .mk-kind { margin: 0; font-size: 0.76rem; font-weight: 800; letter-spacing: 0; color: var(--fod-accent-text); }
@@ -101,7 +114,7 @@
 .marketplace-page .mk-facts dd { margin: 0.1rem 0 0; font-size: 0.95rem; }
 .marketplace-page .mk-modbox { margin-top: 1.2rem; padding: 0.9rem 1rem; border-radius: 12px; border: 1px dashed var(--fod-accent); }
 
-.marketplace-page .mk-modal { width: min(880px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 1.2rem; border-radius: 16px; border: 1px solid var(--fod-border); background: var(--fod-surface); color: var(--fod-text); overflow: auto; }
+.marketplace-page .mk-modal { margin: auto; width: min(880px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 1.2rem; border-radius: 16px; border: 1px solid var(--fod-border); background: var(--fod-surface); color: var(--fod-text); overflow: auto; }
 .marketplace-page .mk-modal::backdrop { background: rgba(0, 0, 0, 0.6); }
 .marketplace-page .mk-modal-x { position: sticky; float: right; top: 0; z-index: 2; width: 2rem; height: 2rem; border-radius: 50%; border: 1px solid var(--fod-border); background: var(--fod-surface-2); color: var(--fod-text); cursor: pointer; }
 .marketplace-page .mk-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; }
@@ -176,6 +189,69 @@
 .marketplace-page .mk-confirm h2 { margin: 0; font-family: 'Cinzel', Georgia, serif; }
 .marketplace-page .mk-ref { font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.05em; }
 
+/* Keyboard focus that stays visible on crimson buttons and selected chips in both themes (theme.css is not changed) */
+.marketplace-page :is(.mk-tab, .mk-chip, .btn, .mk-link, .mk-modal-x, .mk-orig-entry > summary, .mk-card-title a, .mk-back):focus-visible { outline: 2px solid var(--primary-crimson-hover, #e04a5c); outline-offset: 2px; }
+.marketplace-page .mk-card-art:focus-visible { outline: 2px solid var(--primary-crimson-hover, #e04a5c); outline-offset: -3px; }
+
+/* FOD Originals: official content (crimson accent instead of the blue "demo" accent) */
+.marketplace-page .mk-orig-banner { border-color: color-mix(in srgb, var(--fod-accent) 45%, var(--fod-border)); background: color-mix(in srgb, var(--fod-accent) 7%, var(--fod-surface)); }
+.marketplace-page .mk-orig-tools { justify-content: flex-start; gap: 0.5rem; }
+.marketplace-page .mk-orig-badge.is-premium { border-color: #b8862f; color: #d9b36a; }
+:root[data-theme="light"] .marketplace-page .mk-orig-badge.is-premium { color: #8a5d12; }
+.marketplace-page .mk-orig-badge { padding: 0.1rem 0.5rem; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--fod-accent) 50%, var(--fod-border)); color: var(--fod-accent-text); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.marketplace-page .mk-orig { border-top: 3px solid color-mix(in srgb, var(--fod-accent) 70%, var(--fod-border)); }
+.marketplace-page .mk-orig.is-adventure, .marketplace-page .mk-orig.is-encounter, .marketplace-page .mk-orig.is-map, .marketplace-page .mk-orig.is-handout { border-top-color: #b8862f; }
+.marketplace-page .mk-orig-media { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: var(--fod-surface-2); }
+.marketplace-page .mk-orig-media img { display: block; width: 100%; height: 100%; }
+.marketplace-page .mk-orig-media.is-image img { object-fit: cover; background: #e9dfc7; }
+.marketplace-page .mk-orig-media.is-art { display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--fod-accent) 22%, transparent), transparent 70%), var(--fod-surface-2); }
+.marketplace-page .mk-orig-media.is-art img { width: 62%; height: 78%; object-fit: contain; }
+.marketplace-page .mk-orig-media.is-cover { display: flex; flex-direction: column; justify-content: center; gap: 0.45rem; padding: 1.1rem 1.3rem; text-align: center;
+  background: radial-gradient(circle at 50% 0%, rgba(184, 134, 47, 0.28), transparent 60%), linear-gradient(160deg, #3a0f17 0%, #170609 75%); color: #f3e6cc; border-bottom: 1px solid rgba(184, 134, 47, 0.35); }
+.marketplace-page .mk-orig-cover-kicker { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #d9b36a; }
+.marketplace-page .mk-orig-cover-title { font-family: 'Cinzel', Georgia, serif; font-size: 1.25rem; line-height: 1.25; }
+.marketplace-page .mk-orig-cover-mark { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; }
+.marketplace-page .mk-orig-gallery .mk-orig-media { aspect-ratio: 4 / 3; border-radius: 14px; border: 1px solid var(--fod-border); }
+.marketplace-page .mk-orig-gallery .mk-orig-media.is-cover { aspect-ratio: 16 / 9; }
+.marketplace-page .mk-orig-gallery .mk-orig-media.is-art img { max-width: 220px; max-height: 220px; }
+.marketplace-page .mk-orig-gallery .mk-orig-media.is-image { aspect-ratio: auto; }
+.marketplace-page .mk-orig-gallery .mk-orig-media.is-image img { height: auto; object-fit: contain; }
+.marketplace-page .mk-orig-gallery .mk-orig-cover-title { font-size: 1.8rem; }
+.marketplace-page .mk-orig-full { display: block; cursor: zoom-in; }
+.marketplace-page .mk-orig-page { margin-bottom: 1.4rem; }
+.marketplace-page .mk-orig-includes h3, .marketplace-page .mk-adv h3, .marketplace-page .mk-handout-wrap h4 { font-family: 'Cinzel', Georgia, serif; font-size: 1.15rem; margin: 1.4rem 0 0.6rem; }
+.marketplace-page .mk-orig-entry { margin: 0 0 0.6rem; border-radius: 12px; border: 1px solid var(--fod-border); background: var(--fod-surface); }
+.marketplace-page .mk-orig-entry > summary { padding: 0.75rem 1rem; cursor: pointer; list-style-position: inside; }
+.marketplace-page .mk-orig-entry[open] > summary { border-bottom: 1px solid var(--fod-border); }
+.marketplace-page .mk-orig-entry-kind { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fod-accent-text); }
+.marketplace-page .mk-orig-preview { max-width: 900px; }
+.marketplace-page .mk-orig-preview .cmp-detail { margin: 0; border: 0; border-radius: 0 0 12px 12px; }
+.marketplace-page .mk-orig-preview .cmp-entry-source { display: none; } /* "Your homebrew" doesn't apply before it is added */
+.marketplace-page .mk-orig-page .mk-desc p { margin: 0 0 0.8rem; }
+.marketplace-page .mk-adv-chapters { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.marketplace-page .mk-adv-ch { padding: 0.9rem 1.1rem; border-left: 3px solid #b8862f; background: var(--fod-surface); border-radius: 0 12px 12px 0; }
+.marketplace-page .mk-adv-ch h4 { margin: 0 0 0.3rem; font-family: 'Cinzel', Georgia, serif; font-size: 1.02rem; }
+.marketplace-page .mk-adv-sections { margin: 0.5rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.45rem; font-size: 0.92rem; }
+.marketplace-page .mk-adv-kind { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--fod-text-muted); }
+.marketplace-page .mk-adv-read { margin: 0.2rem 0 0; font-style: italic; color: var(--fod-text-muted); line-height: 1.5; }
+.marketplace-page .mk-adv-enc { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+/* Handout: an in-world page (parchment in both themes, like the adventure reader's book) */
+.marketplace-page .mk-handout { max-width: 680px; padding: 2rem 2.2rem; border-radius: 4px; background: linear-gradient(180deg, #f3e7cc, #e8d6ad); color: #2b1d12; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 0 60px rgba(120, 80, 30, 0.25); font-family: Georgia, 'Times New Roman', serif; font-size: 1.05rem; line-height: 1.7; }
+.marketplace-page .mk-handout-title { margin: 0 0 1rem; font-family: 'Cinzel', Georgia, serif; font-size: 1.4rem; text-align: center; color: #5c1420; }
+.marketplace-page .mk-handout p { margin: 0 0 0.8rem; }
+.marketplace-page .mk-handout-dm { max-width: 680px; padding: 0.8rem 1rem; border-radius: 10px; border: 1px dashed var(--fod-border); font-size: 0.92rem; }
+.marketplace-page .mk-handout-dm h4 { margin-top: 0; }
+.marketplace-page .mk-handout-dm p { margin: 0 0 0.6rem; }
+/* Printing a handout prints only a copy of it (placed at the top level by the Print button), on one page. */
+.mk-print-root { display: none; }
+@media print {
+  body.mk-print-handout > :not(.mk-print-root) { display: none !important; }
+  body.mk-print-handout > .mk-print-root { display: block; }
+  .mk-print-root .mk-handout { max-width: none; padding: 0; background: none; box-shadow: none; color: #000; font-family: Georgia, 'Times New Roman', serif; font-size: 12pt; line-height: 1.6; }
+  .mk-print-root .mk-handout-title { margin: 0 0 1rem; text-align: center; font-size: 18pt; }
+  .mk-print-root .mk-handout p { margin: 0 0 0.7rem; }
+}
+
 @media (max-width: 1000px) {
   .marketplace-page .mk-community, .marketplace-page .mk-editor, .marketplace-page .mk-cart, .marketplace-page .mk-checkout, .marketplace-page .mk-page { grid-template-columns: 1fr; }
   .marketplace-page .mk-filters, .marketplace-page .mk-sum, .marketplace-page .mk-ed-preview { position: static; }
@@ -188,7 +264,15 @@
   .marketplace-page .mk-myrow { grid-template-columns: 1fr; }
   .marketplace-page .mk-myrow-tools { justify-content: flex-start; }
   .marketplace-page .mk-search { max-width: none; flex: 1 1 100%; }
-  .marketplace-page .mk-tab { padding: 0.5rem 0.6rem; font-size: 0.85rem; }
+  .marketplace-page .mk-store-search, .marketplace-page .mk-orig-tools { flex-wrap: wrap; width: 100%; }
+  .marketplace-page .mk-sort { flex: 1 1 10rem; }
+  .marketplace-page .mk-sort select { width: 100%; min-width: 0; }
+  .marketplace-page .mk-handout { padding: 1.3rem 1.2rem; font-size: 1rem; }
+  .marketplace-page .mk-tab { padding: 0.5rem 0.6rem; font-size: 0.85rem; white-space: nowrap; }
+  .marketplace-page .mk-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .marketplace-page .mk-tabs::-webkit-scrollbar { display: none; }
+  .marketplace-page .mk-back, .marketplace-page .mk-link { display: inline-flex; align-items: center; min-height: 40px; }
+  .marketplace-page .mk-chip-sm { min-height: 36px; }
 }
 
 /* Gemini's first opinion (moderators) */

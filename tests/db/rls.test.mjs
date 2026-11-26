@@ -1362,8 +1362,8 @@ test('marketplace: free listings go to the library; paid ones only through a pai
   assert.match((await as(u.buyer, 'select public.claim_free_listing($1)', [paid])).error, /isn’t free/);
   assert.match((await as(u.buyer, 'select public.listing_content($1)', [paid])).error, /Get this listing first/);
   assert.match((await as(u.buyer, `insert into public.marketplace_library (user_id, listing_id, source) values ($1, $2, 'purchase')`, [u.buyer, paid])).error, /permission denied/, 'nobody writes the library directly');
-  const order = (await as(u.buyer, `select public.create_order($1::jsonb, $2::jsonb) as o`, [JSON.stringify([{ type: 'listing', ref: paid, price: 1 }, { type: 'store', ref: 'mug-tavern', quantity: 2 }]), JSON.stringify({ name: 'Bo', email: 'bo@example.com', cardNumber: '4242424242424242' })])).rows[0].o;
-  assert.equal(order.total, 1000 + 2 * 1699, 'prices come from the server, not the cart');
+  const order = (await as(u.buyer, `select public.create_order($1::jsonb, $2::jsonb) as o`, [JSON.stringify([{ type: 'listing', ref: paid, price: 1 }, { type: 'store', ref: 'mug-dragon-egg', quantity: 2 }]), JSON.stringify({ name: 'Bo', email: 'bo@example.com', cardNumber: '4242424242424242' })])).rows[0].o;
+  assert.equal(order.total, 1000 + 2 * 2999, 'prices come from the server, not the cart');
   const o = (await db.query('select * from public.marketplace_orders where id = $1', [order.id])).rows[0];
   assert.equal(o.customer.cardNumber, undefined, 'card data is never stored');
   const item = (await db.query(`select * from public.marketplace_order_items where order_id = $1 and item_type = 'listing'`, [order.id])).rows[0];
@@ -1587,18 +1587,84 @@ test('marketplace: a test owner buys Fogger through the demo checkout (real plan
   }
 });
 
-test('store photos: every official product has a photo path under Assets/Pictures/store with a credit and a Commons source', async () => {
+test('store catalog v3: 28 products from the owner\'s photos, each with its own existing photo, cart checkout (no seller links), old catalog backed up and locked', async () => {
   const u = await newUser('mk-photos@example.com');
-  const rows = (await as(u, 'select sku, name, photo, photo_credit, photo_source from public.marketplace_store_products order by sort')).rows;
-  assert.ok(rows.length >= 20);
+  const rows = (await as(u, 'select sku, category, name, details, price_cents, photo, photo_credit, photo_source, buy_url from public.marketplace_store_products order by sort')).rows;
+  assert.equal(rows.length, 28);
+  const photos = new Set();
   for (const r of rows) {
-    assert.equal(r.photo, 'Assets/Pictures/store/' + r.sku + '.jpg', r.sku);
-    assert.match(r.photo_credit, /^Photo: .+, (CC|Public domain).*via Wikimedia Commons$/, r.sku);
-    assert.match(r.photo_source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/, r.sku);
+    assert.match(r.photo, /^Assets\/Pictures\/store\/[a-z0-9-]+\.(jpg|webp)$/, r.sku);
     assert.ok(fs.existsSync(path.join(ROOT, r.photo)), 'the file exists: ' + r.photo);
+    assert.ok(!photos.has(r.photo), 'no photo is reused: ' + r.photo);
+    photos.add(r.photo);
+    assert.equal(r.buy_url, '', r.sku + ' uses the cart, not a seller link');
+    assert.equal(r.photo_credit, null);
+    assert.ok(typeof r.details.type === 'string' && r.details.type, r.sku + ' has a product type');
+    assert.ok(['dice', 'accessories', 'clothing', 'everyday'].includes(r.category), r.sku);
   }
-  assert.ok(!rows.some((r) => /Prancing/.test(r.name)));
-  assert.match((await db.query(`update public.marketplace_store_products set photo = 'https://evil.example/x.jpg' where sku = 'cap-crit'`).catch((e) => ({ error: e.message }))).error || '', /check/);
+  assert.deepEqual([...new Set(rows.map((r) => r.category))].sort(), ['accessories', 'clothing', 'dice', 'everyday']);
+  // The old catalog was copied first, and the copy can't be read through the API.
+  assert.ok((await db.query('select count(*)::int as n from public.marketplace_store_products_backup_20261125')).rows[0].n >= 1);
+  assert.match((await as(u, 'select * from public.marketplace_store_products_backup_20261125').catch((e) => ({ error: e.message }))).error || '', /permission denied/);
+  assert.match((await db.query(`update public.marketplace_store_products set photo = 'https://evil.example/x.jpg' where sku = 'dice-crimson-rune'`).catch((e) => ({ error: e.message }))).error || '', /check/);
+});
+
+test('marketplace: the 2026-11-25 migration deletes published text-only listings after backing them up (and their library rows); drafts and listings with content stay', async () => {
+  const sql = fs.readFileSync(path.join(ROOT, 'supabase/migrations/20261125120100_marketplace_remove_text_only.sql'), 'utf8');
+  const c = await newUser('mk-textonly@example.com');
+  const buyer = await newUser('mk-textonly-buyer@example.com');
+  const ins = async (title, content, status = 'published') => (await db.query(`insert into public.marketplace_listings (creator_id, status, kind, title, summary, description, rights_confirmed, content, content_kind, published_at)
+    values ($1, $5, 'monster', $2, 's', 'd', true, $3::jsonb, $4, now()) returning id`, [c, title, content, content ? 'homebrew' : null, status])).rows[0].id;
+  const empty = await ins('Text only listing', null);
+  const draft = await ins('Unfinished draft', null, 'draft');
+  const real = await ins('Real listing', JSON.stringify({ kind: 'monster', name: 'X', data: {} }));
+  await db.query(`insert into public.marketplace_library (user_id, listing_id, source) values ($1, $2, 'free')`, [buyer, empty]);
+  await db.exec(sql);
+  await db.exec(sql); // safe to run again
+  const exists = async (id) => (await db.query('select 1 from public.marketplace_listings where id = $1', [id])).rows.length === 1;
+  assert.equal(await exists(empty), false, 'the text-only published listing is deleted');
+  assert.equal(await exists(draft), true, 'a draft without content yet is never touched');
+  assert.equal(await exists(real), true, 'a listing with content stays');
+  assert.equal((await db.query('select count(*)::int as n from public.marketplace_listings_backup_20261125 where id = $1', [empty])).rows[0].n, 1, 'backed up once');
+  assert.equal((await db.query('select count(*)::int as n from public.marketplace_library_backup_20261125 where listing_id = $1', [empty])).rows[0].n, 1, 'its library row is backed up');
+  assert.match((await as(buyer, 'select * from public.marketplace_listings_backup_20261125').catch((e) => ({ error: e.message }))).error || '', /permission denied/, 'backups are not readable through the API');
+});
+
+test('marketplace: paid content is only readable after buying (no direct SELECT of content); official listings are server-only', async () => {
+  const owner = await newUser('mk-official-owner@example.com');
+  const buyer = await newUser('mk-official-buyer@example.com');
+  const id = (await db.query(`insert into public.marketplace_listings (creator_id, status, kind, title, summary, description, price_cents, rights_confirmed, content, content_kind, published_at, official)
+    values ($1, 'published', 'monster', 'Premium bestiary', 's', 'd', 399, true, '{"bundle":true,"name":"B","entries":[{"kind":"monster","name":"X","data":{}}]}'::jsonb, 'homebrew', now(), true) returning id`, [owner])).rows[0].id;
+  assert.match((await as(buyer, 'select content from public.marketplace_listings where id = $1', [id]).catch((e) => ({ error: e.message }))).error || '', /permission denied/, 'content can\'t be selected directly');
+  const row = (await as(buyer, 'select id, title, price_cents, official, content_kind from public.marketplace_listings where id = $1', [id])).rows[0];
+  assert.equal(row.official, true, 'every other column (and official) stays readable');
+  assert.match((await as(buyer, 'select public.listing_content($1)', [id]).catch((e) => ({ error: e.message }))).error || '', /Get this listing first/, 'not before buying');
+  await db.query(`insert into public.marketplace_library (user_id, listing_id, source) values ($1, $2, 'purchase')`, [buyer, id]);
+  const got = (await as(buyer, 'select public.listing_content($1) as c', [id])).rows[0].c;
+  assert.equal(got.kind, 'homebrew');
+  assert.equal(got.content.entries.length, 1, 'the buyer gets the content through listing_content');
+  assert.match((await as(owner, `insert into public.marketplace_listings (kind, title, rights_confirmed, official) values ('monster', 'Sneaky', true, true)`).catch((e) => ({ error: e.message }))).error || '', /permission denied/, 'clients can\'t mark a listing official');
+  assert.match((await as(owner, 'update public.marketplace_listings set official = false where id = $1', [id]).catch((e) => ({ error: e.message }))).error || '', /permission denied/);
+});
+
+// The paid content is git-ignored (supabase/private/), so this runs only where the private seed exists.
+const PAID_SEED = path.join(ROOT, 'supabase/private/paid-originals.seed.sql');
+test('marketplace: the private paid-Originals seed publishes official, paid listings whose content only buyers get', { skip: !fs.existsSync(PAID_SEED) && 'no private seed here' }, async () => {
+  const owner = await newUser('mk-seed-owner@example.com');
+  const buyer = await newUser('mk-seed-buyer@example.com');
+  const sql = fs.readFileSync(PAID_SEED, 'utf8').replace(/'[0-9a-f-]{36}'::uuid/g, `'${owner}'::uuid`);
+  await db.exec(sql);
+  await db.exec(sql); // safe to run again
+  const rows = (await as(buyer, `select id, title, price_cents, official, content_kind, status from public.marketplace_listings where official and creator_id = $1 order by price_cents desc`, [owner])).rows;
+  assert.equal(rows.length, 5);
+  assert.ok(rows.every((r) => r.official && r.status === 'published' && r.price_cents >= 199));
+  for (const r of rows) {
+    assert.match((await as(buyer, 'select public.listing_content($1)', [r.id]).catch((e) => ({ error: e.message }))).error || '', /Get this listing first/, r.title + ' is locked before buying');
+    await db.query(`insert into public.marketplace_library (user_id, listing_id, source) values ($1, $2, 'purchase')`, [buyer, r.id]);
+    const c = (await as(buyer, 'select public.listing_content($1) as c', [r.id])).rows[0].c;
+    if (r.content_kind === 'homebrew') assert.ok(c.content.bundle && c.content.entries.length >= 5, r.title + ' bundle');
+    else assert.ok(c.content.content.chapters.length >= 4 && c.content.content.encounters.length >= 4, r.title + ' adventure');
+  }
 });
 
 test('marketplace AI review: moderators are notified; only they read verdicts; only the server publishes, and only an unchanged, low-risk, fully checked, unreported listing in ai_auto mode', async () => {

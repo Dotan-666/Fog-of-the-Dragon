@@ -104,6 +104,8 @@ test('images: battle maps are asked for as top-down grids; illustrations are lab
   assert.ok(!/grid/.test(w));
   assert.equal(img.validateRequest({ kind: 'selfie', prompt: 'xxxxxx' }).ok, false);
   assert.deepEqual(J(img.geminiImageBody('x', '1:1').generationConfig), { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '1:1' } });
+  assert.deepEqual(J(img.geminiImageBody('x', '3:4', 'gemini-nano-banana-2.1').generationConfig), { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '3:4', imageSize: '1K' } }, 'Gemini 3 image models are asked for 1K, the cheapest size');
+  assert.deepEqual(J(img.geminiImageBody('x', '1:1', 'gemini-2.5-flash-image').generationConfig), { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '1:1' } }, 'gemini-2.5 image models get no imageSize');
   assert.deepEqual(J(img.pickImage({ candidates: [{ content: { parts: [{ text: 'here' }, { inlineData: { mimeType: 'image/png', data: 'AAAA' } }] } }] })), { ok: true, data: 'AAAA', mime: 'image/png' });
   assert.match(img.pickImage({ candidates: [{ finishReason: 'SAFETY', content: { parts: [] } }] }).reason, /safety/);
   assert.match(img.pickImage({ candidates: [{ content: { parts: [{ text: 'I cannot draw' }] } }] }).reason, /without a picture/, 'text is never passed off as an image');

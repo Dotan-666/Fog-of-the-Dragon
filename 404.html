@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>404 — Page Not Found | Fog of the Dragon</title>
+  <!--
+    GitHub Pages serves this file, with HTTP status 404, for every URL under the site that has no file
+    (e.g. /Fog-of-the-Dragon/random/path). It can be shown at any depth, so every relative URL below is resolved
+    against the site root: /Fog-of-the-Dragon/ on GitHub Pages, / when served locally. The stylesheets are added
+    by this script (not as <link> tags) so the browser's preloader never requests them relative to the wrong folder.
+  -->
+  <script>
+    (function () {
+      var m = /^\/Fog-of-the-Dragon\//i.exec(location.pathname);
+      var root = m ? m[0] : '/';
+      var base = document.createElement('base');
+      base.href = root;
+      document.head.appendChild(base);
+      ['main', 'auth', 'theme', '404'].forEach(function (name) {
+        var l = document.createElement('link');
+        l.rel = 'stylesheet';
+        l.href = root + 'Styles/' + name + '.css';
+        document.head.appendChild(l);
+      });
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'><style>path{stroke:%231a1a1a}path.red{stroke:%23d62839}@media(prefers-color-scheme:dark){path:not(.red){stroke:%23ffffff}}</style><path d='M16 3L4 9L16 15L28 9L16 3Z' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path d='M4 17L16 23L28 17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path class='red' d='M4 23L16 29L28 23' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+</head>
+<body class="error-body">
+
+  <main class="error-page">
+
+    <!-- Visual Backdrop with FOD Dragon Watermark -->
+    <div class="error-bg">
+      <div class="error-dragon-artwork" style="background-image: url('Assets/Pictures/FOD.jpg');"></div>
+      <div class="error-bg-glow"></div>
+      <div class="error-bg-overlay"></div>
+    </div>
+
+    <!-- Main Content Container -->
+    <section class="error-container">
+
+      <!-- Brand Logo Header -->
+      <a class="auth-brand error-brand" href="index.html" aria-label="Fog of the Dragon Home">
+        <span class="auth-brand-icon">
+          <svg class="brand-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 3L4 9L16 15L28 9L16 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 17L16 23L28 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 23L16 29L28 23" stroke="#d62839" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        </span>
+        <span class="auth-brand-text">Fog of the Dragon</span>
+      </a>
+
+      <!-- Card Content -->
+      <div class="error-card">
+        <span class="er-mimic" data-fog-creature="mimic"></span>
+
+        <div class="error-badge">
+          <span class="error-code">404</span>
+          <span class="error-dice-tag">Roll for Perception: Natural 1</span>
+        </div>
+
+        <h1 class="error-title">404 — Page Not Found</h1>
+
+        <p class="error-description">
+          The path you seek has been consumed by the dragon's fog. The page may have been moved, destroyed by a fireball, or never existed in this realm.
+        </p>
+        <p class="error-path" hidden>Not found: <code id="error-path"></code></p>
+
+        <!-- Navigation Actions -->
+        <div class="error-actions">
+          <a href="index.html" class="btn btn-primary btn-with-icon">
+            <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            <span>Back to the Home Page</span>
+          </a>
+
+          <a href="Pages/dashboard.html" class="btn btn-outline-crimson btn-with-icon">
+            <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+            <span>Go to the Dashboard</span>
+          </a>
+        </div>
+
+      </div>
+
+      <!-- Footer Info -->
+      <footer class="error-footer">
+        <span>Need assistance? <a href="Pages/contact.html" class="auth-link">Contact Support</a></span>
+      </footer>
+
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var p = location.pathname.replace(/^\/Fog-of-the-Dragon/i, '') || '/';
+      if (p === '/' || p === '/404.html') return;
+      try { p = decodeURIComponent(p); } catch (e) { /* malformed escape: show it as typed */ }
+      document.getElementById('error-path').textContent = p.slice(0, 160);
+      document.querySelector('.error-path').hidden = false;
+    })();
+    (function () {
+      var s = document.createElement('script');
+      s.src = document.baseURI.replace(/[^/]*$/, '') + 'JS/fog-creatures.js';
+      document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>

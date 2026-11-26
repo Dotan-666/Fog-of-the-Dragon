@@ -59,7 +59,8 @@
       var d = e.data;
       // Your own private library: search covers all of your text, including an NPC's personality and secrets.
       return [e.name, e.summary, M().KINDS[e.kind].label, M().subtitle(e), d.description, d.role, d.type, d.typeTags, d.category,
-        d.appearance, d.motivation, d.personality, d.secrets, d.baseItem, d.higherLevels].join(' ').toLowerCase();
+        d.appearance, d.motivation, d.personality, d.secrets, d.baseItem, d.higherLevels,
+        d.source && d.source.type === 'marketplace' ? 'marketplace' : ''].join(' ').toLowerCase();
     }
 
     function filtered() {
@@ -82,7 +83,7 @@
         '<span class="hb-card-art' + (e.data.image ? ' has-picture' : '') + '">' +
         '<img class="hb-card-type-art" src="' + esc(M().artUrl(e.kind)) + '" alt="" width="72" height="72">' +
         (e.data.image ? '<img class="hb-card-picture" data-img-path="' + esc(e.data.image.path) + '" alt="">' : '') + '</span>' +
-        '<span class="hb-card-text"><span class="hb-card-kind">' + esc(K.label) + '</span>' +
+        '<span class="hb-card-text"><span class="hb-card-kind">' + esc(K.label) + (e.data.source && e.data.source.type === 'marketplace' ? ' <span class="hb-tag-marketplace">Marketplace</span>' : '') + '</span>' +
         '<strong class="hb-card-title">' + esc(e.name) + '</strong>' +
         '<span class="hb-card-sub">' + esc(M().subtitle(e)) + '</span>' +
         (e.summary ? '<span class="hb-card-summary">' + esc(e.summary) + '</span>' : '') + '</span></a>' +

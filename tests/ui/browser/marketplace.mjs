@@ -27,46 +27,67 @@ await run('store', async () => {
   await go('buyer', '#marketplace', '&mreset=1');
   await page.evaluate(() => { Object.keys(localStorage).filter((k) => k.startsWith('fog_cart_v1_')).forEach((k) => localStorage.removeItem(k)); sessionStorage.clear(); });
   await go('buyer', '#marketplace');
-  check('Store: products with art, name, price, category and both actions', (await page.$$('.mk-product')).length === 8 && (await page.$$('.mk-product svg.mk-art')).length === 8 && /\$12\.99/.test(await txt('#mk-store-grid')) && (await page.$$('[data-mk="buy-store"]')).length === 8);
-  check('Store: real product photos load (7 of 8 have one) with the print design inset; a product without a photo shows its design', await page.evaluate(async () => {
+  check('Store: 28 products with photo, type, name, price and both actions', (await page.$$('.mk-product')).length === 28 && /\$12\.99/.test(await txt('#mk-store-grid')) && (await page.$$('[data-mk="buy-store"]')).length === 28);
+  check('Store: every product shows its own photo (no reused photo, no drawn stand-in)', await page.evaluate(async () => {
     const imgs = [...document.querySelectorAll('.mk-product img.mk-photo')];
-    await Promise.all(imgs.map((i) => i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; })));
-    return imgs.length === 7 && imgs.every((i) => i.naturalWidth > 100) && document.querySelectorAll('.mk-product .mk-print svg').length === 7 &&
-      !document.querySelector('[data-sku="stickers-crit-fails"] img') && !!document.querySelector('[data-sku="stickers-crit-fails"] .mk-card-art > svg');
+    imgs.forEach((i) => { i.loading = 'eager'; }); // lazy images below the fold never load in a headless page
+    await Promise.all(imgs.map((i) => i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; setTimeout(ok, 8000); })));
+    return imgs.length === 28 && imgs.every((i) => i.naturalWidth > 100) && new Set(imgs.map((i) => i.src)).size === 28 && !document.querySelector('.mk-product .mk-print');
   }));
-  check('Store: clearly marked as a demo store with mockup images', /Demo store/.test(await txt('.mk-banner')) && /Demo mockup/.test(await page.$eval('.mk-product svg', (s) => s.textContent)));
+  check('Store: says nothing is charged or shipped; only categories that have products', /Nothing is charged or shipped/.test(await txt('.mk-banner')) && !(await page.$('[data-mk-cat="books"]')));
   await tap('[data-mk-cat="clothing"]'); await sleep(150);
-  check('Store: category filter', (await page.$$('.mk-product')).length === 2);
-  await tap('[data-mk-cat=""]');
-  await page.type('#mk-store-q', 'mug'); await sleep(150);
-  check('Store: search', (await page.$$('.mk-product')).length === 1);
+  check('Store: category filter', (await page.$$('.mk-product')).length === 5);
+  await tap('[data-mk-type="Cap"]'); await sleep(150);
+  check('Store: type filter inside the category', (await page.$$('.mk-product')).length === 2);
+  await tap('[data-mk="store-clear"]'); await sleep(150);
+  await page.select('#mk-store-sort', 'price-desc'); await sleep(150);
+  check('Store: sort by price', /Carved Wooden DM Screen/.test(await page.$eval('.mk-product .mk-card-title', (e) => e.innerText)));
+  await page.select('#mk-store-sort', 'featured');
+  await page.type('#mk-store-q', 'neoprene'); await sleep(150);
+  check('Store: search also matches product details', (await page.$$('.mk-product')).length === 1);
   await page.$eval('#mk-store-q', (e) => { e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); });
-  await tap('[data-mk="product"][data-sku="tee-nat1-club"]'); await sleep(300);
-  check('Store: product details modal with size and quantity', await page.$('dialog.mk-modal [name=choice]') !== null && /Nat 1 Club/.test(await txt('dialog.mk-modal')));
-  check('Store: the details show the photo, the print design and the photo credit with its source link', await page.$('dialog.mk-modal .mk-detail-photo img') !== null && await page.$('dialog.mk-modal .mk-detail-print svg') !== null &&
-    /Test Photographer, CC BY 4\.0/.test(await txt('dialog.mk-modal .mk-fine')) && (await page.$eval('dialog.mk-modal .mk-fine a', (a) => a.href)).startsWith('https://commons.wikimedia.org/'));
+  await tap('[data-mk="product"][data-sku="tee-dad-stat-block"]'); await sleep(300);
+  check('Store: product details modal with size and quantity', await page.$('dialog.mk-modal [name=choice]') !== null && /DAD Stat Block/.test(await txt('dialog.mk-modal')));
+  check('Store: the details show the product photo and say checkout is simulated', await page.$('dialog.mk-modal .mk-detail-photo img.mk-photo') !== null && /checkout is simulated/.test(await txt('dialog.mk-modal .mk-fine')));
   await page.select('dialog.mk-modal [name=choice]', 'XL');
   await page.$eval('dialog.mk-modal [name=qty]', (e) => { e.value = '2'; });
   await tap('dialog.mk-modal [data-act="add"]'); await sleep(300);
   let c = await cartItems();
   check('Cart: added with the chosen size and quantity', c.length === 1 && c[0].quantity === 2 && c[0].options.size === 'XL', JSON.stringify(c));
-  await tap('[data-mk="add-store"][data-sku="mug-tavern"]'); await sleep(200);
-  await tap('[data-mk="add-store"][data-sku="mug-tavern"]'); await sleep(200);
+  await tap('[data-mk="add-store"][data-sku="mug-dragon-egg"]'); await sleep(200);
+  await tap('[data-mk="add-store"][data-sku="mug-dragon-egg"]'); await sleep(200);
   c = await cartItems();
-  check('Cart: adding again increases the quantity', c.find((i) => i.ref === 'mug-tavern').quantity === 2);
+  check('Cart: adding again increases the quantity', c.find((i) => i.ref === 'mug-dragon-egg').quantity === 2);
   await go('buyer', '#marketplace/cart');
   check('Cart: persists across pages and reloads', (await page.$$('.mk-cart-row')).length === 2);
   check('Cart: store items show their product photo', (await page.$$('.mk-cart-row .mk-thumb img')).length === 2);
-  check('Cart: subtotal', /\$89\.96/.test(await txt('.mk-sum')), await txt('.mk-sum'));
-  await tap('[data-mk="qty"][data-k="store:mug-tavern"][data-d="-1"]'); await sleep(200);
-  check('Cart: change quantity', (await cartItems()).find((i) => i.ref === 'mug-tavern').quantity === 1 && /\$72\.97/.test(await txt('.mk-sum')));
-  await tap('[data-mk="rm-cart"][data-k="store:mug-tavern"]'); await sleep(200);
+  check('Cart: subtotal', /\$105\.96/.test(await txt('.mk-sum')), await txt('.mk-sum'));
+  await tap('[data-mk="qty"][data-k="store:mug-dragon-egg"][data-d="-1"]'); await sleep(200);
+  check('Cart: change quantity', (await cartItems()).find((i) => i.ref === 'mug-dragon-egg').quantity === 1 && /\$75\.97/.test(await txt('.mk-sum')));
+  await tap('[data-mk="rm-cart"][data-k="store:mug-dragon-egg"]'); await sleep(200);
   check('Cart: remove', (await page.$$('.mk-cart-row')).length === 1);
+});
+
+await run('originals', async () => {
+  await go('buyer', '#marketplace/originals');
+  const free = await page.evaluate(() => FogMarket.originals().length);
+  const premium = await page.evaluate(async () => (await FogMarket.officialListings()).listings.length);
+  check('Originals: every free and Premium Original is shown and labelled', free >= 20 && premium >= 1 && (await page.$$('.mk-orig')).length === free + premium &&
+    (await page.$$('.mk-orig .mk-price.is-free')).length === free && (await page.$$('.mk-orig.is-paid .mk-orig-badge.is-premium')).length === premium && /written by the Fog of the Dragon team/.test(await txt('.mk-orig-banner')));
+  await tap('[data-mk-otype="map"]'); await sleep(150);
+  check('Originals: type filter (maps carry real map images)', (await page.$$('.mk-orig')).length === 2 && (await page.$$('.mk-orig .mk-orig-media.is-image img')).length === 2);
+  await go('buyer', '#marketplace/original/fod-mistscale-wyrm');
+  check('Originals: detail page previews the full stat block', /Legendary Actions/.test(await txt('.mk-orig-includes')) && /Challenge Rating/.test(await txt('.mk-orig-includes')));
+  await tap('[data-mk="add-original"]'); await sleep(1500);
+  const hb = await page.evaluate(async () => (await FogHomebrewStore.list()).entries.filter((e) => e.data.source && e.data.source.listingId === 'fod-mistscale-wyrm'));
+  check('Originals: "Add to my Homebrew" copies it into Homebrew, marked with its origin', hb.length === 1 && hb[0].kind === 'monster' && /In your Homebrew/.test(await txt('.mk-orig-page')));
+  await go('buyer', '#grimoire');
+  check('Originals: the entry appears in the Homebrew tab with the Marketplace tag', /Mistscale Wyrm/.test(await txt('body')) && (await page.$$('.hb-tag-marketplace')).length >= 1);
 });
 
 await run('checkout', async () => {
   await go('buyer', '#marketplace/checkout');
-  check('Checkout: order summary with images and prices', (await page.$$('.mk-sum-items li')).length === 1 && await page.$('.mk-sum-items .mk-thumb img[src*="Assets/Pictures/store/tee-nat1-club.jpg"]') !== null && /\$55\.98/.test(await txt('.mk-sum')));
+  check('Checkout: order summary with images and prices', (await page.$$('.mk-sum-items li')).length === 1 && await page.$('.mk-sum-items .mk-thumb img[src*="Assets/Pictures/store/tee-dad-stat-block.webp"]') !== null && /\$45\.98/.test(await txt('.mk-sum')));
   check('Checkout: payment clearly labelled as a demo', /DEMO — NO REAL PAYMENT/.test(await txt('.mk-demo-pay')) && (await page.$$('[data-mk="testcard"]')).length === 2);
   await page.type('[name=country]', 'Portugal'); await page.type('[name=city]', 'Lisbon'); await page.type('[name=address]', '1 Dragon Way');
   await page.type('[name=cardNumber]', '5555 5555 5555 4444'); await page.type('[name=exp]', '12/30'); await page.type('[name=cvc]', '123');
@@ -86,12 +107,12 @@ await run('checkout', async () => {
   check('Orders: history shows the paid order and the declined attempt as one order', (await page.$$('.mk-myrow')).length === 1 && /Paid/.test(await txt('.mk-mylist')) && /demo payment/.test(await txt('.mk-mylist')));
   // buy now does not touch the cart
   await go('buyer', '#marketplace');
-  await tap('[data-mk="add-store"][data-sku="d20-nat1-resin"]'); await sleep(150);
-  await tap('[data-mk="buy-store"][data-sku="stickers-crit-fails"]'); await sleep(700);
-  check('Buy now: straight to checkout with just that item', /#marketplace\/checkout/.test(page.url()) && (await page.$$('.mk-sum-items li')).length === 1 && /Sticker Pack/.test(await txt('.mk-sum-items')));
+  await tap('[data-mk="add-store"][data-sku="d20-led-light-up"]'); await sleep(150);
+  await tap('[data-mk="buy-store"][data-sku="cap-i-had-a-plan"]'); await sleep(700);
+  check('Buy now: straight to checkout with just that item', /#marketplace\/checkout/.test(page.url()) && (await page.$$('.mk-sum-items li')).length === 1 && /I Had a Plan Cap/.test(await txt('.mk-sum-items')));
   await page.type('[name=country]', 'PT'); await page.type('[name=city]', 'Porto'); await page.type('[name=address]', '2 Rua');
   await tap('[data-mk="testcard"]:not(.is-decline)'); await tap('#mk-pay'); await sleep(900);
-  check('Buy now: the cart still has the other item', (await cartItems()).length === 1 && (await cartItems())[0].ref === 'd20-nat1-resin');
+  check('Buy now: the cart still has the other item', (await cartItems()).length === 1 && (await cartItems())[0].ref === 'd20-led-light-up');
   await go('buyer', '#marketplace/checkout', '&demopay=0');
   check('Checkout: says plainly when demo payments are switched off', /switched off/.test(await txt('.mk-sum')));
 });
@@ -334,7 +355,7 @@ await run('visual', async () => {
     await go('buyer', '#marketplace', theme); await page.screenshot({ path: SHOTS + '/mk-store' + (theme ? '-light' : '') + '.png', fullPage: true });
     await go('buyer', '#marketplace/community', theme); await page.screenshot({ path: SHOTS + '/mk-community' + (theme ? '-light' : '') + '.png', fullPage: true });
   }
-  await go('buyer', '#marketplace'); await tap('[data-mk="add-store"][data-sku="hoodie-fog"]'); await sleep(200);
+  await go('buyer', '#marketplace'); await tap('[data-mk="add-store"][data-sku="tankard-dungeon-master"]'); await sleep(200);
   await go('buyer', '#marketplace/cart'); await tap('a[href="#marketplace/checkout"]'); await sleep(600);
   await page.screenshot({ path: SHOTS + '/mk-checkout.png', fullPage: true });
   await page.setViewport({ width: 390, height: 800 });

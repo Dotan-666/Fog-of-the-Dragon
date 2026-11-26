@@ -312,7 +312,7 @@
 .lp-mock:hover { transform: translateY(-4px) rotate(-0.3deg); border-color: color-mix(in srgb, var(--phase, #e85a6a) 45%, var(--lp-oxblood)); box-shadow: 0 26px 50px -24px rgba(0, 0, 0, 0.9), 0 0 0 1px color-mix(in srgb, var(--phase, #e85a6a) 15%, transparent); }
 /* the campaign hub sketch sits on an old map (public domain), barely there */
 .lp-mock-map { position: relative; isolation: isolate; overflow: hidden; }
-.lp-mock-map::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url('../Assets/Pictures/store/poster-dragon-map.jpg') center / cover; opacity: 0.09; filter: sepia(1) saturate(0.6) brightness(1.4); mix-blend-mode: screen; }
+.lp-mock-map::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url('../Assets/Pictures/landing/knight-gothic-texture.jpg') center / cover; opacity: 0.09; filter: sepia(1) saturate(0.6) brightness(1.4); mix-blend-mode: screen; }
 .lp-mock-map dt { color: color-mix(in srgb, var(--lp-brass) 70%, var(--lp-ash)); }
 
 /* philosophy: the real table, framed in an arch (the page's signature shape) */

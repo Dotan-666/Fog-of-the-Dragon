@@ -14,3 +14,6 @@ package-lock.json
 # OS / editor noise
 .DS_Store
 Thumbs.db
+
+# Paid FOD Originals content and its seed SQL: kept out of the public repo so it can only be read after purchase
+supabase/private/

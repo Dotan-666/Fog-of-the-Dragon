@@ -675,7 +675,7 @@
       if (!alive) return;
       $('#hb-banner').hidden = true;
       $('#hb-save').hidden = false;
-      $('#hb-ed-kicker').textContent = 'Homebrew · ' + M().KINDS[entry.kind].label;
+      $('#hb-ed-kicker').innerHTML = 'Homebrew · ' + esc(M().KINDS[entry.kind].label) + (entry.data.source && entry.data.source.type === 'marketplace' ? ' <span class="hb-tag-marketplace">Marketplace</span>' : '');
       $('#hb-ed-layout').hidden = false;
       renderForm();
       renderPreview();

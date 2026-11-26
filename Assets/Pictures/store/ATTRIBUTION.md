@@ -1,38 +1,53 @@
 # Store product photos
 
-Photos of the product types sold in the Fog of the Dragon store, sourced from Unsplash, Pexels, Wikimedia Commons, and other free-license sources.
-They show the kind of item (a mug, a hoodie, a dice set); the Fog of the Dragon print design for each product is drawn by `JS/Dashboard/marketplace/store-art.js`.
-Photos may be cropped or scaled in the page. No photo shows a third-party logo or official D&D artwork.
+Catalog v3 (2026-11-25, `supabase/migrations/20261125120000_store_catalog_v3.sql`): every product in the official store
+uses a product photo uploaded to this folder by the site owner. Each product has its own photo; no photo is shared
+between products. The site owner is responsible for having the right to use these photos (they were supplied without a
+source or license note; many look like retailer listing photos, so confirm the rights before going public).
 
-| File | Photo | Author | License |
-|---|---|---|---|
-| beanie-dragon.jpg | [Slouchy beanie with stars. Jacquard knitting pattern.jpg](https://commons.wikimedia.org/wiki/File:Slouchy_beanie_with_stars._Jacquard_knitting_pattern.jpg) | Olivia Craftox | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
-| campaign-notebook.jpg | [Dice resting on a book](https://unsplash.com/photos/oEyUkJwT8_M) | Nika Benedictova | [Unsplash License](https://unsplash.com/license) |
-| cap-crit.jpg | [Baseball cap.png](https://commons.wikimedia.org/wiki/File:Baseball_cap.png) | Original photograph by TexasRebel (derivative by ReneeWrites) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
-| cup-travel-nat20.jpg | [Travel mug.jpg](https://commons.wikimedia.org/wiki/File:Travel_mug.jpg) | Brugo | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
-| d20-nat1-resin.jpg | [Close-up of a die on a table](https://unsplash.com/photos/oGAf4jsC0Fw) | galxrax rax | [Unsplash License](https://unsplash.com/license) |
-| dice-bag-hoard.jpg | [Bag full of dice on a wooden table](https://unsplash.com/photos/TMZFTJXtorc) | Nika Benedictova | [Unsplash License](https://unsplash.com/license) |
-| dice-set-dragonfire.jpg | [Gold dice on a table](https://unsplash.com/photos/UM6vbyYfyJ0) | S L | [Unsplash License](https://unsplash.com/license) |
-| dice-set-mimic.jpg | [Colorful polyhedral dice on white surface](https://unsplash.com/photos/wnrcrf3EvBE) | Happily Sad | [Unsplash License](https://unsplash.com/license) |
-| dice-tower-keep.jpg | [HalfTImberedDiceTower.jpg](https://commons.wikimedia.org/wiki/File:HalfTImberedDiceTower.jpg) | SteveBaker | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
-| dice-tray-fog.jpg | [I bought new china as a dice tray. (8011365541).jpg](https://commons.wikimedia.org/wiki/File:I_bought_new_china_as_a_dice_tray._(8011365541).jpg) | yoppy from Kawasaki, Kanagawa, Japan | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
-| dm-screen-fog.jpg | [View from behind the screen (8735516858).jpg](https://commons.wikimedia.org/wiki/File:View_from_behind_the_screen_(8735516858).jpg) | Graham Campbell from Glasgow, Scotland | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
-| hoodie-fog.jpg | [Holzweiler hanger hoodie (upper).jpg](https://commons.wikimedia.org/wiki/File:Holzweiler_hanger_hoodie_(upper).jpg) | Premeditated | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| mini-bases-pack.jpg | [Figurines and Dice on Board Game Map](https://www.pexels.com/photo/figurines-and-dice-on-board-game-map-7018123/) | Stephen Hardy | [Pexels License](https://www.pexels.com/license/) |
-| mousepad-initiative.jpg | [Dungeons and Dragons game.jpg](https://commons.wikimedia.org/wiki/File:Dungeons_and_Dragons_game.jpg) | Moroboshi (Rocco Pier Luigi) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
-| mug-dm-tears.jpg | [Black-and-white-coffee-cup-mug (23698833853) (cropped).jpg](https://commons.wikimedia.org/wiki/File:Black-and-white-coffee-cup-mug_(23698833853)_(cropped).jpg) | www.Pixel.la Free Stock Photos | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
-| mug-tavern.jpg | [White Ceramic Mug Filled With Coffee Beside Coffee Beans (43087322071).jpg](https://commons.wikimedia.org/wiki/File:White_Ceramic_Mug_Filled_With_Coffee_Beside_Coffee_Beans_(43087322071).jpg) | Janko Ferlic | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
-| notebook-spellbook.jpg | [Open book on dark background](https://unsplash.com/photos/YC8qqp50BdA) | Mikołaj | [Unsplash License](https://unsplash.com/license) |
-| poster-dragon-map.jpg | [Miniature knight in a gothic scene](https://unsplash.com/photos/6n0-EOv-Fzc) | Tao Yuan | [Unsplash License](https://unsplash.com/license) |
-| chest-mimic.jpg | [Wooden chest on hardwood floor](https://unsplash.com/photos/cw78QJcjG-4) | — | [Unsplash License](https://unsplash.com/license) |
-| condition-rings.jpg | [Colorful translucent rings](https://unsplash.com/photos/brbSJP4AyJM) | — | [Unsplash License](https://unsplash.com/license) |
-| cup-travel.jpg | [Insulated travel tumbler on grass](https://unsplash.com/photos/cw78QJcjG-4) | — | [Unsplash License](https://unsplash.com/license) |
-| hoodie-dark.jpg | [Black hoodie with text design](https://unsplash.com/photos/cw78QJcjG-4) | — | [Unsplash License](https://unsplash.com/license) |
-| poster-art.jpg | [Fantasy monster painting](https://unsplash.com/photos/s3PpS4-CitY) | — | [Unsplash License](https://unsplash.com/license) |
-| spellbook-old.jpg | [Old bookshelf with antique books](https://unsplash.com/photos/YLSwjSy7stw) | — | [Unsplash License](https://unsplash.com/license) |
-| sticker-sheet.jpg | [Wall covered in colorful stickers](https://unsplash.com/photos/mWcSBg1zb8o) | — | [Unsplash License](https://unsplash.com/license) |
-| stickers-crit-fails.jpg | [Multicolored dice stacked in a pile](https://unsplash.com/photos/uQNlqaH9KH4) | Tasha Kostyuk | [Unsplash License](https://unsplash.com/license) |
-| template-aoe.jpg | [Board game with colorful wooden pieces](https://unsplash.com/photos/VVCd8C4mtnw) | Amos K | [Unsplash License](https://unsplash.com/license) |
-| tee-mimic.jpg | [Ironed black T-shirt (003).JPG](https://commons.wikimedia.org/wiki/File:Ironed_black_T-shirt_(003).JPG) | Juan de Vojníkov | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
-| tee-nat1-club.jpg | [Ironed black T-shirt (001).JPG](https://commons.wikimedia.org/wiki/File:Ironed_black_T-shirt_(001).JPG) | Juan de Vojníkov | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
-| tee-trust-dm.jpg | [Ringflash Tshirt Blank Template (3214240974).jpg](https://commons.wikimedia.org/wiki/File:Ringflash_Tshirt_Blank_Template_(3214240974).jpg) | THOR | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+The `photo` column only accepts lowercase file names, so each upload has a descriptive lowercase copy. The original
+uploads are kept unchanged next to their copies.
+
+| Product file (used by the store) | Original upload | Product |
+|---|---|---|
+| dice-blue-dragon-core.jpg | UntitQled.jpg | Blue Dragon Core Dice Set |
+| dice-skull-resin.jpg | UntitSled.jpg | Crimson Skull Dice Set |
+| dice-crimson-rune.webp | Untitled.webp | Crimson Rune Dice Set |
+| dice-blue-red-swirl.webp | Untitleed.webp | Blue & Crimson Swirl Dice Set |
+| dice-blue-flash-stone.jpg | images.jpg | Blue Flash Stone Dice Set |
+| dice-black-green-d100.jpg | images1.jpg | Venom Complete Dice Set with D100 |
+| dice-red-dragon-eye.jpg | imahges.jpg | Red Dragon Eye Dice Set |
+| d20-led-light-up.jpg | smart-cube.jpg | Light-Up LED D20 |
+| tower-red-dragon-keep.jpg | imaWges.jpg | Red Dragon Keep Dice Tower |
+| tower-skull-castle.jpg | imagaes.jpg | Skull Citadel Dice Tower |
+| tower-wyrm-watch.jpg | imagdes.jpg | Wyrm's Watch Dice Tower |
+| bag-goblin-head.jpg | imadsges.jpg | Goblin Head Dice Bag |
+| bag-charcoal-drawstring.jpg | imageas.jpg | Charcoal Drawstring Dice Bag |
+| bag-dragon-eye.jpg | imasgses.jpg | Dragon Eye Dice Bag |
+| screen-roll-for-initiative.jpg | imagexs.jpg | Roll for Initiative DM Screen |
+| screen-dungeon-master-wood.jpg | imagses.jpg | Carved Wooden DM Screen |
+| screen-violet-dragon.jpg | imakges.jpg | Violet Dragon DM Screen |
+| screen-dragon-art.jpg | imasges.jpg | Dragonfire DM Screen with Reference Sheets |
+| mat-parchment-grid.webp | Untqitled.webp | Parchment Grid Battle Mat (36 × 24 in) |
+| mat-neoprene-overlays.jpg | imaswges.jpg | Battle Map & Game Mat with Grid Overlays |
+| tee-dont-worry-plan.webp | Untitaled.webp | Don't Worry, I Have a Plan T-Shirt |
+| tee-dad-stat-block.webp | Untitfled.webp | DAD Stat Block T-Shirt |
+| tee-roll-for-concentration.webp | shopping.webp | Roll for Concentration T-Shirt |
+| cap-i-had-a-plan.jpg | a.jpg | I Had a Plan Cap |
+| cap-embroidered-dice.jpg | imagaaes.jpg | Embroidered Dice Cap |
+| glasses-mythic-dragon.webp | Undtitled.webp | Mythic Dragon Glass Collection |
+| mug-dragon-egg.webp | Untitledd.webp | Dragon Egg Mug |
+| tankard-dungeon-master.jpg | aimages.jpg | Dungeon Master Wooden Tankard |
+
+## Files in this folder that the store does not use
+
+| File | Why |
+|---|---|
+| imaages.jpg | A blank parchment grid mat that looks like the same product as `Untqitled.webp` (no size or details visible), so it was not listed as a separate product. |
+| imgreEs.htm | Not an image: a saved Google Images web page that points to an Amazon photo. |
+| hoodie-fog.jpg | Photo from the old catalog: [Holzweiler hanger hoodie (upper).jpg](https://commons.wikimedia.org/wiki/File:Holzweiler_hanger_hoodie_(upper).jpg), Premeditated, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). |
+| poly-dice-wood.jpg | Stock photo from an earlier attempt: [Polyhedral dice on wooden surface](https://www.pexels.com/photo/7061817/), Stephen Hardy, [Pexels License](https://www.pexels.com/license/). |
+| tumbler-outdoor.jpg | Stock photo from an earlier attempt (shows a third-party brand logo): [Hand holding insulated bottle by stream](https://www.pexels.com/photo/14022334/), dimkidama, [Pexels License](https://www.pexels.com/license/). |
+
+The photos of the previous catalogs (removed from this folder) and their credits are in the Git history of this file.
+Two of them are still used by the landing page and now live in `Assets/Pictures/landing/` (see the ATTRIBUTION.md there).
