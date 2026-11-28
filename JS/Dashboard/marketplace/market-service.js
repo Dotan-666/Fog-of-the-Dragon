@@ -116,8 +116,9 @@
     // Before 20261118120000_store_photos.sql is run the photo columns don't exist: show the designs only.
     if (res.error && /photo/.test(res.error.message || '')) res = await sb().from('marketplace_store_products').select(cols).order('sort');
     if (res.error) return fail(res.error, 'Could not load the store.');
-    return { ok: true, products: res.data.map(function (p) {
-      // Every product shows its own photo; one without a photo shows its drawn design (never another product's photo).
+    // Only products with their own photo from Assets/Pictures/store are sold; a product without one isn't listed.
+    return { ok: true, products: res.data.filter(function (p) { return !!assetUrl(p.photo || ''); }).map(function (p) {
+      // Every product shows its own photo (never another product's photo).
       var photoPath = p.photo || '';
       return { sku: p.sku, category: p.category, name: p.name, summary: p.summary, details: p.details || {}, art: p.art, priceCents: p.price_cents,
         photo: assetUrl(photoPath), photoPath: assetUrl(photoPath) ? photoPath : '', photoCredit: p.photo_credit || '', photoSource: /^https:\/\/(commons\.wikimedia\.org|www\.pexels\.com|unsplash\.com)\//.test(p.photo_source || '') ? p.photo_source : '',
