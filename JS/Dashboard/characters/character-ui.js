@@ -121,9 +121,18 @@
     return '<svg class="portrait-placeholder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
   }
 
-  function attributionHtml() {
-    var m = Api().rules().meta;
-    return '<p>' + escapeHtml(m.attribution) + '</p><p>' + escapeHtml(m.coverageNote) + '</p>';
+  /** Attribution of the active rules, or (editions: ['5e-2024', '5e-2014']) of each listed edition. */
+  function attributionHtml(editions) {
+    var E = global.FogEditions;
+    if (!editions || !E) return metaAttribution(Api().rules().meta);
+    return editions.map(function (e) {
+      var r = E.rulesFor(e);
+      return r && r.meta ? metaAttribution(r.meta) : '<p>' + escapeHtml(E.attribution(e)) + '</p>';
+    }).join('');
+  }
+
+  function metaAttribution(m) {
+    return '<p>' + escapeHtml(m.attribution) + '</p>' + (m.coverageNote ? '<p>' + escapeHtml(m.coverageNote) + '</p>' : '');
   }
 
   global.FogCharacterUI = {

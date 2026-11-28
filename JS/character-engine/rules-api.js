@@ -8,6 +8,12 @@
   function rules() {
     return global.FogRules;
   }
+  /** The edition of the active rules: '5e-2014' (SRD 5.1) or '5e-2024' (SRD 5.2.1). Engine branches ask this. */
+  function edition() {
+    var m = rules() && rules().meta;
+    return m && /2014|5\.1\b/.test(String(m.edition) + ' ' + String(m.id)) ? '5e-2014' : '5e-2024';
+  }
+  function is2014() { return edition() === '5e-2014'; }
 
   function getClass(id) {
     return (id && rules().classes[id]) || null;
@@ -120,7 +126,10 @@
   }
 
   function listClasses() {
-    return rules().meta.supportedClassIds.map(getClass);
+    var ids = rules().meta.supportedClassIds;
+    // plus homebrew classes added by FogHomebrewRules (ids "hb-…")
+    var extra = Object.keys(rules().classes).filter(function (k) { return ids.indexOf(k) < 0 && rules().classes[k].homebrew; });
+    return ids.concat(extra).map(getClass);
   }
 
   function listSpecies() {
@@ -207,6 +216,8 @@
 
   global.FogRulesApi = {
     rules: rules,
+    edition: edition,
+    is2014: is2014,
     getClass: getClass,
     listSubclasses: listSubclasses,
     getSubclass: getSubclass,

@@ -12,11 +12,13 @@
 
 export type ProductKey = 'plan_adventurer_monthly' | 'plan_adventurer_yearly' | 'plan_dm_monthly' | 'plan_dm_yearly' | 'one_shot' | 'campaign_book_digital';
 
-export const PRODUCTS: Record<ProductKey, { kind: 'plan'; planId: 'adventurer' | 'dungeon-master' } | { kind: 'book' } | { kind: 'one_shot' }> = {
-  plan_adventurer_monthly: { kind: 'plan', planId: 'adventurer' },
-  plan_adventurer_yearly: { kind: 'plan', planId: 'adventurer' },
-  plan_dm_monthly: { kind: 'plan', planId: 'dungeon-master' },
-  plan_dm_yearly: { kind: 'plan', planId: 'dungeon-master' },
+// planId = the plan id in public.account_plans (tiers matched by price, 2026-11-28): Adventurer is 'dungeon-master',
+// Dungeon Master is 'fogger-of-the-dragons'. (These used to be the website ids, which the database refused.)
+export const PRODUCTS: Record<ProductKey, { kind: 'plan'; planId: 'dungeon-master' | 'fogger-of-the-dragons' } | { kind: 'book' } | { kind: 'one_shot' }> = {
+  plan_adventurer_monthly: { kind: 'plan', planId: 'dungeon-master' },
+  plan_adventurer_yearly: { kind: 'plan', planId: 'dungeon-master' },
+  plan_dm_monthly: { kind: 'plan', planId: 'fogger-of-the-dragons' },
+  plan_dm_yearly: { kind: 'plan', planId: 'fogger-of-the-dragons' },
   one_shot: { kind: 'one_shot' },
   campaign_book_digital: { kind: 'book' },
 };

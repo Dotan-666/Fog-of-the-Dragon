@@ -61,8 +61,8 @@ const live = { acceptTestMode: false };
 
 test('subscriptions: variant decides the plan; status decides access; end of the paid period is kept', () => {
   const created = ls.interpretEvent(sub('subscription_created'), variants, live);
-  assert.deepEqual({ ...created }, { type: 'plan', userId: U, planId: 'dungeon-master', status: 'active', periodEnd: '2026-12-10T00:00:00Z', providerRef: '77', customerId: '9', portalUrl: 'https://store.lemonsqueezy.com/billing?x', updatedAt: '2026-11-10T00:00:00Z' });
-  assert.equal(ls.interpretEvent(sub('subscription_updated', { variant_id: 110 }), variants, live).planId, 'adventurer', 'a plan change follows the variant');
+  assert.deepEqual({ ...created }, { type: 'plan', userId: U, planId: 'fogger-of-the-dragons', status: 'active', periodEnd: '2026-12-10T00:00:00Z', providerRef: '77', customerId: '9', portalUrl: 'https://store.lemonsqueezy.com/billing?x', updatedAt: '2026-11-10T00:00:00Z' });
+  assert.equal(ls.interpretEvent(sub('subscription_updated', { variant_id: 110 }), variants, live).planId, 'dungeon-master', 'a plan change follows the variant');
   const cancelled = ls.interpretEvent(sub('subscription_cancelled', { status: 'cancelled', ends_at: '2026-12-01T00:00:00Z' }), variants, live);
   assert.equal(cancelled.status, 'canceled');
   assert.equal(cancelled.periodEnd, '2026-12-01T00:00:00Z', 'access runs to the end of the paid period');

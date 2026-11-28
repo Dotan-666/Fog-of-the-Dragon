@@ -20,9 +20,10 @@
   /** All "N (XdY + Z) Type damage" pieces in a text. */
   function damages(text) {
     var out = [];
-    var re = /(\d+)\s*\((\d+d\d+(?:\s*[+−-]\s*\d+)?)\)\s*([A-Z][a-z]+)\s+damage/g;
+    var re = /(\d+)\s*\((\d+d\d+(?:\s*[+−-]\s*\d+)?)\)\s*([A-Za-z]+)\s+damage/g;
+    var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); };
     var m;
-    while ((m = re.exec(text))) out.push({ average: Number(m[1]), dice: m[2].replace(/−/g, '-').replace(/\s+/g, ''), type: m[3] });
+    while ((m = re.exec(text))) out.push({ average: Number(m[1]), dice: m[2].replace(/−/g, '-').replace(/\s+/g, ''), type: cap(m[3]) });
     if (!out.length) {
       var flat = /(?:Hit:_?\s*|Failure:_?\s*)(\d+)\s+([A-Z][a-z]+)\s+damage/.exec(text);
       if (flat) out.push({ average: Number(flat[1]), dice: flat[1], type: flat[2] });
@@ -49,6 +50,28 @@
         type: 'save', ability: ABIL[sv[1]], abilityName: sv[1], dc: Number(sv[2]), area: area,
         multi: /each|every|creatures/i.test(area), half: /half damage/i.test(sv[5] || ''),
         damage: damages(sv[4] || ''), onFail: strip(sv[4] || '').slice(0, 400), onSuccess: strip(sv[5] || '').slice(0, 200),
+      });
+    }
+    // 2014 stat blocks (SRD 5.1): "Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 5 (1d6 + 2) slashing damage."
+    var atk14 = /^(Melee|Ranged|Melee or Ranged) (?:Weapon |Spell )?Attack:\s*([+−-]\d+) to hit,\s*([\s\S]*?)\s*Hit:\s*([\s\S]*)$/.exec(text);
+    if (atk14) {
+      return Object.assign(base, {
+        type: 'attack', attackKind: atk14[1].toLowerCase(), bonus: Number(atk14[2].replace('−', '-')), reach: atk14[3].replace(/[.,]\s*$/, '').trim(),
+        damage: damages(atk14[4]), onHit: strip(atk14[4]).slice(0, 400),
+      });
+    }
+    // "... must make a DC 21 Dexterity saving throw, taking 63 (18d6) fire damage on a failed save, or half as much damage on a successful one."
+    var sv14 = /DC\s*(\d+)\s+(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)\s+saving throw/i.exec(text);
+    if (sv14) {
+      var abilityName = sv14[2].charAt(0).toUpperCase() + sv14[2].slice(1).toLowerCase();
+      var before = text.slice(0, sv14.index).replace(/\s*(must|has to)\s*(make|succeed on)?\s*(a|an)?\s*$/i, '').trim();
+      var after = text.slice(sv14.index + sv14[0].length);
+      var failPart = /([\s\S]*?)(?:on a failed save|on a failure)/i.exec(after);
+      return Object.assign(base, {
+        type: 'save', ability: ABIL[abilityName], abilityName: abilityName, dc: Number(sv14[1]), area: before.slice(0, 160),
+        multi: /each|every|creatures/i.test(before), half: /half as much damage/i.test(after),
+        damage: damages(failPart ? failPart[1] : after), onFail: strip(failPart ? failPart[1] : after).slice(0, 400),
+        onSuccess: /half as much damage/i.test(after) ? 'Half damage.' : '',
       });
     }
     return Object.assign(base, { type: 'text' });
@@ -80,6 +103,14 @@
         mastery: a.mastery || null,
       };
     });
+    var bw = d.breathWeapon;
+    if (bw) {
+      out.push({
+        id: 'trait:breath-weapon', name: bw.name, group: 'action', type: 'save', ability: bw.ability, abilityName: bw.abilityName, dc: bw.dc,
+        area: bw.area, multi: true, half: true, damage: [{ dice: bw.dice, average: null, type: bw.damageType }], onSuccess: 'Half damage.',
+        text: bw.name + ': ' + bw.area + ', DC ' + bw.dc + ' ' + bw.abilityName + ' save, ' + bw.dice + ' ' + bw.damageType + ' damage (half on a success). ' + bw.uses + '.',
+      });
+    }
     var sc = d.spellcasting;
     var ids = sc ? [].concat(sc.cantrips || [], sc.prepared || [], sc.alwaysPrepared || []) : [];
     var seen = {};

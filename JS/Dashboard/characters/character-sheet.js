@@ -110,6 +110,10 @@
         }).join('') + '</tbody></table></div>';
       html += '<p class="sheet-muted">A 20 on the attack roll is a Critical Hit' + tip('criticalHit', 'Critical Hit') + (d.critRange ? '; your weapon attacks also crit on ' + d.critRange + '–20' : '') + '. Damage types' + tip('damageTypes', 'Damage types') + ' matter for Resistance.</p>';
     }
+    if (d.breathWeapon) {
+      var bw = d.breathWeapon;
+      html += '<p><strong>' + esc(bw.name) + '</strong> · ' + esc(bw.area) + ' · DC ' + bw.dc + ' ' + esc(bw.abilityName) + ' save · ' + esc(bw.dice + ' ' + bw.damageType) + ' damage (half on a success) · ' + esc(bw.timing) + ' · ' + esc(bw.uses) + '</p>';
+    }
     if (d.sneakAttackDice) html += '<p><strong>Sneak Attack</strong>' + tip('sneakAttack', 'Sneak Attack') + ' ' + esc(d.sneakAttackDice) + ' once per turn (see Features).</p>';
     if (d.spellcasting) {
       html += '<p><strong>Spell attack</strong>' + tip('spellAttack', 'Spell attack') + ' ' + UI().signed(d.spellcasting.attackBonus) + ' · <strong>Spell save DC</strong>' + tip('saveDC', 'Spell save DC') + ' ' + d.spellcasting.saveDC + '</p>';
@@ -118,12 +122,22 @@
     return html;
   }
 
+  function is2014() {
+    return !!(Api().is2014 && Api().is2014());
+  }
+
+  /** 2014 "spells known" casters (Bard, Ranger, Sorcerer, Warlock) list the spells they know, not prepared spells. */
+  function knownCaster(doc) {
+    var cls = Api().getClass(doc.choices.classId);
+    return !!(is2014() && cls && cls.spellcasting && cls.spellcasting.preparation !== 'prepared');
+  }
+
   function featuresPanel(d) {
     var groups = [
       ['Class & Subclass Features', 'features', d.features.filter(function (f) { return f.kind === 'class' || f.kind === 'subclass' || f.kind === 'choice'; }).sort(function (a, b) { return a.level - b.level; })],
       ['Eldritch Invocations', 'invocations', d.invocations.map(function (i) { return { name: i.name, source: i.prerequisite || 'No prerequisite', description: i.description }; })],
       ['Metamagic', 'metamagic', d.metamagic.map(function (m) { return { name: m.name, source: m.cost, description: m.description }; })],
-      ['Species Traits', 'traits', d.features.filter(function (f) { return f.kind === 'species'; })],
+      [is2014() ? 'Racial Traits' : 'Species Traits', 'traits', d.features.filter(function (f) { return f.kind === 'species'; })],
       ['Feats', 'feats', d.features.filter(function (f) { return f.kind === 'feat'; })],
     ];
     return groups.map(function (g) {
@@ -153,12 +167,13 @@
     }).join('');
   }
 
-  function spellsPanel(d) {
+  function spellsPanel(doc, d) {
     var html = '';
     var sc = d.spellcasting;
+    var known = knownCaster(doc);
     if (sc) {
       html += '<div class="stat-row">' + kv('Ability', UI().abilityName(sc.ability), null, 'spellcastingAbility') + kv('Save DC', sc.saveDC, null, 'saveDC') + kv('Spell Attack', UI().signed(sc.attackBonus), null, 'spellAttack') +
-        kv('Prepared', sc.prepared.length + ' / ' + sc.spellsPrepared, null, 'preparedSpells') + '</div>';
+        kv(known ? 'Known' : 'Prepared', sc.prepared.length + ' / ' + sc.spellsPrepared, null, known ? 'knownSpells' : 'preparedSpells') + '</div>';
       html += title(sc.pact ? 'Pact Magic slots' : 'Spell slots', sc.pact ? 'pactMagic' : 'spellSlots') + '<div class="slot-row">' + sc.slots.map(function (n, i) {
         return n ? '<div class="slot-box"><span>Level ' + (i + 1) + '</span><strong>' + n + '</strong></div>' : '';
       }).join('') + '</div>' +
@@ -166,7 +181,7 @@
         '<p class="sheet-muted">Tags: Concentration' + tip('concentration', 'Concentration') + ' · Ritual' + tip('ritual', 'Ritual') + ' · open a spell for its components' + tip('components', 'Components') + ', range' + tip('range', 'Range') + ' and duration' + tip('duration', 'Duration') + '.</p>';
       if (sc.cantrips.length) html += title('Cantrips', 'cantrips') + '<ul class="feature-list">' + sc.cantrips.map(function (id) { return spellRow(id); }).join('') + '</ul>';
       var always = sc.alwaysPrepared;
-      html += title('Prepared Spells', 'preparedSpells') + groupedSpells(sc.prepared.concat(always.filter(function (id) { return sc.prepared.indexOf(id) < 0; })), function (id) {
+      html += title(known ? 'Spells Known' : 'Prepared Spells', known ? 'knownSpells' : 'preparedSpells') + groupedSpells(sc.prepared.concat(always.filter(function (id) { return sc.prepared.indexOf(id) < 0; })), function (id) {
         if (sc.spellMastery.indexOf(id) >= 0) return 'Spell Mastery';
         if (sc.signature.indexOf(id) >= 0) return 'Signature Spell';
         return always.indexOf(id) >= 0 ? 'Always prepared' : '';
@@ -230,6 +245,16 @@
     var tipsOff = global.FogTips ? global.FogTips.attach(root) : function () {};
     var aiOff = function () {};
 
+    var E = global.FogEditions;
+    var edition = E ? E.ofCharacter(doc) : '5e-2024';
+    // 2014: "Race" and "Subrace" labels on the race chips; 2024 keeps its single species chip.
+    var speciesChips = '<span class="sheet-chip">' + esc(sp.name) + tip('species:' + sp.id, sp.name) + '</span>';
+    if (is2014() && E) {
+      var subrace = global.FogCharacterOptions.speciesPick ? global.FogCharacterOptions.speciesPick(doc, 'lineage') : null;
+      speciesChips = '<span class="sheet-chip"><span class="sheet-chip-key">' + esc(E.term(edition, 'species')) + '</span> ' + esc(sp.name) + tip('species:' + sp.id, sp.name) + '</span>' +
+        (subrace ? '<span class="sheet-chip"><span class="sheet-chip-key">' + esc(E.term(edition, 'subspecies')) + '</span> ' + esc(subrace.name) + '</span>' : '');
+    }
+
     var limits = root.querySelector('#sheet-limitations');
     var notes = [];
     if (doc.editDraft) {
@@ -246,8 +271,10 @@
       '<div class="sheet-identity"><h1>' + esc(doc.narrative.name) + '</h1>' +
       '<div class="sheet-chips">' +
       '<span class="sheet-chip">Level ' + c.level + ' ' + esc(cls.name) + (sub ? ' (' + esc(sub.name) + ')' : '') + tip('class:' + cls.id, cls.name) + '</span>' +
-      '<span class="sheet-chip">' + esc(sp.name) + tip('species:' + sp.id, sp.name) + '</span><span class="sheet-chip">' + esc(bg.name) + tip('background:' + bg.id, bg.name) + '</span>' +
+      speciesChips +
+      '<span class="sheet-chip">' + esc(bg.name) + tip('background:' + bg.id, bg.name) + '</span>' +
       (doc.narrative.alignment ? '<span class="sheet-chip">' + esc(doc.narrative.alignment) + '</span>' : '') +
+      (E ? '<span class="sheet-chip sheet-chip-edition" title="' + esc(E.label(edition)) + '">' + esc(E.short(edition)) + '</span>' : '') +
       '</div><div class="sheet-quick">' +
       '<span>HP <strong>' + d.combat.hpMax + '</strong></span><span>AC <strong>' + d.combat.ac + '</strong></span>' +
       '<span>Speed <strong>' + d.combat.speed + ' ft.</strong></span><span>Init. <strong>' + UI().signed(d.combat.initiative) + '</strong></span></div></div>' +
@@ -265,7 +292,7 @@
       ['combat', 'Combat', combatPanel(doc, d)],
       ['features', 'Features & Traits', featuresPanel(d)],
     ];
-    if (d.spellcasting || d.otherSpells.length) tabs.push(['spells', 'Spells', spellsPanel(d)]);
+    if (d.spellcasting || d.otherSpells.length) tabs.push(['spells', 'Spells', spellsPanel(doc, d)]);
     tabs.push(['inventory', 'Inventory', inventoryPanel(d)], ['story', 'Story', storyPanel(doc)]);
     var guideView = global.FogGuideView ? global.FogGuideView.render(doc, d) : null;
     if (guideView) tabs.push(['guide', 'Character Guide', guideView.html]);
@@ -376,6 +403,40 @@
     };
   }
 
+  /** Makes the character's own rules edition active before the sheet renders (the 2014 rules load on demand). */
+  function initInEdition(container, params) {
+    var E = global.FogEditions;
+    var stored = null;
+    try { stored = Store().get(params.id); } catch (e) { stored = null; }
+    if (!E || !stored) return init(container, params);
+    var ed = E.ofCharacter(stored);
+    if (E.rulesFor(ed)) {
+      E.use(ed);
+      if (global.FogHomebrewRules) global.FogHomebrewRules.ensure(stored); // its homebrew race / class / background
+      return init(container, params);
+    }
+    var root = container.querySelector('#character-sheet-root');
+    var hero = root.querySelector('#sheet-hero');
+    hero.innerHTML = '<p class="sheet-muted" role="status">Loading the ' + esc(E.label(ed)) + '…</p>';
+    var gone = false;
+    var inner = null;
+    E.load(ed).then(function (ok) {
+      if (gone) return;
+      if (!ok || !E.use(ed)) {
+        hero.innerHTML = '<div><h1 class="page-title">Could not load the rules</h1><p class="page-subtitle">The ' + esc(E.label(ed)) + ' this character uses could not be loaded. Check your connection and try again.</p>' +
+          '<button type="button" class="btn btn-primary" data-sheet-retry>Try again</button></div>';
+        hero.querySelector('[data-sheet-retry]').addEventListener('click', function () { global.FogDashboardRouter.navigateTo(global.location.hash, true); });
+        return;
+      }
+      if (global.FogHomebrewRules) global.FogHomebrewRules.ensure(stored);
+      inner = init(container, params);
+    });
+    return function cleanup() {
+      gone = true;
+      if (typeof inner === 'function') inner();
+    };
+  }
+
   global.FogPageInits = global.FogPageInits || {};
-  global.FogPageInits.characterView = init;
+  global.FogPageInits.characterView = initInEdition;
 })(window);

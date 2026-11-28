@@ -10,6 +10,9 @@
   'use strict';
 
   var Api = function () { return global.FogRulesApi; };
+  function is2014() { return !!(Api() && Api().is2014 && Api().is2014()); }
+  /** The edition label for rule text taken from the active rules data. */
+  function src() { return is2014() ? '5e 2014' : '5e 2024'; }
 
   function q(text, source) {
     return { text: text, source: source };
@@ -147,6 +150,34 @@
     favoredEnemy: { t: 'Favored Enemy', s: 'Rangers always have Hunter\'s Mark prepared and can cast it a few times per Long Rest without a slot.', e: 'Mark a target and deal an extra 1d6 Force damage when you hit it.', f: ['ranger', 'Favored Enemy'] },
   };
 
+  /** The 2014 rules (SRD 5.1) where they differ from the 2024 text above. */
+  var C14 = {
+    levelUp: { s: 'When your character gains a level you get one more Hit Die and its Hit Points (roll it or take the fixed value, plus your Constitution modifier), the class features of the new level, and any new choices: a subclass, an Ability Score Improvement at levels 4, 8, 12, 16 and 19 (some classes get more), more cantrips or spells.', r: null, g: null },
+    subclass: { s: 'Every class chooses a specialty (a subclass) that adds its own features at later levels. In the 2014 rules the level depends on the class: level 1 for Clerics, Sorcerers and Warlocks, level 2 for Druids and Wizards, level 3 for the others. The free 2014 rules include one subclass per class.', e: 'A level 3 Fighter can become a Champion, which makes Critical Hits happen on a 19 or 20.', f: null },
+    species: { t: 'Race', s: 'Your race sets your size, speed, languages and special traits, and in the 2014 rules it also increases some ability scores. Some races have a subrace that adds more.', e: 'A Hill Dwarf gets +2 Constitution and +1 Wisdom, Darkvision and Dwarven Toughness.', r: null },
+    background: { s: 'Your background is your life before adventuring. In the 2014 rules it gives two skill proficiencies, tools or languages, starting equipment and a background feature. It doesn\'t change ability scores or give a feat.', e: 'The Acolyte gives Insight and Religion, two languages and Shelter of the Faithful.' },
+    customBackground: { s: 'The 2014 creator has no custom-background builder. Make your own background on the Homebrew page (skills, a tool, languages, equipment and a feature) and it appears here, marked Homebrew. Ask your GM to approve it.', e: null, r: null },
+    backgroundIncrease: { s: 'In the 2014 rules your background doesn\'t increase ability scores; your race does.', e: null, r: null },
+    pointBuy: { s: 'Every score starts at 8. Spend 27 points to raise scores, up to 15 before racial increases. Higher scores cost more points.', r: null, g: null },
+    languages: { s: 'Your race gives its languages (usually Common and one more), and some races and backgrounds let you choose extra ones. Some classes add more, like the Rogue\'s Thieves\' Cant or the Druid\'s Druidic.', e: 'A Hill Dwarf speaks Common and Dwarvish; an Acolyte adds two languages of their choice.', r: null },
+    heroicInspiration: { t: 'Inspiration', s: 'In the 2014 rules the GM awards Inspiration for good roleplaying. Spend it to get Advantage on one attack roll, saving throw or ability check.', e: null, g: null },
+    size: { s: 'Most races are Medium or Small. Size decides how much space you take up and which creatures you can grapple.' },
+    traits: { t: 'Racial traits', s: 'Traits are the special abilities your race (and subrace) gives you, such as Darkvision, resistance to a damage type or proficiency with some weapons.', e: 'Elves have Fey Ancestry: Advantage on saves against being Charmed, and magic can\'t put you to sleep.', r: null },
+    feats: { s: 'Feats are an optional rule in 2014: at a level where your class gives an Ability Score Improvement, you can take a feat instead (if your GM allows it). The free 2014 rules include one feat, Grappler.', e: 'Grappler (prerequisite Strength 13) gives Advantage on attacks against a creature you are grappling.', r: null },
+    originFeat: { s: 'The 2014 rules have no Origin feats: backgrounds don\'t give a feat.', e: null, r: null },
+    asi: { s: 'A class feature at levels 4, 8, 12, 16 and 19 (Fighters and Rogues get extra ones): increase one ability score by 2, or two scores by 1 each, up to 20. With your GM\'s permission you can take a feat instead.', ft: null },
+    epicBoon: { s: 'The 2014 rules have no Epic Boons: level 19 gives an Ability Score Improvement.', e: null, r: null },
+    fightingStyle: { s: 'Fighters (level 1), Paladins and Rangers (level 2) choose a Fighting Style, a class feature that improves one way of fighting.', e: 'Defense gives +1 AC while you wear armor.', f: null },
+    weaponMastery: { s: 'Weapon Mastery is a 2024 rule; 2014 characters don\'t use mastery properties.', e: null },
+    startingEquipment: { s: 'Your class and background each give starting equipment. The sheet lists only what you choose here.', e: 'A Fighter chooses between Chain Mail or Leather Armor with a Longbow, among other options.', r: null },
+    actions: { s: 'On your turn you can move and take one action (Attack, Cast a Spell, Dash, Disengage, Dodge, Help, Hide, Ready, Search, Use an Object), and take a Bonus Action only if a feature or spell gives you one. A Reaction can be used once per round, even on others\' turns.', e: 'A Rogue attacks with the Attack action, then uses Cunning Action to Disengage.', r: null, g: null },
+    castingTime: { s: 'Most spells take 1 action. Some take a bonus action or a reaction, and some take a minute or more. If you cast a spell as a bonus action, the only other spell you can cast that turn is a cantrip with a casting time of 1 action.', e: null, r: null },
+    preparedSpells: { s: 'Clerics, Druids, Paladins and Wizards prepare spells from their list after a Long Rest: your spellcasting ability modifier + your class level (half your level for Paladins), at least one.', e: 'A level 1 Cleric with Wisdom 16 (+3) prepares 4 spells.', r: null, g: null },
+    knownSpells: { s: 'Bards, Rangers, Sorcerers and Warlocks know a fixed number of spells from their class table. When they gain a level they can replace one spell they know with another.', e: 'A level 3 Sorcerer knows 4 spells.', r: null, g: null },
+    magicalSecrets: { s: 'At Bard levels 10, 14 and 18, learn two spells from any class. They count as bard spells and are part of your Spells Known. A College of Lore Bard also gets two at level 6 that don\'t count against Spells Known.', e: 'A level 10 Bard can learn Fireball.', f: null },
+    unarmedStrike: { s: 'Everyone can punch or kick: attack with Strength + Proficiency Bonus for 1 + Strength modifier Bludgeoning damage. Monks use their Martial Arts die.', e: 'Strength +2: +4 to hit, 3 damage.', r: null, g: null },
+  };
+
   // ---------------------------------------------------------------------------
   function featureText(classId, name) {
     var cls = Api().getClass(classId);
@@ -157,21 +188,22 @@
 
   function glossaryRule(id) {
     var g = Api().getGlossary(id);
-    return g ? { title: g.name, text: g.text, source: '5e 2024 Rules Glossary: ' + g.name } : null;
+    return g ? { title: g.name, text: g.text, source: src() + ' Rules Glossary: ' + g.name } : null;
   }
 
   function conceptTip(key) {
     var c = C[key];
     if (!c) return null;
+    if (is2014() && C14[key]) c = Object.assign({}, c, C14[key]);
     var rule = null;
     if (c.f) {
       var text = featureText(c.f[0], c.f[1]);
-      if (text) rule = { title: c.f[1], text: text, source: '5e 2024 ' + Api().getClass(c.f[0]).name + ' feature' };
+      if (text) rule = { title: c.f[1], text: text, source: src() + ' ' + Api().getClass(c.f[0]).name + ' feature' };
     }
-    if (!rule && c.ft && Api().getFeat(c.ft)) rule = { title: Api().getFeat(c.ft).name, text: Api().getFeat(c.ft).description, source: '5e 2024 feat' };
+    if (!rule && c.ft && Api().getFeat(c.ft)) rule = { title: Api().getFeat(c.ft).name, text: Api().getFeat(c.ft).description, source: src() + ' feat' };
     if (!rule && c.wp && Api().rules().weaponRules) {
       var props = Api().rules().weaponRules.properties;
-      rule = { title: 'Weapon properties', text: Object.keys(props).map(function (k) { return '**' + k + '.** ' + props[k]; }).join('\n\n'), source: '5e 2024 Equipment: Properties' };
+      rule = { title: 'Weapon properties', text: Object.keys(props).map(function (k) { return '**' + k + '.** ' + props[k]; }).join('\n\n'), source: src() + ' Equipment: Properties' };
     }
     if (!rule && c.r && QUOTES[c.r]) rule = { title: c.t, text: QUOTES[c.r].text, source: '5e 2024 ' + QUOTES[c.r].source };
     if (!rule && c.g) rule = glossaryRule(c.g);
@@ -203,7 +235,7 @@
       return {
         title: cls.name, summary: cls.name + ': ' + bits.join(', ') + '. ' + cast + ' Subclass at level ' + cls.subclassLevel + ' (' + cls.subclass.name + ' included).',
         example: 'Level 1 features: ' + cls.features.filter(function (f) { return f.level === 1; }).map(function (f) { return f.name; }).join(', ') + '.',
-        rule: { title: 'Armor and weapons', text: 'Weapons: ' + cls.weaponProficiencyText + '\nArmor training: ' + cls.armorTrainingText + (cls.toolProficiencyText ? '\nTools: ' + cls.toolProficiencyText : '') + '\nStarting equipment: ' + cls.equipmentText, source: '5e 2024' + cls.name + ' core traits' },
+        rule: { title: 'Armor and weapons', text: 'Weapons: ' + cls.weaponProficiencyText + '\nArmor training: ' + cls.armorTrainingText + (cls.toolProficiencyText ? '\nTools: ' + cls.toolProficiencyText : '') + '\nStarting equipment: ' + cls.equipmentText, source: src() + '' + cls.name + ' core traits' },
       };
     },
     subclass: function (id) {
@@ -213,7 +245,7 @@
       return {
         title: sub.name, summary: sub.tagline ? sub.tagline + '. ' : '',
         example: 'Features: ' + sub.features.map(function (f) { return f.name + ' (' + f.level + ')'; }).join(', ') + '.',
-        rule: { title: sub.name, text: sub.description, source: '5e 2024subclass' },
+        rule: { title: sub.name, text: sub.description, source: src() + 'subclass' },
       };
     },
     species: function (id) {
@@ -222,7 +254,7 @@
       return {
         title: sp.name, summary: sp.sizeOptions.join(' or ') + ', Speed ' + sp.speed + ' feet. Traits: ' + sp.traits.map(function (t) { return t.name; }).join(', ') + '.',
         example: null,
-        rule: { title: sp.name + ' traits', text: sp.traits.map(function (t) { return '**' + t.name + '.** ' + t.description; }).join('\n\n'), source: '5e 2024species' },
+        rule: { title: sp.name + ' traits', text: sp.traits.map(function (t) { return '**' + t.name + '.** ' + t.description; }).join('\n\n'), source: src() + 'species' },
       };
     },
     background: function (id) {
@@ -230,11 +262,12 @@
       var bg = Api().getBackground(id);
       if (!bg) return null;
       var feat = Api().getFeat(bg.feat.id);
+      if (!feat || !bg.abilities.length) return null; // 2014 backgrounds and homebrew ones without an Origin feat
       return {
         title: bg.name,
         summary: 'Raise ' + bg.abilities.map(abilityName).join(', ') + '. Origin feat: ' + feat.name + (bg.feat.spellList ? ' (' + cap(bg.feat.spellList) + ')' : '') + '. Skills: ' + bg.skills.map(function (s) { return Api().getSkill(s).name; }).join(', ') + '. Tool: ' + (bg.tool.name || bg.tool.text) + '.',
         example: 'Equipment: ' + bg.equipmentText,
-        rule: { title: feat.name, text: feat.description, source: '5e 2024feat' },
+        rule: { title: feat.name, text: feat.description, source: src() + 'feat' },
       };
     },
     feat: function (id) {
@@ -260,7 +293,7 @@
         title: sp.name,
         summary: (sp.level === 0 ? sp.school + ' cantrip' : 'Level ' + sp.level + ' ' + sp.school) + '. Casting time ' + sp.castingTime + ', range ' + sp.range + ', components ' + sp.components + ', duration ' + sp.duration + '.' + (tags.length ? ' It ' + tags.join(', ') + '.' : ''),
         example: 'Classes: ' + sp.classes.map(cap).join(', ') + '.',
-        rule: { title: sp.name, text: sp.description + (sp.higherLevels ? '\n\n' + (sp.level === 0 ? '_Cantrip Upgrade._ ' : '_Using a Higher-Level Spell Slot._ ') + sp.higherLevels : ''), source: '5e 2024spell' },
+        rule: { title: sp.name, text: sp.description + (sp.higherLevels ? '\n\n' + (sp.level === 0 ? '_Cantrip Upgrade._ ' : '_Using a Higher-Level Spell Slot._ ') + sp.higherLevels : ''), source: src() + 'spell' },
       };
     },
     weapon: function (id) {
@@ -276,7 +309,7 @@
         title: w.name,
         summary: cap(w.category) + ' ' + w.kind + ' weapon: ' + w.damage + ' ' + w.damageType + ' damage. Properties: ' + (w.properties.join(', ') || 'none') + '. Mastery: ' + w.mastery + '.',
         example: w.finesse ? 'Finesse: you can use Strength or Dexterity for its attack and damage rolls.' : w.kind === 'ranged' ? 'Ranged: attack and damage use Dexterity.' : 'Melee: attack and damage use Strength.',
-        rule: { title: w.name, text: propText.concat(mastery ? ['**Mastery: ' + w.mastery + '.** ' + mastery] : []).join('\n\n'), source: '5e 2024Equipment' },
+        rule: { title: w.name, text: propText.concat(mastery ? ['**Mastery: ' + w.mastery + '.** ' + mastery] : []).join('\n\n'), source: src() + 'Equipment' },
       };
     },
     armor: function (id) {
@@ -295,13 +328,13 @@
     mastery: function (name) {
       var text = Api().rules().masteryProperties[name];
       if (!text) return null;
-      return { title: name + ' (Weapon Mastery)', summary: 'A mastery property: you can use it only with a kind of weapon you chose for Weapon Mastery.', example: null, rule: { title: name, text: text, source: '5e 2024Equipment: Mastery Properties' } };
+      return { title: name + ' (Weapon Mastery)', summary: 'A mastery property: you can use it only with a kind of weapon you chose for Weapon Mastery.', example: null, rule: { title: name, text: text, source: src() + 'Equipment: Mastery Properties' } };
     },
     property: function (name) {
       var props = Api().rules().weaponRules ? Api().rules().weaponRules.properties : {};
       var base = name.replace(/\s*\(.*$/, '');
       if (!props[base]) return null;
-      return { title: name, summary: 'A weapon property.', example: null, rule: { title: base, text: props[base], source: '5e 2024Equipment: Properties' } };
+      return { title: name, summary: 'A weapon property.', example: null, rule: { title: base, text: props[base], source: src() + 'Equipment: Properties' } };
     },
     skill: function (id) {
       var s = Api().getSkill(id);
@@ -320,12 +353,12 @@
     invocation: function (id) {
       var inv = Api().getInvocation(id);
       if (!inv) return null;
-      return { title: inv.name, summary: 'Eldritch Invocation' + (inv.prerequisite ? ' (prerequisite: ' + inv.prerequisite + ')' : '') + (inv.repeatable ? '. Repeatable.' : '.'), example: null, rule: { title: inv.name, text: inv.description, source: '5e 2024Warlock: Eldritch Invocation Options' } };
+      return { title: inv.name, summary: 'Eldritch Invocation' + (inv.prerequisite ? ' (prerequisite: ' + inv.prerequisite + ')' : '') + (inv.repeatable ? '. Repeatable.' : '.'), example: null, rule: { title: inv.name, text: inv.description, source: src() + 'Warlock: Eldritch Invocation Options' } };
     },
     metamagic: function (id) {
       var m = Api().getMetamagic(id);
       if (!m) return null;
-      return { title: m.name, summary: 'Metamagic option. Cost: ' + m.cost + '.', example: null, rule: { title: m.name, text: m.description, source: '5e 2024Sorcerer: Metamagic Options' } };
+      return { title: m.name, summary: 'Metamagic option. Cost: ' + m.cost + '.', example: null, rule: { title: m.name, text: m.description, source: src() + 'Sorcerer: Metamagic Options' } };
     },
     tool: function (id) {
       var t = Api().getTool(id);
@@ -345,7 +378,7 @@
       var name = parts.slice(1).join(':');
       var f = cls.features.find(function (x) { return x.name === name; }) || listSubFeatures(cls).find(function (x) { return x.name === name; });
       if (!f) return null;
-      return { title: f.name, summary: 'A level ' + f.level + ' ' + cls.name + ' feature.', example: null, rule: { title: f.name, text: f.description, source: '5e 2024' + cls.name } };
+      return { title: f.name, summary: 'A level ' + f.level + ' ' + cls.name + ' feature.', example: null, rule: { title: f.name, text: f.description, source: src() + '' + cls.name } };
     },
     glossary: function (id) {
       var r = glossaryRule(id);

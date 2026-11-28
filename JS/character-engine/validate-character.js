@@ -86,6 +86,12 @@
       });
     }
 
+    if (Api().is2014()) {
+      Opt().abilityScores(doc).overCap.forEach(function (o) {
+        if (o.source === 'Race') errors.push(err('speciesId', 'Racial increases can\'t raise ' + abilityName(o.ability) + ' above 20.'));
+      });
+      return errors;
+    }
     var bg = Opt().backgroundOf(doc);
     var bi = c.backgroundIncrease || {};
     if (!bg) {
@@ -125,6 +131,9 @@
       if (ch.id === 'feat') return; // chosen on the Feats step
       if (ch.required && !(c.speciesOptions || {})[ch.id]) errors.push(err('speciesOptions.' + ch.id, 'Choose your ' + ch.label + '.'));
     });
+    var so = c.speciesOptions || {};
+    if (so.asi1 && so.asi1 === so.asi2) errors.push(err('speciesOptions.asi2', 'Choose two different abilities for your +1 increases.'));
+    if (so.skill && so.skill2 && so.skill === so.skill2) errors.push(err('speciesOptions.skill2', 'Choose two different skills.'));
     return errors;
   }
 
@@ -133,7 +142,7 @@
     var bg = Opt().backgroundOf(doc);
     if (!bg) return [err('backgroundId', 'Select a background.')];
     if (bg.custom) return validateCustomBackground(c.customBackground || {});
-    if (bg.tool.choose && !c.backgroundTool) return [err('backgroundTool', 'Choose the kind of Gaming Set you are proficient with.')];
+    if (bg.tool && bg.tool.choose && !c.backgroundTool) return [err('backgroundTool', 'Choose the kind of Gaming Set you are proficient with.')];
     return [];
   }
 
@@ -445,7 +454,7 @@
     if (c.backgroundId && !bg) c.backgroundId = null;
     if (c.backgroundTool) {
       var tool = a.getTool(c.backgroundTool);
-      if (!bg || !bg.tool.choose || !tool || tool.family !== bg.tool.choose) c.backgroundTool = null;
+      if (!bg || !bg.tool || !bg.tool.choose || !tool || tool.family !== bg.tool.choose) c.backgroundTool = null;
     }
     var bi = c.backgroundIncrease || { mode: null };
     if (bg) {
@@ -675,10 +684,20 @@
     return notices;
   }
 
+  // Each character is checked with the rules of its own edition (doc.rules.edition) when that edition is loaded.
+  function inEdition(fn) {
+    return function (doc) {
+      var args = arguments;
+      var E = global.FogEditions;
+      var HB = global.FogHomebrewRules;
+      var run = function () { if (HB && doc) HB.ensure(doc); return fn.apply(null, args); }; // the character's homebrew race / class / background
+      return E && doc ? E.withEdition(E.ofCharacter(doc), run) : run();
+    };
+  }
   global.FogValidateCharacter = {
-    validateStep: validateStep,
-    validateComplete: validateComplete,
-    validateFeatInstance: validateFeatInstance,
-    sanitizeChoices: sanitizeChoices,
+    validateStep: inEdition(validateStep),
+    validateComplete: inEdition(validateComplete),
+    validateFeatInstance: inEdition(validateFeatInstance),
+    sanitizeChoices: inEdition(sanitizeChoices),
   };
 })(window);

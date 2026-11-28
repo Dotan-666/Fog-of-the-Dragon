@@ -45,6 +45,7 @@ test('Edge Function: generates only when plan, switch, key and daily cap allow; 
   assert.equal(core.decide(req.request, null, true).code, 'not_set_up');
   assert.deepEqual([core.dailyLimit('foggie'), core.dailyLimit('foggie_plus'), core.dailyLimit(null)], [20, 60, 0]);
   assert.deepEqual([core.dailyLimit('foggie', { FOGGY_DAILY_FOGGIE: '5' }), core.dailyLimit('foggie', { FOGGY_DAILY_FOGGIE: 'lots' })], [5, 20]);
+  assert.deepEqual([core.dailyLimit('foggie', {}, true), core.dailyLimit('foggie_plus', {}, true), core.dailyLimit(null, {}, true)], [10, 20, 0], 'demo-checkout plans get lower limits');
 });
 
 test('Edge Function: plans decide first (Free none; Campaign Foggy needs the campaign access)', () => {

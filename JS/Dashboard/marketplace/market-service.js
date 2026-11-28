@@ -131,6 +131,16 @@
     var res = await listingsQuery(function (x, off) { x = x.eq('status', 'published'); if (off) x = x.eq('official', false); return x.order('published_at', { ascending: false }).limit(300); });
     return res.error ? fail(res.error, 'Could not load the marketplace.') : { ok: true, listings: res.data.map(fromRow) };
   }
+  // Cover pictures of the Premium Originals (public static files; the content itself stays locked until purchase). Keyed by the
+  // listing id the seed gives each one: md5('fod-paid-original:' + slug)::uuid.
+  var OFFICIAL_ART = {
+    'cb68f415-26b2-9aa2-81d1-6a09133ed6f8': 'Assets/Pictures/originals/the-ninefold-kiln.webp',
+    '46d9b0ec-54d6-6d16-6280-86b2e4a0b20d': 'Assets/Pictures/originals/bestiary-of-the-ashen-weald.webp',
+    'c8494576-978f-6a3c-8b32-0db18b934e75': 'Assets/Pictures/originals/the-saffron-wheel-company.webp',
+    '8b6a7ad1-a4c3-f2f8-cd54-b9745500234d': 'Assets/Pictures/originals/heirlooms-of-hearth-and-wyrm.webp',
+    '8bf96714-421f-2ffe-6d80-0ea60b662cbe': 'Assets/Pictures/originals/spells-of-ember-and-wyrm.webp',
+  };
+  function officialArt(id) { return OFFICIAL_ART[id] || null; }
   /** Paid FOD Originals: official listings sold through the normal cart and checkout (none until the migration has run). */
   async function officialListings() {
     var res = await listingsQuery(function (x, off) { return off ? x.eq('status', 'published').eq('official', true).order('price_cents', { ascending: false }) : null; });
@@ -387,7 +397,7 @@
     STORE_CATEGORIES: STORE_CATEGORIES, SRD_ATTRIBUTION: SRD_ATTRIBUTION, MEDIA: MEDIA, FILES: FILES,
     assetUrl: assetUrl, access: access, storeProducts: storeProducts, browse: browse, get: get, mine: mine, create: create, save: save, deleteDraft: deleteDraft,
     submit: submit, requestAiReview: requestAiReview, aiReview: aiReview, withdraw: withdraw, remove: remove, report: report, moderate: moderate, queue: queue, checkFile: checkFile, upload: upload, urls: urls,
-    officialListings: officialListings, library: library, claimFree: claimFree, content: content, importContent: importContent, stats: stats,
+    officialListings: officialListings, officialArt: officialArt, library: library, claimFree: claimFree, content: content, importContent: importContent, stats: stats,
     ORIGINAL_TYPES: ORIGINAL_TYPES, originals: originals, original: original, originalsOwned: originalsOwned, addOriginal: addOriginal,
     createOrder: createOrder, payDemo: payDemo, orders: orders, order: order, setTestPlan: setTestPlan, fromRow: fromRow,
   };

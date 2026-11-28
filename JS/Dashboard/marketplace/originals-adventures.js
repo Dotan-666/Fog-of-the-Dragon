@@ -581,8 +581,8 @@
     description: 'For two hundred years the Wyrmlight has burned on its island in the mere, and for two hundred years the fog of Harrowmere has stayed where it belongs. Three nights ago the beacon went dark. The fog came in over the reeds and has not lifted, the keeper is missing, and the drowned are walking the lanes.\n\nThe Last Light of Harrowmere is a complete one-shot for four characters of level 3–4, playable in about three to four hours. A short village investigation leads across a drowned causeway to a ruined beacon tower and down into the crypt beneath it, where the heroes must decide whether to bind a dead dragon’s breath again or set it free.\n\nIncluded: four chapters with read-aloud text and DM notes, four ready-to-run encounters that start Combat, three NPCs, two player handouts, the Ember Lantern (a new magic item) and three new creatures: the Mistling, the Fog-Drowned and the Breath of Vaelthrys. The Wyrmlight battle map and the Undercroft crypt map from FOD Originals are drawn for this adventure.',
     levelMin: 3, levelMax: 4,
     tags: ['one-shot', 'mystery', 'undead', 'dragon', 'fog', 'choice'],
-    image: null,
-    imageAlt: '',
+    image: 'Assets/Pictures/originals/fod-last-light-of-harrowmere.webp',
+    imageAlt: 'An island beacon tower on a misty mere at night, its great lamp dark, a lakeside village with a few warm windows, and the silhouettes of drowned figures walking out of the water through the fog.',
     entries: [MISTLING, FOG_DROWNED, BREATH, ILSABET, ODILE, ALDOUS, EMBER_LANTERN],
     adventure: {
       title: 'The Last Light of Harrowmere',
@@ -638,8 +638,8 @@
     description: 'The Grey Bridge spans a gorge where the river runs forty feet below in a permanent cloud of mist. Captain Mercy Callan and her band have taken the old toll house, blocked the road with a wagon and chained a captured fog drake to the winch. Travellers pay double or go over the parapet.\n\nToll of the Grey Bridge is a ready-to-run combat encounter for four characters of level 4 (Moderate, 1,450 XP), with full terrain, enemy tactics, morale rules, scaling for three to six players and for level 5, and treasure. Captain and bandits use the 5e 2024 rules stat blocks; the new Fog Drake stat block is added to your Homebrew.\n\nThe drake is a weapon the bandits barely control. Clever heroes can cut it loose, and when they do, it remembers who held the chain.',
     levelMin: 4, levelMax: 5,
     tags: ['combat', 'bandits', 'dragon', 'bridge', 'fog'],
-    image: null,
-    imageAlt: '',
+    image: 'Assets/Pictures/originals/fod-toll-of-the-grey-bridge.webp',
+    imageAlt: 'A long stone bridge over a gorge shrouded in fog, a barricade of carts held by bandits, and a chained grey drake exhaling mist beside them.',
     entries: [
       {
         kind: 'other',
@@ -666,8 +666,8 @@
     description: 'The chapel of Saint Ysolde stood on the shore until the sea took the headland. Now its nave is half full of black water, its four bells hang silent over the flood, and the choir that drowned at evensong still sings, waiting for someone to finish the dirge that would let them rest.\n\nThe Drowned Choir is a hybrid encounter for four characters of level 4–5: part conversation, part bell-ringing puzzle, and a fight with a ghost and its shadows if the heroes run out of patience. The clues are given out by spirits who each want something, so every player has something to do.\n\nIt uses only 5e 2024 rules monsters (Ghost, Shadow) and drops into any coastal or fog-bound campaign.',
     levelMin: 4, levelMax: 5,
     tags: ['social', 'puzzle', 'undead', 'ghost', 'hybrid'],
-    image: null,
-    imageAlt: '',
+    image: 'Assets/Pictures/originals/fod-the-drowned-choir.webp',
+    imageAlt: 'Interior of a half-flooded stone chapel lit by candles, translucent drowned spirits in choir robes standing in the water, four bronze bells hanging above the altar.',
     entries: [
       {
         kind: 'other',
@@ -747,8 +747,8 @@
     description: 'A ready-to-hand-out letter from Edric Vane, a cartographer surveying a fog-bound coast, to his sister Maren. It reads as a homesick note full of weather and small complaints, but Edric knew his letters were being read: odd capital letters spell out where he hid his map, and a postscript in invisible ink names who to fear.\n\nThe exact player text and the DM notes (the solution, the hidden postscript and three ways to use it as a hook) are added to your Homebrew. It pairs with the FOD Originals handout Proclamation of the Fog Curfew, set in the same town.',
     levelMin: null, levelMax: null,
     tags: ['handout', 'letter', 'hook', 'mystery', 'secret'],
-    image: null,
-    imageAlt: '',
+    image: 'Assets/Pictures/originals/fod-handout-letter-grey-wax.webp',
+    imageAlt: 'Still life: an old folded letter sealed with grey wax on a writing desk beside a candle and a quill, the paper aged and stained; the writing is blurred and unreadable.',
     entries: [
       {
         kind: 'other',
@@ -774,8 +774,8 @@
     description: 'A ready-to-hand-out proclamation nailed to every door in a fog-bound harbour town: rules for the curfew, bounties for those who bring in the walking drowned, and a reward for a woman the Council calls the Grey Widow.\n\nIt gives the players a job and a target in a single page. The DM notes reveal who the Grey Widow really is, what the Council is hiding and how the bounties can go wrong. The exact player text is added to your Homebrew.\n\nSet in the same town as the FOD Originals handout A Letter Sealed in Grey Wax; use them together or apart.',
     levelMin: null, levelMax: null,
     tags: ['handout', 'proclamation', 'wanted', 'hook', 'fog'],
-    image: null,
-    imageAlt: '',
+    image: 'Assets/Pictures/originals/fod-handout-fog-curfew.webp',
+    imageAlt: 'A weathered public notice nailed to a wooden post in a foggy harbour town street at dusk, lantern light, a shadowy guard patrolling; the notice’s writing is blurred and unreadable.',
     entries: [
       {
         kind: 'other',

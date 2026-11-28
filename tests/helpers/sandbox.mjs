@@ -15,6 +15,7 @@ export const ENGINE_SCRIPTS = [
   'JS/character-engine/data/srd-5.2.1-glossary.js',
   'JS/character-engine/rules-api.js',
   'JS/character-engine/content-packs.js',
+  'JS/character-engine/homebrew-rules.js',
   'JS/character-engine/character-options.js',
   'JS/character-engine/derive-character.js',
   'JS/character-engine/validate-character.js',
@@ -51,8 +52,8 @@ const PRIMARY = {
  */
 export function autoBuild(w, classId, level, overrides = {}) {
   const { FogCharacterStore: Store, FogValidateCharacter: V, FogCharacterOptions: O, FogRulesApi: A } = w;
-  const d = Store.createDraft();
-  const order = PRIMARY[classId];
+  const d = Store.createDraft(overrides.edition ? { edition: overrides.edition } : undefined);
+  const order = PRIMARY[classId] || ['str', 'con', 'dex', 'wis', 'int', 'cha']; // a homebrew class: any order
   const array = [15, 14, 13, 12, 10, 8];
   const rest = ['str', 'dex', 'con', 'int', 'wis', 'cha'].filter((a) => order.indexOf(a) < 0);
   const base = {};

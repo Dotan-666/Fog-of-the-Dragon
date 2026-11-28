@@ -24,7 +24,9 @@
   var MODS = [USERS.mod.id];
   var TESTERS = [USERS.tester.id];
   var PLAN_NAMES = { warlord: 'Warlord', 'dungeon-master': 'Dungeon Master', 'fogger-of-the-dragons': 'Fogger of the Dragons' };
-  var PLAN_PRICE = { plan_dm_monthly: 399, plan_dm_yearly: 4549, plan_fogger_monthly: 599, plan_fogger_yearly: 6829 };
+  // Same as migration 20261128120000: Adventurer = dungeon-master, Dungeon Master = fogger-of-the-dragons (matched by price).
+  var PLAN_PRICE = { plan_adventurer_monthly: 399, plan_adventurer_yearly: 3999, plan_dm_monthly: 599, plan_dm_yearly: 5999, plan_fogger_monthly: 599, plan_fogger_yearly: 5999 };
+  var PLAN_DB = function (ref) { return /^plan_adventurer/.test(ref) ? 'dungeon-master' : 'fogger-of-the-dragons'; };
   // Same catalog as supabase/migrations/20261125120000_store_catalog_v3.sql (sku, category, name, summary, details, art, price, photo file).
   var PRODUCTS = [
     ["dice-blue-dragon-core","dice","Blue Dragon Core Dice Set","Sharp-edged clear resin dice with a blue dragon sealed inside each die, numbered in bright orange.",{"type":"Dice set","material":"Clear resin","edges":"Sharp edge","core":"Blue dragon","numbers":"Orange"},"dice-set",3999,"dice-blue-dragon-core.jpg"],
@@ -194,8 +196,8 @@
           o.subtotal_cents += p.price_cents * qn; o.has_physical = true;
         } else if (it.type === 'plan') {
           if (!PLAN_PRICE[it.ref]) return err('Unknown plan.');
-          if (!(S.flagDemo && TESTERS.indexOf(who.id) >= 0)) return err('Plans can’t be bought here yet.');
-          rows.push({ order_id: o.id, item_type: 'plan', ref: it.ref, title: (it.ref.indexOf('plan_dm') === 0 ? 'Dungeon Master' : 'Fogger of the Dragons') + (/yearly/.test(it.ref) ? ' (yearly)' : ' (monthly)'), unit_cents: PLAN_PRICE[it.ref], quantity: 1, options: {} });
+          if (!S.flagDemo) return err('Plans can’t be bought here yet.'); // anyone, while demo payments are on
+          rows.push({ order_id: o.id, item_type: 'plan', ref: it.ref, title: (PLAN_DB(it.ref) === 'dungeon-master' ? 'Adventurer' : 'Dungeon Master') + (/yearly/.test(it.ref) ? ' (yearly)' : ' (monthly)'), unit_cents: PLAN_PRICE[it.ref], quantity: 1, options: {} });
           o.subtotal_cents += PLAN_PRICE[it.ref];
         } else return err('Unknown item in the cart.');
       }
@@ -213,7 +215,7 @@
       o.status = 'paid'; o.provider = 'demo'; o.paid_at = now();
       S.items.filter(function (i) { return i.order_id === o.id; }).forEach(function (i) {
         if (i.item_type === 'listing' && !S.library.some(function (b) { return b.user_id === who.id && b.listing_id === i.ref; })) { S.library.push({ user_id: who.id, listing_id: i.ref, source: 'purchase', order_id: o.id, acquired_at: now() }); listing(i.ref).downloads += 1; }
-        if (i.item_type === 'plan') S.plans[who.id] = { plan: i.ref.indexOf('plan_dm') === 0 ? 'dungeon-master' : 'fogger-of-the-dragons', provider: 'demo' };
+        if (i.item_type === 'plan') S.plans[who.id] = { plan: PLAN_DB(i.ref), provider: 'demo' };
       });
       if (o.has_physical) o.fulfilment = 'not_fulfilled_demo';
       return ok({ status: 'paid', reference: o.reference });

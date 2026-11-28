@@ -204,7 +204,7 @@
     var LISTING_TYPE = { adventure: 'adventure', one_shot: 'adventure', module: 'adventure', chapter: 'adventure', encounter: 'encounter', monster: 'monster', npc: 'npc', magic_item: 'magic-item', spell: 'spell', map: 'map', handout: 'handout', trap: 'hazard' };
     function paidOriginal(l) {
       return { id: l.id, paid: true, listing: l, type: LISTING_TYPE[l.kind] || 'monster', title: l.title, summary: l.summary || l.description.slice(0, 160), description: l.description,
-        levelMin: l.levelMin, levelMax: l.levelMax, tags: l.tags || [], image: null, entries: [] };
+        levelMin: l.levelMin, levelMax: l.levelMax, tags: l.tags || [], image: Mk().officialArt(l.id), imageAlt: l.title, entries: [] };
     }
     function allOriginals() { return Mk().originals().concat(paidOriginals); }
     var TYPE_ORDER = ['adventure', 'encounter', 'map', 'handout', 'monster', 'npc', 'magic-item', 'spell', 'hazard'];
@@ -283,22 +283,48 @@
       root.querySelectorAll('[data-of]').forEach(function (s) { s.value = of[s.getAttribute('data-of')]; });
       drawOriginalsGrid();
     }
-    function entryPreview(e, open) {
+    /** First sentence of a text, without Markdown emphasis (the teaser shown before someone gets an Original). */
+    function firstSentence(t) {
+      t = String(t || '').replace(/\*\*/g, '').trim().split(/\n/)[0];
+      var m = /^[\s\S]*?[.!?](?=\s|$)/.exec(t);
+      t = m ? m[0] : t;
+      return t.length > 220 ? t.slice(0, 217).replace(/\s+\S*$/, '') + '…' : t;
+    }
+    function entryFacts(e) {
+      var d = e.data || {};
+      if (e.kind === 'monster' || e.kind === 'npc') return [e.kind === 'npc' ? d.role : '', [d.size, d.type].filter(Boolean).join(' '), d.cr != null && d.cr !== '' && (e.kind === 'monster' || d.hasStats) ? 'CR ' + d.cr : ''].filter(Boolean).join(' · ');
+      if (e.kind === 'spell') return (Number(d.level) === 0 ? 'Cantrip' : d.level ? 'Level ' + d.level : '') + (d.school ? ' ' + d.school : '');
+      if (e.kind === 'magic-item') return [d.category, d.rarity, d.attunement ? 'requires attunement' : ''].filter(Boolean).join(', ');
+      return d.category || '';
+    }
+    function entryTeaser(e) {
+      var facts = entryFacts(e);
+      return '<div class="mk-orig-teaser">' + (facts ? '<p class="mk-orig-teaser-facts">' + esc(facts) + '</p>' : '') + '<p>' + esc(firstSentence(e.data && e.data.description)) + '</p>' +
+        '<p class="mk-orig-locked">The full ' + esc(e.kind === 'monster' || (e.kind === 'npc' && (e.data || {}).hasStats) ? 'stat block' : 'text') + ' opens in your Homebrew once you add this Original.</p></div>';
+    }
+    function entryPreview(e, open, full) {
       var kind = (HM() && HM().KINDS[e.kind]) ? HM().KINDS[e.kind].label : e.kind;
+      if (!full) {
+        return '<div class="mk-orig-entry is-teaser"><p class="mk-orig-entry-head"><span class="mk-orig-entry-kind">' + esc(kind) + '</span> <strong>' + esc(e.name) + '</strong>' + (e.summary ? ' <span class="mk-muted">· ' + esc(e.summary) + '</span>' : '') + '</p>' + entryTeaser(e) + '</div>';
+      }
       var body = global.FogCompendiumRender ? global.FogCompendiumRender.homebrew(e) : paras(e.data && e.data.description);
       return '<details class="mk-orig-entry"' + (open ? ' open' : '') + '><summary><span class="mk-orig-entry-kind">' + esc(kind) + '</span> <strong>' + esc(e.name) + '</strong>' + (e.summary ? ' <span class="mk-muted">· ' + esc(e.summary) + '</span>' : '') + '</summary>' +
         '<div class="compendium-page mk-orig-preview"><div class="cmp-detail">' + body + '</div></div></details>';
     }
-    function handoutPanel(e) {
+    function handoutPanel(e, full) {
       var t = String((e.data && e.data.description) || '');
       var cut = t.search(/\n\s*DM notes?:/i);
       var playerText = cut >= 0 ? t.slice(0, cut) : t;
       var dm = cut >= 0 ? t.slice(cut).replace(/^\s*DM notes?:\s*/i, '') : '';
+      if (!full) {
+        return '<section class="mk-handout-wrap"><div class="mk-handout is-teaser"><h3 class="mk-handout-title">' + esc(e.name.replace(/^Handout:\s*/i, '')) + '</h3><p>' + esc(firstSentence(playerText)) + '</p></div>' +
+          '<p class="mk-orig-locked">The full handout, ready to print, and its DM notes open once you add this Original.</p></section>';
+      }
       return '<section class="mk-handout-wrap"><div class="mk-handout" id="mk-handout"><h3 class="mk-handout-title">' + esc(e.name.replace(/^Handout:\s*/i, '')) + '</h3>' + paras(playerText) + '</div>' +
         '<div class="mk-actions"><button type="button" class="btn btn-secondary btn-sm" data-mk="print-handout">Print handout</button></div>' +
         (dm ? '<div class="mk-handout-dm"><h4>DM notes</h4>' + paras(dm) + '</div>' : '') + '</section>';
     }
-    function adventureOutline(a) {
+    function adventureOutline(a, full) {
       var AM = global.FogAdventureModel;
       var c = (a && a.content) || {};
       var kind = function (k) { return (AM && AM.KINDS && AM.KINDS[k] ? AM.KINDS[k].label : k); };
@@ -306,12 +332,12 @@
       var chapters = (c.chapters || []).map(function (ch, i) {
         return '<li class="mk-adv-ch"><h4>' + (/^chapter\b/i.test(ch.title || '') ? '' : 'Chapter ' + (i + 1) + ': ') + esc(ch.title) + '</h4>' + (ch.summary ? '<p class="mk-muted">' + esc(cut(ch.summary, 320)) + '</p>' : '') +
           '<ol class="mk-adv-sections">' + (ch.sections || []).map(function (s) {
-            return '<li><span class="mk-adv-kind">' + esc(kind(s.kind)) + '</span> <strong>' + esc(s.title) + '</strong>' + (s.playerText ? '<p class="mk-adv-read">' + esc(cut(s.playerText, 260)) + '</p>' : '') + '</li>';
+            return '<li><span class="mk-adv-kind">' + esc(kind(s.kind)) + '</span> <strong>' + esc(s.title) + '</strong>' + (full && s.playerText ? '<p class="mk-adv-read">' + esc(cut(s.playerText, 260)) + '</p>' : '') + '</li>';
           }).join('') + '</ol></li>';
       }).join('');
       var enc = (c.encounters || []).map(function (e) {
         return '<li><strong>' + esc(e.name) + '</strong>' + (e.difficulty ? ' <span class="mk-pill">' + esc(e.difficulty) + '</span>' : '') +
-          ((e.monsters || []).length ? '<span class="mk-muted"> · ' + esc(e.monsters.map(function (m) { return (m.count > 1 ? m.count + '× ' : '') + m.name; }).join(', ')) + '</span>' : '') + '</li>';
+          (full && (e.monsters || []).length ? '<span class="mk-muted"> · ' + esc(e.monsters.map(function (m) { return (m.count > 1 ? m.count + '× ' : '') + m.name; }).join(', ')) + '</span>' : '') + '</li>';
       }).join('');
       var facts = [a.playtime ? ['Play time', a.playtime] : null, a.genre ? ['Genre', a.genre] : null, a.theme ? ['Theme', a.theme] : null].filter(Boolean);
       return '<section class="mk-adv"><h3>The adventure</h3>' + (facts.length ? '<dl class="mk-facts">' + facts.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>' : '') +
@@ -333,11 +359,11 @@
         : '<button type="button" class="btn btn-primary" data-mk="add-original" data-id="' + esc(o.id) + '">Add to my Homebrew · Free</button>';
       var adds = o.entries.length + ' Homebrew entr' + (o.entries.length === 1 ? 'y' : 'ies') + (o.type === 'adventure' && o.adventure ? ' and the adventure in your Adventures' : '');
       var url = o.image ? Mk().assetUrl(o.image) : '';
-      var gallery = '<div class="mk-gallery mk-orig-gallery">' + (url ? '<a class="mk-orig-full" href="' + esc(url) + '" target="_blank" rel="noopener" title="Open full size">' + originalVisual(o, true) + '</a>' : originalVisual(o, true)) +
-        (url && o.type === 'map' ? '<div class="mk-actions"><a class="btn btn-secondary btn-sm" href="' + esc(url) + '" target="_blank" rel="noopener">Open full size</a><a class="btn btn-secondary btn-sm" href="' + esc(url) + '" download>Download map</a></div>' : '') + '</div>';
-      var inside = (o.type === 'adventure' && o.adventure ? adventureOutline(o.adventure) : '') +
-        (o.type === 'handout' ? handoutPanel(o.entries[0]) : '') +
-        '<section class="mk-orig-includes"><h3>What you get</h3><p class="mk-muted">Added to your Homebrew when you get it:</p>' + o.entries.map(function (e, i) { return entryPreview(e, i === 0 && o.type !== 'handout' && o.type !== 'adventure'); }).join('') + '</section>';
+      var gallery = '<div class="mk-gallery mk-orig-gallery">' + (url && (mine || o.type !== 'map') ? '<a class="mk-orig-full" href="' + esc(url) + '" target="_blank" rel="noopener" title="Open full size">' + originalVisual(o, true) + '</a>' : originalVisual(o, true)) +
+        (url && o.type === 'map' && mine ? '<div class="mk-actions"><a class="btn btn-secondary btn-sm" href="' + esc(url) + '" target="_blank" rel="noopener">Open full size</a><a class="btn btn-secondary btn-sm" href="' + esc(url) + '" download>Download map</a></div>' : '') + '</div>';
+      var inside = (o.type === 'adventure' && o.adventure ? adventureOutline(o.adventure, !!mine) : '') +
+        (o.type === 'handout' ? handoutPanel(o.entries[0], !!mine) : '') +
+        '<section class="mk-orig-includes"><h3>What you get</h3><p class="mk-muted">' + (mine ? 'In your Homebrew:' : 'Added to your Homebrew when you get it:') + '</p>' + o.entries.map(function (e, i) { return entryPreview(e, i === 0 && o.type !== 'handout' && o.type !== 'adventure', !!mine); }).join('') + '</section>';
       shell('<a class="btn-back mk-back" href="#marketplace/originals" data-mk-nav="#marketplace/originals">← Originals</a>' +
         '<article class="mk-page mk-orig-page">' + gallery +
         '<div class="mk-page-body"><p class="mk-kind">' + esc(typeLabel(o.type)) + (levels(o) ? ' · ' + esc(levels(o)) : '') + '</p><h2 class="mk-page-title">' + esc(o.title) + '</h2>' +

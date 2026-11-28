@@ -48,8 +48,11 @@ export function validateRequest(body: unknown): { ok: true; request: FoggyReques
 }
 
 /** Daily fair-use cap per tier (not a price or a tier: a cost guard). Overridable with FOGGY_DAILY_FOGGIE / FOGGY_DAILY_FOGGIE_PLUS. */
-export function dailyLimit(tier: string | null, env: Record<string, string | undefined> = {}): number {
+/** Daily quick drafts. Plans from the demo checkout (demo = true) get lower limits: they spend real Gemini credit. */
+export function dailyLimit(tier: string | null, env: Record<string, string | undefined> = {}, demo = false): number {
   const n = (v: string | undefined, d: number) => { const x = Number(v); return Number.isInteger(x) && x >= 0 && x <= 10000 ? x : d; };
+  if (demo && tier === 'foggie_plus') return n(env.FOGGY_DAILY_DEMO_PLUS, 20);
+  if (demo && tier === 'foggie') return n(env.FOGGY_DAILY_DEMO, 10);
   if (tier === 'foggie_plus') return n(env.FOGGY_DAILY_FOGGIE_PLUS, 60);
   if (tier === 'foggie') return n(env.FOGGY_DAILY_FOGGIE, 20);
   return 0;

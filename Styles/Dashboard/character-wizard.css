@@ -301,6 +301,21 @@
   margin-bottom: 0.3rem;
 }
 
+/* A homebrew race, class or background (from the user's Homebrew page) */
+.character-wizard-page .option-card .option-badge {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--fod-accent, #8b1a2b);
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  color: var(--text-secondary);
+}
+
 .character-wizard-page .option-detail {
   margin-top: 1rem;
   padding: 0.85rem;
@@ -765,3 +780,61 @@
 .character-wizard-page .levelup-feature summary { cursor: pointer; }
 .character-wizard-page .levelup-feature .rules-text { margin-top: 0.5rem; }
 .character-wizard-page .levelup-todo { margin: 0.25rem 0 0; padding-left: 1.2rem; }
+
+/* Rules edition (first step of a new character) and 2014-only hints */
+.character-wizard-page .wizard-edition-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.character-wizard-page .wizard-edition.is-locked {
+  margin: 0 0 1.25rem;
+  padding: 0.7rem 0.9rem;
+  border-left: 3px solid var(--primary-crimson-hover);
+  background: var(--fx-bg-8);
+  border-radius: 0 8px 8px 0;
+  font-size: 0.85rem;
+}
+.character-wizard-page .wizard-edition.is-locked p { margin: 0.15rem 0 0; color: var(--text-secondary); }
+.character-wizard-page .wizard-edition.is-locked strong { color: var(--text-primary); }
+.character-wizard-page .wizard-edition-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.character-wizard-page .wizard-loading { color: var(--text-secondary); font-size: 0.9rem; }
+
+.character-wizard-page .wizard-beyond {
+  margin: 0.85rem 0 0.25rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.character-wizard-page .wizard-beyond > summary {
+  cursor: pointer;
+  width: fit-content;
+  max-width: 100%;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.character-wizard-page .wizard-beyond[open] > summary { margin-bottom: 0.4rem; }
+.character-wizard-page .wizard-beyond-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0;
+  margin: 0 0 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+.character-wizard-page .wizard-beyond-list li:not(:last-child)::after { content: '·'; margin: 0 0.45rem; opacity: 0.6; }
+.character-wizard-page .wizard-beyond-sources { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+.character-wizard-page .wizard-beyond-sources a { color: var(--fx-text-8); overflow-wrap: anywhere; }
+.character-wizard-page .wizard-beyond-sources a:hover { color: var(--text-highlight, var(--fx-text-24)); }
+
+.character-wizard-page .racial-increase-list { margin: 0.25rem 0 0; padding: 0; list-style: none; font-size: 0.88rem; }
+.character-wizard-page .racial-increase-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--fx-border-9);
+}
+.character-wizard-page .racial-increase-list li:last-child { border-bottom: none; }
+.character-wizard-page .racial-increase-list .pick-meta { display: inline; }

@@ -88,6 +88,14 @@
     return Api().getBackground(c.backgroundId);
   }
 
+  /** The picked option of a species choice (2014: the subrace is the 'lineage' choice). */
+  function speciesPick(doc, choiceId) {
+    var sp = Api().getSpecies(doc.choices.speciesId);
+    var ch = sp && sp.choices.find(function (x) { return x.id === choiceId; });
+    var id = (doc.choices.speciesOptions || {})[choiceId];
+    return ch && ch.options ? ch.options.find(function (o) { return o.id === id; }) || null : null;
+  }
+
   function uniq(list) {
     return list.filter(function (x, i) { return list.indexOf(x) === i; });
   }
@@ -219,7 +227,9 @@
   function featBlockReason(doc, slot, f, scores) {
     var c = doc.choices;
     if (f.minLevel && f.minLevel > level(doc)) return 'Requires level ' + f.minLevel + '+';
-    if (f.id === 'grappler' && !(scores.str >= 13 || scores.dex >= 13)) return 'Requires Strength or Dexterity 13+';
+    if (f.id === 'grappler' && Api().is2014() && !(scores.str >= 13)) return 'Requires Strength 13+';
+    if (f.id === 'grappler' && !Api().is2014() && !(scores.str >= 13 || scores.dex >= 13)) return 'Requires Strength or Dexterity 13+';
+    if (f.classes && f.classes.indexOf(c.classId) < 0) return 'Not a ' + ((Api().getClass(c.classId) || {}).name || 'class') + ' Fighting Style';
     if (/Spellcasting Feature/.test(f.prerequisite || '') && !Api().hasFeature(c.classId, level(doc), 'Spellcasting')) return 'Requires the Spellcasting feature';
     if (f.category === 'fighting-style' && !f.alternative && !hasFightingStyleFeature(doc)) return 'Requires the Fighting Style feature';
     var taken = featTakenElsewhere(doc, f.id, slot.key);
@@ -319,6 +329,25 @@
       breakdown[a].push({ source: bg.name + ' background', value: next - scores[a] });
       scores[a] = next;
     });
+    if (Api().is2014()) {
+      var race = Api().getSpecies(c.speciesId);
+      if (race) {
+        var add = function (bonuses, source) {
+          Object.keys(bonuses || {}).forEach(function (a) {
+            var next = Math.min(20, scores[a] + bonuses[a]);
+            if (scores[a] + bonuses[a] > 20) overCap.push({ ability: a, source: 'Race' });
+            breakdown[a].push({ source: source, value: next - scores[a] });
+            scores[a] = next;
+          });
+        };
+        add(race.abilityBonuses, race.name);
+        var sub = speciesPick(doc, 'lineage');
+        if (sub) add(sub.abilityBonuses, sub.name);
+        var picks = {};
+        ['asi1', 'asi2'].forEach(function (k) { var a = (c.speciesOptions || {})[k]; if (a && !picks[a]) picks[a] = 1; });
+        add(picks, race.name + ' (your choice)');
+      }
+    }
     var slots = featSlots(doc);
     var stopped = false;
     for (var i = 0; i < slots.length; i++) {
@@ -371,6 +400,12 @@
     if (bg && except !== 'background') bg.skills.forEach(function (s) { add(s, bg.name); });
     var sp = Api().getSpecies(c.speciesId);
     if (sp && except !== 'species' && c.speciesOptions && c.speciesOptions.skill) add(c.speciesOptions.skill, sp.name);
+    if (sp && except !== 'species') {
+      (sp.skills || []).forEach(function (s) { add(s, sp.name); });
+      var subr = speciesPick(doc, 'lineage');
+      if (subr) (subr.skills || []).forEach(function (s) { add(s, subr.name); });
+      if (c.speciesOptions && c.speciesOptions.skill2) add(c.speciesOptions.skill2, sp.name);
+    }
     if (except !== 'class') (c.skillProficiencies || []).forEach(function (s) { add(s, 'Class'); });
     if (except !== 'class') {
       classChoices(doc).forEach(function (ch) {
@@ -396,9 +431,11 @@
     }
     var bg = backgroundOf(doc);
     if (bg && except !== 'background') {
-      if (bg.tool.name) add(toolIdByName(bg.tool.name), bg.name);
+      if (bg.tool && bg.tool.name) add(toolIdByName(bg.tool.name), bg.name);
       else if (c.backgroundTool) add(c.backgroundTool, bg.name);
     }
+    var tsp = Api().getSpecies(c.speciesId);
+    if (tsp && except !== 'species' && (c.speciesOptions || {}).tool) add(c.speciesOptions.tool, tsp.name);
     var cls = Api().getClass(c.classId);
     if (cls && cls.proficiencies) cls.proficiencies.tools.forEach(function (t) { add(toolIdByName(t), cls.name); });
     classChoices(doc).forEach(function (ch) {
@@ -454,6 +491,14 @@
 
   function languageOptions(doc) {
     var L = Api().rules().languages;
+    if (Api().is2014()) {
+      var race = Api().getSpecies(doc.choices.speciesId);
+      var sub = speciesPick(doc, 'lineage');
+      var bg = backgroundOf(doc);
+      var known14 = race ? race.languages.slice() : ['common'];
+      var count14 = (race ? race.languageChoices || 0 : 0) + (sub ? sub.languageChoices || 0 : 0) + (bg ? bg.languageChoices || 0 : 0);
+      return { known: known14, count: count14, from: allLanguageIds().filter(function (id) { return known14.indexOf(id) < 0; }), extra: null };
+    }
     var cls = Api().getClass(doc.choices.classId);
     var known = ['common'];
     if (cls && cls.knownLanguages) {
@@ -555,7 +600,9 @@
   function armorTraining(doc) {
     var cls = Api().getClass(doc.choices.classId);
     var t = Object.assign({}, cls ? cls.proficiencies.armor : {});
-    var g = optionGrants(doc);
+    var g = Object.assign({}, optionGrants(doc));
+    var sub = subclassAvailable(doc) ? currentSubclass(doc) : null;
+    if (sub && sub.grants) Object.assign(g, sub.grants);
     if (g.heavyArmor) t.heavy = true;
     if (g.mediumArmor) t.medium = true;
     return t;
@@ -566,6 +613,10 @@
     if (!cls || !weapon) return false;
     var p = cls.proficiencies.weapons;
     if (weapon.category === 'simple' && p.simple) return true;
+    if (p.ids && p.ids.indexOf(weapon.id) >= 0) return true;
+    var wsp = Api().getSpecies(doc.choices.speciesId);
+    var wsub = speciesPick(doc, 'lineage');
+    if ((wsp && (wsp.weaponProficiencies || []).indexOf(weapon.id) >= 0) || (wsub && (wsub.weaponProficiencies || []).indexOf(weapon.id) >= 0)) return true;
     if (weapon.category === 'martial') {
       if (p.martial || optionGrants(doc).martialWeapons) return true;
       if (p.martialFinesseOrLight && (weapon.finesse || weapon.light)) return true;
@@ -617,10 +668,14 @@
   }
 
   /** Warlock cantrips the character knows: class cantrips plus Book of Shadows cantrips ("function as Warlock spells"). */
+  function hasTome(doc) {
+    return hasInvocation(doc, 'pact-of-the-tome', -1) || (doc.choices.classOptions || {}).pactBoon === 'pact-of-the-tome';
+  }
+
   function knownWarlockCantrips(doc) {
     var s = doc.choices.spells || {};
     var out = (s.cantrips || []).slice();
-    if (hasInvocation(doc, 'pact-of-the-tome', -1)) out = out.concat((s.tome && s.tome.cantrips) || []);
+    if (hasTome(doc)) out = out.concat((s.tome && s.tome.cantrips) || []);
     return uniq(out);
   }
 
@@ -645,6 +700,8 @@
       return 'Requires the ' + (req ? req.name : inv.requiresInvocation) + ' invocation';
     }
     if (!inv.repeatable && hasInvocation(doc, inv.id, index)) return 'Already chosen';
+    if (inv.requiresSpell && ((doc.choices.spells || {}).cantrips || []).indexOf(inv.requiresSpell) < 0) return 'Requires the ' + ((Api().getSpell(inv.requiresSpell) || {}).name || inv.requiresSpell) + ' cantrip';
+    if (inv.requiresPact && (doc.choices.classOptions || {}).pactBoon !== inv.requiresPact) return 'Requires the ' + inv.requiresPact.replace(/-/g, ' ').replace(/^pact/, 'Pact') + ' boon';
     if (inv.pick && inv.pick.type === 'cantrip' && !invocationCantripOptions(doc, inv, index).length) {
       if (inv.repeatable && hasInvocation(doc, inv.id, index) && !invocationCantripOptions(doc, inv, -1).length) return 'Every eligible cantrip already has it';
       return inv.requiresCantrip === 'attack'
@@ -668,7 +725,7 @@
   }
 
   function tomeOptions(doc) {
-    if (!hasInvocation(doc, 'pact-of-the-tome', -1)) return null;
+    if (!hasTome(doc)) return null;
     var s = doc.choices.spells || {};
     var have = (s.cantrips || []).concat(s.prepared || [], alwaysPrepared(doc));
     var rituals = Api().spellIdsAnyList(1).filter(function (id) {
@@ -677,7 +734,7 @@
     });
     return {
       cantrips: { count: 3, from: Api().spellIdsAnyList(0).filter(function (id) { return have.indexOf(id) < 0; }) },
-      rituals: { count: 2, from: rituals },
+      rituals: { count: Api().is2014() ? 0 : 2, from: rituals },
     };
   }
 
@@ -728,9 +785,19 @@
     lists.forEach(function (list) {
       for (var s = 1; s <= maxLevel; s++) leveled = leveled.concat(Api().spellIdsForList(list, s));
     });
+    // a subclass's Expanded Spell List (2014 Fiend warlock): more spells to choose from, of levels you can cast
+    var xsub = subclassAvailable(doc) ? currentSubclass(doc) : null;
+    if (xsub && xsub.expandedSpells) {
+      Object.keys(xsub.expandedSpells).forEach(function (sl) { if (Number(sl) >= 1 && Number(sl) <= maxLevel) leveled = leveled.concat(xsub.expandedSpells[sl]); });
+    }
     leveled = uniq(leveled);
     var always = alwaysPrepared(doc);
     var spells = c.spells || {};
+    if (entry.preparedSpells == null && cls.spellcasting.preparation === 'prepared') {
+      var abilityMod = Math.floor((abilityScores(doc).scores[cls.spellcasting.ability] - 10) / 2);
+      // none before the class has spell slots (2014 Paladins and Rangers cast from level 2)
+      entry = Object.assign({}, entry, { preparedSpells: maxLevel === 0 ? 0 : Math.max(1, abilityMod + (cls.casterType === 'half' ? Math.floor(lvl / 2) : lvl)) });
+    }
     var out = {
       ability: cls.spellcasting.ability,
       casterType: cls.spellcasting.type,
@@ -876,5 +943,7 @@
     tomeOptions: tomeOptions,
     alwaysPrepared: alwaysPrepared,
     spellOptions: spellOptions,
+    speciesPick: speciesPick,
+    hasTome: hasTome,
   };
 })(window);

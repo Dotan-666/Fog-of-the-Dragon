@@ -224,6 +224,12 @@
 .marketplace-page .mk-orig-entry > summary { padding: 0.75rem 1rem; cursor: pointer; list-style-position: inside; }
 .marketplace-page .mk-orig-entry[open] > summary { border-bottom: 1px solid var(--fod-border); }
 .marketplace-page .mk-orig-entry-kind { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fod-accent-text); }
+/* Before an Original is added: a short teaser, the full entry lives in Homebrew */
+.marketplace-page .mk-orig-entry.is-teaser { padding: 0.75rem 1rem; }
+.marketplace-page .mk-orig-entry-head { margin: 0 0 0.35rem; }
+.marketplace-page .mk-orig-teaser p { margin: 0 0 0.35rem; line-height: 1.5; }
+.marketplace-page .mk-orig-teaser-facts { font-size: 0.85rem; font-style: italic; color: var(--fod-text-muted); }
+.marketplace-page .mk-orig-locked { margin: 0.4rem 0 0; font-size: 0.82rem; color: var(--fod-text-muted); }
 .marketplace-page .mk-orig-preview { max-width: 900px; }
 .marketplace-page .mk-orig-preview .cmp-detail { margin: 0; border: 0; border-radius: 0 0 12px 12px; }
 .marketplace-page .mk-orig-preview .cmp-entry-source { display: none; } /* "Your homebrew" doesn't apply before it is added */

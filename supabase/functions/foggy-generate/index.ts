@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
   const admin = serviceKey ? createClient(Deno.env.get('SUPABASE_URL')!, serviceKey, { auth: { persistSession: false } }) : null;
 
   let used = 0;
-  const limit = dailyLimit(access?.tier ?? null, Deno.env.toObject());
+  const limit = dailyLimit(access?.tier ?? null, Deno.env.toObject(), !!(access as { demo?: boolean } | null)?.demo);
   if (admin && access?.canGenerate) {
     const since = new Date(); since.setUTCHours(0, 0, 0, 0);
     const c = await admin.from('foggy_content').select('id', { count: 'exact', head: true }).eq('owner_id', uid).gte('created_at', since.toISOString());

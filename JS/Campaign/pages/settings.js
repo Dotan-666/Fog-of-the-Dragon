@@ -27,7 +27,7 @@
     return card('Campaign information', 'Details recorded for this campaign.',
       '<dl class="cv-info-grid">' +
       row('Status', esc(P().statusLabel(c))) + row('Dungeon Master', esc(dm ? dm.displayName : '—') + (isDm ? ' (you)' : '')) +
-      row('Game system', 'D&amp;D 5e (2024 rules)') + row('Content source', esc(SOURCE_NAMES[c.source] || c.source)) +
+      row('Game system', 'D&amp;D 5e') + row('Rules edition', esc(global.FogEditions ? global.FogEditions.label(c.rulesEdition) : 'D&D 5e (2024 rules)')) + row('Content source', esc(SOURCE_NAMES[c.source] || c.source)) +
       row('Starting level', String(c.startingLevel)) + row('People needed to start', c.requiredPlayers + ' (including the DM)') +
       row('Visibility', c.privacy === 'public' ? 'Open to new players (join by code)' : 'Private — invite code only') +
       row('Created', esc(P().fmtDateTime(c.createdAt))) + (c.startedAt ? row('Started', esc(P().fmtDateTime(c.startedAt))) : '') + (c.archivedAt ? row('Archived', esc(P().fmtDateTime(c.archivedAt))) : '') +

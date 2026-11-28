@@ -34,6 +34,78 @@
     guide: { title: 'Character Guide', intro: 'A guide to playing this character, built from your choices and the rules. It updates whenever you change anything.', tip: '' },
   };
 
+  // 2014 rules (SRD 5.1): only the wording and steps that differ. 2024 keeps STEP_INFO exactly as above.
+  var STEP_INFO_2014 = {
+    background: { intro: 'Your background is where you came from. It gives two skills, languages or tools, starting equipment and a background feature.', tip: 'In the 2014 rules your background doesn\'t change ability scores; your race does that.' },
+    species: { title: 'Race', intro: 'Your race gives ability score increases, your size, speed and racial traits. A subrace adds more increases and traits.', tip: 'Pick a race whose increases include your class\'s main ability.' },
+    abilities: { intro: 'Generate your six ability scores. Your race (and subrace) then increases some of them.', tip: 'Put your highest score in your class\'s primary ability.' },
+    proficiencies: { intro: 'Choose your class skills, any tools and Expertise your class gives, and your languages. Skills you already have from your background or race are shown as granted.', tip: 'Your race and background decide how many extra languages you learn.' },
+    feats: { intro: 'Your Fighting Style, if your class has one, and the Ability Score Improvements you have reached. At each Ability Score Improvement you can take a feat instead, if your GM allows feats.', tip: 'Most players take the Ability Score Improvement at level 4.' },
+    levelup: { intro: 'Gaining a level (5e 2014 rules): you gain one more Hit Die and its Hit Points, the class features of your new level, and any new choices such as a subclass, an Ability Score Improvement or more spells.' },
+  };
+
+  function is2014() {
+    return !!(Api() && Api().is2014 && Api().is2014());
+  }
+
+  /** Edition wording: term('species') → 'Species' or 'Race'. */
+  function term(key) {
+    var E = global.FogEditions;
+    return E ? E.term(Api().edition ? Api().edition() : E.DEFAULT, key) : ({ species: 'Species', speciesPlural: 'Species', subspecies: 'Lineage' })[key];
+  }
+
+  /** Engine messages say "species"; a 2014 character says "race". */
+  function words(s) {
+    if (!is2014() || !s) return s;
+    return String(s).replace(/\bSpecies\b/g, 'Race').replace(/\bspecies\b/g, 'race');
+  }
+
+  /** Is the class a 2014 "spells known" caster (Bard, Ranger, Sorcerer, Warlock)? */
+  function knownCaster(cls) {
+    return !!(is2014() && cls && cls.spellcasting && cls.spellcasting.preparation !== 'prepared');
+  }
+
+  function stepInfo(id, doc) {
+    var info = STEP_INFO[id];
+    if (!is2014()) return info;
+    var out = Object.assign({}, info, STEP_INFO_2014[id] || {});
+    if (id === 'spells') {
+      var cls = Api().getClass(doc.choices.classId);
+      out.intro = knownCaster(cls) ? 'Choose your cantrips and the spells you know. Only spells of a level you can cast are offered.' : 'Choose your cantrips and prepared spells. Only spells of a level you can cast are offered.';
+      out.tip = knownCaster(cls) ? 'You can replace one spell you know with another each time you gain a level in this class.' : 'You can change your prepared spells after each Long Rest.';
+    }
+    return out;
+  }
+
+  /** 2014 only: the Player's Handbook options that aren't in the free SRD 5.1 (names only, not selectable). */
+  function beyondPanel(names) {
+    var b = is2014() && Api().rules().beyondSrd;
+    if (!b || !names || !names.length) return '';
+    return '<details class="wizard-beyond"><summary>More 2014 options (not in the free rules)</summary>' +
+      '<ul class="wizard-beyond-list">' + names.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' +
+      (b.note ? '<p class="wizard-note">' + esc(b.note) + '</p>' : '') +
+      ((b.sources || []).length ? '<ul class="wizard-beyond-sources">' + b.sources.map(function (s) {
+        return /^https:\/\//.test(s.url || '') ? '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a></li>' : '';
+      }).join('') + '</ul>' : '') + '</details>';
+  }
+
+  function beyond(kind, id) {
+    var b = is2014() && Api().rules().beyondSrd;
+    if (!b) return [];
+    var v = b[kind];
+    return (id ? v && v[id] : v) || [];
+  }
+
+  function abilityBonusText(bonuses) {
+    var all = Api().rules().abilities;
+    var first = (bonuses || {})[all[0]];
+    if (first && all.every(function (a) { return bonuses[a] === first; })) return 'Every ability +' + first;
+    return Object.keys(bonuses || {}).filter(function (a) { return bonuses[a]; }).map(function (a) { return UI().abilityShort(a) + ' +' + bonuses[a]; }).join(', ');
+  }
+
+  // Set by start(): which page the wizard runs in, for the step renderers.
+  var ctx = { mode: 'create', doc: null };
+
   function clone(x) {
     return JSON.parse(JSON.stringify(x));
   }
@@ -73,17 +145,21 @@
   // ---------------------------------------------------------------------------
   // Small HTML builders
   // ---------------------------------------------------------------------------
+  var HOMEBREW_NOTE = 'Your own homebrew races, classes and backgrounds (Homebrew page) are listed with the others, marked "Homebrew".';
+
   function tipBtn(key, label) {
     return global.FogTips ? global.FogTips.button(key, label) : '';
   }
 
   function card(opts) {
+    var homebrew = /^(speciesId|classId|backgroundId)$/.test(opts.key || '') && global.FogHomebrewRules && global.FogHomebrewRules.isHomebrewId(opts.val);
+    if (homebrew) opts = Object.assign({}, opts, { tip: null, title: opts.title, badge: 'Homebrew' });
     var btn = (
       '<button type="button" class="option-card' + (opts.selected ? ' is-selected' : '') + '"' +
       ' data-act="' + opts.act + '" data-key="' + esc(opts.key || '') + '" data-val="' + esc(opts.val) + '"' +
       (opts.slot ? ' data-slot="' + esc(opts.slot) + '"' : '') +
       ' aria-pressed="' + (opts.selected ? 'true' : 'false') + '">' +
-      '<h3>' + esc(opts.title) + '</h3>' +
+      '<h3>' + esc(opts.title) + (opts.badge ? ' <span class="option-badge">' + esc(opts.badge) + '</span>' : '') + '</h3>' +
       (opts.sub ? '<p class="option-sub">' + esc(opts.sub) + '</p>' : '') +
       (opts.body ? '<p>' + esc(opts.body) + '</p>' : '') +
       '</button>'
@@ -158,10 +234,36 @@
       detail += '<div>' + dt('Hit Dice', 'hitDice') + '<dd>' + c.level + 'd' + cls.hitDie + '</dd></div>';
     }
     detail += '</dl><p>Raising or lowering the level keeps every choice that is still allowed and tells you about anything it had to remove.</p>';
-    return '<div class="level-grid" role="group" aria-label="Character level">' + buttons + '</div><div class="option-detail">' + detail + '</div>';
+    return renderEditionChoice(doc) + '<div class="level-grid" role="group" aria-label="Character level">' + buttons + '</div><div class="option-detail">' + detail + '</div>';
   }
 
-  var CASTER_LABEL = { full: 'Full spellcaster', half: 'Half caster', pact: 'Pact Magic' };
+  /**
+   * Rules edition (first step of a new character). Offered only while 2014 can be chosen, or the draft already is 2014.
+   * A draft built for a campaign plays that campaign's edition, so it is shown read-only.
+   */
+  function renderEditionChoice(doc) {
+    var E = global.FogEditions;
+    if (!E || ctx.mode !== 'create') return '';
+    var cur = E.ofCharacter(doc);
+    if (!E.isAvailable('5e-2014') && cur !== '5e-2014') return '';
+    var link = doc.meta && doc.meta.campaignLink;
+    if (link) {
+      return '<div class="wizard-edition is-locked"><span class="wizard-edition-label">Rules edition</span>' +
+        '<p><strong>' + esc(E.label(cur)) + '</strong> · This campaign uses the ' + esc(E.get(cur).year) + ' rules, so this character does too.</p></div>';
+    }
+    var BLURB = {
+      '5e-2024': 'The current rules. Your background raises your ability scores and gives an Origin feat.',
+      '5e-2014': 'The original 5th edition rules. Your race raises your ability scores; feats are optional.',
+    };
+    return '<section class="wizard-section wizard-edition"><h3 class="wizard-section-title">Rules edition</h3>' +
+      '<div class="option-grid wizard-edition-grid" role="group" aria-label="Rules edition">' + E.list().map(function (e) {
+        if (e.id !== cur && !E.isAvailable(e.id)) return '';
+        return card({ act: 'edition', val: e.id, selected: e.id === cur, title: e.label, sub: e.srd, body: BLURB[e.id] });
+      }).join('') + '</div>' +
+      '<p class="wizard-note">Switching the edition clears the rules choices you have made (class, background, ' + esc(E.term(cur, 'species').toLowerCase()) + ', abilities and so on). The level, name and story are kept.</p></section>';
+  }
+
+  var CASTER_LABEL = { full:'Full spellcaster', half: 'Half caster', pact: 'Pact Magic' };
 
   function classCard(cls, c) {
     return card({
@@ -196,10 +298,12 @@
         '<div class="option-grid">' + subs.map(function (s) {
           return card({ act: 'pick', key: 'subclassId', val: s.id, selected: c.subclassId === s.id, title: s.name, sub: s.tagline || (s.pack ? 'Content pack' : ''), tip: 'subclass:' + cls.id + ':' + s.id });
         }).join('') + '</div>' +
-        (subs.length === 1 ? '<p class="wizard-note">The 2024 rules include one subclass per class.</p>' : '') +
-        (sub ? '<div class="option-detail">' + UI().rulesText(sub.description) + featureList(sub.features.filter(function (f) { return f.level <= c.level; })) + '</div>' : ''), null, 'subclass');
+        (subs.length === 1 ? '<p class="wizard-note">' + (is2014() ? 'The free 2014 rules (SRD 5.1) include one subclass per class.' : 'The 2024 rules include one subclass per class.') + '</p>' : '') +
+        (sub ? '<div class="option-detail">' + UI().rulesText(sub.description) + featureList(sub.features.filter(function (f) { return f.level <= c.level; })) + '</div>' : '') +
+        beyondPanel(beyond('subclasses', cls.id)), null, 'subclass');
     } else {
-      html += '<p class="wizard-note">You choose a ' + esc(cls.name) + ' subclass at level ' + cls.subclassLevel + '.' + tipBtn('subclass', 'Subclass') + '</p>';
+      html += '<p class="wizard-note">You choose a ' + esc(cls.name) + ' subclass at level ' + cls.subclassLevel + '.' + tipBtn('subclass', 'Subclass') + '</p>' +
+        beyondPanel(beyond('subclasses', cls.id));
     }
 
     Opt().choicesForStep(doc, 'class').forEach(function (ch) {
@@ -219,13 +323,40 @@
     return f ? 'feature:' + cls.id + ':' + f.name : null;
   }
 
+  /** 2014 backgrounds: skills, languages, equipment and a feature (no ability increase, no feat, no custom builder). */
+  function renderBackground2014(doc) {
+    var c = doc.choices;
+    var skillNames = function (bg) { return bg.skills.map(function (s) { return Api().getSkill(s).name; }).join(', '); };
+    var html = '<div class="option-grid">' + Api().listBackgrounds().map(function (bg) {
+      return card({
+        act: 'pick', key: 'backgroundId', val: bg.id, selected: c.backgroundId === bg.id, title: bg.name,
+        sub: 'Skills: ' + skillNames(bg),
+        body: (bg.languageChoices ? bg.languageChoices + ' language' + (bg.languageChoices > 1 ? 's' : '') + ' of your choice · ' : '') + (bg.feature ? 'Feature: ' + bg.feature.name : ''),
+        tip: 'background:' + bg.id,
+      });
+    }).join('') + '</div>' +
+      '<p class="wizard-note">The free 2014 rules (SRD 5.1) include one background, the Acolyte. ' + HOMEBREW_NOTE + '</p>' +
+      beyondPanel(beyond('backgrounds'));
+    var bg = Opt().backgroundOf(doc);
+    if (!bg) return html;
+    html += '<div class="option-detail"><h4>' + esc(bg.name) + '</h4><dl class="rules-meta">' +
+      '<div>' + dt('Skill Proficiencies', 'skills') + '<dd>' + esc(skillNames(bg)) + '</dd></div>' +
+      (bg.languageChoices ? '<div>' + dt('Languages', 'languages') + '<dd>' + bg.languageChoices + ' of your choice (chosen on the Skills &amp; Languages step)</dd></div>' : '') +
+      '<div>' + dt('Equipment', 'startingEquipment') + '<dd>' + esc(bg.equipmentText) + '</dd></div>' +
+      (bg.feature ? '<div><dt>Feature</dt><dd>' + esc(bg.feature.name) + '</dd></div>' : '') +
+      '</dl>' +
+      (bg.feature ? '<h4>' + esc(bg.feature.name) + '</h4>' + UI().rulesText(bg.feature.description) : '') + '</div>';
+    return html;
+  }
+
   function renderBackground(doc) {
+    if (is2014()) return renderBackground2014(doc);
     var c = doc.choices;
     var html = '<div class="option-grid">' + Api().listBackgrounds().map(function (bg) {
       return card({
         act: 'pick', key: 'backgroundId', val: bg.id, selected: c.backgroundId === bg.id, title: bg.name,
         sub: 'Abilities: ' + bg.abilities.map(UI().abilityShort).join(', '),
-        body: 'Feat: ' + Api().getFeat(bg.feat.id).name + (bg.feat.spellList ? ' (' + bg.feat.spellList.charAt(0).toUpperCase() + bg.feat.spellList.slice(1) + ')' : '') +
+        body: 'Feat: ' + (bg.feat.id ? Api().getFeat(bg.feat.id).name : 'none') + (bg.feat.spellList ? ' (' + bg.feat.spellList.charAt(0).toUpperCase() + bg.feat.spellList.slice(1) + ')' : '') +
           ' · Skills: ' + bg.skills.map(function (s) { return Api().getSkill(s).name; }).join(', '),
         tip: 'background:' + bg.id,
       });
@@ -233,7 +364,7 @@
       act: 'pick', key: 'backgroundId', val: Opt().CUSTOM_BACKGROUND, selected: c.backgroundId === Opt().CUSTOM_BACKGROUND, title: 'Custom background',
       sub: 'Build your own', body: 'Choose 3 abilities, an Origin feat, 2 skills and a tool; 50 GP of equipment.', tip: 'background:custom',
     }) + '</div>' +
-      '<p class="wizard-note">The free 2024 rules include four backgrounds. The other published backgrounds aren\'t included — but you can recreate any background you own (with your GM\'s approval) as a custom background.</p>';
+      '<p class="wizard-note">The free 2024 rules include four backgrounds. The other published backgrounds aren\'t included — but you can recreate any background you own (with your GM\'s approval) as a custom background. ' + HOMEBREW_NOTE + '</p>';
     var bg = Opt().backgroundOf(doc);
     if (!bg) return html;
     if (bg.custom) return html + renderCustomBackground(doc);
@@ -242,8 +373,8 @@
       '<div>' + dt('Skill Proficiencies', 'skills') + '<dd>' + bg.skills.map(function (s) { return Api().getSkill(s).name; }).join(', ') + '</dd></div>' +
       '<div>' + dt('Tool Proficiency', 'tools') + '<dd>' + esc(bg.tool.name || bg.tool.text) + '</dd></div>' +
       '<div>' + dt('Equipment', 'startingEquipment') + '<dd>' + esc(bg.equipmentText) + '</dd></div>' +
-      '<div>' + dt('Origin feat', 'originFeat') + '<dd>' + esc(Api().getFeat(bg.feat.id).name) + '</dd></div>' +
-      '</dl>' + UI().featDetail(bg.feat.id) + '</div>';
+      '<div>' + dt('Origin feat', 'originFeat') + '<dd>' + esc(bg.feat.id ? Api().getFeat(bg.feat.id).name : 'None') + '</dd></div>' +
+      '</dl>' + (bg.feat.id ? UI().featDetail(bg.feat.id) : '') + (bg.description ? UI().rulesText(bg.description) : '') + '</div>';
     if (bg.tool.choose) {
       var tools = Api().rules().tools.filter(function (t) { return t.family === bg.tool.choose; });
       html += section('Gaming Set proficiency', '<select class="form-select-dark" data-act="set" data-path="choices.backgroundTool">' +
@@ -289,17 +420,27 @@
 
   function renderSpecies(doc) {
     var c = doc.choices;
+    var r14 = is2014();
     var html = '<div class="option-grid">' + Api().listSpecies().map(function (sp) {
+      var asi = r14 ? abilityBonusText(sp.abilityBonuses) : '';
+      if (r14 && sp.choices.some(function (ch) { return ch.id === 'asi1'; })) asi += (asi ? ', ' : '') + 'two others +1';
       return card({
         act: 'pick', key: 'speciesId', val: sp.id, selected: c.speciesId === sp.id, title: sp.name,
-        sub: sp.sizeOptions.join(' or ') + ' · Speed ' + sp.speed + ' ft.',
+        sub: (asi ? asi + ' · ' : '') + sp.sizeOptions.join(' or ') + ' · Speed ' + sp.speed + ' ft.',
         body: sp.traits.map(function (t) { return t.name; }).join(', '),
         tip: 'species:' + sp.id,
       });
     }).join('') + '</div>';
     var sp = Api().getSpecies(c.speciesId);
     if (!sp) return html;
-    html += '<div class="option-detail"><h4>' + esc(sp.name) + tipBtn('traits', 'Species traits') + '</h4><dl class="rules-meta"><div>' + dt('Size', 'size') + '<dd>' + esc(sp.sizeText) + '</dd></div><div>' + dt('Speed', 'speed') + '<dd>' + sp.speed + ' feet</dd></div>' +
+    var asiRow = '';
+    if (r14) {
+      var asiText = abilityBonusText(sp.abilityBonuses);
+      if (sp.choices.some(function (ch) { return ch.id === 'asi1'; })) asiText += (asiText ? '; ' : '') + '+1 to two other abilities of your choice';
+      if (sp.choices.some(function (ch) { return ch.id === 'lineage'; })) asiText += '; your subrace adds more';
+      asiRow = '<div><dt>Ability Score Increase</dt><dd>' + esc(asiText || '—') + '</dd></div>';
+    }
+    html += '<div class="option-detail"><h4>' + esc(sp.name) + tipBtn('traits', term('species') + ' traits') + '</h4><dl class="rules-meta">' + asiRow + '<div>' + dt('Size', 'size') + '<dd>' + esc(sp.sizeText) + '</dd></div><div>' + dt('Speed', 'speed') + '<dd>' + sp.speed + ' feet</dd></div>' +
       (sp.darkvision ? '<div>' + dt('Darkvision', 'darkvision') + '<dd>' + sp.darkvision + ' feet</dd></div>' : '') + '</dl>' +
       sp.traits.map(function (t) { return '<p><strong>' + esc(t.name) + '.</strong></p>' + UI().rulesText(t.description); }).join('') + '</div>';
 
@@ -307,6 +448,15 @@
     sp.choices.forEach(function (ch) {
       if (ch.id === 'feat') {
         html += section(ch.label, '<p class="wizard-note">You choose this Origin feat on the Feats step.</p>');
+      } else if (ch.options && r14 && ch.id === 'lineage') {
+        // 2014 subrace: increases and trait names on the card, the full text below once chosen
+        var picked = ch.options.find(function (x) { return x.id === so[ch.id]; });
+        html += section(ch.label, '<div class="option-grid">' + ch.options.map(function (o) {
+          return card({
+            act: 'speciesOpt', key: ch.id, val: o.id, selected: so[ch.id] === o.id, title: o.name,
+            sub: abilityBonusText(o.abilityBonuses), body: (o.traits || []).map(function (t) { return t.name; }).join(', '),
+          });
+        }).join('') + '</div>' + (picked ? '<div class="option-detail"><h4>' + esc(picked.name) + '</h4>' + UI().rulesText(picked.description) + '</div>' : ''));
       } else if (ch.options) {
         html += section(ch.label, '<div class="option-grid">' + ch.options.map(function (o) {
           return card({ act: 'speciesOpt', key: ch.id, val: o.id, selected: so[ch.id] === o.id, title: o.name, body: o.description });
@@ -316,16 +466,26 @@
           return '<p class="wizard-note">Spells: ' + [3, 5].map(function (l) { return 'level ' + l + ': ' + esc((Api().getSpell(o.spells[l]) || {}).name); }).join('; ') + ' (character level).</p>';
         })());
       } else if (ch.abilities) {
-        html += section(ch.label, abilitySelect('speciesOpt', 'data-key="' + ch.id + '"', so[ch.id], ch.abilities));
+        // Half-Elf: the two +1 increases go to different abilities
+        var otherAsi = { asi1: so.asi2, asi2: so.asi1 }[ch.id];
+        var taken = {};
+        if (otherAsi) taken[otherAsi] = 'already chosen';
+        html += section(ch.label, abilitySelect('speciesOpt', 'data-key="' + ch.id + '"', so[ch.id], ch.abilities, null, taken));
       } else if (ch.skills) {
+        // Half-Elf Skill Versatility: the two skills must differ
+        var otherSkill = { skill: so.skill2, skill2: so.skill }[ch.id];
         html += section(ch.label, '<select class="form-select-dark" data-act="speciesOpt" data-key="' + ch.id + '"><option value="">Choose a skill…</option>' +
-          ch.skills.map(function (s) { return '<option value="' + s + '"' + (so[ch.id] === s ? ' selected' : '') + '>' + esc(Api().getSkill(s).name) + '</option>'; }).join('') + '</select>');
+          ch.skills.map(function (s) {
+            var no = otherSkill === s && so[ch.id] !== s;
+            return '<option value="' + s + '"' + (so[ch.id] === s ? ' selected' : '') + (no ? ' disabled' : '') + '>' + esc(Api().getSkill(s).name) + (no ? ' (already chosen)' : '') + '</option>';
+          }).join('') + '</select>');
       } else if (ch.sizes) {
         html += section(ch.label, '<div class="option-grid">' + ch.sizes.map(function (s) {
           return card({ act: 'speciesOpt', key: ch.id, val: s, selected: so[ch.id] === s, title: s });
         }).join('') + '</div>');
       }
     });
+    if (r14) html += beyondPanel(beyond('subraces', sp.id));
     return html;
   }
 
@@ -372,7 +532,9 @@
     }
 
     var bg = Opt().backgroundOf(doc);
-    if (bg) {
+    if (is2014()) {
+      html += renderRacialIncreases(doc);
+    } else if (bg) {
       var bi = c.backgroundIncrease || {};
       var inc = '<div class="option-grid">' +
         card({ act: 'bgMode', val: '2-1', selected: bi.mode === '2-1', title: '+2 and +1', body: 'Increase one of ' + bg.abilities.map(UI().abilityName).join(', ') + ' by 2 and another by 1.' }) +
@@ -393,8 +555,34 @@
         var bd = sc.breakdown[ab];
         var incs = bd.slice(1).map(function (b) { return '+' + b.value + ' ' + b.source; }).join(', ');
         return '<tr><th scope="row">' + esc(UI().abilityName(ab)) + '</th><td>' + (typeof base[ab] === 'number' ? base[ab] : '—') + '</td><td>' + esc(incs || '—') + '</td><td>' + sc.scores[ab] + '</td><td>' + UI().signed(Api().abilityModifier(sc.scores[ab])) + '</td></tr>';
-      }).join('') + '</tbody></table><p class="wizard-note">Increases from feats are chosen on the Feats step and show up here.</p>');
+      }).join('') + '</tbody></table><p class="wizard-note">' + (is2014() ? 'Ability Score Improvements are chosen on the Feats step and show up here.' : 'Increases from feats are chosen on the Feats step and show up here.') + '</p>');
     return html;
+  }
+
+  /** 2014: the race, subrace and Half-Elf increases, read-only (they are chosen on the Race step). */
+  function renderRacialIncreases(doc) {
+    var c = doc.choices;
+    var race = Api().getSpecies(c.speciesId);
+    if (!race) return '<p class="wizard-note">Choose a race to apply its ability score increases.</p>';
+    var sub = Opt().speciesPick ? Opt().speciesPick(doc, 'lineage') : null;
+    var sources = [race.name, race.name + ' (your choice)'].concat(sub ? [sub.name] : []);
+    var bd = Opt().abilityScores(doc).breakdown;
+    var lines = [];
+    Api().rules().abilities.forEach(function (ab) {
+      (bd[ab] || []).slice(1).forEach(function (b) {
+        if (sources.indexOf(b.source) >= 0 && b.value) lines.push({ ab: ab, value: b.value, source: b.source });
+      });
+    });
+    var missing = race.choices.filter(function (ch) { return (ch.id === 'asi1' || ch.id === 'asi2' || ch.id === 'lineage') && !(c.speciesOptions || {})[ch.id]; });
+    var inner = lines.length
+      ? '<ul class="racial-increase-list">' + lines.map(function (l) {
+        return '<li><strong>' + esc(UI().abilityName(l.ab)) + ' +' + l.value + '</strong> <span class="pick-meta">' + esc(l.source) + '</span></li>';
+      }).join('') + '</ul>'
+      : '<p class="wizard-note">No increases yet.</p>';
+    if (missing.length) {
+      inner += '<p class="wizard-note">Still to choose on the <button type="button" class="link-btn" data-act="goto" data-step="species">Race step</button>: ' + esc(missing.map(function (ch) { return ch.label; }).join(', ')) + '.</p>';
+    }
+    return section('Racial increases', '<p class="wizard-note">These come from your race' + (sub ? ' and subrace' : '') + ', chosen on the Race step. None of them can raise a score above 20.</p>' + inner);
   }
 
   function renderProficiencies(doc) {
@@ -557,13 +745,30 @@
       inner += '<div class="option-detail">' + UI().featDetail(inst.featId) + tipBtn('feat:' + inst.featId, Api().getFeat(inst.featId).name) + '</div>' + renderFeatOptions(doc, slot, inst);
     }
     var tipKey = slot.fixedFeatId || slot.key === 'species' || slot.key.indexOf('lessons-') === 0 ? 'originFeat' : SLOT_TIP[slot.kind] || (slot.categories && slot.categories[0] === 'fighting-style' ? 'fightingStyle' : 'feats');
-    return section(slot.label, inner, null, tipKey);
+    return section(slotLabel(slot), inner, null, tipKey);
+  }
+
+  /** 2014: an ASI level offers an Ability Score Improvement or a feat; the Fighting Style slot is just "Fighting Style". */
+  function slotLabel(slot) {
+    if (!is2014()) return slot.label;
+    var where = slot.source && slot.level ? ' (' + slot.source + ' ' + slot.level + ')' : '';
+    if (slot.kind === 'asi') return 'Ability Score Improvement (or a feat)' + where;
+    if (slot.categories && slot.categories[0] === 'fighting-style') return 'Fighting Style' + where;
+    return slot.label;
   }
 
   function renderFeats(doc) {
     var slots = Opt().featSlots(doc).filter(function (s) { return s.step === 'feats'; });
-    if (!slots.length) return '<p class="wizard-note">Choose a class and background first.</p>';
-    return slots.map(function (slot) { return renderFeatSlot(doc, slot); }).join('');
+    var more = beyondPanel(beyond('feats'));
+    if (!slots.length) {
+      var cls = Api().getClass(doc.choices.classId);
+      if (is2014() && cls) {
+        var next = cls.featLevels.filter(function (fl) { return fl.level > doc.choices.level; })[0];
+        return '<p class="wizard-note">Nothing to choose here at level ' + doc.choices.level + '.' + (next ? ' Your first Ability Score Improvement (or a feat) comes at ' + esc(cls.name) + ' level ' + next.level + '.' : '') + '</p>' + more;
+      }
+      return '<p class="wizard-note">Choose a class and background first.</p>' + more;
+    }
+    return slots.map(function (slot) { return renderFeatSlot(doc, slot); }).join('') + more;
   }
 
   function equipmentCards(options, selected, act, key) {
@@ -689,11 +894,13 @@
     }
 
     if (so.prepared.count > 0) {
-      html += section('Prepared spells', so.prepared.from.length
+      var known = knownCaster(cls);
+      var knownTip = is2014() ? (known ? 'knownSpells' : 'preparedSpells') : cls && ['bard', 'sorcerer', 'warlock'].indexOf(cls.id) >= 0 ? 'knownSpells' : 'preparedSpells';
+      html += section(known ? 'Spells known' : 'Prepared spells', so.prepared.from.length
         ? spellListByLevel(so.prepared.from, function (sp) {
           return pickItem({ list: 'spells.prepared', val: sp.id, label: sp.name, meta: spellMetaShort(sp), checked: s.prepared.indexOf(sp.id) >= 0, max: so.prepared.count, detailKind: 'spell', tip: 'spell:' + sp.id });
         })
-        : '<p class="wizard-note">Add spells to your spellbook first.</p>', countBadge(s.prepared.length, so.prepared.count), cls && ['bard', 'sorcerer', 'warlock'].indexOf(cls.id) >= 0 ? 'knownSpells' : 'preparedSpells');
+        : '<p class="wizard-note">Add spells to your spellbook first.</p>', countBadge(s.prepared.length, so.prepared.count), knownTip);
     }
 
     // Warlock Mystic Arcanum: one spell of each unlocked level
@@ -820,7 +1027,7 @@
     var html = '';
     if (errors.length) {
       html += '<div class="wizard-errors"><strong>Before you can save:</strong><ul>' + errors.map(function (e) {
-        return '<li><button type="button" class="link-btn" data-act="goto" data-step="' + e.step + '">' + esc(STEP_INFO[e.step].title) + '</button>: ' + esc(e.message) + '</li>';
+        return '<li><button type="button" class="link-btn" data-act="goto" data-step="' + e.step + '">' + esc(stepInfo(e.step, doc).title) + '</button>: ' + esc(words(e.message)) + '</li>';
       }).join('') + '</ul></div>';
     } else {
       html += '<div class="wizard-success">Everything is complete. Save to add this character to your roster.</div>';
@@ -833,7 +1040,7 @@
       row('Level', String(c.level), 'level') +
       row('Class', cls ? cls.name + (Opt().currentSubclass(doc) ? ' (' + Opt().currentSubclass(doc).name + ')' : '') : null, 'class') +
       row('Background', bg && bg.name, 'background') +
-      row('Species', sp && sp.name, 'species') +
+      row(term('species'), sp && (sp.name + (is2014() && Opt().speciesPick && Opt().speciesPick(doc, 'lineage') ? ' (' + Opt().speciesPick(doc, 'lineage').name + ')' : '')), 'species') +
       row('Abilities', Api().rules().abilities.map(function (a) { return UI().abilityShort(a) + ' ' + d.abilities[a].score; }).join(' · '), 'abilities') +
       row('Hit Points', d.combat.hpMax != null ? String(d.combat.hpMax) : null) +
       row('Armor Class', String(d.combat.ac)) +
@@ -841,7 +1048,7 @@
       row('Languages', d.proficiencies.languages.join(', '), 'proficiencies') +
       row('Feats', Opt().featSlots(doc).map(function (s) { var f = c.feats[s.key]; return f && Api().getFeat(f.featId) ? Api().getFeat(f.featId).name : null; }).filter(Boolean).join(', '), 'feats') +
       row('Equipment', d.inventory.map(function (i) { return (i.count > 1 ? i.count + ' ' : '') + i.name; }).concat(d.gold ? [d.gold + ' GP'] : []).join(', '), 'equipment') +
-      (d.spellcasting ? row('Spells', d.spellcasting.cantrips.length + ' cantrips, ' + d.spellcasting.prepared.length + ' prepared', 'spells') : '') +
+      (d.spellcasting ? row('Spells', d.spellcasting.cantrips.length + ' cantrips, ' + d.spellcasting.prepared.length + (knownCaster(cls) ? ' known' : ' prepared'), 'spells') : '') +
       (d.invocations.length ? row('Eldritch Invocations', d.invocations.map(function (i) { return i.name; }).join(', '), 'features') : '') +
       (d.metamagic.length ? row('Metamagic', d.metamagic.map(function (m) { return m.name; }).join(', '), 'features') : '') +
       '</dl><p class="wizard-note">After saving, the Character Guide step and the sheet\'s Character Guide tab explain how to play this character.</p>';
@@ -922,7 +1129,7 @@
       var b = dNew.spellcasting;
       if (slotText(a) !== slotText(b)) rows.push(['Spell slots', slotText(b)]);
       if (a.cantripsKnown !== b.cantripsKnown) rows.push(['Cantrips', a.cantripsKnown + ' → ' + b.cantripsKnown]);
-      if (a.spellsPrepared !== b.spellsPrepared) rows.push(['Prepared spells', a.spellsPrepared + ' → ' + b.spellsPrepared]);
+      if (a.spellsPrepared !== b.spellsPrepared) rows.push([knownCaster(cls) ? 'Spells known' : 'Prepared spells', a.spellsPrepared + ' → ' + b.spellsPrepared]);
       if (a.maxSpellLevel !== b.maxSpellLevel) rows.push(['Highest spell level', a.maxSpellLevel + ' → ' + b.maxSpellLevel]);
     } else if (dNew.spellcasting && !dOld.spellcasting) {
       rows.push(['Spellcasting', 'You can now cast spells (' + slotText(dNew.spellcasting) + ')']);
@@ -948,7 +1155,7 @@
     // Choices still to make
     var todo = Opt().stepsFor(doc).filter(function (s) { return s !== 'review' && s !== 'guide' && Val().validateStep(doc, s).length; });
     html += section('Choices for this level', todo.length
-      ? '<ul class="levelup-todo">' + todo.map(function (s) { return '<li><button type="button" class="link-btn" data-act="goto" data-step="' + s + '">' + esc(STEP_INFO[s].title) + '</button>: ' + esc(Val().validateStep(doc, s)[0].message) + '</li>'; }).join('') + '</ul>'
+      ? '<ul class="levelup-todo">' + todo.map(function (s) { return '<li><button type="button" class="link-btn" data-act="goto" data-step="' + s + '">' + esc(stepInfo(s, doc).title) + '</button>: ' + esc(words(Val().validateStep(doc, s)[0].message)) + '</li>'; }).join('') + '</ul>'
       : '<p class="wizard-note">Nothing is required. ' + (dNew.spellcasting ? 'You can still swap spells in the Spells step, then review and save.' : 'Continue to review and save.') + '</p>');
     return html;
   }
@@ -995,6 +1202,10 @@
 
     // Working document: drafts are edited directly; saved characters through an edit copy.
     var doc = clone(stored);
+    ctx = { mode: mode, doc: doc };
+    if (is2014() && mode !== 'levelup') {
+      root.querySelector('.page-subtitle').textContent = global.FogEditions.label('5e-2014') + ' — guided creation';
+    }
     var notices = [];
     if (mode === 'edit') {
       if (stored.editDraft) {
@@ -1011,7 +1222,7 @@
       levelUpBase = clone(stored);
       doc.choices.level = (stored.choices.level || 1) + 1;
       root.querySelector('.page-title').textContent = 'Level Up: ' + (stored.narrative.name || 'Character');
-      root.querySelector('.page-subtitle').textContent = 'Level ' + stored.choices.level + ' → ' + doc.choices.level + ' — 5e 2024 rules';
+      root.querySelector('.page-subtitle').textContent = 'Level ' + stored.choices.level + ' → ' + doc.choices.level + ' — ' + (global.FogEditions ? global.FogEditions.short(global.FogEditions.ofCharacter(stored)) : '5e 2024') + ' rules';
       root.querySelector('#wizard-exit').textContent = 'Cancel level up';
       root.querySelector('#wizard-exit').setAttribute('data-fog-nav', '#characters/' + stored.id);
     }
@@ -1068,6 +1279,7 @@
         latest.editDraft = { choices: doc.choices, narrative: doc.narrative, updatedAt: new Date().toISOString() };
         res = Store().save(latest);
       } else {
+        if (global.FogHomebrewRules) global.FogHomebrewRules.capture(doc);
         res = Store().save(doc);
       }
       saveError = res.ok ? null : res.message;
@@ -1094,7 +1306,7 @@
         var can = i <= current || reachable(i);
         return '<button type="button" class="wizard-step-item' + (i === current ? ' is-current' : '') + (done ? ' is-done' : '') + '"' +
           ' data-act="goto" data-step="' + id + '"' + (can ? '' : ' disabled') + (i === current ? ' aria-current="step"' : '') + '>' +
-          '<span class="step-num">' + (i + 1) + '</span> ' + esc(STEP_INFO[id].title) + (done ? ' <span class="step-check" aria-label="complete">✓</span>' : '') + '</button>';
+          '<span class="step-num">' + (i + 1) + '</span> ' + esc(stepInfo(id, doc).title) + (done ? ' <span class="step-check" aria-label="complete">✓</span>' : '') + '</button>';
       }).join('');
     }
 
@@ -1106,7 +1318,7 @@
       steps = computeSteps();
       if (current >= steps.length) current = steps.length - 1;
       var id = steps[current];
-      var info = STEP_INFO[id];
+      var info = stepInfo(id, doc);
       var scrollY = global.scrollY;
       if (aiCleanup) {
         aiCleanup();
@@ -1115,7 +1327,7 @@
       body.innerHTML =
         '<h2>' + esc(info.title) + (info.key ? tipBtn(info.key, info.title) : '') + '</h2><p class="wizard-step-intro">' + esc(info.intro) + '</p>' +
         (tips && info.tip ? '<div class="wizard-guided-tip">' + esc(info.tip) + '</div>' : '') +
-        (notices.length ? '<div class="wizard-notices" role="status"><ul>' + notices.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul><button type="button" class="link-btn" data-act="dismiss">Dismiss</button></div>' : '') +
+        (notices.length ? '<div class="wizard-notices" role="status"><ul>' + notices.map(function (n) { return '<li>' + esc(words(n)) + '</li>'; }).join('') + '</ul><button type="button" class="link-btn" data-act="dismiss">Dismiss</button></div>' : '') +
         RENDERERS[id](doc, steps);
       errorsEl.hidden = true;
       btnBack.disabled = current === 0;
@@ -1157,7 +1369,7 @@
         errorsEl.hidden = true;
         return;
       }
-      errorsEl.innerHTML = '<ul>' + list.map(function (e) { return '<li>' + esc(e.message) + '</li>'; }).join('') + '</ul>';
+      errorsEl.innerHTML = '<ul>' + list.map(function (e) { return '<li>' + esc(words(e.message)) + '</li>'; }).join('') + '</ul>';
       errorsEl.hidden = false;
     }
 
@@ -1281,6 +1493,9 @@
           break;
         case 'save':
           saveCharacter();
+          break;
+        case 'edition':
+          switchEdition(val, t);
           break;
         case 'hpRoll':
           change(function (c) {
@@ -1473,6 +1688,34 @@
       }
     }
 
+    /** New draft only: switch to another rules edition. Rules choices start over; the level and the story stay. */
+    function switchEdition(next, btn) {
+      var E = global.FogEditions;
+      if (!E || mode !== 'create' || (doc.meta && doc.meta.campaignLink)) return;
+      next = E.normalize(next);
+      if (next === E.ofCharacter(doc) || (!E.isAvailable(next) && next !== E.ofCharacter(stored))) return;
+      if (!confirm('Switch this character to the ' + E.label(next) + '? Your rules choices (class, background, abilities and so on) will be cleared. The level, name and story are kept.')) return;
+      if (btn) btn.setAttribute('aria-busy', 'true');
+      E.load(next).then(function (ok) {
+        if (btn) btn.removeAttribute('aria-busy');
+        if (!ok) {
+          showErrors([{ message: 'The ' + E.label(next) + ' could not be loaded. Check your connection and try again.' }]);
+          return;
+        }
+        clearTimeout(saveTimer);
+        saveTimer = null;
+        var level = doc.choices.level || 1;
+        E.use(next);
+        doc.rules = Object.assign({}, doc.rules, { edition: next, sourceId: next === '5e-2014' ? 'srd-5.1' : 'srd-5.2.1' });
+        doc.choices = Opt().defaultChoices();
+        doc.choices.level = level;
+        doc.wizard = { currentStepId: steps[current], completedStepIds: [] };
+        persist();
+        // Start the creator again so every step uses the new edition's rules.
+        global.FogDashboardRouter.navigateTo('#characters/new/' + doc.id, true);
+      });
+    }
+
     function saveCharacter() {
       clearTimeout(saveTimer);
       var errors = Val().validateComplete(doc);
@@ -1488,11 +1731,13 @@
           return;
         }
         cur.choices = doc.choices;
+        if (global.FogHomebrewRules) global.FogHomebrewRules.capture(cur);
         res = Store().save(cur);
       } else if (mode === 'edit') {
         var latest = Store().get(stored.id);
         latest.choices = doc.choices;
         latest.narrative = doc.narrative;
+        if (global.FogHomebrewRules) global.FogHomebrewRules.capture(latest);
         delete latest.editDraft;
         delete latest.migrationNotice;
         latest.status = 'complete';
@@ -1501,6 +1746,7 @@
         doc.status = 'complete';
         delete doc.migrationNotice;
         doc.wizard.completedStepIds = steps.slice();
+        if (global.FogHomebrewRules) global.FogHomebrewRules.capture(doc);
         res = Store().save(doc);
       }
       if (!res.ok) {
@@ -1567,8 +1813,63 @@
     };
   }
 
+  /**
+   * Makes the character's own rules edition the active one before the creator renders (the 2014 rules load on demand).
+   * Each character page sets the edition it needs; nothing is restored on leaving.
+   */
+  /** Runs the creator once the signed-in user's homebrew races, classes and backgrounds are in the active rules. */
+  function withHomebrew(stored, ed, run) {
+    var HB = global.FogHomebrewRules;
+    var E = global.FogEditions;
+    if (!HB) return run();
+    var gone = false;
+    var inner = null;
+    HB.loadLibrary().then(function () {
+      if (gone) return;
+      if (E && ed) E.use(ed);
+      HB.ensure(stored);
+      inner = run();
+    });
+    return function cleanup() {
+      gone = true;
+      if (typeof inner === 'function') inner();
+    };
+  }
+
+  function startInEdition(container, params, mode) {
+    var E = global.FogEditions;
+    var stored = null;
+    try { stored = Store().get(mode === 'create' ? params.draftId : params.id); } catch (e) { stored = null; }
+    if (!E || !stored) return withHomebrew(stored, null, function () { return start(container, params, mode); });
+    var ed = E.ofCharacter(stored);
+    if (E.rulesFor(ed)) {
+      E.use(ed);
+      return withHomebrew(stored, ed, function () { return start(container, params, mode); });
+    }
+    var root = container.querySelector('#character-wizard-root');
+    var body = root && root.querySelector('#wizard-step-body');
+    if (body) body.innerHTML = '<p class="wizard-loading" role="status">Loading the ' + esc(E.label(ed)) + '…</p>';
+    var gone = false;
+    var inner = null;
+    E.load(ed).then(function (ok) {
+      if (gone) return;
+      if (!ok || !E.use(ed)) {
+        root.innerHTML = '<div class="page-error-panel"><h2>Could not load the rules</h2><p>The ' + esc(E.label(ed)) + ' this character uses could not be loaded. Check your connection and try again.</p>' +
+          '<button type="button" class="btn btn-primary" data-act="retry">Try again</button> <button type="button" class="btn btn-secondary" data-act="exit">Back to Characters</button></div>';
+        root.querySelector('[data-act="retry"]').addEventListener('click', function () { global.FogDashboardRouter.navigateTo(global.location.hash, true); });
+        root.querySelector('[data-act="exit"]').addEventListener('click', function () { global.FogDashboardRouter.navigateTo('#characters'); });
+        return;
+      }
+      inner = withHomebrew(stored, ed, function () { return start(container, params, mode); });
+    });
+    return function cleanup() {
+      gone = true;
+      if (typeof inner === 'function') inner();
+    };
+  }
+
   global.FogPageInits = global.FogPageInits || {};
-  global.FogPageInits.characterCreate = function (container, params) { return start(container, params, 'create'); };
-  global.FogPageInits.characterEdit = function (container, params) { return start(container, params, 'edit'); };
-  global.FogPageInits.characterLevelUp = function (container, params) { return start(container, params, 'levelup'); };
+  global.FogPageInits.characterCreate = function (container, params) { return startInEdition(container, params, 'create'); };
+  global.FogPageInits.characterEdit = function (container, params) { return startInEdition(container, params, 'edit'); };
+  global.FogPageInits.characterLevelUp = function (container, params) { return startInEdition(container, params, 'levelup'); };
 })(window);

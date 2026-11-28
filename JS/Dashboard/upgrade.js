@@ -85,18 +85,18 @@
           return;
         }
         if (productFor[planId] && !payments) {
-          // Demo checkout: only test owners may "buy" a plan with simulated payments (the server checks this too).
+          // Demo checkout: anyone may "buy" a plan with simulated payments while demo payments are on (the server checks this too).
           const d = await global.FogPayments.demo();
-          if (d.demoPayments && d.testOwner) {
+          if (d.demoPayments) {
             const product = 'plan_' + productFor[planId] + '_' + btn.dataset.period;
             const prices = { plan_adventurer_monthly: 399, plan_adventurer_yearly: 3999, plan_dm_monthly: 599, plan_dm_yearly: 5999 };
-            global.FogPayments.buyWithDemoCheckout({ type: 'plan', ref: product, title: planName + (btn.dataset.period === 'yearly' ? ' (yearly)' : ' (monthly)'), unitCents: prices[product], kindLabel: 'Plan (test owner, demo payment)' });
+            global.FogPayments.buyWithDemoCheckout({ type: 'plan', ref: product, title: planName + (btn.dataset.period === 'yearly' ? ' (yearly)' : ' (monthly)'), unitCents: prices[product], kindLabel: 'Plan (demo payment)' });
             return;
           }
           // Say exactly what is missing for a demo purchase.
           if (d.notSetUp) { say(`${planName} can't be bought with demo payments yet: the demo checkout isn't set up on the server. Run supabase/migrations/20261117120000_marketplace.sql in the SQL Editor.`); return; }
-          if (d.demoPayments && !d.testOwner) { say(`Demo payments are on, but only configured test owners can buy plans with them (so nobody gives themselves a plan for free). Add your user id to public.dev_test_owners, then reload this page.`); return; }
-          if (!d.demoPayments && d.testOwner) { say(`You're a test owner, but demo payments are switched off. Turn them on: update public.app_flags set enabled = true where key = 'demo_payments'; then reload this page.`); return; }
+          say(`${planName} can't be bought right now: payments aren't set up yet. You're on the ${current.name} plan in the meantime.`);
+          return;
         }
         if (!productFor[planId] || !payments) {
           say(productFor[planId]

@@ -352,6 +352,29 @@
         card('Description', fArea('data.description', 'Lore & flavor', { optional: true, rows: 4, help: MARKUP_HINT }));
     }
 
+    function backgroundForm() {
+      var d = entry.data;
+      var skillChecks = Object.keys(M().SKILLS).map(function (k) {
+        var checked = d.skills && d.skills.indexOf(k) >= 0;
+        return '<label class="hb-check"><input type="checkbox" data-bg-skill="' + k + '"' + (checked ? ' checked' : '') + '> <span>' + esc(M().SKILLS[k][0]) + '</span></label>';
+      }).join('');
+      var abilChecks = M().ABILS.map(function (a) {
+        var checked = d.abilities && d.abilities.indexOf(a) >= 0;
+        return '<label class="hb-check"><input type="checkbox" data-bg-abil="' + a + '"' + (checked ? ' checked' : '') + '> <span>' + esc(M().ABIL_NAME[a]) + '</span></label>';
+      }).join('');
+      return basics() +
+        card('Proficiencies', '<div class="hb-field hb-field-wide"><span class="hb-label">Skill proficiencies <em>(choose 2)</em></span><div class="hb-checks">' + skillChecks + '</div></div>' +
+          fText('data.tool', 'Tool proficiency', { optional: true, max: 60, placeholder: "e.g. Thieves' Tools, Herbalism Kit" }) +
+          fNum('data.languages', 'Extra languages (2014)', 0, 2, { optional: true })) +
+        card('2024 rules', '<div class="hb-field hb-field-wide"><span class="hb-label">Ability scores <em>(choose 3; the player raises them +2/+1 or +1/+1/+1)</em></span><div class="hb-checks">' + abilChecks + '</div></div>' +
+          fSelect('data.feat', 'Origin feat', M().BG_FEATS), { intro: 'With the 2014 rules a background gives no ability increase or feat; these are used with the 2024 rules.' }) +
+        card('Equipment', fArea('data.equipment', 'Starting equipment', { optional: true, rows: 2, max: 1000, placeholder: 'e.g. A lantern, a tinderbox, traveler\'s clothes' }) +
+          fNum('data.gold', 'Gold pieces', 0, 200)) +
+        card('Feature (2014)', fText('data.featureName', 'Feature name', { optional: true, max: 80, placeholder: 'e.g. Shelter of the Faithful' }) +
+          fArea('data.featureText', 'What it does', { optional: true, rows: 3, max: 4000, help: MARKUP_HINT })) +
+        card('Description', fArea('data.description', 'Lore & flavor', { optional: true, rows: 4, help: MARKUP_HINT }));
+    }
+
     function classForm() {
       var d = entry.data;
       var saveChecks = M().ABILS.map(function (a) {
@@ -388,7 +411,7 @@
     function renderForm() {
       var k = entry.kind;
       var html = k === 'monster' ? basics() + statBlockForm() + card('Description', fArea('data.description', 'Lore & behavior', { optional: true, rows: 4, help: MARKUP_HINT }))
-        : k === 'npc' ? npcForm() : k === 'spell' ? spellForm() : k === 'magic-item' ? itemFormKind() : k === 'feat' ? featForm() : k === 'race' ? raceForm() : k === 'class' ? classForm() : otherForm();
+        : k === 'npc' ? npcForm() : k === 'spell' ? spellForm() : k === 'magic-item' ? itemFormKind() : k === 'feat' ? featForm() : k === 'race' ? raceForm() : k === 'class' ? classForm() : k === 'background' ? backgroundForm() : otherForm();
       form.innerHTML = html + datalist('hb-types', M().TYPES) + datalist('hb-aligns', M().ALIGNMENTS) + datalist('hb-cast', M().CASTING_TIMES) + datalist('hb-other', M().OTHER_CATEGORIES);
       refreshDerived();
     }
@@ -558,6 +581,19 @@
         var st = (entry.data.savingThrows || []).filter(function (x) { return x !== sa; });
         if (el.checked) st.push(sa);
         entry.data.savingThrows = M().ABILS.filter(function (x) { return st.indexOf(x) >= 0; });
+        changed();
+      } else if (el.hasAttribute('data-bg-skill') || el.hasAttribute('data-bg-abil')) {
+        var isSkill = el.hasAttribute('data-bg-skill');
+        var val = el.getAttribute(isSkill ? 'data-bg-skill' : 'data-bg-abil');
+        var key = isSkill ? 'skills' : 'abilities';
+        var max = isSkill ? 2 : 3;
+        var cur = (entry.data[key] || []).filter(function (x) { return x !== val; });
+        if (el.checked) {
+          if (cur.length >= max) { el.checked = false; return; } // at most 2 skills / 3 abilities
+          cur.push(val);
+        }
+        var order = isSkill ? Object.keys(M().SKILLS) : M().ABILS;
+        entry.data[key] = order.filter(function (x) { return cur.indexOf(x) >= 0; });
         changed();
       } else if (el.hasAttribute('data-class-skill')) {
         var sk = el.getAttribute('data-class-skill');

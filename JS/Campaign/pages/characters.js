@@ -7,6 +7,10 @@
  * anyone can read the shared character. The numbers are recomputed with the same rules engine as the character sheet.
  */
 (function (global) {
+  // Rules editions (JS/fog-editions.js); without it everything is the 2024 rules.
+  function campEd(c) { return (c && c.rulesEdition) || '5e-2024'; }
+  function edOf(characterId) { var doc = global.FogCharacterStore && global.FogCharacterStore.get(characterId); return global.FogEditions ? global.FogEditions.ofCharacter(doc) : '5e-2024'; }
+  function edShort(ed) { return global.FogEditions ? global.FogEditions.short(ed) : '5e 2024'; }
   'use strict';
 
   var P = function () { return global.FogCampaignParty; };
@@ -52,7 +56,7 @@
       (attacks ? '<h3 class="cv-subheading">Attacks</h3><ul class="cw-plain-list">' + attacks + '</ul>' : '') +
       (features ? '<h3 class="cv-subheading">Features</h3><ul class="cw-plain-list cw-cols">' + features + '</ul>' : '') +
       spellLinks(m, d, ctx) +
-      '<p class="cv-note">Computed from the shared character with the 5e 2024 rules engine.</p></div>';
+      '<p class="cv-note">Computed from the shared character with the ' + esc(global.FogEditions ? global.FogEditions.short(global.FogEditions.ofCharacter(m.character)) : '5e 2024') + ' rules engine.</p></div>';
   }
 
   function render(host, ctx, params) {
@@ -102,7 +106,12 @@
         var mine = P().myCompleteCharacters();
         actions.push('<div class="cv-choose"><label class="cv-note" for="ch-pick-' + esc(m.userId) + '">Use one of your characters</label><div class="cv-choose-row"><select id="ch-pick-' + esc(m.userId) + '" class="form-control" data-pick-for="' + esc(m.userId) + '">' +
           '<option value="">' + (mine.length ? 'Choose a character…' : 'You have no finished characters yet') + '</option>' +
-          mine.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.name) + ' — level ' + d.level + ' ' + esc(d.className || '') + (d.level !== c.startingLevel ? ' (campaign starts at ' + c.startingLevel + ')' : '') + '</option>'; }).join('') +
+          mine.map(function (d) {
+            // Only characters of the campaign's rules edition can join (the database enforces it too).
+            var ed = edOf(d.id), wrong = ed !== campEd(c);
+            return '<option value="' + esc(d.id) + '"' + (wrong ? ' disabled' : '') + '>' + esc(d.name) + ' — level ' + d.level + ' ' + esc(d.className || '') +
+              (wrong ? ' (' + esc(edShort(ed)) + ' rules: this campaign uses ' + esc(edShort(campEd(c))) + ')' : d.level !== c.startingLevel ? ' (campaign starts at ' + c.startingLevel + ')' : '') + '</option>';
+          }).join('') +
           '</select><button type="button" class="btn btn-secondary btn-sm" data-ch="use" data-user="' + esc(m.userId) + '">Use</button></div></div>');
         actions.push('<button type="button" class="btn btn-primary btn-sm" data-ch="build" data-user="' + esc(m.userId) + '">Build a new character (level ' + c.startingLevel + ')</button>');
       }
@@ -154,6 +163,7 @@
         var sel = host.querySelector('[data-pick-for="' + member.userId + '"]');
         var doc = sel && sel.value ? global.FogCharacterStore.get(sel.value) : null;
         if (!doc) { say('Choose one of your characters first.'); return; }
+        if (global.FogEditions && global.FogEditions.ofCharacter(doc) !== campEd(c)) { say('"' + doc.narrative.name + '" uses the ' + edShort(global.FogEditions.ofCharacter(doc)) + ' rules, but this campaign plays the ' + edShort(campEd(c)) + ' rules. Build a character with the ' + edShort(campEd(c)) + ' rules instead.'); return; }
         run(function () { return S().setCharacter(c.id, member.userId, doc); }, '"' + doc.narrative.name + '" is now your character in this campaign.');
       } else if (a === 'build') {
         var res = await P().buildFor(ctx, member);

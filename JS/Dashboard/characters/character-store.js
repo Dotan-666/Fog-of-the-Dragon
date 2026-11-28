@@ -32,14 +32,16 @@
     };
   }
 
-  function createDraft() {
+  /** opts.edition: '5e-2024' (default) or '5e-2014'. */
+  function createDraft(opts) {
     var now = new Date().toISOString();
+    var edition = global.FogEditions ? global.FogEditions.normalize(opts && opts.edition) : '5e-2024';
     return {
       id: uid(),
       userId: null,
       status: 'draft',
       schemaVersion: SCHEMA,
-      rules: { edition: '5e-2024', sourceId: RULES_SOURCE },
+      rules: { edition: edition, sourceId: edition === '5e-2014' ? 'srd-5.1' : RULES_SOURCE },
       wizard: { currentStepId: 'level', completedStepIds: [] },
       choices: global.FogCharacterOptions.defaultChoices(),
       narrative: defaultNarrative(),

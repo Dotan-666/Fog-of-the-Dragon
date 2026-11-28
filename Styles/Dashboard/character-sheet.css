@@ -393,3 +393,12 @@
   margin: 0.25rem 0 0;
   font-size: 0.8rem;
 }
+
+/* Rules edition and the 2014 Race / Subrace labels */
+.character-sheet-page .sheet-chip-key {
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.character-sheet-page .sheet-chip-edition { color: var(--text-secondary); border-style: dashed; }

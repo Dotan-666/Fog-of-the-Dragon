@@ -9,6 +9,15 @@
     const form = container.querySelector('.create-campaign-form');
     const plan = store.plan();
     let coverDataUrl = null;
+    // Rules edition: an edition can be chosen once FogEditions marks it available (its data and character builder exist).
+    const edSelect = form.querySelector('#rules-edition');
+    if (edSelect && global.FogEditions) {
+      edSelect.querySelectorAll('option').forEach(function (o) {
+        const ok = global.FogEditions.isAvailable(o.value);
+        o.disabled = !ok;
+        o.textContent = global.FogEditions.label(o.value) + (ok ? '' : ': coming soon');
+      });
+    }
 
     // Message area just above the action buttons
     const message = document.createElement('p');
@@ -187,6 +196,7 @@
         requiredPlayers: players.value,
         privacy: form.querySelector('[name="privacyMode"]:checked').value,
         adventureId: advSelect.value,
+        rulesEdition: (form.querySelector('#rules-edition') || {}).value || '5e-2024',
         coverDataUrl,
       });
       if (submit) submit.disabled = false;

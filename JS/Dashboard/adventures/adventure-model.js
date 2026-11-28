@@ -298,7 +298,8 @@
     var seen = {};
     var assets = (Array.isArray(content.assets) ? content.assets : []).slice(0, LIMITS.assets).map(function (x) { return normalizeAsset(x, chapters); })
       .filter(function (x) { if (seen[x.id]) return false; seen[x.id] = true; return true; });
-    return { schema: 1, chapters: chapters, assets: assets, book: normalizeBook(content.book), musicCues: normalizeCues(content.musicCues), encounters: normalizeEncounters(content.encounters, chapters, assets) };
+    // edition: the D&D 5e rules edition the adventure is written for ('5e-2024' default, or '5e-2014').
+    return { schema: 1, edition: content.edition === '5e-2014' ? '5e-2014' : '5e-2024', chapters: chapters, assets: assets, book: normalizeBook(content.book), musicCues: normalizeCues(content.musicCues), encounters: normalizeEncounters(content.encounters, chapters, assets) };
   }
   /** Cleans any adventure-shaped object into the model (lengths, kinds, ids, levels). */
   function normalize(a) {

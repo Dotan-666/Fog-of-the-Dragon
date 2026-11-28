@@ -79,6 +79,13 @@
     var bg = global.FogCharacterOptions.backgroundOf(doc);
     var sub = global.FogCharacterOptions.subclassAvailable(doc) ? global.FogCharacterOptions.currentSubclass(doc) : null;
     var abilities = Api().rules().abilities;
+    // Edition of this character: its label and SRD attribution go on the sheet.
+    var E = global.FogEditions;
+    var edition = E ? E.ofCharacter(doc) : '5e-2024';
+    var editionLabel = E ? E.label(edition) : 'D&D 5E (2024 Rules)';
+    var r14 = edition === '5e-2014';
+    var subrace = r14 && global.FogCharacterOptions.speciesPick ? global.FogCharacterOptions.speciesPick(doc, 'lineage') : null;
+    var known = r14 && cls && cls.spellcasting && cls.spellcasting.preparation !== 'prepared';
 
     var pdf = new JsPDF({ unit: 'pt', format: o.format || 'a4', compress: o.compress !== false });
     var W = pdf.internal.pageSize.getWidth();
@@ -88,7 +95,7 @@
     var y = M;
     var name = clean(n.name || 'Unnamed character');
 
-    pdf.setProperties({ title: name + ' - Character Sheet', subject: 'D&D 5E (2024 Rules) character', creator: 'Fog of the Dragon' });
+    pdf.setProperties({ title: name + ' - Character Sheet', subject: editionLabel + ' character', creator: 'Fog of the Dragon' });
 
     function color(rgb) { pdf.setTextColor(rgb[0], rgb[1], rgb[2]); }
     function font(style, size) { pdf.setFont('helvetica', style || 'normal'); pdf.setFontSize(size || 9.5); }
@@ -181,10 +188,10 @@
     pdf.text(name, M + imgW, y + 22);
     font('normal', 10.5);
     color(C.muted);
-    var idLine = 'Level ' + c.level + ' ' + cls.name + (sub ? ' (' + sub.name + ')' : '') + '  -  ' + sp.name + '  -  ' + bg.name + ' background' + (n.alignment ? '  -  ' + n.alignment : '');
+    var idLine = 'Level ' + c.level + ' ' + cls.name + (sub ? ' (' + sub.name + ')' : '') + '  -  ' + (subrace ? subrace.name : sp.name) + '  -  ' + bg.name + ' background' + (n.alignment ? '  -  ' + n.alignment : '');
     pdf.splitTextToSize(clean(idLine), CW - imgW).forEach(function (l, i) { pdf.text(l, M + imgW, y + 40 + i * 13); });
     font('normal', 8);
-    pdf.text('D&D 5E 2024 rules - exported ' + new Date().toISOString().slice(0, 10), M + imgW, y + 66);
+    pdf.text(clean(editionLabel) + ' - exported ' + new Date().toISOString().slice(0, 10), M + imgW, y + 66);
     y += imgW ? 84 : 76;
 
     // ---- Core numbers ---------------------------------------------------------
@@ -296,13 +303,17 @@
       });
       if (d.critRange) para('Your weapon attacks score a Critical Hit on ' + d.critRange + '-20.', { size: 8, color: C.muted });
     }
+    if (d.breathWeapon) {
+      var bw = d.breathWeapon;
+      labelled(bw.name + ':', bw.area + ', DC ' + bw.dc + ' ' + bw.abilityName + ' save, ' + bw.dice + ' ' + bw.damageType + ' damage (half on a success). ' + bw.timing + '; ' + bw.uses + '.');
+    }
 
     // ---- Features -------------------------------------------------------------------
     var groups = [
       ['Class & Subclass Features', d.features.filter(function (f) { return f.kind === 'class' || f.kind === 'subclass' || f.kind === 'choice'; }).sort(function (a, b) { return a.level - b.level; })],
       ['Eldritch Invocations', d.invocations.map(function (i) { return { name: i.name, source: i.prerequisite || '', description: i.description }; })],
       ['Metamagic', d.metamagic.map(function (m) { return { name: m.name, source: m.cost, description: m.description }; })],
-      ['Species Traits', d.features.filter(function (f) { return f.kind === 'species'; })],
+      [r14 ? 'Racial Traits' : 'Species Traits', d.features.filter(function (f) { return f.kind === 'species'; })],
       ['Feats', d.features.filter(function (f) { return f.kind === 'feat'; })],
     ];
     groups.forEach(function (g) {
@@ -333,7 +344,7 @@
     if (sc || d.otherSpells.length) {
       heading('Spells');
       if (sc) {
-        labelled('Spellcasting:', UI().abilityName(sc.ability) + ' - save DC ' + sc.saveDC + ', attack ' + signed(sc.attackBonus) + ' - prepared ' + sc.prepared.length + ' / ' + sc.spellsPrepared);
+        labelled('Spellcasting:', UI().abilityName(sc.ability) + ' - save DC ' + sc.saveDC + ', attack ' + signed(sc.attackBonus) + (known ? ' - known ' : ' - prepared ') + sc.prepared.length + ' / ' + sc.spellsPrepared);
         labelled(sc.pact ? 'Pact slots:' : 'Spell slots:', sc.pact ? sc.pact.slots + ' of level ' + sc.pact.level + ' (Short or Long Rest)' : sc.slots.map(function (k, i) { return k ? 'L' + (i + 1) + ' x' + k : null; }).filter(Boolean).join('   ') || 'none');
         y += 4;
         if (sc.cantrips.length) {
@@ -343,7 +354,7 @@
         var always = sc.alwaysPrepared;
         var prepared = sc.prepared.concat(always.filter(function (id) { return sc.prepared.indexOf(id) < 0; }));
         if (prepared.length) {
-          para('Prepared spells', { bold: true, size: 10.5, color: C.accent });
+          para(known ? 'Spells known' : 'Prepared spells', { bold: true, size: 10.5, color: C.accent });
           prepared.slice().sort(function (a, b) { return (Api().getSpell(a) || {}).level - (Api().getSpell(b) || {}).level; }).forEach(function (id) {
             spellEntry(id, sc.spellMastery.indexOf(id) >= 0 ? 'Spell Mastery' : sc.signature.indexOf(id) >= 0 ? 'Signature Spell' : always.indexOf(id) >= 0 ? 'always prepared' : '');
           });
@@ -405,7 +416,7 @@
       font('normal', 8.5);
       pdf.text(clean(name + ' - level ' + c.level + ' ' + cls.name), M + CW - 12, y + 21, { align: 'right' });
       y += 44;
-      para('How to play this character, built from its saved choices and the 5e 2024 rules. It is the same guide as the sheet\'s Character Guide tab.', { size: 8.5, color: C.muted });
+      para('How to play this character, built from its saved choices and the ' + (E ? E.short(edition) : '5e 2024') + ' rules. It is the same guide as the sheet\'s Character Guide tab.', { size: 8.5, color: C.muted });
       var bullets = function (list, opt) {
         (list || []).forEach(function (t) {
           need(lineH(9));
@@ -484,7 +495,7 @@
     }
 
     y += 8;
-    para(Api().rules().meta.attribution ||'This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, licensed under CC BY 4.0.', { size: 7, color: C.muted });
+    para((E && E.attribution(edition)) || Api().rules().meta.attribution || 'This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, licensed under CC BY 4.0.', { size: 7, color: C.muted });
     footer();
     return pdf;
   }

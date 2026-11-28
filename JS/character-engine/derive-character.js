@@ -236,6 +236,13 @@
         var giver = opts.classChoices(doc).map(function (ch) { return opts.pickedOption(doc, ch); }).find(function (o) { return o && o.grants && o.grants.martialWeapons; });
         derived.proficiencies.weapons.push('Martial weapons (' + (giver ? giver.name : 'class option') + ')');
       }
+      // 2014 racial weapon training (Dwarven Combat Training, Elf Weapon Training)
+      var wLineage = speciesOption(species, 'lineage', (c.speciesOptions || {}).lineage);
+      var noRace = Object.assign({}, doc, { choices: Object.assign({}, c, { speciesId: null }) });
+      var racial = [].concat((species && species.weaponProficiencies) || [], (wLineage && wLineage.weaponProficiencies) || [])
+        .filter(function (id, i, all) { return all.indexOf(id) === i && !opts.weaponProficient(noRace, Api().getWeapon(id)); })
+        .map(function (id) { var w = Api().getWeapon(id); return w ? w.name : id; });
+      if (racial.length) derived.proficiencies.weapons.push(racial.join(', ') + ' (' + (wLineage ? wLineage.name : species.name) + ')');
     }
     derived.proficiencies.tools = Object.keys(opts.toolSources(doc, null)).map(function (id) {
       var t = Api().getTool(id);
@@ -423,6 +430,26 @@
       notes: martialArts ? 'Martial Arts: ' + martialArts + ' die, Dexterity allowed; you can also make one as a Bonus Action.' : 'Damage is 1 + your Strength modifier. You can Grapple or Shove instead.',
     });
 
+    // Dragonborn Breath Weapon: damage by level, DC 8 + Constitution modifier + Proficiency Bonus
+    derived.breathWeapon = null;
+    var ancestry = species ? speciesOption(species, 'ancestry', (c.speciesOptions || {}).ancestry) : null;
+    if (ancestry && ancestry.damageType) {
+      var old14 = !!(Api().is2014 && Api().is2014());
+      var conSave = old14 && /^(Cold|Poison)$/.test(ancestry.damageType);
+      var line14 = old14 && /^(black|blue|brass|bronze|copper)$/.test(ancestry.id);
+      derived.breathWeapon = {
+        name: 'Breath Weapon (' + ancestry.name + ')',
+        dice: old14 ? (lvl >= 16 ? '5d6' : lvl >= 11 ? '4d6' : lvl >= 6 ? '3d6' : '2d6') : (lvl >= 17 ? '4d10' : lvl >= 11 ? '3d10' : lvl >= 5 ? '2d10' : '1d10'),
+        damageType: ancestry.damageType,
+        dc: 8 + derived.abilities.con.modifier + pb,
+        ability: conSave ? 'con' : 'dex', abilityName: conSave ? 'Constitution' : 'Dexterity',
+        area: old14 ? (line14 ? '5 by 30 ft. line' : '15 ft. cone') : '15-foot Cone or 30-foot Line (5 feet wide), your choice each time',
+        uses: old14 ? 'Once per Short or Long Rest' : pb + ' per Long Rest',
+        timing: old14 ? 'Action' : 'Replaces one attack of the Attack action',
+        half: true,
+      };
+    }
+
     // Class resources from the class table
     if (cls) {
       RESOURCE_COLUMNS.forEach(function (rc) {
@@ -500,7 +527,16 @@
       }
     }
     if (species && species.cantrips) {
-      species.cantrips.forEach(function (id) { addOther(id, species.name, 'Cantrip', spAbility); });
+      species.cantrips.forEach(function (id) { addOther(id, species.name, 'Cantrip', species.spellAbility || spAbility); });
+    }
+    var spCantripCh = species && (species.choices || []).find(function (ch) { return ch.id === 'cantrip' && ch.spellAbility; });
+    if (spCantripCh && (c.speciesOptions || {}).cantrip) {
+      addOther(c.speciesOptions.cantrip, species.name + (lineage ? ' (' + lineage.name + ')' : ''), 'Cantrip', spCantripCh.spellAbility);
+    }
+    if (species && species.spells) {
+      Object.keys(species.spells).forEach(function (l) {
+        if (lvl >= Number(l)) addOther(species.spells[l], species.name, 'Once per Long Rest without a slot (from level ' + l + ')', species.spellAbility || spAbility);
+      });
     }
     slots.forEach(function (slot) {
       var inst = featsByKey[slot.key];
@@ -535,5 +571,12 @@
     return derived;
   }
 
-  global.FogDeriveCharacter = deriveCharacter;
+  // Each character is computed with the rules of its own edition (doc.rules.edition) when that edition is loaded.
+  global.FogDeriveCharacter = function (doc) {
+    var args = arguments;
+    var E = global.FogEditions;
+    var HB = global.FogHomebrewRules;
+    var run = function () { if (HB && doc) HB.ensure(doc); return deriveCharacter.apply(null, args); }; // the character's homebrew race / class / background
+    return E && doc ? E.withEdition(E.ofCharacter(doc), run) : run();
+  };
 })(window);

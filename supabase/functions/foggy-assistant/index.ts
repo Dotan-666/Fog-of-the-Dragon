@@ -8,7 +8,7 @@
  * approves through the existing stores. Prompts, answers and the key are never logged.
  *
  * Secrets: GEMINI_API_KEY; optional GEMINI_MODEL (default gemini-2.5-flash-lite), FOGGY_DAILY_TEXT_FOGGIE (default 150),
- * FOGGY_DAILY_TEXT_FOGGIE_PLUS (default 500). Deploy: supabase functions deploy foggy-assistant --no-verify-jwt
+ * FOGGY_DAILY_TEXT_FOGGIE_PLUS (default 500); demo-checkout plans: FOGGY_DAILY_TEXT_DEMO (30), FOGGY_DAILY_TEXT_DEMO_PLUS (60). Deploy: supabase functions deploy foggy-assistant --no-verify-jwt
  */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { callGemini, cleanKey } from '../_shared/gemini.ts';
@@ -21,10 +21,13 @@ import {
 const MODEL = (Deno.env.get('GEMINI_MODEL') || '').trim() || 'gemini-2.5-flash-lite';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-interface Access { plan: string; tier: string | null; enabled: boolean; dashboard: boolean; campaign: boolean; canGenerate: boolean }
+interface Access { plan: string; tier: string | null; demo?: boolean; enabled: boolean; dashboard: boolean; campaign: boolean; canGenerate: boolean }
 
-function cap(tier: string | null): number {
+// Plans from the demo checkout (free for everyone, 2026-11-28) get lower limits: they spend real Gemini credit.
+function cap(tier: string | null, demo = false): number {
   const n = (v: string | undefined, d: number) => { const x = Number(v); return Number.isInteger(x) && x >= 0 ? x : d; };
+  if (demo && tier === 'foggie_plus') return n(Deno.env.get('FOGGY_DAILY_TEXT_DEMO_PLUS'), 60);
+  if (demo && tier === 'foggie') return n(Deno.env.get('FOGGY_DAILY_TEXT_DEMO'), 30);
   if (tier === 'foggie_plus') return n(Deno.env.get('FOGGY_DAILY_TEXT_FOGGIE_PLUS'), 500);
   if (tier === 'foggie') return n(Deno.env.get('FOGGY_DAILY_TEXT_FOGGIE'), 150);
   return 0;
@@ -108,7 +111,7 @@ Deno.serve(async (request) => {
 
   const since = new Date(); since.setUTCHours(0, 0, 0, 0);
   const used = (await admin.from('foggy_usage').select('id', { count: 'exact', head: true }).eq('owner_id', uid).eq('kind', 'text').gte('created_at', since.toISOString())).count || 0;
-  const limit = cap(access.tier);
+  const limit = cap(access.tier, !!access.demo);
   if (used >= limit) return reply(429, { error: `You’ve reached today’s Foggy limit (${limit} requests). It resets at midnight UTC.`, code: 'daily_limit' });
 
   let isDm = false;

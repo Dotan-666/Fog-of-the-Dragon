@@ -262,7 +262,7 @@ await run('tiers', async () => {
   const sneaky = await page.evaluate(() => FogSupabase.client.rpc('demo_set_plan', { p_plan: 'fogger-of-the-dragons' }));
   check('Tier simulator: an ordinary user calling it directly is refused', !!sneaky.error && /test owners/.test(sneaky.error.message));
   const planBuy = await page.evaluate(() => FogSupabase.client.rpc('create_order', { p_items: [{ type: 'plan', ref: 'plan_dm_monthly' }], p_customer: {} }));
-  check('Plans: an ordinary user can’t buy one with demo payments', !!planBuy.error);
+  check('Plans: while demo payments are on, an ordinary user can order a plan (2026-11-28)', !planBuy.error, planBuy.error && planBuy.error.message);
   await go('tester', '#billing');
   await page.waitForSelector('#bl-tiers', { timeout: 5000 });
   check('Tier simulator: shown to the test owner with the feature table', (await page.$$('[data-bl-tier]')).length === 3 && /Foggie\+ and Campaign Foggy/.test(await txt('#bl-tiers')));

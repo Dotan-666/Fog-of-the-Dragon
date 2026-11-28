@@ -308,7 +308,10 @@
     try {
       var res = await client.from('account_plans').select('plan_id, status, current_period_end, portal_url').eq('user_id', state.user.id).maybeSingle();
       if (!res.error && res.data && planIsActive(res.data)) {
-        state.plan = { id: res.data.plan_id, status: res.data.status, periodEnd: res.data.current_period_end, portalUrl: res.data.portal_url || null };
+        // The database names the paid plans by their old ids; the website's tiers match them by price (2026-11-28):
+        // dungeon-master ($3.99) = Adventurer, fogger-of-the-dragons ($5.99) = Dungeon Master, warlord = Free.
+        var DB_TO_SITE = { warlord: 'free', 'dungeon-master': 'adventurer', 'fogger-of-the-dragons': 'dungeon-master' };
+        state.plan = { id: DB_TO_SITE[res.data.plan_id] || res.data.plan_id, dbId: res.data.plan_id, status: res.data.status, periodEnd: res.data.current_period_end, portalUrl: res.data.portal_url || null };
       }
     } catch (e) { /* the table may not exist yet (migration not applied): stay on the free plan */ }
   }

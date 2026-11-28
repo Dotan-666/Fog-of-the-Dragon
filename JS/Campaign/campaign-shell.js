@@ -196,6 +196,10 @@
       blocked(first.notFound ? 'Campaign not found' : 'Could not open the campaign', first.message);
       return;
     }
+    // A 2014-rules campaign: load the 2014 rules data and make it the active rules for this workspace.
+    if (global.FogEditions && first.campaign.rulesEdition === '5e-2014') {
+      if (await global.FogEditions.load('5e-2014')) global.FogEditions.use('5e-2014');
+    }
     var acc = global.FogAccount.getAccount();
     var mine = first.campaign.roster.find(function (m) { return m.isMe && m.status === 'active'; });
     normalize(first.campaign);

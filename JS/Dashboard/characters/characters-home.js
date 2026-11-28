@@ -43,13 +43,42 @@
     return u.limit != null ? u.count + ' / ' + u.limit + ' Characters' : u.count + ' Character' + (u.count === 1 ? '' : 's') + ' · unlimited on the ' + plan + ' plan';
   }
 
+  /**
+   * The summary's rules edition, with the class/species names read from that edition's rules
+   * (the store's summary names come from the active rules, which are the 2024 rules on this page).
+   */
+  function withEdition(summary) {
+    var E = global.FogEditions;
+    if (!E) return summary;
+    var doc = null;
+    try { doc = global.FogCharacterStore.get(summary.id); } catch (e) { doc = null; }
+    var ed = E.ofCharacter(doc);
+    var out = Object.assign({}, summary, { edition: ed });
+    var hb = !!(doc && doc.rules && doc.rules.homebrew && global.FogHomebrewRules); // a homebrew race / class: names from its own copy
+    if (doc && (ed !== E.active() || hb) && E.rulesFor(ed)) {
+      E.withEdition(ed, function () {
+        if (hb) global.FogHomebrewRules.ensure(doc);
+        var Api = global.FogRulesApi;
+        var cls = Api.getClass(doc.choices.classId);
+        var sp = Api.getSpecies(doc.choices.speciesId);
+        var sub = cls && Api.getSubclass(cls.id, doc.choices.subclassId);
+        out.className = cls ? cls.name : null;
+        out.subclassName = sub ? sub.name : null;
+        out.speciesName = sp ? sp.name : null;
+      });
+    }
+    return out;
+  }
+
   function renderCard(summary) {
     var esc = UI().escapeHtml;
+    var E = global.FogEditions;
     var isDraft = summary.status === 'draft';
     var meta = ['Level ' + summary.level];
     if (summary.speciesName) meta.push(summary.speciesName);
     if (summary.className) meta.push(summary.className + (summary.subclassName ? ' (' + summary.subclassName + ')' : ''));
-    if (!summary.className && !summary.speciesName) meta.push('Class and species not chosen yet');
+    if (!summary.className && !summary.speciesName) meta.push('Class and ' + (E ? E.term(summary.edition, 'species') : 'Species').toLowerCase() + ' not chosen yet');
+    var edition = E && summary.edition ? '<span class="character-card-edition" title="' + esc(E.label(summary.edition)) + '">' + esc(E.short(summary.edition)) + '</span> ' : '';
 
     var actions = isDraft
       ? '<button type="button" class="btn btn-primary" data-open="#characters/new/' + esc(summary.id) + '">Continue</button>'
@@ -62,7 +91,7 @@
       '<div class="character-card-body">' +
       (isDraft ? '<span class="character-card-badge">Draft</span>' : '') +
       '<h3 class="character-card-name">' + esc(summary.name) + '</h3>' +
-      '<p class="character-card-meta">' + esc(meta.join(' · ')) + '</p>' +
+      '<p class="character-card-meta">' + edition + esc(meta.join(' · ')) + '</p>' +
       (summary.migrationNotice ? '<p class="character-card-notice">' + esc(summary.migrationNotice) + '</p>' : '') +
       '<div class="character-card-actions">' + actions +
       '<button type="button" class="btn btn-outline-crimson btn-sm" data-delete="' + esc(summary.id) + '" data-name="' + esc(summary.name) + '">Delete</button>' +
@@ -84,8 +113,11 @@
       return null;
     }
 
+    // This page reads names with the 2024 rules by default; 2014 characters are read with their own rules (see withEdition).
+    var Ed = global.FogEditions;
+    if (Ed) Ed.use(Ed.DEFAULT);
     var note = container.querySelector('#characters-srd-note');
-    if (note) note.innerHTML = UI().attributionHtml();
+    var loading2014 = false;
 
     var empty = container.querySelector('#characters-empty-state');
     var section = container.querySelector('#characters-list-section');
@@ -116,11 +148,22 @@
       }
     }
 
+    var gone = false;
     function refresh() {
-      var list = global.FogCharacterStore.listSummaries();
+      var list = global.FogCharacterStore.listSummaries().map(withEdition);
       empty.hidden = list.length > 0;
       section.hidden = list.length === 0;
       grid.innerHTML = list.map(renderCard).join('');
+      // Attribution for every edition shown (the 2024 rules always; the 2014 rules when a 2014 character is listed).
+      var editions = Ed ? Ed.list().map(function (e) { return e.id; }).filter(function (id) {
+        return id === Ed.DEFAULT || list.some(function (s) { return s.edition === id; });
+      }) : null;
+      if (note) note.innerHTML = UI().attributionHtml(editions && editions.length > 1 ? editions : undefined);
+      // 2014 characters: load the 2014 rules once, then redraw with their names.
+      if (Ed && !loading2014 && list.some(function (s) { return s.edition === '5e-2014'; }) && !Ed.rulesFor('5e-2014')) {
+        loading2014 = true;
+        Ed.load('5e-2014').then(function (ok) { if (ok && !gone) refresh(); });
+      }
       drawUsage();
     }
 
@@ -163,7 +206,7 @@
 
     refresh();
     if (Registry()) Registry().ready().then(drawUsage);
-    return function cleanup() { global.removeEventListener('fog:characters-usage', onUsage); };
+    return function cleanup() { gone = true; global.removeEventListener('fog:characters-usage', onUsage); };
   }
 
   global.FogPageInits = global.FogPageInits || {};

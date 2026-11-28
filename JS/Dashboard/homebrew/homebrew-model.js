@@ -14,7 +14,7 @@
   'use strict';
 
   var LIMITS = { name: 100, summary: 300, line: 200, text: 8000, items: 40, itemName: 80 };
-  var KIND_ORDER = ['monster', 'npc', 'spell', 'magic-item', 'feat', 'race', 'class', 'other'];
+  var KIND_ORDER = ['monster', 'npc', 'spell', 'magic-item', 'feat', 'race', 'class', 'background', 'other'];
   var KINDS = {
     monster: { label: 'Monster', plural: 'Monsters', art: 'monster.svg', hint: 'A creature with a full stat block.' },
     npc: { label: 'NPC', plural: 'NPCs', art: 'npc.svg', hint: 'A character to meet: personality, plus optional combat stats.' },
@@ -23,6 +23,7 @@
     feat: { label: 'Feat', plural: 'Feats', art: 'feat.svg', hint: 'An origin, general, fighting style or epic boon feat.' },
     race: { label: 'Race', plural: 'Races', art: 'race.svg', hint: 'A custom species or lineage for player characters.' },
     'class': { label: 'Class', plural: 'Classes', art: 'class.svg', hint: 'A custom class or archetype for player characters.' },
+    background: { label: 'Background', plural: 'Backgrounds', art: 'other.svg', hint: 'A custom background for player characters, with the 2024 and the 2014 rules.' },
     other: { label: 'Other rule', plural: 'Other', art: 'other.svg', hint: 'Anything else: a condition, trap, hazard, poison or house rule.' },
   };
   // Type illustrations (Assets/Pictures/homebrew, see the ATTRIBUTION.md there). The folder is found from this script's URL.
@@ -76,6 +77,9 @@
   var CLASS_HIT_DICE = [6, 8, 10, 12];
   var CASTING_ABILITIES = ['', 'int', 'wis', 'cha'];
   var CASTING_TYPES = ['', 'prepared', 'known', 'pact'];
+  // Background Origin feat (2024 rules; the 2014 rules have no background feat). Values are rules feat ids[:spell list].
+  var BG_FEATS = [['', 'None (2014 only)'], ['alert', 'Alert'], ['magic-initiate:cleric', 'Magic Initiate (Cleric)'], ['magic-initiate:druid', 'Magic Initiate (Druid)'],
+    ['magic-initiate:wizard', 'Magic Initiate (Wizard)'], ['savage-attacker', 'Savage Attacker'], ['skilled', 'Skilled']];
 
   // ---------------------------------------------------------------------------
   // Small helpers
@@ -146,6 +150,7 @@
     if (kind === 'magic-item') return Object.assign(base, { category: 'Wondrous Item', baseItem: '', rarity: 'Uncommon', attunement: false, attunementBy: '', charges: null, recharge: '', curse: '' });
     if (kind === 'feat') return Object.assign(base, { category: 'General', prerequisite: '', repeatable: false, abilityIncrease: '' });
     if (kind === 'race') return Object.assign(base, { baseRace: 'Custom', size: 'Medium', speed: 30, darkvision: 0, abilityIncreases: '', languages: ['Common'], traits: [{ id: uid('t_'), name: '', text: '' }] });
+    if (kind === 'background') return Object.assign(base, { skills: [], tool: '', languages: 0, abilities: [], feat: '', equipment: '', gold: 10, featureName: '', featureText: '' });
     if (kind === 'class') return Object.assign(base, { baseClass: 'Custom', hitDie: 8, savingThrows: [], skillChoices: 2, skillList: [], proficiencies: '', equipment: '', subclassLevel: 3, subclassName: 'Subclass', castingAbility: '', castingType: '', features: [{ id: uid('f_'), level: 1, name: '', text: '' }] });
     return Object.assign(base, { category: 'House rule' });
   }
@@ -225,6 +230,8 @@
     var kind = KINDS[e.kind] ? e.kind : 'other';
     var src = e.data && typeof e.data === 'object' ? e.data : {};
     var data = { schema: 1, description: text(src.description, LIMITS.text) };
+    // The D&D 5e rules edition the entry is written for ('5e-2024' default, or '5e-2014').
+    data.edition = src.edition === '5e-2014' ? '5e-2014' : '5e-2024';
     data.image = src.image && typeof src.image.path === 'string' && IMAGE_PATH.test(src.image.path) ? { path: src.image.path } : null;
     data.source = src.source && typeof src.source === 'object' && src.source.type === 'marketplace' ? { type: 'marketplace', listingId: line(src.source.listingId, 60), title: line(src.source.title, 120) } : null;
     if (kind === 'monster' || kind === 'npc') normStatBlock(src, data);
@@ -293,6 +300,17 @@
         return { id: typeof f.id === 'string' && /^[\w-]{1,40}$/.test(f.id) ? f.id : uid('f_'), level: int(f.level, 1, 20, 1), name: line(f.name, LIMITS.itemName), text: text(f.text, 4000) };
       });
     }
+    if (kind === 'background') {
+      data.skills = Object.keys(SKILLS).filter(function (k) { return Array.isArray(src.skills) && src.skills.indexOf(k) >= 0; }).slice(0, 2);
+      data.tool = line(src.tool, 60);
+      data.languages = int(src.languages, 0, 2, 0);
+      data.abilities = ABILS.filter(function (a) { return Array.isArray(src.abilities) && src.abilities.indexOf(a) >= 0; }).slice(0, 3);
+      data.feat = pick(src.feat, BG_FEATS.map(function (f) { return f[0]; }), '');
+      data.equipment = text(src.equipment, 1000);
+      data.gold = int(src.gold, 0, 200, 0);
+      data.featureName = line(src.featureName, LIMITS.itemName);
+      data.featureText = text(src.featureText, 4000);
+    }
     if (kind === 'other') data.category = line(src.category, 40) || 'House rule';
     return {
       id: e.id || null,
@@ -320,6 +338,9 @@
       });
     }
     if (entry.kind === 'spell' && d.material && !String(d.materials || '').trim()) errs.push('Describe the Material component, or untick M.');
+    if (entry.kind === 'background') {
+      if ((d.abilities || []).length && d.abilities.length !== 3) errs.push('Choose three abilities for the 2024 rules (or none, if it is only for the 2014 rules).');
+    }
     if (JSON.stringify(d).length > 95000) errs.push('This entry is too long to save. Shorten the descriptions.');
     return errs;
   }
@@ -435,6 +456,7 @@
     if (entry.kind === 'feat') return featLine(d);
     if (entry.kind === 'race') return raceLine(d);
     if (entry.kind === 'class') return classLine(d);
+    if (entry.kind === 'background') return backgroundLine(d);
     return d.category || 'Other';
   }
   function itemLine(d) {
@@ -452,6 +474,12 @@
   function classLine(d) {
     return 'Hit Die d' + d.hitDie + (d.castingAbility ? ' · Spellcaster' : '') +
       (d.baseClass && d.baseClass !== 'Custom' ? ' (based on ' + d.baseClass + ')' : '');
+  }
+
+  function backgroundLine(d) {
+    var skills = (d.skills || []).map(function (k) { return SKILLS[k] ? SKILLS[k][0] : k; });
+    return (skills.length ? 'Skills: ' + skills.join(', ') : 'Background') + (d.tool ? ' · ' + d.tool : '') +
+      ((d.abilities || []).length === 3 ? ' · 2024 and 2014' : ' · 2014 rules');
   }
 
   function toRace(entry) {
@@ -512,10 +540,10 @@
     ACTION_LISTS: ACTION_LISTS, ITEM_MODES: ITEM_MODES, ATTACK_TYPES: ATTACK_TYPES, SCHOOLS: SCHOOLS, SPELL_CLASSES: SPELL_CLASSES,
     CASTING_TIMES: CASTING_TIMES, ITEM_CATEGORIES: ITEM_CATEGORIES, RARITIES: RARITIES, FEAT_CATEGORIES: FEAT_CATEGORIES,
     OTHER_CATEGORIES: OTHER_CATEGORIES, RACE_SIZES: RACE_SIZES, BASE_RACES: BASE_RACES, LANGUAGES: LANGUAGES,
-    BASE_CLASSES: BASE_CLASSES, CLASS_HIT_DICE: CLASS_HIT_DICE, CASTING_ABILITIES: CASTING_ABILITIES, CASTING_TYPES: CASTING_TYPES,
+    BASE_CLASSES: BASE_CLASSES, CLASS_HIT_DICE: CLASS_HIT_DICE, CASTING_ABILITIES: CASTING_ABILITIES, CASTING_TYPES: CASTING_TYPES, BG_FEATS: BG_FEATS,
     newEntry: newEntry, newItem: newItem, normalize: normalize, validate: validate, derive: derive, itemText: itemText,
     toMonster: toMonster, toSpell: toSpell, toRace: toRace, toClass: toClass,
-    subtitle: subtitle, itemLine: itemLine, featLine: featLine, raceLine: raceLine, classLine: classLine, duplicate: duplicate, rank: rank,
+    subtitle: subtitle, itemLine: itemLine, featLine: featLine, raceLine: raceLine, classLine: classLine, backgroundLine: backgroundLine, duplicate: duplicate, rank: rank,
     artUrl: artUrl, IMAGE_PATH: IMAGE_PATH,
     mod: mod, signed: signed, pbForCr: pbForCr, crValue: crValue, damageExpr: damageExpr, hasStatBlock: function (e) { return e.kind === 'monster' || (e.kind === 'npc' && !!(e.data && e.data.hasStats)); },
   };

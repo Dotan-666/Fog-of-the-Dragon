@@ -67,7 +67,7 @@
     var g = global.FogCharacterGuide.build(doc, derived);
     var id = g.identity;
     var html = '<div class="character-guide" data-guide-hash="' + esc(g.hash) + '">';
-    html += '<p class="guide-intro">This guide is generated from your character\'s actual choices and the 5e 2024 rules. It updates whenever you edit the character. Click a section title to fold it away.</p>';
+    html += '<p class="guide-intro">This guide is generated from your character\'s actual choices and the ' + esc(global.FogEditions ? global.FogEditions.short(global.FogEditions.ofCharacter(doc)) : '5e 2024') + ' rules. It updates whenever you edit the character. Click a section title to fold it away.</p>';
     html += toolbar();
     if (global.FogGuideAI && global.FogGuideAI.enabled()) {
       html += '<div class="guide-ai-panel"><button type="button" class="btn btn-secondary btn-sm" data-guide-ai>Explain in plain words (AI)</button>' +

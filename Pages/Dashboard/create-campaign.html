@@ -118,6 +118,16 @@
             </div>
           </div>
 
+          <!-- Rules edition (D&D 5e 2024 or 2014). 2014 is enabled by create-campaign.js once FogEditions marks it available. -->
+          <div class="form-group">
+            <label for="rules-edition" class="form-label">Rules Edition</label>
+            <select id="rules-edition" class="form-control">
+              <option value="5e-2024" selected>D&amp;D 5e (2024 rules)</option>
+              <option value="5e-2014" disabled>D&amp;D 5e (2014 rules): coming soon</option>
+            </select>
+            <span class="type-desc">Characters must be built with the same edition to join. You can change it until the first character joins.</span>
+          </div>
+
           <!-- Content Source Selection (Homebrew vs Existing Campaign) -->
           <div class="form-group">
             <label class="form-label">Content Source</label>

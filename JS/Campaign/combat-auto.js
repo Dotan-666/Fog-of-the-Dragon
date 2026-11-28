@@ -33,11 +33,18 @@
     var d = { resist: [], immune: [], vuln: [], condImmune: [] };
     if (!entry) return d;
     var imm = String(entry.immunities || '');
-    var i = imm.indexOf(';');
-    d.immune = pick(DAMAGE_TYPES, i >= 0 ? imm.slice(0, i) : imm);
-    d.condImmune = pick(CONDITIONS, i >= 0 ? imm.slice(i + 1) : imm);
-    d.resist = pick(DAMAGE_TYPES, String(entry.resistances || '').split(';')[0]);
-    d.vuln = pick(DAMAGE_TYPES, String(entry.vulnerabilities || '').split(';')[0]);
+    if (entry.conditionImmunities != null) {
+      // 2014 stat blocks (SRD 5.1): damage and condition immunities are separate, and ";" separates damage groups
+      d.immune = pick(DAMAGE_TYPES, imm.replace(/;/g, ','));
+      d.condImmune = pick(CONDITIONS, String(entry.conditionImmunities || '').replace(/;/g, ','));
+    } else {
+      var i = imm.indexOf(';');
+      d.immune = pick(DAMAGE_TYPES, i >= 0 ? imm.slice(0, i) : imm);
+      d.condImmune = pick(CONDITIONS, i >= 0 ? imm.slice(i + 1) : imm);
+    }
+    var twenty14 = entry.conditionImmunities != null; // 2014: ";" separates damage groups, not damage from conditions
+    d.resist = pick(DAMAGE_TYPES, twenty14 ? String(entry.resistances || '').replace(/;/g, ',') : String(entry.resistances || '').split(';')[0]);
+    d.vuln = pick(DAMAGE_TYPES, twenty14 ? String(entry.vulnerabilities || '').replace(/;/g, ',') : String(entry.vulnerabilities || '').split(';')[0]);
     return d;
   }
 

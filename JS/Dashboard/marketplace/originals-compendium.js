@@ -31,7 +31,7 @@
       description: 'Haze hounds run wherever fog lies thick for days at a time: drowned moors, river valleys, the margins of old battlefields. Folk tales say they were once ordinary wolves that drank from pools where a dragon exhaled in its sleep. Whatever their origin, their eyes are the colour of wet slate and fog is no barrier to them.\n\nA pack of three to six circles its prey unseen, closes in all at once and drags the weakest to the ground. When the fight turns, a hound dissolves into vapour, slips between its attackers and re-forms a few strides away to try again.\n\nAt the table: use a pack as a first taste of a fog-bound region for levels 1 to 3. Fight them inside a fog bank so Fog Sight matters, and let clever players counter with light, wind or high ground. A lone hound trailing the party for a day makes good foreshadowing.',
       levelMin: 1, levelMax: 4,
       tags: ['beast', 'pack', 'fog', 'cr-1/2', 'low-level'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-haze-hound.webp', imageAlt: 'A lean grey hound-like pack hunter with pale glowing eyes, half its body dissolving into mist, crouched on a fog-covered moor at dusk, two more silhouettes of its pack behind it in the fog.',
       entries: [{
         kind: 'monster',
         name: 'Haze Hound',
@@ -67,7 +67,7 @@
       description: 'When a harbour bell fails to ring and a ship goes down in the fog, the drowned watch-keeper sometimes rises with the bell still clutched to its chest. Bellringers walk out of the surf at dusk, exhaling cold, salt-heavy fog, and toll their cracked bells for the ships and sailors that will never come home.\n\nA bellringer hooks a victim, hauls it close and forces seawater into its lungs. When several foes press it, it rings its bell: a sound that carries the panic of every soul who drowned within earshot.\n\nAt the table: place one at a lighthouse, a flooded crypt or a fishing village where boats keep vanishing. It is a solid solo threat for a party of four at level 3, or a boss with a few haze hounds or zombies at level 2. Bound to the Bell turns it into a mystery: the party must find the bell, wherever the tide has hidden it, to lay the bellringer to rest.',
       levelMin: 2, levelMax: 6,
       tags: ['undead', 'coastal', 'fog', 'cr-3', 'mystery'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-drowned-bellringer.webp', imageAlt: 'A drowned sailor undead, waterlogged coat and seaweed, chained to a huge barnacled bronze warning bell, exhaling freezing blue-white brine fog, standing in black shallow water on a rocky shore at night.',
       entries: [{
         kind: 'monster',
         name: 'Drowned Bellringer',
@@ -106,7 +106,7 @@
       description: 'Travellers who come out of a veilmaw\'s fog alive rarely remember going in. The creature is a slow, hovering mass of grey flesh and too many mouths, wrapped in fog it exhales itself. It eats bodies, but it craves memories even more, and it speaks in the stolen voices of those it has fed on: a lost child calling for help, a dead captain giving orders.\n\nIn battle it lashes a target with a long tendril, pulls it into reach of its bites and, when several foes gather, exhales a cloud of stolen memories that drowns their minds in other people\'s lives.\n\nAt the table: a veilmaw is a great centrepiece for a mountain pass, a misty forest or a ruined city at levels 5 to 7. Seed its Mimicry early: voices in the fog that know the party\'s names. Reward preparation. Gust of Wind, strong natural wind or a high open place takes away its fog and with it its edge.',
       levelMin: 5, levelMax: 9,
       tags: ['aberration', 'fog', 'horror', 'cr-6', 'memory'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-veilmaw.webp', imageAlt: 'A large floating aberration hidden inside a dense bank of fog: many gaping toothy mouths faintly visible within the swirling grey, tendrils of mist reaching toward a lantern-lit forest path. Unsettling, not gory.',
       entries: [{
         kind: 'monster',
         name: 'Veilmaw',
@@ -143,7 +143,7 @@
       description: 'Mistscale wyrms are pale, pearl-grey dragons that lair in sea caves, flooded quarries and mountain lakes where fog never lifts. Their scales are slick with condensation, and every breath they take adds to the shroud around their home. They are patient, territorial and vain: a mistscale often lets lesser monsters, cults or frightened villagers believe the fog itself is a god, as long as tribute keeps arriving.\n\nIn battle a wyrm opens with its breath, then fights from inside the fog it leaves behind, rending anyone who comes close and whispering threats into the minds of those who hang back. When it is struck, its body briefly turns to vapour and it drifts away.\n\nAt the table: a climactic solo foe for four characters of level 7 or 8, or a recurring villain at lower levels who appears, breathes and withdraws into the fog. Give the party ways to fight the shroud (wind, fire to burn away the mist, a lighthouse lens) and let them learn its tactics before the final battle.',
       levelMin: 7, levelMax: 12,
       tags: ['dragon', 'fog', 'boss', 'legendary', 'cr-10'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-mistscale-wyrm.webp', imageAlt: 'A pale pearl-grey dragon with slick scales emerging from its own swirling fog in a flooded sea cave, breath of freezing mist curling from its jaws, eyes glowing faint blue.',
       entries: [{
         kind: 'monster',
         name: 'Mistscale Wyrm',
@@ -192,7 +192,7 @@
       description: 'Sister Ondra tends the lanterns along a road that crosses a fog-choked valley. For thirty years no traveller under her guidance has been lost, and the villages on either side treat her as a living saint. She heals, she feeds the poor, and she walks the road every night with her hooded lantern raised.\n\nThe truth is darker. The fog belongs to something old, and the road stays safe only because Ondra hands it one traveller each season: someone she judges cruel, alone or unwanted. She believes it is a fair trade. Lately the fog has begun to ask for more.\n\nPlot hooks: the party is hired to escort a merchant along the Lantern Road, and Ondra takes an unsettling interest in one of them. A pilgrim\'s family asks why their son never arrived, even though Ondra swears she saw him through. Ondra herself, terrified of the fog\'s new demands, quietly seeks heroes strong enough to end the pact, without ever admitting her part in it.\n\nAt the table: she works as an ally, a tragic villain or both in turn. Her stat block (CR 3) is built for a party of levels 2 to 5. She fights defensively, protecting allies with Shepherd\'s Warning and blinding foes with her lantern.',
       levelMin: 2, levelMax: 6,
       tags: ['npc', 'priest', 'fog', 'villain', 'ally', 'cr-3'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-sister-ondra-vell.webp', imageAlt: 'Half-length portrait of a kind middle-aged lamplighter priestess in a grey hooded travelling robe, holding a tall pole lantern with a warm flame, foggy road with distant lantern posts behind her, gentle but secretive exp',
       entries: [{
         kind: 'npc',
         name: 'Sister Ondra Vell',
@@ -240,7 +240,7 @@
       description: 'Mags Tallow sells candles from a crooked shop at the edge of town. Most are ordinary tallow, but a few are fogcandles: grey tapers that burn with a cold blue flame and show, for as long as they burn, whatever the fog is hiding. Smugglers, hunters and grieving families all come to her door, and Mags knows more of the town\'s secrets than the magistrate does.\n\nEvery fogcandle is a window that opens both ways. Whatever lives in the fog sees through each lit candle, and Mags made that bargain willingly, years ago, to keep her son alive.\n\nPlot hooks: the party needs to cross a fog-bound marsh and Mags offers fogcandles at a suspiciously low price. A thieves\' guild that relies on her candles keeps being ambushed, and its leader wants the leak found. Mags asks the party to retrieve a lost box of wicks from a drowned chapel, and does not mention what braided them.\n\nAt the table: Mags is a shopkeeper, informant and slow-burning reveal. She has no combat statistics; she avoids violence and surrenders immediately if threatened. A fogcandle can be run as a candle that burns for 1 hour and lets anyone within 20 feet of it see normally through fog, mist and smoke.',
       levelMin: null, levelMax: null,
       tags: ['npc', 'merchant', 'informant', 'fog', 'secret'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-mags-tallow.webp', imageAlt: 'Half-length portrait of an old candle-maker woman in a cluttered candle workshop, holding up a pale candle whose flame burns through drifting fog; in the fog behind her a faint shadowy shape seems to watch.',
       entries: [{
         kind: 'npc',
         name: 'Mags Tallow',
@@ -266,7 +266,7 @@
       description: 'Teodric Sallow is the only person who can still find his way through the fog that swallowed the old roads. His maps change from week to week because the paths inside the fog change, and he redraws them by candlelight, obsessively, in a tower of stacked parchment. Caravans pay a fortune for his newest charts, and scholars come to argue with him about whether the fog is weather, magic or something alive.\n\nWhat no one knows is that Teodric started it. Twenty years ago, grief-stricken after his wife was lost at sea, he performed a ritual from a forbidden atlas to "draw a road to wherever she is". The fog came that same night, and it has been spreading ever since.\n\nPlot hooks: Teodric hires the party to escort him to the fog\'s heart, claiming he wants to complete the great map. A rival scholar accuses him of hiding a map of a road that should not exist. A page of his newest chart shows the party\'s own camp, drawn before they arrived.\n\nAt the table: Teodric is a quest giver, an expert guide and the key to ending the fog. He has no combat statistics. He is brilliant, frail and deeply ashamed, and he may sacrifice himself to undo his ritual if the party shows him it can be done.',
       levelMin: null, levelMax: null,
       tags: ['npc', 'scholar', 'quest-giver', 'fog', 'secret'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-teodric-sallow.webp', imageAlt: 'Half-length portrait of a gaunt, tireless cartographer with ink-stained fingers and a satchel of rolled maps, poring over a map whose roads seem to shift, fog seeping through the window behind him.',
       entries: [{
         kind: 'npc',
         name: 'Teodric Sallow',
@@ -296,7 +296,7 @@
       description: 'Fogpiercer lanterns were forged for lighthouse keepers and road wardens in lands where the fog came alive. Their glass is ground from sea-crystal, and their flame burns a cold, steady white without oil.\n\nThe lantern is a practical answer to fog-based monsters and hazards: it lets a whole party see clearly through mist inside its light and can briefly strip away invisibility. It makes an excellent early reward before an adventure set in fog, or something to buy from a cautious merchant.\n\nAt the table: remember that the light also announces the party\'s position. Creatures in the dark will see the lantern coming long before its bearer sees them.',
       levelMin: 1, levelMax: 10,
       tags: ['magic-item', 'uncommon', 'light', 'fog', 'utility'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-fogpiercer-lantern.webp', imageAlt: 'Still life: an ornate hooded iron lantern on a dark wooden table, its cold white beam cutting a clear tunnel through thick fog and outlining the faint shape of an invisible figure.',
       entries: [{
         kind: 'magic-item',
         name: 'Fogpiercer Lantern',
@@ -317,7 +317,7 @@
       description: 'These cloaks are woven from wool soaked for a year in dragon-breathed fog. The cloth never quite dries, and in cold air it trails wisps of vapour from its hem. Smugglers and scouts prize them above gold.\n\nThe mantle rewards mobile characters: a rogue can strike, turn to mist and drift away through a keyhole, and a spellcaster can escape a grapple by flowing out of it. Mist Form ends at the start of the wearer\'s next turn, so the wearer usually takes their action first and then becomes mist to move safely.\n\nAt the table: a strong reward for levels 5 to 10, especially for a party that has spent time fighting fog creatures. Recovering one from a defeated veilmaw or smuggler captain ties the item to your story.',
       levelMin: 5, levelMax: 14,
       tags: ['magic-item', 'rare', 'cloak', 'fog', 'mobility'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-mistwalkers-mantle.webp', imageAlt: 'Still life: a grey, ever-damp hooded wool cloak hanging on a stand, its hem dissolving into wisps of fog, droplets glistening, in a dim stone hall.',
       entries: [{
         kind: 'magic-item',
         name: 'Mistwalker\'s Mantle',
@@ -338,7 +338,7 @@
       description: 'Legend says the first wyrmfog blade was quenched in the breath of a sleeping mist dragon by a smith who did not survive the morning. The steel is pale grey, always cold to the touch, and its edge leaves a thin trail of fog through the air.\n\nIn play the blade is a strong, reliable weapon that also gives a martial character a limited area attack once per day and a way to create cover. Its Wyrm\'s Exhale uses a fixed save DC, so it stays useful in any hands.\n\nAt the table: place it in a dragon\'s hoard, the tomb of a dragon-slayer or the treasury of a fog cult at levels 11 to 16. It is a fitting reward after defeating a mistscale wyrm.',
       levelMin: 11, levelMax: 20,
       tags: ['magic-item', 'very-rare', 'weapon', 'sword', 'cold', 'dragon'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-wyrmfog-blade.webp', imageAlt: 'Still life: a longsword with a frost-rimed steel blade and dragon-scale hilt lying on black velvet, freezing fog curling off the blade, crimson gem in the pommel.',
       entries: [{
         kind: 'magic-item',
         name: 'Wyrmfog Blade',
@@ -359,7 +359,7 @@
       description: 'The ring is a band of pale silver set with a single grey pearl that seems to hold a wisp of moving fog. It feels protective from the moment it is worn, and it is: the ring wants its bearer alive, because every night it collects a little more of them for its maker.\n\nIt works best when the players do not know it is cursed. Let the wearer enjoy the bonus for a session or two, then describe the missing hours, the patch of scaled skin and the dreams of a pale eye in the fog. The curse is a ticking clock and a direct thread to whatever villain you choose as the ring\'s maker.\n\nAt the table: removing the curse should be a story beat, not a single spell slot. Remove Curse works, but the maker will notice the moment its window closes.',
       levelMin: 5, levelMax: 16,
       tags: ['magic-item', 'rare', 'ring', 'cursed', 'fog', 'dragon'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-ring-of-the-pale-promise.webp', imageAlt: 'Still life: a cursed silver ring with a pale moonstone resting on an old leather journal, ghostly wisps of fog drawn out of the ring toward the shadow of a dragon’s eye in the darkness.',
       entries: [{
         kind: 'magic-item',
         name: 'Ring of the Pale Promise',
@@ -385,7 +385,7 @@
       description: 'Whispering Fog is said to have been learned from the fog itself: casters who spend too long in haunted mist start to hear its voices, and the brave or foolish learn to throw them. The fog that forms is cold, grey and full of half-heard pleas.\n\nIt fills a different niche from other level 1 damage spells. It deals moderate Psychic damage in a small area at range, and on a failed save the target can\'t take Reactions, which lets allies move past enemies without provoking Opportunity Attacks. The lingering fog gives light cover for a minute.\n\nAt the table: suits bards, sorcerers, warlocks and wizards with a haunted or fog-touched theme. Psychic damage is rarely resisted, so the spell stays reliable through the early levels.',
       levelMin: 1, levelMax: 20,
       tags: ['spell', 'level-1', 'enchantment', 'psychic', 'fog'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-whispering-fog.webp', imageAlt: 'A robed spellcaster in a ruined courtyard conjuring a sphere of murmuring grey fog full of faint ghostly faces; enemies inside clutch their heads.',
       entries: [{
         kind: 'spell',
         name: 'Whispering Fog',
@@ -407,7 +407,7 @@
       description: 'Breath of the Fog Wyrm imitates the breath of the pale mist dragons, and old grimoires warn that the spell carries a trace of their hunger: casters report dreams of cold water and high caves. The caster\'s breath turns white and heavy, then pours out as freezing fog.\n\nCompared with other level 3 area spells, it covers a smaller area than a large explosion but adds two useful effects: it halves the Speed of creatures that fail, and it leaves a short-lived wall of fog that can cover a retreat or split a battlefield.\n\nAt the table: a natural fit for draconic sorcerers, winter druids and wizards who study dragons. Teach it as a reward from a dragon cult\'s library or a defeated mistscale wyrm\'s hoard.',
       levelMin: 5, levelMax: 20,
       tags: ['spell', 'level-3', 'evocation', 'cold', 'dragon', 'fog'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-breath-of-the-fog-wyrm.webp', imageAlt: 'A sorcerer exhaling a cone of freezing dragon-like fog across a battlefield, the shape of a spectral dragon head in the mist, frost spreading on the ground.',
       entries: [{
         kind: 'spell',
         name: 'Breath of the Fog Wyrm',
@@ -434,7 +434,7 @@
       description: 'Dragon cults and paranoid wizards favour this trap for guarding the approach to a sanctum. Four stone dragon heads sit high in the walls of a corridor, their open jaws carved in mid-roar. When a hidden plate is pressed, they breathe out a blast of freezing magical fog that fills the corridor, leaving it blind and slick with frost.\n\nThe trap is designed to be discoverable. Frost on the carved nostrils, colder air and visible breath give attentive players a chance to notice it, and the sealed door\'s ring mechanism gives clever players a safe bypass.\n\nAt the table: use the tier table to match your party\'s level. The lingering fog and icy floor make it a strong opener for an ambush: guardians who can see through fog, such as haze hounds, attack while the party is blinded.',
       levelMin: 1, levelMax: 20,
       tags: ['trap', 'cold', 'fog', 'dungeon', 'scaling'],
-      image: null, imageAlt: '',
+      image: 'Assets/Pictures/originals/fod-frostbreath-vents.webp', imageAlt: 'A dungeon corridor lined with carved stone dragon heads on both walls, their mouths exhaling freezing fog across the floor, frost on the flagstones, a torch-lit adventurer silhouette at the far end.',
       entries: [{
         kind: 'other',
         name: 'Frostbreath Vents',

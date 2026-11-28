@@ -5,7 +5,8 @@
  *
  * Secrets: GEMINI_API_KEY (the same paid key as the text functions; image output is not on the free tier),
  * optional FOGGY_IMAGE_MODEL (default gemini-nano-banana-2.1, about US$0.034 per 1K image at 2026-11 prices; cheaper
- * alternative: gemini-3.1-flash-lite-image), FOGGY_DAILY_IMAGES_FOGGIE (default 10), FOGGY_DAILY_IMAGES_FOGGIE_PLUS (default 40).
+ * alternative: gemini-3.1-flash-lite-image), FOGGY_DAILY_IMAGES_FOGGIE (default 10), FOGGY_DAILY_IMAGES_FOGGIE_PLUS (default 40); demo-checkout plans:
+ * FOGGY_DAILY_IMAGES_DEMO (3), FOGGY_DAILY_IMAGES_DEMO_PLUS (5).
  * Deploy: supabase functions deploy foggy-image --no-verify-jwt
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
@@ -73,7 +74,11 @@ Deno.serve(async (request) => {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
   const n = (s: string | undefined, d: number) => { const x = Number(s); return Number.isInteger(x) && x >= 0 ? x : d; };
-  const limit = access.tier === 'foggie_plus' ? n(Deno.env.get('FOGGY_DAILY_IMAGES_FOGGIE_PLUS'), 40) : n(Deno.env.get('FOGGY_DAILY_IMAGES_FOGGIE'), 10);
+  // Plans from the demo checkout get fewer pictures (each one costs real Gemini credit).
+  const demo = !!(access as { demo?: boolean }).demo;
+  const limit = access.tier === 'foggie_plus'
+    ? (demo ? n(Deno.env.get('FOGGY_DAILY_IMAGES_DEMO_PLUS'), 5) : n(Deno.env.get('FOGGY_DAILY_IMAGES_FOGGIE_PLUS'), 40))
+    : (demo ? n(Deno.env.get('FOGGY_DAILY_IMAGES_DEMO'), 3) : n(Deno.env.get('FOGGY_DAILY_IMAGES_FOGGIE'), 10));
   const since = new Date(); since.setUTCHours(0, 0, 0, 0);
   const used = (await admin.from('foggy_usage').select('id', { count: 'exact', head: true }).eq('owner_id', uid).eq('kind', 'image').gte('created_at', since.toISOString())).count || 0;
   if (used >= limit) return reply(429, { error: `You’ve reached today’s picture limit (${limit}). It resets at midnight UTC.`, code: 'daily_limit' });

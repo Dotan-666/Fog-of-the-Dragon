@@ -56,7 +56,8 @@
       '<tr><th>Save</th>' + ABILS.map(function (a) { return '<td>' + esc(m.abilities[a] && m.abilities[a].save ? m.abilities[a].save : '—') + '</td>'; }).join('') + '</tr></tbody></table>' +
       '<div class="cmp-lines">' +
       line('Skills', m.skills) + line('Vulnerabilities', m.vulnerabilities) + line('Resistances', m.resistances) +
-      line('Immunities', m.immunities) + line('Gear', m.gear) + line('Senses', m.senses) + line('Languages', m.languages) +
+      line(m.conditionImmunities ? 'Damage Immunities' : 'Immunities', m.immunities) + line('Condition Immunities', m.conditionImmunities) + // 2014 stat blocks list them apart
+      line('Gear', m.gear) + line('Senses', m.senses) + line('Languages', m.languages) +
       line('Challenge Rating', m.cr + (m.crDetails ? ' (' + m.crDetails + ')' : '')) + '</div>' +
       section('Traits', m.traits) + section('Actions', m.actions) + section('Bonus Actions', m.bonusActions) +
       section('Reactions', m.reactions) + section('Legendary Actions', m.legendaryActions, m.legendaryIntro);
@@ -174,6 +175,22 @@
       sourceLine({ hbId: null });
   }
 
+  function background(e, M) {
+    var d = e.data;
+    var skills = (d.skills || []).map(function (k) { return M.SKILLS[k] ? M.SKILLS[k][0] : k; });
+    var feat = (M.BG_FEATS || []).filter(function (f) { return f[0] && f[0] === d.feat; })[0];
+    return head(e.name, M.backgroundLine(d)) +
+      '<p class="cmp-line"><strong>Skill Proficiencies.</strong> ' + esc(skills.join(', ') || 'None') + '</p>' +
+      (d.tool ? '<p class="cmp-line"><strong>Tool Proficiency.</strong> ' + esc(d.tool) + '</p>' : '') +
+      (d.languages ? '<p class="cmp-line"><strong>Languages (2014).</strong> ' + d.languages + ' of your choice</p>' : '') +
+      ((d.abilities || []).length ? '<p class="cmp-line"><strong>Ability Scores (2024).</strong> ' + esc(d.abilities.map(function (a) { return M.ABIL_NAME[a]; }).join(', ')) + '</p>' : '') +
+      (feat ? '<p class="cmp-line"><strong>Origin Feat (2024).</strong> ' + esc(feat[1]) + '</p>' : '') +
+      (d.equipment || d.gold ? '<p class="cmp-line"><strong>Equipment.</strong> ' + esc([d.equipment, d.gold ? d.gold + ' GP' : ''].filter(Boolean).join(', ')) + '</p>' : '') +
+      (d.featureName ? '<h3 class="cmp-section">Feature: ' + esc(d.featureName) + '</h3>' + (d.featureText ? rich(d.featureText) : '<p><em>No description.</em></p>') : '') +
+      desc(d.description, 'Add lore and flavor text.') +
+      sourceLine({ hbId: null });
+  }
+
   /** opts.imageUrl: the entry's own picture (a signed URL), shown under the title. */
   function homebrew(entry, opts) {
     var M = global.FogHomebrewModel;
@@ -186,6 +203,7 @@
     else if (e.kind === 'feat') html = feat(e, M);
     else if (e.kind === 'race') html = race(e, M);
     else if (e.kind === 'class') html = cls(e, M);
+    else if (e.kind === 'background') html = background(e, M);
     else html = other(e);
     var url = opts && opts.imageUrl;
     if (url && /^(https:|data:image\/|blob:)/.test(url)) {

@@ -22,8 +22,35 @@
     return '<button type="button" class="fog-tip-btn" data-tip="' + esc(key) + '" aria-haspopup="dialog" aria-expanded="false" aria-label="Explain ' + esc(label || 'this') + '">?</button>';
   }
 
+  function is2014() {
+    var Api = global.FogRulesApi;
+    return !!(Api && Api.is2014 && Api.is2014());
+  }
+
+  /**
+   * The tip texts are written for the 2024 rules. With the 2014 rules active: sentences about the 2024 rules are left out,
+   * rule text that is a fixed 2024 quote is not shown (text read from the 2014 rules data is), and sources are neutral.
+   */
+  function for2014(tip) {
+    var t = Object.assign({}, tip);
+    var drop = function (s) {
+      if (!s) return s;
+      var kept = String(s).split(/(?<=[.!?])\s+/).filter(function (x) { return !/2024/.test(x); }).join(' ');
+      return kept || null;
+    };
+    t.summary = drop(t.summary);
+    t.example = drop(t.example);
+    var fromData = /:/.test(tip.key || '') || (t.rule && /( feature| feat|Equipment: Properties)$/.test(t.rule.source || ''));
+    if (t.rule && (!fromData || !t.rule.text)) t.rule = null;
+    if (t.rule) t.rule = Object.assign({}, t.rule, { source: String(t.rule.source || '').replace(/^5e 2024\s?/, 'SRD 5.1: ').replace(/species/i, 'race') });
+    t.extraRule = null;
+    return t;
+  }
+
   function renderTip(tip) {
     var UI = global.FogCharacterUI;
+    var r14 = is2014();
+    if (r14) tip = for2014(tip);
     var html = '<div class="fog-tip-head"><h3 id="fog-tip-title">' + esc(tip.title) + '</h3>' +
       '<button type="button" class="fog-tip-close" data-tip-close aria-label="Close">×</button></div>' +
       '<div class="fog-tip-body">' +
@@ -39,7 +66,7 @@
       html += '<details class="fog-tip-rule"><summary>' + esc(tip.extraRule.title) + ' (Rules Glossary)</summary>' +
         '<div class="fog-tip-rule-text">' + UI.rulesText(tip.extraRule.text) + '</div><p class="fog-tip-source">' + esc(tip.extraRule.source) + '</p></details>';
     }
-    html += '<p class="fog-tip-license">Rules text: 5e 2024 Rules, CC BY 4.0.</p></div>';
+    html += '<p class="fog-tip-license">Rules text: ' + (r14 ? 'SRD 5.1' : '5e 2024 Rules') + ', CC BY 4.0.</p></div>';
     return html;
   }
 

@@ -72,6 +72,8 @@
       archivedAt: r.archived_at,
       startedAt: r.started_at || null,
       adventureId: r.adventure_id || null,
+      // D&D 5e rules edition the campaign plays (migration 20261126120000; campaigns made before it are 2024).
+      rulesEdition: global.FogEditions ? global.FogEditions.normalize(r.rules_edition) : (r.rules_edition || '5e-2024'),
       memberCount: members.length,
       playersWithCharacters: members.filter(function (m) { return m.role === 'player' && m.character_name; }).length,
     };
@@ -151,6 +153,13 @@
       visibility: data.privacy,
     };
   }
+  // The edition is only sent when it isn't the default, so creating a 2024 campaign also works before the editions
+  // migration has run on the server.
+  function editionRow(data, row) {
+    var ed = global.FogEditions ? global.FogEditions.normalize(data.rulesEdition) : (data.rulesEdition || '5e-2024');
+    if (data.rulesEdition && ed !== '5e-2024') row.rules_edition = ed;
+    return row;
+  }
 
   function dataUrlToBlob(dataUrl) {
     var parts = dataUrl.split(',');
@@ -184,7 +193,7 @@
     var err = validate(data) || (data.adventureId ? null : 'Choose the adventure this campaign runs.');
     if (err) return { ok: false, message: err };
     if (!(await canActivateAnother())) return { ok: false, message: limitMessage('Archive one to make room, or upgrade your plan.') };
-    var res = await sb().from('campaigns').insert(Object.assign(toRow(data), { adventure_id: data.adventureId })).select('id, name, invite_code').single();
+    var res = await sb().from('campaigns').insert(editionRow(data, Object.assign(toRow(data), { adventure_id: data.adventureId }))).select('id, name, invite_code').single();
     if (res.error) return fail(res.error, 'Could not create the campaign.');
     var id = res.data.id;
     var note = '';

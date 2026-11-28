@@ -68,11 +68,16 @@
   function ready() {
     if (loading) return loading;
     var rules = global.FogRules;
+    // The datasets follow the active rules edition (a 2014-rules campaign makes the 2014 rules active): never mixed.
+    var is2014 = !!(global.FogRulesApi && global.FogRulesApi.edition && global.FogRulesApi.edition() === '5e-2014');
+    var ED = is2014
+      ? { spells: 'srd-5.1-spells', name: 'System Reference Document 5.1', edition: '2014 (SRD 5.1)', monsters: 'srd-5.1-monsters.json' }
+      : { spells: 'srd-5.2.1-spells', name: 'System Reference Document 5.2.1', edition: '2024 (SRD 5.2.1)', monsters: 'srd-5.2.1-monsters.json' };
     if (rules && rules.spells && rules.meta) {
       register({
         meta: {
-          id: 'srd-5.2.1-spells', kind: 'spell', origin: 'official-srd', name: 'System Reference Document 5.2.1',
-          edition: '2024 (SRD 5.2.1)', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/legalcode',
+          id: ED.spells, kind: 'spell', origin: 'official-srd', name: ED.name,
+          edition: ED.edition, license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/legalcode',
           attribution: rules.meta.attribution,
         },
         entries: Object.keys(rules.spells).map(function (id) { return rules.spells[id]; }),
@@ -81,7 +86,7 @@
       loadErrors.push('The SRD spell data did not load.');
     }
     loading = Promise.all([
-      fetch(DATA_BASE + 'srd-5.2.1-monsters.json', { cache: 'no-cache' }).then(function (res) {
+      fetch(DATA_BASE + ED.monsters, { cache: 'no-cache' }).then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       }),

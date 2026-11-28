@@ -328,6 +328,28 @@ test('characters: player sets own, DM sets for a player, others cannot; DM has n
   assert.match((await as(p1, set, [c.id, p1, JSON.stringify({ big: 'x'.repeat(410000) }), 'Big'])).error, /check constraint/);
 });
 
+test('rules editions: campaigns default to 2024, characters only join a campaign of their edition, the edition locks once characters join', async () => {
+  const dm = await newUser('dm-ed@example.com');
+  const p1 = await newUser('p-ed1@example.com');
+  const mk = async (name, edition) => (await as(dm, `insert into public.campaigns (name, required_players, adventure_id${edition ? ', rules_edition' : ''}) values ($1, 3, (select id from public.adventures where owner_id = auth.uid() and title = 'Default adventure')${edition ? ', $2' : ''}) returning id, invite_code, rules_edition`, edition ? [name, edition] : [name])).rows[0];
+  const old = await mk('Classic');
+  assert.equal(old.rules_edition, '5e-2024', 'existing and new campaigns default to 2024');
+  const c = await mk('Old school', '5e-2014');
+  assert.equal(c.rules_edition, '5e-2014');
+  assert.match((await as(dm, `insert into public.campaigns (name, adventure_id, rules_edition) values ('Bad', (select id from public.adventures where owner_id = auth.uid() and title = 'Default adventure'), '4e')`)).error || '', /check constraint/);
+  await as(p1, 'select public.join_campaign($1)', [c.invite_code]);
+  const set = 'select public.set_member_character($1, $2, $3::jsonb, $4)';
+  const ch2024 = JSON.stringify({ rules: { edition: '5e-2024' }, choices: { classId: 'fighter', level: 1 }, narrative: { name: 'Brakk' } });
+  const chNone = JSON.stringify({ choices: { classId: 'fighter', level: 1 }, narrative: { name: 'Old doc' } });
+  const ch2014 = JSON.stringify({ rules: { edition: '5e-2014' }, choices: { classId: 'fighter', level: 1 }, narrative: { name: 'Gruff' } });
+  assert.match((await as(p1, set, [c.id, p1, ch2024, 'Brakk'])).error || '', /uses the 2024 rules, but the campaign plays the 2014 rules/);
+  assert.match((await as(p1, set, [c.id, p1, chNone, 'Old doc'])).error || '', /2024 rules/, 'a document without an edition counts as 2024');
+  assert.ok(!(await as(dm, `update public.campaigns set rules_edition = '5e-2024' where id = $1`, [c.id])).error, 'the DM can still change it while nobody has a character');
+  assert.ok(!(await as(dm, `update public.campaigns set rules_edition = '5e-2014' where id = $1`, [c.id])).error);
+  assert.ok(!(await as(p1, set, [c.id, p1, ch2014, 'Gruff'])).error, 'a 2014 character joins a 2014 campaign');
+  assert.match((await as(dm, `update public.campaigns set rules_edition = '5e-2024' where id = $1`, [c.id])).error || '', /can.t change after characters have joined/);
+});
+
 test('start: only the DM, only when every seat is filled and every player has a character; then the party is locked', async () => {
   const dm = await newUser('dm4@example.com');
   const p1 = await newUser('p41@example.com');
@@ -512,6 +534,7 @@ test('homebrew: kind, owner, version and timestamps are server-controlled; saves
   const r = (await as(a, 'select name, version, updated_at > created_at as touched from public.homebrew where id = $1', [id])).rows[0];
   assert.deepEqual([r.name, r.version], ['Ember Lash II', 2]);
   assert.match((await as(a, `insert into public.homebrew (kind, name) values ('vehicle', 'Cart')`)).error, /homebrew_kind_check/);
+  for (const kind of ['race', 'class', 'background']) assert.equal((await as(a, 'insert into public.homebrew (kind, name) values ($1, $2)', [kind, 'Homebrew ' + kind])).error, undefined, kind + ' entries can be saved (20261128130000)');
   assert.match((await as(a, `insert into public.homebrew (kind, name) values ('feat', '  ')`)).error, /homebrew_name_check/);
   assert.match((await as(a, `insert into public.homebrew (kind, name, data) values ('feat', 'Html', '"<b>x</b>"')`)).error, /homebrew_data_shape/);
   assert.match((await as(a, `insert into public.homebrew (kind, name, data) values ('feat', 'No schema', '{"x":1}')`)).error, /homebrew_data_shape/);
@@ -1383,7 +1406,7 @@ test('marketplace: free listings go to the library; paid ones only through a pai
     assert.match((await as(u.creator, `select public.create_order($1::jsonb)`, [JSON.stringify([{ type: 'listing', ref: free }])])).error, /free/);
     const stats = (await as(u.creator, 'select public.creator_stats() as s')).rows[0].s.find((x) => x.listing === paid);
     assert.deepEqual([stats.sales, stats.demoSales, stats.gross, stats.net], [1, 1, 1000, 900], 'creators see sales, labelled as demo');
-    assert.match((await as(u.buyer, `select public.create_order($1::jsonb)`, [JSON.stringify([{ type: 'plan', ref: 'plan_dm_monthly' }])])).error, /can’t be bought here/, 'ordinary users can’t give themselves a plan');
+    assert.equal((await as(u.buyer, `select public.create_order($1::jsonb) as o`, [JSON.stringify([{ type: 'plan', ref: 'plan_dm_monthly' }])])).rows[0].o.total, 599, 'while demo payments are on, anyone can order a plan (2026-11-28)');
     assert.match((await as(u.buyer, `select public.demo_set_plan('fogger-of-the-dragons')`)).error, /test owners/);
     await db.query('insert into public.dev_test_owners (user_id) values ($1)', [u.buyer]);
     assert.equal((await as(u.buyer, `select public.demo_set_plan('fogger-of-the-dragons') as p`)).rows[0].p, 'fogger-of-the-dragons', 'a test owner switches tiers (the real plan table, labelled demo)');
@@ -1566,6 +1589,30 @@ test('scheduler background: the migration schedules pg_cron only when the extens
   assert.match(sql, /if exists \(select 1 from pg_available_extensions where name = 'pg_cron'\)/);
   assert.match(sql, /cron\.schedule\('fod-schedule-processing', '\*\/10 \* \* \* \*'/);
   assert.ok(fs.existsSync(path.join(ROOT, 'supabase/functions/scheduler-tick/index.ts')), 'the Edge Function fallback exists');
+});
+
+test('plans for everyone (demo checkout): Adventurer = dungeon-master, Dungeon Master = fogger; demo plans are flagged for Foggy; off when demo payments are off', async () => {
+  const a = await newUser('plan-adv@example.com');
+  const d = await newUser('plan-dm@example.com');
+  await db.query(`update public.app_flags set enabled = false where key = 'demo_payments'`);
+  assert.match((await as(a, `select public.create_order($1::jsonb)`, [JSON.stringify([{ type: 'plan', ref: 'plan_adventurer_monthly' }])])).error, /can’t be bought here/, 'not without demo payments');
+  await db.query(`update public.app_flags set enabled = true where key = 'demo_payments'`);
+  try {
+    const buy = async (u, ref) => { const o = (await as(u, `select public.create_order($1::jsonb) as o`, [JSON.stringify([{ type: 'plan', ref }])])).rows[0].o; await as(u, 'select public.pay_order_demo($1, $2)', [o.id, 'success']); return o; };
+    const oa = await buy(a, 'plan_adventurer_monthly');
+    assert.equal(oa.total, 399);
+    assert.equal((await db.query('select title from public.marketplace_order_items where order_id = $1', [oa.id])).rows[0].title, 'Adventurer (monthly)');
+    assert.deepEqual(Object.values((await db.query('select plan_id, provider from public.account_plans where user_id = $1', [a])).rows[0]), ['dungeon-master', 'demo']);
+    const fa = (await as(a, 'select public.foggy_access(null) as x')).rows[0].x;
+    assert.deepEqual([fa.tier, fa.demo], ['foggie', true], 'Foggy knows it is a demo plan');
+    const od = await buy(d, 'plan_dm_yearly');
+    assert.equal(od.total, 5999);
+    assert.equal((await db.query('select plan_id from public.account_plans where user_id = $1', [d])).rows[0].plan_id, 'fogger-of-the-dragons');
+    assert.equal((await as(d, 'select public.foggy_access(null) as x')).rows[0].x.tier, 'foggie_plus');
+    assert.match((await as(a, `select public.create_order($1::jsonb)`, [JSON.stringify([{ type: 'plan', ref: 'plan_gold' }])])).error, /Unknown plan/);
+  } finally {
+    await db.query(`update public.app_flags set enabled = false where key = 'demo_payments'`);
+  }
 });
 
 test('marketplace: a test owner buys Fogger through the demo checkout (real plan row, labelled demo); a real paid plan is never replaced', async () => {

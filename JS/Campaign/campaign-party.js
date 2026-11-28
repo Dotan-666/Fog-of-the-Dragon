@@ -19,8 +19,9 @@
 
   function docFromSnapshot(snap) {
     var Store = global.FogCharacterStore;
-    var d = Store.createDraft();
+    var d = Store.createDraft({ edition: snap.rules && snap.rules.edition });
     d.id = 'snap_' + (snap.sourceCharacterId || 'x');
+    if (snap.rules) d.rules = JSON.parse(JSON.stringify(snap.rules));
     d.choices = Object.assign(d.choices, JSON.parse(JSON.stringify(snap.choices || {})));
     d.narrative = Object.assign(d.narrative, JSON.parse(JSON.stringify(snap.narrative || {})));
     return d;
@@ -92,7 +93,7 @@
   async function buildFor(ctx, member) {
     var Store = global.FogCharacterStore;
     var c = ctx.campaign;
-    var d = Store.createDraft();
+    var d = Store.createDraft({ edition: c.rulesEdition });
     var slot = global.FogCharacterRegistry ? await global.FogCharacterRegistry.claim(d.id) : { ok: true };
     if (!slot.ok) return slot;
     d.choices.level = c.startingLevel;

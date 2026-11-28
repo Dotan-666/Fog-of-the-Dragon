@@ -364,6 +364,8 @@
         ? config.init
         : config.initName && global.FogPageInits && global.FogPageInits[config.initName];
       route.params.query = global.FogNav ? global.FogNav.parse().query : {};
+      // A page never inherits the rules edition of the previous one (a 2014 character switches back to 2014 itself).
+      if (global.FogEditions) global.FogEditions.use(global.FogEditions.DEFAULT);
       if (typeof init === 'function') {
         currentCleanup = init(container, route.params) || null;
       }

@@ -16,6 +16,7 @@
     'character-engine/data/srd-5.2.1-spells.js',
     'character-engine/rules-api.js',
     'character-engine/content-packs.js',
+    'character-engine/homebrew-rules.js', // homebrew races, classes and backgrounds as character options (both editions)
     'character-engine/character-options.js',
     'character-engine/derive-character.js',
     'character-engine/validate-character.js',
@@ -34,6 +35,8 @@
     'Dashboard/characters/guide-ai.js',
     'Dashboard/characters/guide-view.js',
     'Dashboard/campaign-store.js', // characters built for a campaign seat are sent to it on save
+    'Dashboard/homebrew/homebrew-model.js', // the creator offers your homebrew races, classes and backgrounds
+    'Dashboard/homebrew/homebrew-store.js',
   ]);
 
   // Shared music engine (the Music page and the Campaign workspace's Music section use the same player).
