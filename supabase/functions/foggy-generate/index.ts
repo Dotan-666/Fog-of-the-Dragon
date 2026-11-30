@@ -79,10 +79,10 @@ Deno.serve(async (req) => {
   if (!burstOk(uid)) return reply(429, { error: 'Foggy is still thinking about your last requests. Try again in a minute.', code: 'busy', generated: false });
 
   // Context the caller is allowed to read (RLS): their campaign, their adventure.
-  const context: { campaignName?: string | null; campaignSummary?: string | null; adventureTitle?: string | null } = {};
+  const context: { campaignName?: string | null; campaignSummary?: string | null; adventureTitle?: string | null; rulesEdition?: string | null } = {};
   if (r.campaignId) {
-    const c = await supabase.from('campaigns').select('name, description').eq('id', r.campaignId).maybeSingle();
-    if (c.data) { context.campaignName = c.data.name; context.campaignSummary = String(c.data.description || '').slice(0, 600) || null; }
+    const c = await supabase.from('campaigns').select('name, description, rules_edition').eq('id', r.campaignId).maybeSingle();
+    if (c.data) { context.campaignName = c.data.name; context.campaignSummary = String(c.data.description || '').slice(0, 600) || null; context.rulesEdition = (c.data as { rules_edition?: string }).rules_edition || null; }
   }
   if (r.adventureId) {
     const a = await supabase.from('adventures').select('title').eq('id', r.adventureId).maybeSingle();

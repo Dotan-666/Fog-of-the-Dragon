@@ -227,3 +227,17 @@ test('foggy-assistant index: prepare/recap are DM-only and sections are checked 
   assert.match(src, /\(r\.action === 'prepare' \|\| r\.action === 'recap'\) && !isDm/);
   assert.match(src, /built\.placeIds\.includes\(i\.id\)/);
 });
+
+test('Foggy follows the campaign rules edition: a 2014 campaign gets the SRD 5.1 note, 2024 needs none', async () => {
+  assert.match(asst.RULES, /If the context names a rules edition/);
+  const c14 = asst.contextBlock({ campaign: 'The Ashen Crown', edition: '5e-2014' });
+  assert.match(c14, /^## Rules edition\n/);
+  assert.match(c14, /System Reference Document 5\.1/);
+  assert.match(c14, /race and subrace/);
+  assert.doesNotMatch(asst.contextBlock({ campaign: 'The Ashen Crown', edition: '5e-2024' }), /Rules edition/);
+  const gen = await import('../supabase/functions/foggy-generate/core.ts');
+  const req = { kind: 'npc', scope: 'campaign', campaignId: '11111111-1111-4111-8111-111111111111', adventureId: null, prompt: 'A tavern keeper', options: {} };
+  const user14 = gen.geminiRequest(req, { campaignName: 'X', rulesEdition: '5e-2014' }).contents[0].parts[0].text;
+  assert.match(user14, /Rules edition: .*System Reference Document 5\.1/);
+  assert.doesNotMatch(gen.geminiRequest(req, { campaignName: 'X' }).contents[0].parts[0].text, /Rules edition/);
+});

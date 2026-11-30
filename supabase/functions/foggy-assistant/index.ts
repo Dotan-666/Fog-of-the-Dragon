@@ -41,8 +41,9 @@ async function buildContext(user: SupabaseClient, r: Req, isDm: boolean) {
   let places = '';
   let adventureId = r.adventureId;
   if (r.campaignId) {
-    const c = await user.from('campaigns').select('name, description, starting_level, adventure_id, owner_id, status').eq('id', r.campaignId).maybeSingle();
+    const c = await user.from('campaigns').select('name, description, starting_level, adventure_id, owner_id, status, rules_edition').eq('id', r.campaignId).maybeSingle();
     if (!c.data) return null;
+    ctx.edition = (c.data as { rules_edition?: string }).rules_edition || null;
     ctx.campaign = `${c.data.name} (starting level ${c.data.starting_level}, ${c.data.status})\n${String(c.data.description || '').slice(0, 1500)}`;
     if (!adventureId && isDm) adventureId = c.data.adventure_id;
     const m = await user.from('campaign_members').select('role, character_name, character_data').eq('campaign_id', r.campaignId).eq('status', 'active');
