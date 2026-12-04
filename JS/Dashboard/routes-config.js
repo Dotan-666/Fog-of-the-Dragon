@@ -213,6 +213,15 @@
     },
     // Foggy: the AI assistant (chat, adventure writing, stat blocks, pictures and maps, music plans). AI runs only in the
     // Edge Functions; everything it makes is saved only when the user approves (JS/Dashboard/foggy/foggy-service.js).
+    // Dungeon Master Academy: #academy[/stage|lesson|quiz|practice/<id>] (content built from docs/academy/ by tools/build-academy.mjs)
+    academy: {
+      fragment: 'academy.html',
+      styles: ['academy.css'],
+      scripts: ['Dashboard/academy/academy-page.js'],
+      initName: 'academy',
+      nav: 'academy',
+      alwaysReload: true,
+    },
     foggy: {
       fragment: 'foggy.html',
       styles: ['foggy.css'],

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="The Fog of the Dragon library: monsters, spells and the rules glossary from the D&D System Reference Document, open to everyone." />
+  <title>Fog of the Dragon — Library</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'><style>path{stroke:%231a1a1a}path.red{stroke:%23d62839}@media(prefers-color-scheme:dark){path:not(.red){stroke:%23ffffff}}</style><path d='M16 3L4 9L16 15L28 9L16 3Z' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path d='M4 17L16 23L28 17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path class='red' d='M4 23L16 29L28 23' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+
+  <link rel="stylesheet" href="../Styles/dashboard.css" />
+  <link rel="stylesheet" href="../Styles/main.css" />
+  <link rel="stylesheet" href="../Styles/Dashboard/dashboard-shared.css" />
+  <link rel="stylesheet" href="../Styles/theme.css" />
+  <link rel="stylesheet" href="../Styles/fod-tokens.css" />
+  <!-- The Monsters & Spells browser is the Dashboard's own (Pages/Dashboard/bestiary-spells.html + JS/Dashboard/compendium/*) -->
+  <link rel="stylesheet" href="../Styles/Dashboard/compendium.css" />
+  <link rel="stylesheet" href="../Styles/home.css" />
+  <link rel="stylesheet" href="../Styles/library.css" />
+  <script src="../JS/fod-public.js"></script>
+</head>
+<body class="dashboard-body fod-public">
+
+  <a class="fod-skip" href="#main">Skip to content</a>
+
+  <header class="dashboard-header fod-public-header">
+    <div class="header-left">
+      <a href="home.html" class="brand-container" aria-label="Fog of the Dragon home">
+        <svg class="brand-symbol" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M16 3L4 9L16 15L28 9L16 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 17L16 23L28 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 23L16 29L28 23" stroke="#d62839" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-title">FOG OF THE DRAGON</span>
+      </a>
+    </div>
+    <nav class="fod-public-nav" aria-label="Main">
+      <a href="library.html" aria-current="page">Library</a>
+      <a href="home.html#dm">For Dungeon Masters</a>
+      <a href="home.html#players">For players</a>
+      <a href="about.html">About</a>
+    </nav>
+    <div class="header-right fod-public-actions">
+      <a href="Auth/register.html" class="fod-public-link" data-fod-guest>Create account</a>
+      <a href="Auth/login.html" class="btn btn-primary btn-sm" data-fod-login>Log in</a>
+    </div>
+  </header>
+
+  <main id="main" class="fod-public-main fod-library">
+    <nav class="fod-loc" aria-label="Location"><a href="home.html">← Home</a></nav>
+
+    <nav class="lib-switch" aria-label="Library sections">
+      <a href="#monsters" data-lib="monsters">Monsters</a>
+      <a href="#spells" data-lib="spells">Spells</a>
+      <a href="#glossary" data-lib="glossary">Rules glossary</a>
+    </nav>
+
+    <!-- Monsters & Spells: the fragment is loaded here by JS/library.js -->
+    <div id="lib-compendium" aria-live="polite"><p class="lib-loading">Loading the library…</p></div>
+
+    <!-- Rules glossary -->
+    <section id="lib-glossary" class="dashboard-fragment lib-glossary" hidden aria-labelledby="lib-glossary-title">
+      <header class="page-header">
+        <div class="header-titles">
+          <h1 class="page-title" id="lib-glossary-title">Rules glossary</h1>
+          <p class="page-subtitle">Conditions, actions and game terms from the 2024 rules, word for word.</p>
+        </div>
+      </header>
+      <label class="lib-search"><span class="visually-hidden">Search the glossary</span>
+        <input type="search" class="form-control-dark" id="lib-glossary-q" placeholder="Search terms (e.g. Prone, Bonus Action, Advantage)…" autocomplete="off" />
+      </label>
+      <p class="lib-count" id="lib-glossary-count" aria-live="polite"></p>
+      <dl class="lib-terms" id="lib-glossary-list"></dl>
+      <p class="lib-attrib" id="lib-glossary-attrib"></p>
+    </section>
+
+    <aside class="lib-cta" data-fod-guest>
+      <p><strong>Running a game?</strong> With an account, monsters go straight into an encounter and spells into your character sheet.</p>
+      <a href="Auth/register.html" class="btn btn-secondary btn-sm">Create a free account</a>
+    </aside>
+  </main>
+
+  <!-- Rules data and the shared Monsters & Spells code (same files as the Dashboard route #bestiary-spells) -->
+  <script src="../JS/character-engine/data/srd-5.2.1-core.js"></script>
+  <script src="../JS/character-engine/data/srd-5.2.1-spells.js"></script>
+  <script src="../JS/character-engine/data/srd-5.2.1-glossary.js"></script>
+  <script src="../JS/Dashboard/compendium/compendium-store.js"></script>
+  <script src="../JS/Dashboard/compendium/compendium-render.js"></script>
+  <script src="../JS/Dashboard/compendium/compendium-page.js"></script>
+  <script src="../JS/library.js"></script>
+  <script src="../JS/fog-footer.js"></script>
+</body>
+</html>

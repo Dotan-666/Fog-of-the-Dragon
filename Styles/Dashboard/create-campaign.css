@@ -523,3 +523,16 @@
 .create-campaign-wrapper .campaign-adventure-new[hidden], .create-campaign-wrapper .campaign-adventure-message[hidden] { display: none; }
 .create-campaign-wrapper .campaign-adventure-new .campaign-adventure-help { margin: 0.5rem 0 0; }
 .create-campaign-wrapper .campaign-adventure-message { margin: 0.5rem 0 0; font-size: 0.85rem; font-weight: 600; color: var(--fod-accent-text); }
+
+/* Create campaign: essentials first, the rest under "More settings" (USER_FLOWS.md, journey A) */
+.create-campaign-form .form-req { font-weight: 500; color: var(--fod-text-faint, var(--text-secondary)); font-size: 0.8rem; }
+.create-campaign-form #required-players-help { display: block; margin: 6px 0 0; font-weight: 400; font-size: 0.8rem; color: var(--fod-text-faint, var(--text-secondary)); }
+.cc-more { padding: 0; }
+.cc-more > .cc-more-summary { display: grid; gap: 4px; padding: 20px 24px 20px 48px; cursor: pointer; list-style: none; position: relative; }
+.cc-more > .cc-more-summary::-webkit-details-marker { display: none; }
+.cc-more > .cc-more-summary::before { content: ''; position: absolute; left: 22px; top: 26px; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg); transition: transform var(--fod-dur-fast, 150ms) var(--fod-ease-standard, ease); color: var(--fod-text-muted, var(--text-secondary)); }
+.cc-more[open] > .cc-more-summary::before { transform: rotate(45deg); }
+.cc-more > .cc-more-summary:hover .card-title { color: var(--fod-text-strong, #fff); }
+.cc-more > .card-body { padding-top: 0; }
+@media (prefers-reduced-motion: reduce) { .cc-more > .cc-more-summary::before { transition: none; } }

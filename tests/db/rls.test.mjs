@@ -928,8 +928,16 @@ test('campaign homebrew: only the DM shares their own entries; members read; one
 test('memories: gated by the DM’s plan; players only read published player-visible ones; images follow the same split', async () => {
   const w = await started('mem');
   const add = (uid, o = {}) => as(uid, `insert into public.campaign_memories (campaign_id, title, content, visibility, status, kind) values ($1, $2, 'x', $3, $4, 'event') returning id`, [w.id, o.title || 'The fall of the gate', o.vis || 'players', o.status || 'published']);
-  assert.match((await add(w.dm)).error, /row-level security/, 'free plan: locked');
-  assert.equal((await as(w.dm, `select (public.campaign_feature_access($1)) ->> 'memories' as m`, [w.id])).rows[0].m, 'false');
+  // Free plan: the basic Logbook (text memories) works; pictures and video blocks need the plan (20261201130000)
+  const freeId = (await add(w.dm, { title: 'Free text memory' })).rows[0].id;
+  assert.ok(freeId, 'free plan: text memories can be written');
+  assert.match((await as(w.dm, `insert into public.campaign_memories (campaign_id, title, image_path, visibility, status) values ($1, 'With picture', $2, 'players', 'published')`, [w.id, w.id + '/players/a.jpg'])).error, /row-level security/, 'free plan: no main picture');
+  assert.match((await as(w.dm, `insert into public.campaign_memories (campaign_id, title, content, visibility, status) values ($1, 'Inline', $2, 'players', 'published')`, [w.id, '<figure class="le-figure"><img data-mem-path="' + w.id + '/players/a.jpg"></figure>'])).error, /row-level security/, 'free plan: no inline pictures');
+  assert.match((await as(w.dm, `insert into public.campaign_memories (campaign_id, title, content, visibility, status) values ($1, 'Video', $2, 'players', 'published')`, [w.id, '<div class="le-video" data-video="youtube:abcdefghijk"></div>'])).error, /row-level security/, 'free plan: no video blocks');
+  assert.match((await as(w.dm, `update public.campaign_memories set image_path = $2 where id = $1`, [freeId, w.id + '/players/a.jpg'])).error, /row-level security/, 'free plan: a picture cannot be added by editing');
+  assert.equal((await as(w.dm, `update public.campaign_memories set content = 'edited' where id = $1`, [freeId])).affected, 1, 'free plan: text can be edited');
+  await as(w.dm, 'delete from public.campaign_memories where id = $1', [freeId]);
+  assert.equal((await as(w.dm, `select (public.campaign_feature_access($1)) ->> 'memories' as m`, [w.id])).rows[0].m, 'false', 'the full Logbook still needs the plan');
   await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'dungeon-master')`, [w.dm]);
   assert.equal((await as(w.dm, `select (public.campaign_feature_access($1)) ->> 'memories' as m`, [w.id])).rows[0].m, 'true');
   assert.match((await add(w.p)).error, /row-level security/, 'players cannot write');
@@ -945,10 +953,13 @@ test('memories: gated by the DM’s plan; players only read published player-vis
   assert.match((await as(w.dm, `update public.campaign_memories set published_at = null where title = 'Public memory'`)).error, /permission denied/);
   assert.equal((await as(w.p, `update public.campaign_memories set title = 'hacked'`)).affected, 0);
   assert.equal((await as(w.p, 'delete from public.campaign_memories')).affected, 0);
-  // downgrade: the archive stays readable, but nothing new can be written
+  // downgrade: the archive stays readable; only the basic Logbook (text) can be written, no pictures
   await db.query(`update public.account_plans set status = 'canceled' where user_id = $1`, [w.dm]);
   assert.equal((await as(w.p, 'select title from public.campaign_memories')).rows.length, 1);
-  assert.match((await add(w.dm, { title: 'Too late' })).error, /row-level security/);
+  const basicId = (await add(w.dm, { title: 'Still basic', vis: 'dm' })).rows[0].id;
+  assert.ok(basicId, 'downgraded: text memories still work');
+  assert.match((await as(w.dm, `insert into public.campaign_memories (campaign_id, title, image_path, visibility, status) values ($1, 'Too late', $2, 'players', 'published')`, [w.id, w.id + '/players/late.jpg'])).error, /row-level security/, 'downgraded: no pictures');
+  await as(w.dm, 'delete from public.campaign_memories where id = $1', [basicId]);
   await db.query(`update public.account_plans set status = 'active' where user_id = $1`, [w.dm]);
   // images
   const img = (folder) => `${w.id}/${folder}/pic1.jpg`;
@@ -1009,6 +1020,44 @@ test('entitlements: plans and purchases cannot be written by clients; one paid p
   assert.equal((await as(p1, 'select 1 from public.campaign_book_orders')).rows.length, 0);
   assert.equal((await as(w.dm, 'select 1 from public.campaign_book_orders')).rows.length, 0, 'not even the DM sees shipping details');
   assert.match((await as(p2, `insert into public.campaign_book_orders (campaign_id, purchased_by) values ($1, $2)`, [w.id, p2])).error, /permission denied/);
+});
+
+test('campaign book designs (20261201120000): one design per campaign, written by the DM, read by members when the book is unlocked', async () => {
+  const w = await started('bkdesign', 2);
+  const [p1] = w.ps;
+  const get = async (uid) => as(uid, 'select public.campaign_book_design($1) as d', [w.id]);
+  const save = async (uid, html, version) => as(uid, 'select public.save_campaign_book_design($1, $2, $3, $4) as v', [w.id, html, 'src1', version]);
+  // the book isn't unlocked yet (the DM has no plan): nobody can read or save a design
+  assert.match((await get(p1)).error, /isn't unlocked/);
+  assert.match((await save(w.dm, '<h1>Book</h1>', 0)).error, /isn't unlocked/);
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'fogger-of-the-dragons')`, [w.dm]);
+  assert.equal((await get(p1)).rows[0].d, null, 'no design yet');
+  // the DM saves; members read it; outsiders and players can't touch it
+  assert.equal((await save(w.dm, '<section class="bk-title-page"><h1>The Ashen Crown</h1></section>', 0)).rows[0].v, 1);
+  const d = (await get(p1)).rows[0].d;
+  assert.equal(d.version, 1);
+  assert.match(d.html, /The Ashen Crown/);
+  assert.equal(d.source, 'src1');
+  assert.match((await get(w.outsider)).error, /Campaign not found/);
+  assert.match((await save(p1, '<h1>Mine</h1>', 1)).error, /Only the campaign's Dungeon Master/);
+  assert.match((await as(p1, 'select public.delete_campaign_book_design($1)', [w.id])).error, /Only the campaign's Dungeon Master/);
+  assert.match((await as(p1, 'select * from public.campaign_book_designs')).error, /permission denied/, 'the table is only reachable through the functions');
+  assert.match((await as(w.dm, 'update public.campaign_book_designs set html = $1', ['<h1>x</h1>'])).error, /permission denied/);
+  // an edit from a stale tab is refused; the right version wins
+  assert.match((await save(w.dm, '<h1>Old tab</h1>', 0)).error, /changed on another device/);
+  assert.equal((await save(w.dm, '<h1>Second</h1>', 1)).rows[0].v, 2);
+  assert.match((await save(w.dm, '<h1>Stale</h1>', 1)).error, /changed on another device/);
+  // script-like content and oversized books are refused
+  for (const bad of ['<p>x</p><script>alert(1)</script>', '<img src=x onerror="alert(1)">', '<a href="javascript:alert(1)">x</a>', '<style>body{}</style>']) {
+    assert.match((await save(w.dm, bad, 2)).error, /isn't allowed/, bad);
+  }
+  assert.match((await save(w.dm, 'x'.repeat(600001), 2)).error, /too large|violates check/);
+  // removing the design brings back the latest book
+  assert.ok(!(await as(w.dm, 'select public.delete_campaign_book_design($1)', [w.id])).error);
+  assert.equal((await get(p1)).rows[0].d, null);
+  // archived campaigns keep their book as it is
+  await db.query(`update public.campaigns set status = 'archived' where id = $1`, [w.id]);
+  assert.match((await save(w.dm, '<h1>Late</h1>', 0)).error, /archived/);
 });
 
 // ---------------------------------------------------------------------------

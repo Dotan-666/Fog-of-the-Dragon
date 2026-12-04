@@ -77,12 +77,18 @@
         var mine = m.authorId === ctx.me.id;
         var grouped = lastAuthor === m.authorId && new Date(m.createdAt).getTime() - lastAt < 5 * 60000;
         var canDelete = !archived && (mine || ctx.isDm);
-        html += '<article class="cw-msg' + (mine ? ' is-mine' : '') + (grouped ? ' is-grouped' : '') + '" data-id="' + esc(m.id) + '">' +
+        var clip = global.FogClipThat ? global.FogClipThat.parse(m.body) : null;
+        html += '<article class="cw-msg' + (mine ? ' is-mine' : '') + (grouped ? ' is-grouped' : '') + (clip ? ' is-clip' : '') + '" data-id="' + esc(m.id) + '">' +
           (grouped ? '<span class="cw-msg-gutter"></span>' : global.FogCampaignParty.avatarHtml(a, 'cw-avatar')) +
           '<div class="cw-msg-main">' + (grouped ? '' : '<header class="cw-msg-head"><strong>' + esc(a.displayName) + (mine ? ' (you)' : '') + '</strong>' +
             (a.role === 'owner' ? '<span class="cw-pill cw-pill-role">DM</span>' : '') + '<time datetime="' + esc(m.createdAt) + '">' + esc(timeLabel(m.createdAt)) + '</time></header>') +
-          '<p class="cw-msg-body">' + esc(m.body) + '</p></div>' +
-          '<button type="button" class="cw-icon-btn" data-fd="save-memory" data-mid="' + esc(m.id) + '" aria-label="Save to logbook" title="Save to logbook">&#128278;</button>' +
+          (clip
+            ? '<p class="cw-msg-body"><span class="cw-clip-tag">&#9986; Clip</span><span class="cw-clip-title">' + esc(clip.title) + '</span>' +
+              (clip.text ? '<span class="cw-clip-text">' + esc(clip.kind === 'quote' ? '“' + clip.text + '”' : clip.text) + (clip.who ? ' — ' + esc(clip.who) : '') + '</span>' : clip.who ? '<span class="cw-clip-text">— ' + esc(clip.who) + '</span>' : '') +
+              (clip.context ? '<span class="cw-clip-ctx">' + esc(clip.context) + '</span>' : '') + '</p></div>'
+            : '<p class="cw-msg-body">' + esc(m.body) + '</p></div>') +
+          // Only the DM writes the Logbook (the database allows nothing else); players use Clip That, which the DM's Logbook picks up.
+          (ctx.isDm && !archived ? '<button type="button" class="cw-icon-btn" data-fd="save-memory" data-mid="' + esc(m.id) + '" aria-label="Save to logbook" title="Save to the Logbook as a draft">&#128278;</button>' : '') +
           (canDelete ? '<button type="button" class="cw-icon-btn" data-fd="delete" data-id="' + esc(m.id) + '" aria-label="Delete this message" title="Delete">&#10005;</button>' : '') + '</article>';
         lastAuthor = m.authorId;
         lastAt = new Date(m.createdAt).getTime();
@@ -144,9 +150,12 @@
         var msg = messages.find(function (m) { return m.id === mid; });
         if (!msg) return;
         var a2 = author(msg.authorId);
+        var c2 = global.FogClipThat ? global.FogClipThat.parse(msg.body) : null;
         var quote = a2.displayName + ': "' + msg.body + '"';
-        var res2 = await D().saveMemory(campaignId, { kind: 'quote', title: quote.length > 80 ? quote.slice(0, 77) + '...' : quote, content: msg.body, occurredOn: (msg.createdAt || '').slice(0, 10) || null, subject: a2.displayName, imagePath: null, visibility: ctx.isDm ? 'dm' : 'players', status: 'draft' });
-        if (res2.ok) UI().notice('Saved to logbook as a draft.', 'ok');
+        var res2 = c2
+          ? await D().saveMemory(campaignId, { kind: c2.kind, title: c2.title, content: [c2.text, c2.context ? '— ' + c2.context : '', 'Clipped by ' + a2.displayName + '.'].filter(Boolean).join('\n\n'), occurredOn: (msg.createdAt || '').slice(0, 10) || null, subject: c2.who || a2.displayName, imagePath: null, visibility: 'players', status: 'draft' })
+          : await D().saveMemory(campaignId, { kind: 'quote', title: quote.length > 80 ? quote.slice(0, 77) + '...' : quote, content: msg.body, occurredOn: (msg.createdAt || '').slice(0, 10) || null, subject: a2.displayName, imagePath: null, visibility: 'players', status: 'draft' });
+        if (res2.ok) UI().notice('Saved to the Logbook as a draft.', 'ok');
         else UI().notice(res2.message || 'Could not save to logbook.', 'error');
         return;
       }

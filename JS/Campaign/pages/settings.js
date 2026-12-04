@@ -2,6 +2,8 @@
  * Campaign Settings: campaign information for everyone; for the Dungeon Master also name, description, cover image,
  * visibility, people needed, the adventure the campaign runs, plan features, archive/restore and delete.
  * Players can read the campaign information and leave the campaign (until it starts).
+ * Members (the party, the invite code, removing players, Start Campaign) is a section of this page, drawn by
+ * pages/members.js; #members and #settings/members open it.
  *
  * Changes go through FogCampaignStore (the same code the Dashboard's campaign list uses); the database enforces who
  * may change what, so hiding a button here is a convenience and never the protection.
@@ -59,11 +61,6 @@
       (ro ? '' : '<div class="form-actions-footer"><button type="submit" class="btn btn-primary">Save settings</button></div>') + '</form>');
   }
 
-  function membersShortcut(c) {
-    return card('Members & invitations', 'Who is in the campaign and how people join.',
-      '<p>' + c.roster.length + ' of ' + c.requiredPlayers + ' people have joined.' + (c.phase === 'recruiting' && c.status === 'active' ? ' Invite code: <span class="cv-code">' + esc(c.inviteCode) + '</span>' : '') + '</p><a class="btn btn-secondary btn-sm" href="#members">Manage members</a>');
-  }
-
   function lockCard(c, isDm) {
     if (c.phase !== 'started') return '';
     return card('Locked since the start', 'The campaign started ' + esc(P().fmtDateTime(c.startedAt)) + '. These can no longer be changed in the ordinary way, so nothing shifts under the players.',
@@ -84,7 +81,6 @@
       ['Meeting in the Fog', 'Voice and video for the campaign\'s members, opened by the Dungeon Master from the Campaign Feed.'],
       ['Music', 'The shared music player; in Meeting in the Fog the Dungeon Master can share what is playing.'],
       ['Combat', 'An encounter tracker with initiative, conditions and dice.'],
-      ['Foggy', 'Campaign Foggy, the writing helper for this campaign, comes with the Dungeon Master plan.'],
     ];
     return card('Plan & features', 'The ' + esc(plan.name) + ' plan allows ' + (Number.isFinite(plan.activeCampaigns) ? plan.activeCampaigns : 'unlimited') + ' active campaign' + (plan.activeCampaigns === 1 ? '' : 's') + ' that you run and ' + (Number.isFinite(plan.maxPeople) ? 'up to ' + plan.maxPeople : 'any number of') + ' people per campaign.',
       '<ul class="cw-plain-list">' + rows.map(function (r) { return '<li><strong>' + r[0] + ':</strong> ' + r[1] + '</li>'; }).join('') + '</ul>' +
@@ -103,7 +99,7 @@
       '<button type="button" class="btn btn-danger-outline" data-cs="delete">Delete campaign</button></div>');
   }
 
-  function render(host, ctx) {
+  function render(host, ctx, params) {
     var alive = true;
     var busy = false;
     var pendingCover; // undefined = unchanged, null = removed, string = new data URL
@@ -112,13 +108,22 @@
       '<div class="create-campaign-wrapper campaign-view-page cw-legacy"><p class="create-campaign-message" id="cs-message" role="status" hidden></p><div id="cs-body"></div></div></div>';
     var body = host.querySelector('#cs-body');
     var message = host.querySelector('#cs-message');
+    // Members keeps its own state and redraws itself; it is re-attached after each redraw of this page.
+    var membersHost = null, membersOff = null;
+    if (global.FogCampaignPages.members && global.FogCampaignPages.members.mountSection) {
+      membersHost = document.createElement('div');
+      membersHost.id = 'cs-members';
+      membersOff = global.FogCampaignPages.members.mountSection(membersHost, ctx);
+    }
     function say(t) { message.textContent = t; message.hidden = !t; }
 
     function draw() {
       if (!alive) return;
       var c = ctx.campaign;
       var plan = S().plan();
-      body.innerHTML = lockCard(c, ctx.isDm) + infoCard(c, ctx.isDm) + (ctx.isDm ? settingsCard(c, plan) + membersShortcut(c) + adventureCard() + featuresCard(plan) : '') + actionsCard(c, ctx.isDm);
+      body.innerHTML = lockCard(c, ctx.isDm) + infoCard(c, ctx.isDm) + '<div id="cs-members-slot"></div>' + (ctx.isDm ? settingsCard(c, plan) + adventureCard() + featuresCard(plan) : '') + actionsCard(c, ctx.isDm);
+      var slot = body.querySelector('#cs-members-slot');
+      if (slot && membersHost) slot.appendChild(membersHost);
       pendingCover = undefined;
       if (ctx.isDm) fillAdventure(c);
     }
@@ -225,7 +230,8 @@
 
     draw();
     var off = ctx.on('campaign', function () { if (!busy) draw(); });
-    return function cleanup() { alive = false; off(); };
+    if (membersHost && params && params.rest && params.rest[0] === 'members') global.requestAnimationFrame(function () { membersHost.scrollIntoView({ block: 'start' }); });
+    return function cleanup() { alive = false; off(); if (membersOff) membersOff(); };
   }
 
   global.FogCampaignPages = global.FogCampaignPages || {};

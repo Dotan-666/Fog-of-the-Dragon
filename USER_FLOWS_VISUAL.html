@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FOD User Flows v3.1: Journey Explorer (Proposal)</title>
+<!-- Planning and approval tool, not a production page. Self-contained: inline CSS and vanilla JS, no diagram library.
+     Companion of USER_FLOWS.md v3; visual language follows DESIGN_SYSTEM.md v1.1 (approved). -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --fod-bg: #080506; --fod-surface: #100a0c; --fod-surface-2: #180e11; --fod-surface-3: #1f1216; --fod-surface-sunken: #0c0809;
+  --fod-border: #2a1317; --fod-border-strong: #4a2a30; --fod-border-control: #7a5a5e; --fod-gold-line: rgba(212,168,83,.35);
+  --fod-text-strong: #fff; --fod-text: #eee7dd; --fod-text-muted: #a08f83; --fod-text-faint: #8a7a6f;
+  --fod-accent: #8b1523; --fod-accent-hover: #b81d32; --fod-accent-text: #e85a6a; --fod-accent-soft: rgba(139,21,35,.18); --fod-focus: #e85a6a;
+  --fod-gold: #d4a853; --fod-gold-soft: rgba(212,168,83,.14);
+  --fod-success: #5cb87a; --fod-success-soft: rgba(92,184,122,.12); --fod-warning: #e0a43a; --fod-warning-soft: rgba(224,164,58,.12);
+  --fod-danger: #f07d88; --fod-danger-soft: rgba(240,125,136,.12); --fod-info: #5aa9e6; --fod-info-soft: rgba(90,169,230,.12);
+  --fod-hover: rgba(238,231,221,.06); --fod-elev-1: 0 1px 2px rgba(0,0,0,.4); --fod-elev-2: 0 4px 12px rgba(0,0,0,.45);
+  --edge: #8a7a6f; --grid-dot: rgba(238,231,221,.05);
+  --font-d: 'Cinzel', Georgia, serif; --font-ui: 'Plus Jakarta Sans', system-ui, 'Segoe UI', sans-serif; --font-mono: ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --fod-bg: #f4efe8; --fod-surface: #fffdfa; --fod-surface-2: #f8f3ed; --fod-surface-3: #efe7dd; --fod-surface-sunken: #fbf8f4;
+  --fod-border: #e3d7ca; --fod-border-strong: #cfbfae; --fod-border-control: #9a8574; --fod-gold-line: rgba(143,100,16,.35);
+  --fod-text-strong: #1c1412; --fod-text: #2a201c; --fod-text-muted: #5b4b44; --fod-text-faint: #6a5a52;
+  --fod-accent-text: #9a1b2b; --fod-accent-soft: rgba(139,21,35,.10); --fod-focus: #8b1523;
+  --fod-gold: #8f6410; --fod-gold-soft: rgba(143,100,16,.10);
+  --fod-success: #2c7f4c; --fod-success-soft: rgba(44,127,76,.10); --fod-warning: #9a6612; --fod-warning-soft: rgba(154,102,18,.10);
+  --fod-danger: #a51c2e; --fod-danger-soft: rgba(165,28,46,.08); --fod-info: #2a6fa8; --fod-info-soft: rgba(42,111,168,.10);
+  --fod-hover: rgba(42,32,28,.05); --fod-elev-1: 0 1px 2px rgba(60,35,25,.08); --fod-elev-2: 0 4px 12px rgba(60,35,25,.10);
+  --edge: #8a7768; --grid-dot: rgba(42,32,28,.06);
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--fod-bg); color: var(--fod-text); font: 400 14px/21px var(--font-ui); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+a { color: var(--fod-accent-text); }
+:focus-visible { outline: 2px solid var(--fod-focus); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-d); color: var(--fod-text-strong); letter-spacing: .02em; }
+code { font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
+.muted { color: var(--fod-text-muted); } .faint { color: var(--fod-text-faint); }
+
+/* Top bar (dark in both themes) */
+.topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 16px; padding: 0 20px; height: 58px; background: #080506; border-bottom: 1px solid #2a1317; color: #eee7dd; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 13px var(--font-d); letter-spacing: .12em; color: #fff; white-space: nowrap; }
+.status-pill { font-size: 12px; font-weight: 600; color: #e0a43a; border: 1px solid rgba(224,164,58,.45); padding: 2px 8px; border-radius: 2px; white-space: nowrap; }
+.views { display: flex; gap: 2px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.views button { background: none; border: 0; color: #a08f83; font-weight: 600; font-size: 13px; padding: 0 12px; height: 58px; cursor: pointer; white-space: nowrap; position: relative; }
+.views button:hover { color: #eee7dd; }
+.views button[aria-selected="true"] { color: #fff; }
+.views button[aria-selected="true"]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; background: #8b1523; }
+.icon-btn { background: none; border: 1px solid #4a2a30; color: #eee7dd; height: 32px; padding: 0 10px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.seg { display: inline-flex; border: 1px solid var(--fod-border-control); border-radius: 4px; padding: 2px; gap: 2px; }
+.seg button { flex: 1; height: 30px; padding: 0 10px; border: 0; background: none; color: var(--fod-text-muted); font-weight: 600; font-size: 13px; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--fod-accent); color: #fff; }
+
+/* Layout */
+.app { display: grid; grid-template-columns: 284px minmax(0, 1fr); min-height: calc(100vh - 58px); }
+.side { border-inline-end: 1px solid var(--fod-border); background: var(--fod-surface); padding: 16px 12px 32px; position: sticky; top: 58px; height: calc(100vh - 58px); overflow-y: auto; }
+.lbl { display: block; font: 600 11px var(--font-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--fod-text-faint); margin: 14px 4px 6px; }
+.lbl:first-child { margin-top: 0; }
+.side .seg { display: flex; }
+.hint { font-size: 12px; line-height: 17px; color: var(--fod-text-faint); margin: 6px 4px 0; }
+.group { font: 600 11px var(--font-d); letter-spacing: .12em; text-transform: uppercase; color: var(--fod-text-faint); padding: 16px 8px 6px; }
+.jlink { display: flex; gap: 8px; align-items: baseline; width: 100%; text-align: start; padding: 7px 10px; border: 0; background: none; border-radius: 4px; color: var(--fod-text-muted); cursor: pointer; font-size: 13px; line-height: 18px; position: relative; }
+.jlink:hover { background: var(--fod-hover); color: var(--fod-text); }
+.jlink.cur { background: var(--fod-accent-soft); color: var(--fod-text-strong); }
+.jlink.cur::before { content: ''; position: absolute; inset-inline-start: 0; top: 6px; bottom: 6px; width: 2px; background: var(--fod-accent); }
+.jlink .id { font: 600 11px var(--font-mono); color: var(--fod-text-faint); min-width: 24px; }
+.jlink .cnt { margin-inline-start: auto; display: flex; gap: 4px; }
+.jlink .cnt i { font-style: normal; font-size: 11px; font-weight: 700; }
+.jlink.off { opacity: .45; }
+.main { padding: 24px 28px 72px; min-width: 0; }
+@media (max-width: 960px) {
+  .app { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; border-inline-end: 0; border-bottom: 1px solid var(--fod-border); }
+  .main { padding: 18px 14px 56px; }
+  .status-pill { display: none; }
+}
+
+/* Shared bits */
+.eyebrow { font: 600 12px/16px var(--font-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--fod-text-faint); }
+.page-head { padding-bottom: 14px; margin-bottom: 18px; background: linear-gradient(to right, var(--fod-accent) 0 64px, transparent 64px) bottom / 100% 2px no-repeat, linear-gradient(to right, var(--fod-border), transparent 92%) bottom / 100% 1px no-repeat; }
+.page-head h1 { font-size: 26px; line-height: 34px; margin-top: 4px; }
+.page-head p { color: var(--fod-text-muted); max-width: 86ch; margin-top: 6px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 2px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.b-danger { color: var(--fod-danger); background: var(--fod-danger-soft); } .b-warning { color: var(--fod-warning); background: var(--fod-warning-soft); }
+.b-success { color: var(--fod-success); background: var(--fod-success-soft); } .b-info { color: var(--fod-info); background: var(--fod-info-soft); }
+.b-neutral { color: var(--fod-text-muted); background: var(--fod-hover); } .b-gold { color: var(--fod-gold); background: var(--fod-gold-soft); }
+.chip { cursor: pointer; border: 0; } .chip:hover { filter: brightness(1.15); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.panel { background: var(--fod-surface); border: 1px solid var(--fod-border); border-radius: 6px; padding: 16px 18px; box-shadow: var(--fod-elev-1); }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 4px; font: 600 13px var(--font-ui); border: 1px solid var(--fod-border-control); background: transparent; color: var(--fod-text); cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--fod-hover); }
+.btn-link { border: 0; background: none; color: var(--fod-accent-text); padding: 0; height: auto; cursor: pointer; font-weight: 600; }
+.btn-link:hover { text-decoration: underline; }
+table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.t th { text-align: start; font: 600 11px var(--font-ui); text-transform: uppercase; letter-spacing: .06em; color: var(--fod-text-faint); padding: 8px 10px; border-bottom: 1px solid var(--fod-border-strong); }
+table.t td { padding: 9px 10px; border-bottom: 1px solid var(--fod-border); vertical-align: top; }
+.tscroll { overflow-x: auto; }
+
+/* Journey head */
+.jmeta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 24px; margin: 12px 0 4px; }
+.jmeta div { font-size: 13px; } .jmeta b { display: block; font: 600 11px var(--font-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--fod-text-faint); margin-bottom: 2px; }
+.summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px; }
+.note { border: 1px solid var(--fod-gold-line); background: var(--fod-gold-soft); border-radius: 6px; padding: 10px 14px; font-size: 13px; margin: 12px 0; }
+.note.info { border-color: color-mix(in srgb, var(--fod-info) 40%, transparent); background: var(--fod-info-soft); }
+
+/* Sections and charts */
+.jgrid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+@media (max-width: 1240px) { .jgrid { grid-template-columns: minmax(0, 1fr); } .dpanel { display: none; } }
+.sec { margin-top: 22px; }
+.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin-bottom: 10px; }
+.sec-head h2 { font-size: 17px; line-height: 24px; }
+.sec-head .num { font: 600 12px var(--font-mono); color: var(--fod-text-faint); }
+.chart { position: relative; background: var(--fod-surface-sunken); background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px); background-size: 18px 18px; border: 1px solid var(--fod-border); border-radius: 6px; overflow-x: auto; overflow-y: hidden; }
+.canvas { position: relative; transform-origin: 0 0; }
+.canvas svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
+.edge.fail { stroke: var(--fod-danger); }
+.edge.auto { stroke: var(--fod-info); stroke-dasharray: 5 4; }
+.edge.back { stroke-dasharray: 3 4; opacity: .8; }
+.edge.hl { stroke-width: 2.6; stroke: var(--fod-accent-text); }
+.elabel { position: absolute; transform: translate(-50%, -50%); font-size: 11px; line-height: 15px; font-weight: 600; color: var(--fod-text-muted); background: var(--fod-surface-sunken); padding: 0 5px; border-radius: 2px; white-space: nowrap; pointer-events: none; }
+.elabel.fail { color: var(--fod-danger); } .elabel.auto { color: var(--fod-info); }
+.elabel.hl { color: var(--fod-text-strong); }
+
+.node { position: absolute; width: 184px; text-align: start; cursor: pointer; padding: 8px 10px 9px; border-radius: 4px; border: 1px solid var(--fod-border-strong); background: var(--fod-surface); color: var(--fod-text); font-size: 13px; line-height: 17px; font-weight: 600; box-shadow: var(--fod-elev-1); transition: box-shadow .15s, border-color .15s, opacity .15s; }
+.node:hover { border-color: var(--fod-border-control); box-shadow: var(--fod-elev-2); }
+.node .k { display: flex; justify-content: space-between; gap: 6px; font-size: 10.5px; line-height: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--fod-text-faint); margin-bottom: 4px; }
+.node .st { display: flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 11px; line-height: 14px; font-weight: 700; }
+.node .pm { position: absolute; top: -8px; inset-inline-end: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--fod-danger); color: #fff; font-size: 10.5px; line-height: 18px; text-align: center; font-weight: 700; }
+.node.k-s { border-top: 3px solid var(--fod-border-control); background: var(--fod-surface-2); }
+.node.k-a { border-color: color-mix(in srgb, var(--fod-accent-text) 55%, transparent); background: var(--fod-accent-soft); border-radius: 14px; }
+.node.k-y { border: 1px dashed var(--fod-info); background: var(--fod-info-soft); }
+.node.k-y .k { color: var(--fod-info); }
+.node.k-d { border-color: var(--fod-gold-line); background: var(--fod-gold-soft); border-left: 3px solid var(--fod-gold); }
+.node.k-d .k { color: var(--fod-gold); }
+.node.k-x { border-color: color-mix(in srgb, var(--fod-danger) 55%, transparent); background: var(--fod-danger-soft); }
+.node.k-x .k { color: var(--fod-danger); }
+.node.k-o { border-color: color-mix(in srgb, var(--fod-success) 50%, transparent); }
+.node.st-rec { outline: 2px dashed color-mix(in srgb, var(--fod-info) 60%, transparent); outline-offset: 2px; }
+.node.dim { opacity: .38; }
+.node.sel { box-shadow: 0 0 0 2px var(--fod-accent-text), var(--fod-elev-2); }
+.s-ok { color: var(--fod-success); } .s-inc { color: var(--fod-warning); } .s-brk { color: var(--fod-danger); } .s-mock { color: var(--fod-text-muted); } .s-rec { color: var(--fod-info); }
+
+/* Steps list */
+.scroll-hint { font-size: 12px; margin: -4px 0 6px; }
+.steps { margin-top: 10px; border: 1px solid var(--fod-border); border-radius: 6px; background: var(--fod-surface); }
+.steps > summary { cursor: pointer; padding: 9px 14px; font-weight: 600; font-size: 13px; color: var(--fod-text-muted); list-style: none; }
+.steps > summary::-webkit-details-marker { display: none; }
+.steps > summary::before { content: '▸ '; } .steps[open] > summary::before { content: '▾ '; }
+.step { border-top: 1px solid var(--fod-border); }
+.step > summary { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 14px; cursor: pointer; list-style: none; font-size: 13px; }
+.step > summary::-webkit-details-marker { display: none; }
+.step > summary .n { font: 600 12px var(--font-mono); color: var(--fod-text-faint); }
+.step > summary .t { color: var(--fod-text); font-weight: 600; }
+.step > summary .t small { display: block; font-weight: 500; color: var(--fod-text-faint); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.step.sel > summary { background: var(--fod-accent-soft); }
+.step .body { padding: 2px 14px 12px 52px; }
+
+/* Detail fields (panel + steps) */
+.fields { display: grid; gap: 8px; }
+.fields div b { display: block; font: 600 11px var(--font-ui); text-transform: uppercase; letter-spacing: .07em; color: var(--fod-text-faint); }
+.fields div p { font-size: 13px; line-height: 19px; }
+.fields .auto p { color: var(--fod-info); }
+.conn { display: flex; gap: 6px; width: 100%; text-align: start; background: none; border: 0; padding: 3px 0; color: var(--fod-accent-text); cursor: pointer; font-size: 13px; font-weight: 600; }
+.conn:hover { text-decoration: underline; }
+.conn small { color: var(--fod-text-faint); font-weight: 500; }
+.dpanel { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow-y: auto; }
+.dpanel h3 { font-size: 16px; line-height: 22px; margin: 6px 0 10px; }
+.dpanel .empty { color: var(--fod-text-faint); font-size: 13px; }
+
+/* Problems & proposals */
+.plist { display: grid; gap: 10px; margin-top: 10px; }
+.prob { border: 1px solid var(--fod-border); border-left: 3px solid var(--fod-danger); border-radius: 4px; padding: 10px 14px; background: var(--fod-surface); }
+.prob.sev-Medium { border-left-color: var(--fod-warning); } .prob.sev-Low { border-left-color: var(--fod-border-control); }
+.prob h4 { font-size: 14px; line-height: 20px; color: var(--fod-text-strong); display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.prob h4 code { color: var(--fod-text-faint); }
+.prob p { font-size: 13px; color: var(--fod-text-muted); margin-top: 4px; }
+.prob p.fix { color: var(--fod-text); } .prob p.fix::before { content: 'Fix: '; font-weight: 700; color: var(--fod-success); }
+.prob .row { margin-top: 6px; }
+.prob .chip, .fields .chip { white-space: normal; height: auto; min-height: 22px; padding-block: 2px; text-align: start; line-height: 17px; }
+.prob.pulse { animation: pulse 1.2s ease 2; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 3px var(--fod-accent-text); } }
+.build { margin: 8px 0 0 18px; font-size: 13px; } .build li { margin: 3px 0; }
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.legend .node { position: relative; width: auto; cursor: default; }
+.report ol { margin: 8px 0 0 20px; } .report li { margin: 6px 0; }
+.report h2 { font-size: 18px; margin: 22px 0 6px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e85a6a" stroke-width="1.8" aria-hidden="true"><path d="M4 16c3-4 6-4 8 0s5 4 8 0"/><path d="M3 10c3-4 7-4 9 0s6 4 9 0" opacity=".6"/></svg>FOD USER FLOWS</div>
+  <span class="status-pill">v3.1 · approved · building</span>
+  <nav class="views" role="tablist" aria-label="Views">
+    <button role="tab" data-view="journeys" aria-selected="true">Journeys</button>
+    <button role="tab" data-view="problems" aria-selected="false">All problems</button>
+    <button role="tab" data-view="states" aria-selected="false">States</button>
+    <button role="tab" data-view="build" aria-selected="false">Implementation</button>
+    <button role="tab" data-view="report" aria-selected="false">Report &amp; legend</button>
+  </nav>
+  <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch theme">Light</button>
+</header>
+
+<div class="app">
+  <aside class="side" aria-label="Journeys and filters">
+    <span class="lbl" id="lblPersp">Perspective</span>
+    <div class="seg" role="group" aria-labelledby="lblPersp">
+      <button type="button" data-persp="dm">Dungeon Master</button><button type="button" data-persp="player">Player</button><button type="button" data-persp="all">Both</button>
+    </div>
+    <span class="lbl" id="lblMode">Show</span>
+    <div class="seg" role="group" aria-labelledby="lblMode">
+      <button type="button" data-mode="now">Today (code)</button><button type="button" data-mode="new">Proposed</button>
+    </div>
+    <p class="hint">Today = what the code does now. Proposed = the simplified flow; blue dashed outlines mark steps that are not implemented.</p>
+    <nav id="jlist" aria-label="Journeys"></nav>
+  </aside>
+
+  <main class="main">
+    <section id="view-journeys"></section>
+    <section id="view-problems" hidden></section>
+    <section id="view-states" hidden></section>
+    <section id="view-build" hidden></section>
+    <section id="view-report" hidden></section>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Vocabulary
+  var KIND = { s: 'Screen', a: 'User action', y: '⚙ Automatic', d: 'Decision', x: 'Problem / error', o: 'Result' };
+  var STATUS = {
+    ok: ['✓', 'Working', 'b-success'], inc: ['◐', 'Incomplete', 'b-warning'], brk: ['✕', 'Broken', 'b-danger'],
+    mock: ['▢', 'Placeholder / mock', 'b-neutral'], rec: ['✦', 'Recommended', 'b-info']
+  };
+  var WHO = { dm: 'DM', pl: 'Player', any: 'Anyone', sys: 'System' };
+  var FIELDS = [['from', 'Arrives from'], ['can', 'The user can'], ['inp', 'Required input'], ['res', 'Result'], ['auto', 'Automatic behavior'],
+    ['next', 'Next'], ['back', 'Return / Back'], ['skip', 'If skipped'], ['err', 'Mistakes and errors'], ['perm', 'Permissions / unavailable'], ['code', 'Code']];
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Data. Node: [id, kind, label, status, who, details]. Edge: [from, to, label, flags] flags: f = failure, b = goes back, y = automatic.
+  // Section: { t, mode: 'now'|'new', role: 'dm'|'player'|'both', n: [...], e: [...] }
+  var J = [];
+  function journey(o) { J.push(o); }
+
+  // ===== Start =====
+  journey({ id: 'E1', built: 'The entry rules are built (see the Today view). Not built: Log out → home page.', group: 'Start', title: 'Arrive, sign in, sign out', roles: 'Anyone', goal: 'Reach my campaigns, and come back to the same page after signing in.', entry: 'Site root, a shared campaign link, a bookmark.',
+    sections: [
+      { t: 'Arrive (built 2026-12-04)', mode: 'now', role: 'both', n: [
+        ['IX', 'd', 'Who opens index.html?', 'ok', 'sys', { auto: 'An inline script in the page head decides before anything draws. ?intro or an anchor link (#pricing) always shows the intro page.', code: 'index.html' }],
+        ['FV', 's', 'First visit → intro landing page', 'ok', 'any', { auto: 'The visit is remembered in localStorage (fod_visited), so it lasts across browser sessions.', code: 'index.html, JS/landing.js' }],
+        ['RD', 'y', 'Stored sign-in → Dashboard → Campaigns', 'ok', 'sys', { auto: 'Reads whether a Supabase token is stored; a “don’t remember me” sign-in counts only in the tab session that made it. The Dashboard still checks the session and sends a stale one to Log in.', p: ['E1-2'] }],
+        ['HM', 's', 'Returning, signed out → public home page', 'ok', 'any', { can: 'Library · For Dungeon Masters · For players · About · Create account · Log in. Dashboard header, no sidebar.', perm: 'Requests no private data. Authentication and RLS were not changed.', code: 'Pages/home.html, JS/fod-public.js, Styles/home.css' }],
+        ['LB', 's', 'Library: Monsters, Spells, Rules glossary', 'ok', 'any', { can: 'Search SRD 5.2.1 monsters and spells and the rules glossary, signed out', back: 'The section is in the address (#monsters, #spells, #glossary)', code: 'Pages/library.html, JS/library.js' }],
+        ['PA', 'a', 'Protected action (Start a campaign, Build a character, an Original)', 'ok', 'any', {}],
+        ['LI', 's', 'Log in page', 'ok', 'any', { can: 'Email + password, Google, “Remember me”', err: 'Messages for wrong password, expired session (reason=expired), signed out, deleted account', code: 'Pages/Auth/login.html, JS/auth.js' }],
+        ['NX', 'y', 'Open ?next (validated) or #campaigns', 'ok', 'sys', { auto: 'A campaign link (#campaign/<id>/<section>) returns to that campaign; other values fall back to Campaigns.' }],
+        ['DB', 'o', 'Dashboard → the asked page', 'ok', 'any', { can: 'Account menu → “Fog of the Dragon home” opens the home page again; there Log in reads “Open Dashboard”.' }]],
+        e: [['IX', 'FV', 'first visit'], ['IX', 'RD', 'signed in', 'y'], ['IX', 'HM', 'returning'], ['HM', 'LB', 'Library'], ['HM', 'PA'], ['HM', 'LI', 'Log in'], ['PA', 'LI', 'next = destination', 'y'], ['LI', 'NX'], ['NX', 'DB'], ['RD', 'DB'], ['DB', 'HM', 'account menu', 'b']] },
+      { t: 'Session ends or the user signs out', mode: 'now', role: 'both', n: [
+        ['PG', 's', 'Any Dashboard or campaign page', 'ok', 'any', {}],
+        ['NS', 'y', 'Opened with no session → Log in with next', 'ok', 'sys', { auto: 'JS/dashboard.js goToLogin(); the campaign shell does the same with ?next=' }],
+        ['EX', 'y', 'Session ends → Log in (reason=expired, next)', 'ok', 'sys', {}],
+        ['LO', 'a', 'Log out', 'ok', 'any', {}],
+        ['LP', 's', 'Log in page', 'ok', 'any', { res: 'Signing out still lands here; the home page with “You’re signed out” is proposed, not built' }],
+        ['BK', 'o', 'After signing in: back to the same page', 'ok', 'any', {}]],
+        e: [['PG', 'NS', 'opened signed out'], ['PG', 'EX', 'session ends'], ['PG', 'LO'], ['NS', 'LP'], ['EX', 'LP'], ['LO', 'LP', 'reason=signed-out'], ['LP', 'BK', 'sign in']] },
+      { t: 'Entry by visitor type (built except the last step)', mode: 'new', role: 'both', n: [
+        ['V', 'd', 'Who opens index.html?', 'ok', 'sys', {}],
+        ['RD', 'y', 'Stored sign-in → redirect to the Dashboard', 'ok', 'sys', { auto: 'Built on the stored token; the Dashboard checks the session itself (E1-2 remains)' }],
+        ['FV', 's', 'First visit → landing page (visit remembered)', 'ok', 'any', {}],
+        ['PD', 's', 'Returning, signed out → public home page, Log in top right', 'ok', 'any', { can: 'Monsters & Spells and the rules glossary (SRD), the free Originals (after sign-in), About', perm: 'Requests no private data; Row Level Security stays the authority', res: 'Built as a home page with the Dashboard header instead of a public copy of the Dashboard' }],
+        ['SP', 's', 'Protected action → Log in with the destination kept', 'ok', 'any', {}],
+        ['LI', 'a', 'Log in → back to the same page', 'ok', 'any', {}],
+        ['DB', 'o', 'Dashboard → Campaigns', 'ok', 'any', {}],
+        ['LO', 'a', 'Log out → home page “You’re signed out”', 'rec', 'any', {}]],
+        e: [['V', 'RD', 'signed in'], ['V', 'FV', 'first visit'], ['V', 'PD', 'returning'], ['PD', 'SP'], ['SP', 'LI'], ['PD', 'LI', 'Log in'], ['LI', 'DB'], ['RD', 'DB'], ['DB', 'LO'], ['LO', 'PD', '', 'b']] }],
+    problems: [['E1-1', 'High', 'Entry rules (built 2026-12-04)', 'First visit → intro; signed in → Dashboard; returning signed out → public home page; protected actions → Log in with the destination. Not built: Log out still goes to Log in.', 'Log out → home page with “You’re signed out”.'],
+      ['E1-2', 'Low', 'Entry trusts a stored token', 'An expired token sends the visitor to the Dashboard, which then sends them to Log in (one extra hop). The old landing page’s nav label also ignores the “don’t remember me” rule.', 'Check the session before redirecting or relabelling.']],
+    build: ['Built: index.html (inline entry script), Pages/home.html + JS/fod-public.js + Styles/home.css, Pages/library.html + JS/library.js + Styles/library.css, the account-menu link in both shells. The JS/dashboard.js guard was not changed.'] });
+
+  journey({ id: 'E2', group: 'Start', title: 'Plans and upgrade', roles: 'Anyone', goal: 'Understand what my plan includes and change it.', entry: 'Dashboard → Upgrade; lock panels in Foggie, Combat modes and the Logbook.',
+    sections: [
+      { t: 'Today', mode: 'now', role: 'both', n: [
+        ['UP', 's', 'Dashboard → Upgrade: monthly / yearly', 'ok', 'any', { code: 'JS/Dashboard/upgrade.js' }],
+        ['CO', 'a', 'Choose a plan → checkout', 'mock', 'any', { res: 'Payment is simulated while the owner’s demo_payments switch is on', code: 'JS/Dashboard/billing/billing-page.js, mock-lemonsqueezy.js' }],
+        ['LK', 's', 'Lock inside a campaign (Logbook, Foggy, Combat mode)', 'ok', 'dm', { res: 'Names the plan that includes the feature' }],
+        ['SP', 'a', 'See the plans', 'inc', 'dm', { p: ['E2-1'] }],
+        ['OUT', 'x', 'Dashboard #upgrade in the same tab: campaign, combat and call left', 'inc', 'sys', { p: ['E2-1'] }],
+        ['PL', 's', 'Player sees: “the DM’s plan decides”', 'ok', 'pl', {}]],
+        e: [['UP', 'CO'], ['LK', 'SP'], ['SP', 'OUT', '', 'f'], ['OUT', 'UP']] },
+      { t: 'Proposed', mode: 'new', role: 'both', n: [
+        ['LK', 's', 'Lock: what it is, which plan includes it', 'ok', 'dm', {}],
+        ['SP', 'a', 'See the plans', 'ok', 'dm', {}],
+        ['NT', 'y', 'Opens in a new tab, and says so', 'rec', 'sys', {}],
+        ['UP', 's', 'Plans page with one name per plan', 'rec', 'any', { perm: 'Decision U-2 (names)' }],
+        ['KEEP', 'o', 'The campaign tab stays as it was', 'rec', 'any', {}]],
+        e: [['LK', 'SP'], ['SP', 'NT'], ['NT', 'UP'], ['NT', 'KEEP']] }],
+    problems: [['E2-1', 'Medium', 'Plan links leave the campaign', 'Also during a session or a call.', 'Open plan links from the workspace in a new tab.'],
+      ['E2-2', 'Medium', 'Plan names collide', 'warlord = Free, dungeon-master = Adventurer, fogger-of-the-dragons = Dungeon Master; the top plan is named like the role; Foggy vs Foggie.', 'One naming table in all interface text (U-2).']],
+    build: ['Plan links: campaign-specialist / dashboard-specialist (link targets only; no payment behavior change).'] });
+
+  // ===== Campaign Management =====
+  journey({ id: 'A', ex: 'A', built: 'Create Campaign asks for four things (name, adventure, party size to start, rules edition) and folds the rest under “More settings”; the stale plan list is gone. Overview shows the invite code with Copy while seats are open. The adventure is still required (A-D1), and there is no checklist.', group: 'Campaign Management', title: 'Create a campaign', roles: 'DM', goal: 'A DM gets a campaign workspace and invites friends.', entry: 'Dashboard → Campaigns → Create campaign.',
+    other: 'Players don’t create campaigns; they join one with a code (journey C2).',
+    sections: [
+      { t: 'Create from the Dashboard', mode: 'now', role: 'dm', n: [
+        ['CA', 's', 'Dashboard → Campaigns', 'ok', 'dm', { can: 'Create campaign · Join campaign · open a campaign card' }],
+        ['Q', 'd', 'Campaign quota full?', 'ok', 'sys', {}],
+        ['QP', 'x', 'Quota panel, but the form still shows', 'inc', 'sys', { p: ['A-5'] }],
+        ['F', 's', 'Create Campaign: one long form (10 fields)', 'inc', 'dm', { inp: 'Name*, Adventure*, Description, Game system (5e), Rules edition (2024; 2014 “coming soon”), Content source (with Marketplace links), Starting level 1–20, “players required to start” (counts the DM), Privacy (private), Cover', skip: 'The adventure cannot be skipped: the database requires it (migration 20261110120000_campaign_requires_adventure.sql)', err: 'Inline field errors. Whether the form keeps its inputs after following a Marketplace link was not verified.', code: 'Pages/Dashboard/create-campaign.html, JS/Dashboard/create-campaign.js', p: ['A-1', 'A-2', 'A-3'] }],
+        ['NA', 'a', '“+ New adventure” (inline)', 'inc', 'dm', { res: 'Creates an empty adventure draft only so the form can be sent', p: ['A-2'] }],
+        ['SUB', 'a', 'Create', 'ok', 'dm', {}],
+        ['SV', 'y', 'Campaign saved → workspace opens', 'ok', 'sys', { auto: 'Route #campaigns/<id> is external → campaign.html?c=<id>#overview' }],
+        ['OV', 's', 'Overview: setup banner (readiness)', 'inc', 'dm', { can: 'See adventure chosen, people X / Y, characters ready; Members and Characters buttons', res: 'The invite code is not here', p: ['A-4'] }],
+        ['MB', 'o', 'Members: the invite code (journey C2)', 'ok', 'dm', {}]],
+        e: [['CA', 'Q', 'Create campaign'], ['Q', 'QP', 'yes', 'f'], ['Q', 'F', 'no'], ['QP', 'F', 'still shown', 'f'], ['F', 'NA', 'no adventure yet'], ['NA', 'F', 'back to the form', 'b'], ['F', 'SUB'], ['SUB', 'SV'], ['SV', 'OV'], ['OV', 'MB', 'find the code']] },
+      { t: 'Progressive creation', mode: 'new', role: 'dm', n: [
+        ['NC', 'a', 'Campaigns → New campaign', 'rec', 'dm', {}],
+        ['Q', 'd', 'Quota full?', 'ok', 'sys', {}],
+        ['QW', 'x', 'Only the reason + “Archive one” / “See plans”', 'rec', 'sys', {}],
+        ['DL', 's', 'Dialog: Name + Max players', 'rec', 'dm', { inp: 'Name; party size without the DM (default 4, capped by the plan)', skip: 'Nothing else is asked now' }],
+        ['DF', 'y', 'Defaults: private, account rules edition (else 2024), level 1, generic cover, no adventure', 'rec', 'sys', { perm: 'Creating without an adventure needs decision A-D1 (database rule relaxed at creation only)', p: ['A-2'] }],
+        ['OV', 's', 'Overview: “Set up your campaign” checklist', 'rec', 'dm', {}],
+        ['IN', 'a', 'Invite players: code + Copy right here', 'rec', 'dm', {}],
+        ['AD', 'a', 'Choose the adventure (pick, create, free Original)', 'rec', 'dm', {}],
+        ['RL', 'a', 'Rules and starting level (defaults shown)', 'rec', 'dm', {}],
+        ['DC', 'a', 'Description and cover (optional)', 'rec', 'dm', {}],
+        ['PN', 's', 'Settings panel → Save returns to the checklist', 'rec', 'dm', {}],
+        ['ST', 'a', 'Start the campaign (when readiness passes)', 'rec', 'dm', { perm: 'An adventure is still required to start' }]],
+        e: [['NC', 'Q'], ['Q', 'QW', 'yes', 'f'], ['Q', 'DL', 'no'], ['DL', 'DF', 'Create'], ['DF', 'OV'], ['OV', 'IN'], ['OV', 'AD'], ['OV', 'RL'], ['OV', 'DC'], ['AD', 'PN'], ['RL', 'PN'], ['DC', 'PN'], ['PN', 'OV', 'saved', 'b'], ['IN', 'ST', 'party ready']] }],
+    problems: [['A-1', 'High', 'Ten decisions before the workspace exists', 'Campaign Settings already edits every one of them.', 'Ask only Name + Max players; the rest on the Overview checklist.'],
+      ['A-2', 'High', 'Adventure required at creation', 'A DM gathering a party must first invent an adventure. Enforced by the database.', 'Optional at creation (A-D1); still required to Start.'],
+      ['A-3', 'Medium', 'One number, two meanings, counts the DM', '“Players required to start” is both party size and start condition; 4 means 3 friends.', '“Max players” without the DM; readiness uses it.'],
+      ['A-4', 'Medium', 'Invite code is on another page', 'The next step after creating sits on Members.', 'Code + Copy on the Overview checklist.'],
+      ['A-5', 'Low', 'Quota full still shows the form', '', 'Show only the reason and the two ways out.']],
+    build: ['create-campaign.js / .html: dashboard-specialist.', 'Overview checklist + Settings panels: campaign-specialist.', 'Database: adventure optional at creation (A-D1), needs owner approval.'] });
+
+  journey({ id: 'C2', built: 'Joining with a code opens the campaign’s Characters page, not Overview. The DM can copy the invite code from Overview.', group: 'Campaign Management', title: 'Invite, join and start the campaign', roles: 'DM, Player', goal: 'The party gathers and the DM starts the campaign.', entry: 'DM: Campaign → Members. Player: Dashboard → Campaigns → Join.',
+    sections: [
+      { t: 'The DM invites and starts', mode: 'now', role: 'dm', n: [
+        ['MB', 's', 'Campaign → Members', 'ok', 'dm', { code: 'JS/Campaign/pages/members.js' }],
+        ['CP', 'a', 'Copy invite code', 'inc', 'dm', { res: 'Clipboard only; no link or e-mail invite', p: ['C2-2'] }],
+        ['RP', 'a', 'Replace code (confirm)', 'ok', 'dm', {}],
+        ['EXT', 'o', 'DM pastes the code in an outside chat', 'inc', 'dm', {}],
+        ['RD', 's', 'Readiness: adventure · people ≥ required (incl. DM) · valid characters', 'ok', 'dm', { code: 'JS/Campaign/campaign-party.js' }],
+        ['DEC', 'd', 'All ready?', 'ok', 'sys', {}],
+        ['WAIT', 'x', 'Wait: no notification when someone joins', 'inc', 'sys', { p: ['C2-3'] }],
+        ['START', 'a', 'Start Campaign (Members only)', 'ok', 'dm', { p: ['C2-4'] }],
+        ['LOCK', 'y', 'Party locks: recruiting → in progress', 'ok', 'sys', {}],
+        ['RM', 'a', 'Before start: remove a player / withdraw (confirm)', 'ok', 'dm', { res: 'After start: a correction with a reason' }]],
+        e: [['MB', 'CP'], ['MB', 'RP'], ['CP', 'EXT'], ['MB', 'RD'], ['RD', 'DEC'], ['DEC', 'WAIT', 'no', 'f'], ['WAIT', 'RD', 'check later', 'b'], ['DEC', 'START', 'yes'], ['START', 'LOCK'], ['MB', 'RM']] },
+      { t: 'A player joins', mode: 'now', role: 'player', n: [
+        ['DB', 's', 'Dashboard → Campaigns', 'ok', 'pl', {}],
+        ['JN', 'a', 'Join campaign → enter the code', 'ok', 'pl', { inp: 'The code the DM sent' }],
+        ['CK', 'd', 'Code valid, room left, under my limit?', 'ok', 'sys', {}],
+        ['ER', 'x', 'Inline error: unknown code / full / campaign limit', 'ok', 'sys', {}],
+        ['OV', 's', 'Campaign Overview (not character choice)', 'inc', 'pl', { res: 'A code comment says “to choose a character”, but it opens Overview', p: ['C2-1'] }],
+        ['CH', 'o', 'Campaign → Characters (journey E)', 'ok', 'pl', {}],
+        ['LV', 'a', 'Leave the campaign (Settings, before start)', 'ok', 'pl', {}]],
+        e: [['DB', 'JN'], ['JN', 'CK'], ['CK', 'ER', 'no', 'f'], ['ER', 'JN', 'retry', 'b'], ['CK', 'OV', 'yes'], ['OV', 'CH', 'find Characters'], ['OV', 'LV']] },
+      { t: 'Invite link, straight to the seat', mode: 'new', role: 'both', n: [
+        ['LK', 'a', 'DM copies the invite link (code still works)', 'rec', 'dm', { perm: 'Decision U-3' }],
+        ['OP', 'a', 'Player opens the link', 'rec', 'pl', {}],
+        ['SI', 'd', 'Signed in?', 'ok', 'sys', {}],
+        ['LG', 's', 'Log in → back to the link', 'ok', 'pl', {}],
+        ['JD', 'y', 'Joined → DM notified “Mira joined”', 'rec', 'sys', {}],
+        ['CC', 's', 'Characters: “Choose your character”', 'rec', 'pl', {}],
+        ['RY', 'y', 'Character valid → DM notified “ready”', 'rec', 'sys', {}],
+        ['RDY', 'y', 'Readiness passes → Overview shows “Start the campaign”', 'rec', 'sys', {}],
+        ['ST', 'a', 'DM: Start the campaign (Overview or Members)', 'rec', 'dm', {}]],
+        e: [['LK', 'OP'], ['OP', 'SI'], ['SI', 'LG', 'no'], ['LG', 'JD'], ['SI', 'JD', 'yes'], ['JD', 'CC'], ['CC', 'RY'], ['RY', 'RDY'], ['RDY', 'ST']] }],
+    problems: [['C2-1', 'Medium', 'Join lands on Overview', 'The one thing a new player must do is choose a character.', 'Join opens Characters with “Choose your character”.'],
+      ['C2-2', 'Medium', 'Code-only invites', 'Copy, switch apps, paste; the player then types it.', 'Invite link in addition to the code (U-3).'],
+      ['C2-3', 'Medium', 'The DM is not told about joins or ready characters', '', 'Notifications for “joined” and “character ready”.'],
+      ['C2-4', 'Low', 'Start lives on Members only', '', 'Start the campaign on Overview when ready.']],
+    build: ['Join redirect: dashboard-specialist (campaigns.js).', 'Overview Start + checklist: campaign-specialist.', 'Join/ready notifications and invite links: database functions → owner approval.'] });
+
+  journey({ id: 'C3', built: 'Archive from the campaign card is immediate with an Undo notice (8 seconds). Delete asks once in an in-app dialog that suggests archiving instead.', group: 'Campaign Management', title: 'Manage, archive, delete, leave', roles: 'DM, Player', goal: 'Change a campaign or end it safely.', entry: 'Campaign bar → Settings; Dashboard campaign card menu.',
+    sections: [
+      { t: 'Today', mode: 'now', role: 'both', n: [
+        ['CARD', 's', 'Dashboard campaign card menu', 'ok', 'dm', {}],
+        ['AR', 'a', 'Archive', 'inc', 'dm', { res: 'Immediate; no confirmation, no Undo', p: ['C3-1'] }],
+        ['DL', 'a', 'Delete', 'inc', 'dm', { res: 'Native browser confirm()', p: ['C3-1'] }],
+        ['ARC', 's', 'Archived: read-only banner; restore in Settings', 'ok', 'any', {}],
+        ['SET', 's', 'Campaign Settings', 'ok', 'any', { can: 'DM: name, description, cover, visibility, people needed, adventure, plan features, archive / restore, delete. Player: read the information, Leave before start', code: 'JS/Campaign/pages/settings.js' }],
+        ['SV', 'y', 'Saved via FogCampaignStore; the database enforces rights', 'ok', 'sys', {}],
+        ['LV', 'a', 'Player: Leave (before start)', 'ok', 'pl', {}]],
+        e: [['CARD', 'AR'], ['CARD', 'DL'], ['AR', 'ARC'], ['CARD', 'SET', 'Settings'], ['SET', 'SV', 'DM saves'], ['SET', 'LV']] },
+      { t: 'Proposed', mode: 'new', role: 'dm', n: [
+        ['AR', 'a', 'Archive', 'ok', 'dm', {}],
+        ['UT', 'y', 'Done at once + Undo toast', 'rec', 'sys', {}],
+        ['DL', 'a', 'Delete', 'ok', 'dm', {}],
+        ['CF', 's', 'The app’s confirm dialog names what is lost', 'rec', 'dm', {}],
+        ['GONE', 'o', 'Deleted; back on Campaigns', 'ok', 'dm', {}]],
+        e: [['AR', 'UT'], ['DL', 'CF'], ['CF', 'GONE', 'Delete']] }],
+    problems: [['C3-1', 'Medium', 'Archive and Delete behave inconsistently', 'One has no confirmation, the other a native dialog.', 'Archive with Undo; Delete with the app’s confirm dialog.']],
+    build: ['One confirm dialog / Undo toast: Manager assigns the shared module.'] });
+
+  // ===== Character Guide =====
+  journey({ id: 'E', ex: 'E', built: 'A wizard opened from a campaign shows “Back to <campaign>” instead of Exit and returns to the campaign’s Characters page. Discard and edition-change questions use the in-app dialog.', group: 'Character Guide', title: 'Create a character and use it in Combat', roles: 'Player (the DM can build for a player)', goal: 'Join with a valid character, understand it, and use it at the table.', entry: 'Campaign → Characters → my seat.',
+    sections: [
+      { t: 'Get a character into the seat', mode: 'now', role: 'player', n: [
+        ['CH', 's', 'Campaign → Characters: my seat', 'ok', 'pl', { code: 'JS/Campaign/pages/characters.js' }],
+        ['PICK', 'a', 'Choose one of my characters', 'ok', 'pl', { from: 'Lists characters stored in this browser' }],
+        ['ED', 'd', 'Same rules edition, no errors?', 'ok', 'sys', {}],
+        ['REF', 'x', 'Refused, with the reason', 'ok', 'sys', {}],
+        ['BLD', 'a', 'Build a new character', 'ok', 'pl', {}],
+        ['DR', 'y', 'Draft at the starting level → Dashboard wizard (leaves the campaign)', 'inc', 'sys', { auto: 'Creates a draft with meta.campaignLink (campaign-party.js buildFor)', res: 'Same tab: a running call ends (journey L1)', p: ['E-1'] }],
+        ['WZ', 's', 'Wizard: 13 steps, Guided Tips, autosave', 'ok', 'pl', { inp: 'level · class · background · species · abilities · proficiencies · feats · equipment · [spells] · [features] · details · review · guide', err: 'Each step validates before Next; the edition is locked for campaign drafts', code: 'JS/Dashboard/characters/character-wizard.js', p: ['E-4'] }],
+        ['EXIT', 'a', 'Exit creator', 'inc', 'pl', { res: 'Goes to Dashboard #characters, not back to the campaign; the draft is kept', p: ['E-1'] }],
+        ['DASH', 'o', 'Dashboard → Characters (campaign lost)', 'inc', 'pl', {}],
+        ['SAVE', 'a', 'Save', 'ok', 'pl', {}],
+        ['SET', 'y', 'Character set on the seat → campaign Characters', 'ok', 'sys', { err: 'If the seat save fails: “saved in Characters, choose it from the seat”' }],
+        ['LS', 'y', 'Stored only in this browser (localStorage)', 'inc', 'sys', { res: 'Another device or cleared site data loses the library; the campaign keeps the seat’s snapshot', code: 'character-store.js: “Nothing here talks to a server”', p: ['E-2'] }],
+        ['SEAT', 'o', 'Seat ready (readiness updates)', 'ok', 'pl', {}]],
+        e: [['CH', 'PICK'], ['PICK', 'ED'], ['ED', 'REF', 'no', 'f'], ['REF', 'CH', '', 'b'], ['ED', 'SEAT', 'yes'], ['CH', 'BLD'], ['BLD', 'DR'], ['DR', 'WZ'], ['WZ', 'EXIT'], ['EXIT', 'DASH'], ['WZ', 'SAVE'], ['SAVE', 'SET'], ['SAVE', 'LS', '', 'y'], ['SET', 'SEAT']] },
+      { t: 'Understand it and use it at the table', mode: 'now', role: 'player', n: [
+        ['GD', 's', 'Character Guide (wizard last step, sheet tab)', 'ok', 'pl', { can: 'Who · Abilities · How to play · Combos · Strengths · Progression; tags Ready now / Different choice / Future / Situational; optional AI wording', code: 'JS/character-engine/character-guide.js, guide-view.js' }],
+        ['CB', 's', 'Combat: my turn', 'ok', 'pl', {}],
+        ['TIP', 'a', '“On your turn” checklist', 'inc', 'pl', { res: 'Knows only my speed; not built from my character', p: ['E-3'] }],
+        ['SH', 'a', '“Character sheet” link', 'inc', 'pl', { res: 'Campaign Characters details dialog: away from Combat', p: ['E-5'] }],
+        ['NOG', 'x', 'The Guide is not reachable in the campaign', 'inc', 'sys', { p: ['E-3'] }],
+        ['OPS', 'a', 'Characters → “Open character sheet”', 'inc', 'pl', { res: 'The Dashboard sheet in the same tab: leaves the campaign', p: ['E-5'] }]],
+        e: [['GD', 'CB', 'later, at the table'], ['CB', 'TIP'], ['CB', 'SH'], ['CB', 'NOG', 'wants the Guide', 'f'], ['SH', 'OPS', 'full sheet']] },
+      { t: 'Build without leaving; help on the turn', mode: 'new', role: 'player', n: [
+        ['BLD', 'a', 'Build a new character (from the campaign)', 'ok', 'pl', {}],
+        ['WZ', 's', 'Wizard that knows its campaign', 'rec', 'pl', {}],
+        ['SB', 'a', 'Optional “Suggested build” defaults', 'rec', 'pl', { perm: 'Decision E-D2' }],
+        ['BACK', 'y', 'Save / Exit / Cancel → Campaign Characters', 'rec', 'sys', {}],
+        ['SET', 'y', 'Seat set: “Ready for <campaign>”', 'ok', 'sys', {}],
+        ['ACC', 'y', 'Stored in the account (every device)', 'rec', 'sys', { perm: 'Decision E-D1 (database)' }],
+        ['VIEW', 'a', 'Characters → View: sheet + Guide inside the workspace', 'rec', 'pl', {}],
+        ['CB', 's', 'Combat: my turn', 'ok', 'pl', {}],
+        ['DRW', 'a', '“My character” drawer on the same page', 'rec', 'pl', { can: 'HP, AC, speed, attacks, slots; the Guide’s “On your turn” advice for this character', res: 'Never leaves Combat' }]],
+        e: [['BLD', 'WZ'], ['WZ', 'SB'], ['SB', 'WZ', '', 'b'], ['WZ', 'BACK'], ['BACK', 'SET'], ['SET', 'ACC', '', 'y'], ['SET', 'VIEW'], ['SET', 'CB', 'at the table'], ['CB', 'DRW'], ['DRW', 'CB', 'close', 'b']] }],
+    dmNote: 'The DM can “Build for a player” or “Build a replacement” from Campaign → Characters: the same wizard and the same return problem.',
+    problems: [['E-1', 'High', 'Building a character leaves the campaign; Exit doesn’t return', '', 'The wizard returns to Campaign → Characters on Save, Exit and Cancel.'],
+      ['E-2', 'High', 'Characters live in one browser only', 'Another device or cleared site data and the library is gone.', 'Account storage (E-D1).'],
+      ['E-3', 'High', 'No Character Guide during Combat', 'The turn checklist knows only the character’s speed.', '“My character” drawer with the Guide’s turn advice.'],
+      ['E-4', 'Medium', 'Thirteen steps, no faster path', 'There is no Quick mode (v2 was wrong).', 'Optional “Suggested build” defaults (E-D2).'],
+      ['E-5', 'Medium', 'Sheet links leave the campaign', 'During a session this also ends the call.', 'Read-only sheet + Guide inside the workspace.']],
+    build: ['Wizard return: dashboard-specialist; JS/fog-nav.js assigned by the Manager.', 'Combat drawer: combat-music-specialist + dashboard-specialist (guide-view).', 'Account storage: database change → owner approval.'] });
+
+  journey({ id: 'G2', group: 'Character Guide', title: 'Level up during a campaign', roles: 'Player', goal: 'My campaign seat follows my character’s new level.', entry: 'Campaign → Characters.',
+    other: 'Level-ups are the player’s job. The DM sees the recorded level on Campaign → Characters.',
+    sections: [
+      { t: 'Today', mode: 'now', role: 'player', n: [
+        ['CH', 's', 'Campaign → Characters', 'ok', 'pl', {}],
+        ['LNK', 'a', '“character sheet” level-up link', 'inc', 'pl', { res: 'Dashboard #characters/<id>/levelup, same tab', p: ['G2-1'] }],
+        ['LU', 's', 'Level-up wizard (Cancel available)', 'ok', 'pl', {}],
+        ['SV', 'a', 'Save', 'ok', 'pl', {}],
+        ['SH', 'o', 'Dashboard sheet', 'ok', 'pl', {}],
+        ['MAN', 'a', 'Go back to the campaign by hand', 'inc', 'pl', { p: ['G2-1'] }],
+        ['REC', 'a', 'Record the level (one level at a time)', 'ok', 'pl', {}],
+        ['DONE', 'o', 'Seat at the new level', 'ok', 'pl', {}]],
+        e: [['CH', 'LNK'], ['LNK', 'LU'], ['LU', 'SV'], ['SV', 'SH'], ['SH', 'MAN'], ['MAN', 'REC'], ['REC', 'DONE']] },
+      { t: 'Proposed', mode: 'new', role: 'player', n: [
+        ['CH', 's', 'Campaign → Characters', 'ok', 'pl', {}],
+        ['LU', 'a', 'Level up (from the campaign)', 'rec', 'pl', {}],
+        ['WZ', 's', 'Level-up wizard', 'ok', 'pl', {}],
+        ['SV', 'a', 'Save', 'ok', 'pl', {}],
+        ['D', 'd', 'Exactly one level higher?', 'rec', 'sys', {}],
+        ['AUTO', 'y', 'Seat records it: “Recorded level 5”', 'rec', 'sys', {}],
+        ['ASK', 's', 'Seat asks what to record', 'rec', 'pl', {}],
+        ['BACK', 'o', 'Back on Campaign → Characters', 'rec', 'pl', {}]],
+        e: [['CH', 'LU'], ['LU', 'WZ'], ['WZ', 'SV'], ['SV', 'D'], ['D', 'AUTO', 'yes'], ['D', 'ASK', 'no'], ['AUTO', 'BACK'], ['ASK', 'BACK']] }],
+    problems: [['G2-1', 'Medium', 'Two manual steps across two shells', '', 'Return to the campaign and record automatically when it is exactly one level.']],
+    build: ['dashboard-specialist (wizard return), campaign-specialist (auto record).'] });
+
+  // ===== Scheduler =====
+  journey({ id: 'D', ex: 'D', group: 'Scheduler', title: 'Schedule a session', roles: 'DM, Player', goal: 'The party agrees on a date; everyone knows when, where and how.', entry: 'Campaign → Meetings; Overview “Next meeting” card; notifications.',
+    sections: [
+      { t: 'The DM starts: three ways', mode: 'now', role: 'dm', n: [
+        ['MT', 's', 'Meetings: Upcoming · History · Availability polls', 'ok', 'dm', { code: 'JS/Campaign/pages/meetings.js, scheduler-ui.js', p: ['D-3'] }],
+        ['CH', 'd', 'Which way?', 'inc', 'dm', { res: 'Three forms to choose from', p: ['D-1'] }],
+        ['DIR', 'a', 'Schedule a meeting (direct)', 'ok', 'dm', { inp: 'Title, starts, ends, Where (In person / Meeting in the Fog / Not decided), location, description' }],
+        ['NN', 'y', 'Meeting created; nobody notified', 'inc', 'sys', { p: ['D-1'] }],
+        ['QP', 'a', 'Quick poll', 'ok', 'dm', { inp: 'Title, dates, days, time-of-day blocks, format', auto: 'Proposes automatically' }],
+        ['FR', 'a', 'Full request', 'ok', 'dm', { inp: 'Dates, presets, ranges, length, format, deadline, notes, auto-propose', can: 'Save as draft or Send' }],
+        ['SEND', 'y', 'Sent → every member notified “Availability needed”', 'ok', 'sys', {}],
+        ['RS', 'a', 'Players RSVP Yes / Maybe / No', 'ok', 'pl', {}]],
+        e: [['MT', 'CH'], ['CH', 'DIR', 'I know the date'], ['CH', 'QP', 'ask quickly'], ['CH', 'FR', 'more control'], ['DIR', 'NN'], ['NN', 'RS'], ['QP', 'SEND'], ['FR', 'SEND']] },
+      { t: 'From a poll to a meeting', mode: 'now', role: 'both', n: [
+        ['NT', 's', 'Notification → the poll in Meetings', 'ok', 'pl', {}],
+        ['ANS', 'a', 'Answer each slot; offer to host; suggest', 'ok', 'pl', { inp: 'available / preferred / maybe / unavailable per slot (or all at once); hosting (address shared only if chosen)', err: 'Unanswered slots warn before saving' }],
+        ['BG', 'y', 'Every 10 min: reminders, deadline, expiry', 'inc', 'sys', { res: 'pg_cron or the scheduler-tick Edge Function; activation not verified', p: ['D-4'] }],
+        ['ALL', 'y', 'Everyone answered → DM notified', 'ok', 'sys', {}],
+        ['RANK', 's', 'DM: ranked suggestions', 'ok', 'dm', {}],
+        ['AUTO', 'd', 'Auto-propose on?', 'ok', 'sys', {}],
+        ['PROP', 'a', 'DM proposes one time (in person needs a host who agreed)', 'ok', 'dm', {}],
+        ['NC', 'y', 'Everyone notified “Please confirm”', 'ok', 'sys', {}],
+        ['CF', 'd', 'Each player confirms?', 'ok', 'pl', {}],
+        ['DEC', 'x', '“I can’t make it” → withdrawn, DM notified', 'ok', 'sys', {}],
+        ['LATE', 'x', 'Time passes unconfirmed → no meeting, DM notified', 'ok', 'sys', {}],
+        ['MK', 'y', 'All confirmed → meeting created, RSVP yes, all notified', 'ok', 'sys', { code: 'supabase/migrations/20261113120000_campaign_refinements.sql, 20261117120100_scheduler_background.sql' }],
+        ['UP', 's', 'Upcoming / Overview “Next meeting”', 'inc', 'any', { res: 'An online meeting says “join from the Campaign Feed”', p: ['D-2'] }]],
+        e: [['NT', 'ANS'], ['ANS', 'ALL'], ['BG', 'ALL', 'deadline', 'y'], ['ALL', 'RANK'], ['RANK', 'AUTO'], ['AUTO', 'PROP', 'no'], ['AUTO', 'NC', 'yes', 'y'], ['PROP', 'NC'], ['NC', 'CF'], ['CF', 'DEC', 'no', 'f'], ['DEC', 'RANK', 'propose another', 'b'], ['CF', 'MK', 'all yes'], ['CF', 'LATE', 'time passes', 'f'], ['MK', 'UP']] },
+      { t: 'One entry: “Find a date”', mode: 'new', role: 'both', n: [
+        ['SC', 's', 'Campaign → Schedule', 'rec', 'dm', { perm: 'Decision U-1 (rename)' }],
+        ['FD', 'a', 'Find a date (the Quick poll form)', 'rec', 'dm', {}],
+        ['MO', 'a', 'More options → the full request fields', 'rec', 'dm', {}],
+        ['KN', 'a', 'Link: “I already know the date”', 'rec', 'dm', {}],
+        ['DF', 's', 'Direct form', 'ok', 'dm', {}],
+        ['NT', 'y', 'Party notified (direct meetings too)', 'rec', 'sys', {}],
+        ['FLOW', 'y', 'Answers → ranking → proposal → confirm → meeting (unchanged)', 'ok', 'sys', {}],
+        ['UP', 's', 'Upcoming meeting card', 'ok', 'any', {}],
+        ['JN', 'a', 'At meeting time: “Join the call” on the card and in the bar', 'rec', 'any', {}]],
+        e: [['SC', 'FD'], ['FD', 'MO'], ['MO', 'FD', '', 'b'], ['SC', 'KN'], ['KN', 'DF'], ['DF', 'NT'], ['FD', 'FLOW', 'Send'], ['FLOW', 'UP'], ['NT', 'UP'], ['UP', 'JN', 'online meeting']] }],
+    problems: [['D-1', 'High', 'Three ways to start, different follow-up', 'Direct meetings notify nobody.', 'One “Find a date” entry; the direct form as a link; notify for every meeting.'],
+      ['D-2', 'High', 'Joining an online meeting happens in the Feed', '', 'Join on the meeting card and in the campaign bar at meeting time.'],
+      ['D-3', 'Medium', '“Meetings” vs “Meeting in the Fog”', 'A date and a call share a name.', 'Rename the section Schedule (U-1).'],
+      ['D-4', 'Medium', 'Background job not verified', 'Reminders, expiry and “not confirmed in time” depend on it.', 'Check pg_cron / scheduler-tick in the live project.']],
+    build: ['Schedule entry + rename: campaign-specialist.', 'Notification for direct meetings: database function → owner approval.'] });
+
+  journey({ id: 'S2', ex: 'D', group: 'Scheduler', title: 'Change, cancel or complete a meeting', roles: 'DM, Player', goal: 'Changes reach everyone; the evening closes once.', entry: 'Meetings → Upcoming / History.',
+    sections: [
+      { t: 'Today', mode: 'now', role: 'both', n: [
+        ['UP', 's', 'Meetings → Upcoming', 'ok', 'dm', {}],
+        ['EDT', 'a', 'Edit', 'inc', 'dm', { res: 'Saved; no notification found', p: ['S2-1'] }],
+        ['RSC', 'a', 'Reschedule (meeting form, new time)', 'inc', 'dm', { res: 'Also for a cancelled meeting; no notification found', p: ['S2-1'] }],
+        ['CAN', 'a', 'Cancel (confirm)', 'inc', 'dm', { res: 'Kept as “cancelled”; no notification found', p: ['S2-1'] }],
+        ['DEL', 'a', 'Delete (confirm; not for completed)', 'ok', 'dm', {}],
+        ['CMP', 'a', 'Mark as completed + summary', 'inc', 'dm', { res: 'A second “end of the night” beside End session', p: ['S2-2'] }],
+        ['HIS', 's', 'History', 'ok', 'any', {}],
+        ['SIL', 'x', 'Players find out only by looking', 'inc', 'sys', { p: ['S2-1'] }],
+        ['RSV', 'a', 'Player changes RSVP', 'ok', 'pl', {}]],
+        e: [['UP', 'EDT'], ['UP', 'RSC'], ['UP', 'CAN'], ['UP', 'CMP'], ['CAN', 'DEL', 'or remove it'], ['CMP', 'HIS'], ['EDT', 'SIL', '', 'f'], ['RSC', 'SIL', '', 'f'], ['CAN', 'SIL', '', 'f'], ['SIL', 'RSV', 'if they notice']] },
+      { t: 'Proposed', mode: 'new', role: 'both', n: [
+        ['UP', 's', 'Schedule → Upcoming', 'ok', 'dm', {}],
+        ['CHG', 'a', 'Edit / Reschedule / Cancel', 'ok', 'dm', {}],
+        ['NOT', 'y', 'Party notified with the change', 'rec', 'sys', {}],
+        ['ES', 'a', 'End session (campaign bar)', 'ok', 'dm', {}],
+        ['MC', 'y', 'Today’s meeting completed; its summary goes to the recap draft', 'rec', 'sys', {}],
+        ['HIS', 's', 'History + Logbook Sessions', 'ok', 'any', {}]],
+        e: [['UP', 'CHG'], ['CHG', 'NOT'], ['ES', 'MC'], ['MC', 'HIS']] }],
+    problems: [['S2-1', 'High', 'Changed or cancelled dates reach nobody', '', 'Notify the party on edit, reschedule and cancel.'],
+      ['S2-2', 'Medium', 'Two end-of-night actions', '“Mark as completed” (Meetings) and “End session” (Overview), each with a summary.', 'End session completes today’s meeting and carries its summary.']],
+    build: ['campaign-specialist; notifications are database functions → owner approval.'] });
+
+  // ===== Play =====
+  journey({ id: 'P0', ex: 'C', group: 'Play: Combat and sessions', title: 'Prepare an adventure', roles: 'DM', goal: 'Write the adventure the campaign runs, with encounters ready to start in one click.', entry: 'Dashboard → Adventures; Campaign → Adventures (empty state); Campaign Settings.',
+    other: 'Players never see the adventure itself, only what the DM shares during play.',
+    sections: [
+      { t: 'Write it in the Dashboard', mode: 'now', role: 'dm', n: [
+        ['LIB', 's', 'Dashboard → Adventures (library)', 'ok', 'dm', { can: 'Search, filter, sort; New adventure; or get a free Original', code: 'JS/Dashboard/adventures/adventures-library.js' }],
+        ['ED', 's', 'Editor: details, chapters, sections', 'ok', 'dm', { inp: 'Player-facing text kept apart from private DM notes', code: 'JS/Dashboard/adventures/adventure-editor.js' }],
+        ['AS', 'y', 'Autosave ~1 s after typing; “Saved” only after the database confirms', 'ok', 'sys', { err: 'A local backup in this browser is offered back after a failed save or a closed tab' }],
+        ['AST', 'a', 'Assets: maps, portraits, handouts, NPCs', 'ok', 'dm', { from: 'Also where Foggie saves land (journey F)' }],
+        ['ENC', 'a', 'Encounters: monsters (references), one map, one music track', 'ok', 'dm', { res: 'Monsters are picked from Monsters & Spells, never copied', code: 'JS/Dashboard/adventures/adventure-encounters.js' }],
+        ['RD', 's', 'Reader: DM view / Player view; print', 'ok', 'dm', { res: 'Player view shows only player text and handouts (second screen)' }]],
+        e: [['LIB', 'ED'], ['ED', 'AS', '', 'y'], ['ED', 'AST'], ['ED', 'ENC'], ['ED', 'RD', 'Read']] },
+      { t: 'Link it to the campaign', mode: 'now', role: 'dm', n: [
+        ['SET', 'a', 'Campaign Settings → choose the adventure', 'ok', 'dm', { res: 'Required at creation today (journey A)' }],
+        ['CA', 's', 'Campaign → Adventures', 'ok', 'dm', {}],
+        ['NO', 'x', 'No adventure: “Choose an adventure” / “Open Adventures”', 'ok', 'sys', {}],
+        ['PR', 'y', 'Prepare checks the encounters’ monsters exist', 'ok', 'sys', { next: 'Journey P1' }],
+        ['LNK', 'a', '“Open in the Reader” / editor links', 'inc', 'dm', { p: ['P0-1'] }],
+        ['OUT', 'x', 'Dashboard in the same tab: campaign and call left', 'inc', 'sys', { p: ['P0-1'] }]],
+        e: [['SET', 'CA'], ['CA', 'NO', 'none chosen', 'f'], ['NO', 'SET', 'Choose', 'b'], ['CA', 'PR'], ['CA', 'LNK'], ['LNK', 'OUT', '', 'f']] },
+      { t: 'Proposed', mode: 'new', role: 'dm', n: [
+        ['CA', 's', 'Campaign → Adventures (Editing Mode)', 'ok', 'dm', {}],
+        ['HINT', 's', '“Edit the text in Adventures ↗”', 'rec', 'dm', { p: ['P0-2'] }],
+        ['NT', 'y', 'During a session or call: opens in a new tab, and says so', 'rec', 'sys', { perm: 'Decision U-10' }],
+        ['ED', 's', 'Editor (autosave, backup: unchanged)', 'ok', 'dm', {}],
+        ['KEEP', 'o', 'The campaign tab and the call stay', 'rec', 'dm', {}]],
+        e: [['CA', 'HINT'], ['HINT', 'NT'], ['NT', 'ED'], ['NT', 'KEEP']] }],
+    problems: [['P0-1', 'Medium', 'Editing during a session leaves the campaign', 'Reader and editor links open the Dashboard in the same tab.', 'Open them in a new tab during a session or call.'],
+      ['P0-2', 'Low', 'The campaign doesn’t say where to edit text', 'Editing Mode runs progress, sharing and encounters; text lives in the Dashboard editor.', '“Edit the text in Adventures ↗” in Editing Mode.']],
+    build: ['campaign-specialist (content.js links). The Dashboard editor already works well: no change.'] });
+
+  journey({ id: 'P1', built: 'The broken #sessionPrep page was removed; old links open Foggy → Prepare (#foggy/prepare).', group: 'Play: Combat and sessions', title: 'Prepare a session', roles: 'DM', goal: 'Walk into the session knowing what is ready and what is missing.', entry: 'Overview session card; Campaign Foggy; sidebar Session Prep.',
+    other: 'Preparation is DM-only. Players see nothing of it.',
+    sections: [
+      { t: 'Three entry points, one broken', mode: 'now', role: 'dm', n: [
+        ['SC', 's', 'Overview session card', 'ok', 'dm', {}],
+        ['FG', 's', 'Campaign Foggy', 'ok', 'dm', {}],
+        ['SB', 's', 'Sidebar: Session Prep (#prep)', 'brk', 'dm', { p: ['P1-1'] }],
+        ['PR', 's', '#foggy/prepare: what exists, what is missing', 'ok', 'dm', { auto: 'Inventory: adventure position, next sections, their encounters and monsters (checked in Monsters & Spells), maps, music, the party, handouts', code: 'JS/Campaign/session-prep.js' }],
+        ['ASK', 'a', 'Ask Foggy+ (optional, Foggie+)', 'ok', 'dm', { res: 'The server may only point at inventory items; adds a summary and suggestions' }],
+        ['TABS', 'a', 'Tick items → Open in tabs', 'inc', 'dm', { res: 'One browser tab per page; blocked ones listed as links', p: ['P1-2'] }],
+        ['GEN', 'a', 'Generate', 'brk', 'dm', {}],
+        ['FB', 'x', 'FogFoggyService missing → generic tips shown as Foggy’s prep', 'brk', 'sys', { code: 'JS/Campaign/pages/session-prep-page.js:14 (the service is FogFoggy)', p: ['P1-1'] }]],
+        e: [['SC', 'PR', 'Prepare with Foggy+'], ['FG', 'PR', 'Prepare the next session'], ['PR', 'ASK'], ['PR', 'TABS'], ['SB', 'GEN'], ['GEN', 'FB', '', 'f']] },
+      { t: 'One Prepare page', mode: 'new', role: 'dm', n: [
+        ['NAV', 's', 'Sidebar: Prepare', 'rec', 'dm', {}],
+        ['OLD', 'y', '#prep redirects here', 'rec', 'sys', {}],
+        ['PR', 's', 'Prepare page (the existing one)', 'ok', 'dm', {}],
+        ['ASK', 'a', 'Ask Foggy+ (optional)', 'ok', 'dm', {}],
+        ['OPEN', 'a', 'Open (same tab, “← Back to Prepare”)', 'rec', 'dm', {}],
+        ['NEWT', 'a', 'or Open in a new tab', 'ok', 'dm', {}]],
+        e: [['NAV', 'PR'], ['OLD', 'PR', '', 'y'], ['PR', 'ASK'], ['PR', 'OPEN'], ['PR', 'NEWT'], ['OPEN', 'PR', 'Back to Prepare', 'b']] }],
+    problems: [['P1-1', 'High', 'Sidebar Session Prep is broken and duplicates Prepare', 'It also builds an AI prompt in the browser, unlike every other Foggy feature.', 'Retire #prep; the sidebar opens #foggy/prepare.'],
+      ['P1-2', 'Medium', '“Open in tabs” scatters the session', 'Each tab is its own copy of the workspace.', 'Open in the same tab with a back link; new tab optional.']],
+    build: ['campaign-specialist (campaign-routes.js, pages).'] });
+
+  journey({ id: 'C', ex: 'C', group: 'Play: Combat and sessions', title: 'Run an adventure session', roles: 'DM (players watch)', goal: 'Open the adventure, go through sections, run an encounter in Combat, come back, and close the night into the Logbook.', entry: 'Overview → session card.',
+    other: 'Players see what the DM shares: reveals in Adventures, the shown map, Combat when it runs, the call if open.',
+    sections: [
+      { t: 'Open the adventure and read', mode: 'now', role: 'dm', n: [
+        ['SC', 's', 'Overview → session card', 'ok', 'dm', { code: 'JS/Campaign/session-card.js' }],
+        ['SS', 'a', 'Start session N', 'ok', 'dm', {}],
+        ['SN', 'y', 'Active session created (one per campaign)', 'ok', 'sys', {}],
+        ['AV', 's', 'Adventures at the saved position, “← Back to the Overview”', 'ok', 'dm', { code: 'JS/Campaign/pages/content.js' }],
+        ['RM', 's', 'Reading Mode', 'inc', 'dm', { res: 'Remembers its page in this browser; does not move campaign progress', p: ['C-2'] }],
+        ['EM', 's', 'Editing Mode', 'ok', 'dm', { can: 'Set the current section, mark done, share with players, encounters editor' }],
+        ['SH', 'a', 'Share with players', 'ok', 'dm', {}],
+        ['PV', 'o', 'Players see the reveal', 'ok', 'pl', {}],
+        ['ES', 'o', 'Encounter section → Start combat', 'ok', 'dm', { next: 'Next section of this journey' }]],
+        e: [['SC', 'SS'], ['SS', 'SN'], ['SN', 'AV'], ['AV', 'RM'], ['AV', 'EM'], ['EM', 'SH'], ['SH', 'PV'], ['RM', 'ES'], ['EM', 'ES']] },
+      { t: 'Encounter → Combat → back', mode: 'now', role: 'dm', n: [
+        ['SCB', 'a', 'Start combat', 'ok', 'dm', {}],
+        ['RUN', 'd', 'An encounter is already running?', 'ok', 'sys', {}],
+        ['RP', 'x', 'Confirm: replace it?', 'ok', 'dm', {}],
+        ['LA', 'y', 'Party + monsters added, source saved, progress and session position set, map published with tokens, everyone told', 'ok', 'sys', { auto: 'Missing monsters are listed; the “combat” event reaches every open Combat page', code: 'JS/Campaign/encounter-launcher.js' }],
+        ['MU', 'y', 'Music only offered', 'inc', 'sys', { p: ['C-3'] }],
+        ['CB', 's', 'Combat, “← Back to the adventure”', 'ok', 'dm', { next: 'Journey P3' }],
+        ['EC', 'a', 'End combat (confirm)', 'ok', 'dm', {}],
+        ['BD', 'y', 'Battle draft + session result + DM notes in the Logbook', 'ok', 'sys', {}],
+        ['BK', 'a', 'Back to the adventure', 'ok', 'dm', {}],
+        ['AV', 'o', 'The source section again', 'ok', 'dm', {}]],
+        e: [['SCB', 'RUN'], ['RUN', 'RP', 'yes'], ['RP', 'LA', 'replace'], ['RUN', 'LA', 'no'], ['LA', 'MU', '', 'y'], ['LA', 'CB'], ['CB', 'EC'], ['EC', 'BD'], ['BD', 'BK'], ['BK', 'AV']] },
+      { t: 'Close the night', mode: 'now', role: 'dm', n: [
+        ['NAV', 'a', 'Go back to Overview (the only place)', 'inc', 'dm', { p: ['C-1'] }],
+        ['END', 'a', 'End session (confirm)', 'ok', 'dm', {}],
+        ['RC', 'y', 'Recap draft from the session’s battles, clips and moments', 'ok', 'sys', { code: 'FogClipThat.draftRecap (JS/Campaign/clip-that.js)' }],
+        ['NOTE', 'o', 'Notice → Logbook → Sessions', 'ok', 'dm', {}],
+        ['LB', 's', 'Logbook: review and publish (journey L2)', 'ok', 'dm', {}]],
+        e: [['NAV', 'END'], ['END', 'RC'], ['RC', 'NOTE'], ['NOTE', 'LB']] },
+      { t: 'Session bar; progress follows reading', mode: 'new', role: 'dm', n: [
+        ['BAR', 's', 'Campaign bar: Session 4 · 1:12 · Adventure · Combat · End session', 'rec', 'dm', {}],
+        ['RM', 's', 'Reading Mode', 'ok', 'dm', {}],
+        ['ASKS', 'y', 'New section → “Mark as current?” (yes / always / no)', 'rec', 'sys', {}],
+        ['SCB', 'a', 'Start combat', 'ok', 'dm', {}],
+        ['LA', 'y', 'Launcher (unchanged) + plays the encounter’s music', 'rec', 'sys', {}],
+        ['CB', 's', 'Combat → Back to the adventure', 'ok', 'dm', {}],
+        ['END', 'a', 'End session from the bar', 'rec', 'dm', {}],
+        ['RC', 'y', 'Recap draft; today’s meeting completed (S2)', 'rec', 'sys', {}],
+        ['REV', 's', 'Logbook: To review (N)', 'rec', 'dm', {}]],
+        e: [['BAR', 'RM', 'Adventure'], ['RM', 'ASKS', '', 'y'], ['RM', 'SCB'], ['SCB', 'LA'], ['LA', 'CB'], ['CB', 'RM', '', 'b'], ['BAR', 'END'], ['END', 'RC'], ['RC', 'REV']] }],
+    problems: [['C-1', 'Medium', 'End session only on the Overview card', 'Nothing elsewhere shows that a session is running.', 'Session status and End session in the campaign bar.'],
+      ['C-2', 'Medium', 'Progress moves only in Editing Mode', 'The DM reads in Reading Mode.', 'Reading Mode offers to set the current section.'],
+      ['C-3', 'Low', 'Encounter music is offered, not played', '', 'Play it on Start combat (can be turned off).']],
+    build: ['campaign-specialist (session bar, Reading Mode); combat-music-specialist (music on start).'] });
+
+  journey({ id: 'P3', built: 'On the attacker’s own turn the attack table offers “Apply and end turn” as the main button, with “Apply only” next to it (also in manual entry).', group: 'Play: Combat and sessions', title: 'Combat: Dungeon Master', roles: 'DM', goal: 'Run a fight quickly, with players acting for themselves.', entry: 'Campaign → Combat; Start combat from the adventure; Encounters → Send to Combat.',
+    other: 'See journey B for the player’s side of Combat.',
+    sections: [
+      { t: 'Set up and start', mode: 'now', role: 'dm', n: [
+        ['CB', 's', 'Combat with no encounter: setup', 'ok', 'dm', { code: 'JS/Campaign/pages/combat.js' }],
+        ['ADD', 'a', 'Add the party and creatures', 'ok', 'dm', { from: 'Bestiary, Encounters, Add creature, the adventure launcher' }],
+        ['INI', 'a', 'Type each player’s initiative', 'inc', 'dm', { res: 'Players roll at the table and tell the DM', p: ['P3-2'] }],
+        ['D2', 'd', 'At least 2 creatures?', 'ok', 'sys', {}],
+        ['HINT', 'x', 'Hint: add at least two', 'ok', 'sys', {}],
+        ['ST', 'a', 'Start', 'ok', 'dm', {}],
+        ['ROLL', 'y', 'Monsters roll initiative; DM asked to roll for characters without one', 'ok', 'sys', {}]],
+        e: [['CB', 'ADD'], ['ADD', 'INI'], ['INI', 'D2'], ['D2', 'HINT', 'no', 'f'], ['HINT', 'ADD', '', 'b'], ['D2', 'ST', 'yes'], ['ST', 'ROLL']] },
+      { t: 'Run the turns', mode: 'now', role: 'dm', n: [
+        ['TC', 's', 'Turn card: action → target → Roll & apply', 'ok', 'dm', { can: 'Undo (U), Next (N), Previous (P); More: pause, add creature, music, Open the map, mode, End combat' }],
+        ['MODE', 'd', 'Mode?', 'ok', 'sys', { perm: 'Manual on every plan; Foggy Assist: Adventurer; Full Auto: Dungeon Master plan' }],
+        ['AS', 'y', 'Foggy Assist suggests (nothing happens until the DM rolls)', 'ok', 'sys', {}],
+        ['FA', 'y', 'Full Auto plays the monster’s turn', 'ok', 'sys', {}],
+        ['END', 'a', 'End X’s turn / Apply and end turn', 'ok', 'dm', {}],
+        ['REQ', 's', '“Player attacks waiting”', 'ok', 'dm', {}],
+        ['APP', 'a', 'Apply / Reject', 'inc', 'dm', { res: 'Then the DM still ends the turn', p: ['P3-1'] }],
+        ['NX', 'y', 'Next turn: monsters roll recharges', 'ok', 'sys', {}],
+        ['MAP', 'a', 'More → Open the map', 'inc', 'dm', { res: 'Same tab; the turn card’s choices are lost (the encounter is safe in the database)', p: ['P3-3'] }]],
+        e: [['TC', 'MODE'], ['MODE', 'AS', 'Assist'], ['MODE', 'FA', 'Full Auto'], ['MODE', 'END', 'Manual'], ['AS', 'END'], ['FA', 'NX'], ['END', 'NX'], ['REQ', 'APP'], ['APP', 'END', 'then'], ['TC', 'MAP'], ['NX', 'TC', 'next creature', 'b']] },
+      { t: 'End the fight', mode: 'now', role: 'dm', n: [
+        ['EC', 'a', 'More → End combat (confirm)', 'ok', 'dm', {}],
+        ['LG', 'y', 'Battle draft, session result, DM notes', 'ok', 'sys', {}],
+        ['BK', 'a', 'Back to the adventure (if launched from it)', 'ok', 'dm', {}],
+        ['RO', 'a', 'Reopen / Clear (danger confirm)', 'ok', 'dm', {}]],
+        e: [['EC', 'LG'], ['LG', 'BK'], ['LG', 'RO']] },
+      { t: 'Fewer clicks per turn', mode: 'new', role: 'both', n: [
+        ['SET', 's', 'Setup open', 'ok', 'dm', {}],
+        ['PI', 'a', 'Players enter their own initiative', 'rec', 'pl', {}],
+        ['FILL', 'y', 'Fills the DM’s list', 'rec', 'sys', {}],
+        ['TC', 's', 'Turn card', 'ok', 'dm', {}],
+        ['MP', 's', 'Map tab inside Combat (state kept)', 'rec', 'dm', {}],
+        ['REQ', 's', 'Player request', 'ok', 'dm', {}],
+        ['AET', 'a', '“Apply and end turn” offered first', 'rec', 'dm', {}]],
+        e: [['SET', 'PI'], ['PI', 'FILL'], ['FILL', 'TC', 'Start'], ['TC', 'MP', 'Map'], ['MP', 'TC', '', 'b'], ['REQ', 'AET'], ['AET', 'TC', 'next turn']] }],
+    problems: [['P3-1', 'High', 'Two DM actions per player turn', 'Apply the request, then end the turn.', '“Apply and end turn” first; players can end their own turn (journey B).'],
+      ['P3-2', 'Medium', 'The DM types every initiative', '', 'Players enter their own when setup opens.'],
+      ['P3-3', 'Medium', 'Map and Combat are separate pages', 'Switching loses the turn card’s state.', 'Map as a tab inside Combat.']],
+    build: ['combat-music-specialist. A player-writable initiative or end-turn may need a database function → owner approval.'] });
+
+  journey({ id: 'B', ex: 'B', built: 'Players have a Map button in the Combat bar, and the Map shows “← Back to combat (round N)” while an encounter runs. “End my turn” and player initiative are not built.', group: 'Play: Combat and sessions', title: 'Combat: player (Map and back, ending the turn)', roles: 'Player', goal: 'Know when it is my turn, act, check the map, move, and end my turn without losing my place.', entry: 'Campaign → Combat (sidebar).',
+    sections: [
+      { t: 'Know that it is my turn', mode: 'now', role: 'player', n: [
+        ['ELSE', 's', 'Elsewhere in the campaign', 'ok', 'pl', {}],
+        ['NOSIG', 'x', 'Combat starts / my turn: no badge, sound or notification', 'inc', 'sys', { res: 'Only the Combat page listens to the “combat” event', p: ['B-1'] }],
+        ['SB', 'a', 'Sidebar → Combat', 'ok', 'pl', {}],
+        ['WAIT', 's', 'Players’ view: “Your turn in N turns”', 'ok', 'pl', { res: 'Hidden monster information never reaches players' }],
+        ['MINE', 'o', 'My turn (live update)', 'ok', 'pl', {}]],
+        e: [['ELSE', 'NOSIG'], ['NOSIG', 'SB', 'checks by chance', 'f'], ['SB', 'WAIT'], ['WAIT', 'MINE']] },
+      { t: 'Act, then wait for the DM to end the turn', mode: 'now', role: 'both', n: [
+        ['MINE', 's', 'My turn', 'ok', 'pl', {}],
+        ['TIP', 'a', '“On your turn” checklist', 'inc', 'pl', { res: 'Action, bonus action, movement (shows my speed), reaction: a reminder only; nothing else from my character', p: ['B-4'] }],
+        ['STEP', 'a', 'Action → target → Roll & send to the DM', 'ok', 'pl', {}],
+        ['RQ', 'y', 'Request appears for the DM', 'ok', 'sys', {}],
+        ['DMD', 'd', 'DM applies?', 'ok', 'dm', {}],
+        ['REJ', 'x', 'Rejected', 'ok', 'sys', {}],
+        ['RES', 's', 'Result on my screen', 'ok', 'pl', {}],
+        ['END', 'x', 'I can’t end my turn', 'inc', 'pl', { p: ['B-3'] }],
+        ['DMN', 'a', 'The DM ends the turn', 'ok', 'dm', {}]],
+        e: [['MINE', 'TIP'], ['MINE', 'STEP'], ['STEP', 'RQ'], ['RQ', 'DMD'], ['DMD', 'RES', 'yes'], ['DMD', 'REJ', 'no', 'f'], ['REJ', 'MINE', 'try again', 'b'], ['RES', 'END'], ['END', 'DMN', 'waits']] },
+      { t: 'Map and back', mode: 'now', role: 'player', n: [
+        ['CB', 's', 'Combat, choice half made', 'ok', 'pl', {}],
+        ['NL', 'x', 'No Map link and no K shortcut in my Combat view', 'inc', 'sys', { res: 'Combat’s only shortcuts (N, P, U) are DM-only', p: ['B-2'] }],
+        ['SBM', 'a', 'Sidebar → Map', 'ok', 'pl', {}],
+        ['MAP', 's', 'Map: the shown map, live', 'ok', 'pl', { code: 'JS/Campaign/pages/map.js' }],
+        ['TOK', 'a', 'Drag my token (if the DM allowed it)', 'ok', 'pl', { auto: 'Saved through the move_map_token database function; only my own token' }],
+        ['NR', 'x', 'No distance or speed check', 'inc', 'sys', { p: ['B-2'] }],
+        ['NB', 'x', 'No “Back to Combat”', 'inc', 'sys', { p: ['B-2'] }],
+        ['SBC', 'a', 'Sidebar → Combat', 'ok', 'pl', {}],
+        ['LOST', 'o', 'Encounter intact; my action and target choice gone', 'inc', 'pl', { p: ['B-2'] }]],
+        e: [['CB', 'NL'], ['NL', 'SBM'], ['SBM', 'MAP'], ['MAP', 'TOK'], ['TOK', 'NR', '', 'f'], ['MAP', 'NB'], ['NB', 'SBC'], ['SBC', 'LOST']] },
+      { t: 'Signal, Map tab, End my turn', mode: 'new', role: 'both', n: [
+        ['BAR', 'y', 'Campaign bar: “Combat · Round 3 · Your turn” + short sound', 'rec', 'sys', {}],
+        ['CB', 's', 'Combat: my turn', 'ok', 'pl', {}],
+        ['STEP', 'a', 'Action → target (kept while I look away)', 'rec', 'pl', {}],
+        ['MT', 'a', 'Map tab (same page), or press K', 'rec', 'pl', {}],
+        ['MV', 's', 'My token highlighted, squares left of my speed', 'rec', 'pl', { res: 'Tokens already snap to the map’s grid squares (journey M); with no grid, no number is shown' }],
+        ['SEND', 'a', 'Roll & send', 'ok', 'pl', {}],
+        ['APP', 'y', 'DM applies', 'ok', 'sys', {}],
+        ['AUTO', 'y', 'Auto end when nothing is left to declare (if enabled)', 'rec', 'sys', {}],
+        ['ETB', 'a', 'End my turn', 'rec', 'pl', {}],
+        ['SET', 'd', 'DM setting: players end their own turns?', 'rec', 'sys', { perm: 'Decision B-D1: on by default for new encounters' }],
+        ['ADV', 'y', 'Turn advances at once', 'rec', 'sys', {}],
+        ['ONE', 'a', 'DM: one click “Mira is done → Next”', 'rec', 'dm', {}],
+        ['DRW', 'a', '“My character” drawer with turn advice (journey E)', 'rec', 'pl', {}]],
+        e: [['BAR', 'CB', 'tap'], ['CB', 'STEP'], ['CB', 'DRW'], ['STEP', 'MT'], ['MT', 'MV'], ['MV', 'STEP', 'back to my choice', 'b'], ['STEP', 'SEND'], ['SEND', 'APP'], ['APP', 'ETB'], ['APP', 'AUTO', '', 'y'], ['ETB', 'SET'], ['SET', 'ADV', 'yes'], ['SET', 'ONE', 'no']] }],
+    problems: [['B-1', 'High', 'No signal that it is my turn', 'Unless I am already on Combat.', 'Status in the campaign bar on every page, with a short sound.'],
+      ['B-2', 'High', 'Map and back costs my place', 'No link there, no link back, choices lost, no movement check.', 'Map tab inside Combat; choices kept; movement left shown.'],
+      ['B-3', 'Medium', 'Players can’t end their turn', 'Every turn waits on the DM’s clicks.', '“End my turn” (DM setting), with an automatic end when safe.'],
+      ['B-4', 'Medium', 'Turn help is not about my character', '', 'Character Guide turn advice in a drawer (journey E).']],
+    build: ['combat-music-specialist (Combat, Map tab); campaign-specialist (campaign bar). Movement left needs the map’s grid scale.'] });
+
+  journey({ id: 'M', ex: 'B', group: 'Play: Combat and sessions', title: 'The shared map', roles: 'DM, Player', goal: 'Everyone looks at the same board; players move their own tokens when allowed.', entry: 'Campaign → Map; Combat → More → Open the map (DM); Start combat publishes the encounter’s map.',
+    sections: [
+      { t: 'The DM sets the board', mode: 'now', role: 'dm', n: [
+        ['LD', 'y', '“Loading the map…” (or “not set up”, naming the migration)', 'ok', 'sys', { code: 'JS/Campaign/pages/map.js' }],
+        ['EM', 's', 'Empty: “No map shared yet. Share one below, or start an encounter that has a map.”', 'ok', 'dm', {}],
+        ['SH', 'a', 'Share a map: adventure asset, image file or drawing; set the grid', 'ok', 'dm', { res: 'A grid makes it a board: tokens snap to its squares' }],
+        ['TK', 'a', 'Tokens: Add from Combat, markers, “Line tokens up again”', 'ok', 'dm', { res: 'Hidden monsters stay in the DM’s browser only' }],
+        ['SW', 'a', 'Choose the shown map; allow players to move their own tokens', 'ok', 'dm', {}],
+        ['LIVE', 'y', 'Everyone sees the shown map and visible tokens live', 'ok', 'sys', {}],
+        ['SC', 'y', 'Start combat publishes the encounter’s map with tokens', 'ok', 'sys', {}]],
+        e: [['LD', 'EM'], ['EM', 'SH'], ['SH', 'TK'], ['TK', 'SW'], ['SW', 'LIVE'], ['SC', 'LIVE', '', 'y']] },
+      { t: 'Players watch and move', mode: 'now', role: 'player', n: [
+        ['MP', 's', 'Campaign → Map', 'ok', 'pl', {}],
+        ['NS', 'x', '“The Dungeon Master isn’t showing a map right now.”', 'ok', 'sys', {}],
+        ['VW', 's', 'The shown map, live; zoom is my own', 'ok', 'pl', {}],
+        ['AL', 'd', 'DM allows moving own tokens?', 'ok', 'sys', {}],
+        ['MV', 'a', 'Drag my token', 'ok', 'pl', { auto: 'One update checked by the database (move_map_token)' }],
+        ['RO', 'o', 'View only', 'ok', 'pl', {}],
+        ['NB', 'x', 'No link back to Combat; distance not counted', 'inc', 'sys', { p: ['B-2'] }]],
+        e: [['MP', 'NS', 'nothing shown', 'f'], ['MP', 'VW'], ['VW', 'AL'], ['AL', 'MV', 'yes'], ['AL', 'RO', 'no'], ['MV', 'NB']] },
+      { t: 'Proposed', mode: 'new', role: 'both', n: [
+        ['MP', 's', 'Map page: the DM’s setup (unchanged)', 'ok', 'dm', {}],
+        ['CB', 's', 'In combat: the same board as a tab inside Combat (journey B)', 'rec', 'any', {}],
+        ['CNT', 'y', 'Moving my token counts squares against my speed', 'rec', 'sys', {}],
+        ['BK', 'a', '“← Combat” on the Map page while a fight runs', 'rec', 'any', {}]],
+        e: [['MP', 'CB', 'fight running'], ['CB', 'CNT', '', 'y'], ['MP', 'BK']] }],
+    problems: [['B-2', 'High', 'Map and back costs the player’s place', 'Separate page, no link back, no distance.', 'Map tab inside Combat; “← Combat” here; squares counted.']],
+    build: ['combat-music-specialist (Combat tab), campaign-specialist (Map page link).'] });
+
+  journey({ id: 'P5', group: 'Play: Combat and sessions', title: 'Build an encounter', roles: 'DM', goal: 'Have the right fight ready and know where it lives.', entry: 'Encounters; Adventures (Editing Mode); Bestiary; Combat.',
+    other: 'Encounters are DM material; players never see them before the fight.',
+    sections: [
+      { t: 'Four ways in', mode: 'now', role: 'dm', n: [
+        ['EB', 's', 'Campaign → Encounters (builder)', 'ok', 'dm', { auto: 'Difficulty uses the campaign’s rules edition (2024 XP budgets; 2014 thresholds with multipliers) and says which', code: 'JS/Campaign/pages/encounter-builder.js' }],
+        ['AE', 's', 'Adventure → Editing Mode → Encounters editor', 'ok', 'dm', {}],
+        ['BE', 's', 'Bestiary → monster → Add to the encounter', 'ok', 'dm', {}],
+        ['CA', 's', 'Combat → More → Add creature', 'ok', 'dm', {}],
+        ['SEND', 'a', 'Send to Combat', 'ok', 'dm', {}],
+        ['SCB', 'a', 'Start combat (journey C)', 'ok', 'dm', {}],
+        ['CMB', 'o', 'Combat', 'ok', 'dm', {}],
+        ['NOL', 'x', 'No single list of encounters', 'inc', 'sys', { p: ['P5-1'] }]],
+        e: [['EB', 'SEND'], ['SEND', 'CMB'], ['AE', 'SCB'], ['SCB', 'CMB'], ['BE', 'CMB', 'added'], ['CA', 'CMB'], ['EB', 'NOL', '', 'f'], ['AE', 'NOL', '', 'f']] },
+      { t: 'One list of encounters', mode: 'new', role: 'dm', n: [
+        ['EL', 's', 'Encounters: every encounter (the adventure’s by section + ad hoc)', 'rec', 'dm', {}],
+        ['RUN', 'a', 'Run now', 'rec', 'dm', {}],
+        ['NEW', 'a', 'New encounter (the builder)', 'ok', 'dm', {}],
+        ['BE', 's', 'Bestiary → Add to encounter', 'ok', 'dm', {}],
+        ['WH', 'd', 'Which: the running combat or a saved encounter?', 'rec', 'dm', {}],
+        ['CMB', 'o', 'Combat', 'ok', 'dm', {}]],
+        e: [['EL', 'RUN'], ['RUN', 'CMB'], ['EL', 'NEW'], ['NEW', 'EL', 'saved', 'b'], ['BE', 'WH'], ['WH', 'CMB', 'running'], ['WH', 'EL', 'saved one']] }],
+    problems: [['P5-1', 'Medium', 'Two kinds of encounter, no single list', 'The DM can’t tell where an encounter lives.', 'Encounters lists all of them, each with Run now.']],
+    build: ['combat-music-specialist (encounter builder, launcher).'] });
+
+  // ===== Logbook / Meeting in the Fog =====
+  journey({ id: 'L1', built: 'During a call, links from the campaign to the Dashboard open in a new tab, so the call keeps running.', group: 'Logbook & Meeting in the Fog', title: 'Meeting in the Fog (the table call)', roles: 'DM, Player', goal: 'Play online with voice, video and the DM’s music, without losing the call while moving.', entry: 'Campaign Feed card; Overview session card; notification.',
+    sections: [
+      { t: 'Open and join', mode: 'now', role: 'both', n: [
+        ['FD', 's', 'Campaign Feed: Meeting in the Fog card', 'inc', 'any', { p: ['L1-1'], code: 'JS/Campaign/meeting/meeting-card.js' }],
+        ['NS', 'x', 'Server not set up → buttons disabled', 'mock', 'sys', {}],
+        ['SC', 's', 'Overview session card: Meeting in the Fog', 'ok', 'dm', { res: 'Joins if a room is open, otherwise goes to the Feed' }],
+        ['OR', 'a', 'DM: Open the room for “<next meeting>” / Start a different call', 'ok', 'dm', {}],
+        ['NT', 'y', 'Members notified “Meeting in the Fog is open” → Feed', 'ok', 'sys', { code: 'supabase/migrations/20261118120300_meeting_in_the_fog.sql', p: ['L1-3'] }],
+        ['JN', 'a', 'Player: Join', 'ok', 'pl', {}],
+        ['TK', 'y', 'Token (membership checked) → connect → mic asked now, camera off', 'ok', 'sys', { code: 'JS/Campaign/meeting/meeting-session.js' }],
+        ['PN', 's', 'Call panel (shell level), minimise to a dock', 'ok', 'any', {}],
+        ['MS', 'y', 'DM’s music shared by default; players follow, own volume', 'ok', 'sys', {}]],
+        e: [['FD', 'NS', 'not configured', 'f'], ['FD', 'OR'], ['SC', 'FD', 'no room yet'], ['OR', 'NT'], ['NT', 'JN'], ['FD', 'JN'], ['JN', 'TK'], ['OR', 'TK', 'DM joins'], ['TK', 'PN'], ['PN', 'MS', '', 'y']] },
+      { t: 'Stay in the call', mode: 'now', role: 'both', n: [
+        ['PN', 's', 'In the call', 'ok', 'any', {}],
+        ['MOVE', 'a', 'Move between campaign pages', 'ok', 'any', {}],
+        ['KEEP', 'o', 'The call continues', 'ok', 'any', {}],
+        ['DASH', 'a', 'Open a Dashboard link (sheet, plans, Foggy save)', 'inc', 'any', { p: ['L1-2'] }],
+        ['DROP', 'x', 'The call ends (it lives in the campaign shell)', 'inc', 'sys', { p: ['L1-2'] }],
+        ['LEAVE', 'a', 'Leave', 'ok', 'any', {}],
+        ['CLOSE', 'a', 'DM: Close the room for everyone', 'ok', 'dm', {}]],
+        e: [['PN', 'MOVE'], ['MOVE', 'KEEP'], ['PN', 'DASH'], ['DASH', 'DROP', '', 'f'], ['PN', 'LEAVE'], ['PN', 'CLOSE']] },
+      { t: 'Call control in the campaign bar', mode: 'new', role: 'both', n: [
+        ['NT', 'y', 'Notification links straight to Join', 'rec', 'sys', {}],
+        ['MT', 'y', 'Online meeting time → Join on the meeting card', 'rec', 'sys', {}],
+        ['BAR', 's', 'Campaign bar: “Join call · 3 in” / “In call”', 'rec', 'any', {}],
+        ['PN', 's', 'Call panel', 'ok', 'any', {}],
+        ['DL', 'a', 'A Dashboard link during the call', 'ok', 'any', {}],
+        ['NTB', 'y', 'Opens in a new tab, and says so', 'rec', 'sys', { perm: 'Decision U-10' }],
+        ['KEEP', 'o', 'The call continues', 'ok', 'any', {}]],
+        e: [['NT', 'BAR'], ['MT', 'BAR'], ['BAR', 'PN'], ['PN', 'DL'], ['DL', 'NTB'], ['NTB', 'KEEP']] }],
+    problems: [['L1-1', 'High', 'The call’s entry point is a Feed card', 'During a session people are on Combat, Map or Adventures.', 'Call control in the campaign bar on every page.'],
+      ['L1-2', 'High', 'Leaving the campaign shell ends the call', 'Many links leave it (E-5, E2-1, F2-1).', 'During a call, Dashboard links open in a new tab.'],
+      ['L1-3', 'Medium', 'The “room open” notification goes to the Feed', 'Nothing in the workspace shows a live call.', 'The notification links to Join; the bar shows the live call.']],
+    build: ['campaign-specialist (campaign-shell.js assigned; bar); the call modules stay as they are.'] });
+
+  journey({ id: 'L2', group: 'Logbook & Meeting in the Fog', title: 'Clip That and the Logbook', roles: 'DM, Player', goal: 'Keep the story with almost no effort; the DM decides what players see.', entry: 'Clip That dock on every campaign page; Campaign → Logbook.',
+    sections: [
+      { t: 'Moments become drafts', mode: 'now', role: 'both', n: [
+        ['DOCK', 's', 'Clip That dock (every campaign page)', 'ok', 'any', { code: 'JS/Campaign/clip-that.js' }],
+        ['LS', 'a', 'Listen (speech → text on this device; nothing uploaded)', 'ok', 'any', {}],
+        ['CL', 'a', 'Clip that (button or Alt+C)', 'ok', 'any', { res: 'The last 30 s of text (or typed text) + the session, encounter, round and turn' }],
+        ['WHO', 'd', 'Who clipped?', 'ok', 'sys', {}],
+        ['DMD', 'y', 'DM: draft memory + small card (fix, who said it, publish, delete)', 'ok', 'sys', {}],
+        ['PLF', 'y', 'Player: “✂ Clip” message in the Feed (everyone sees)', 'inc', 'sys', { p: ['L2-3'] }],
+        ['PICK', 'y', 'The DM’s Logbook turns it into a draft', 'ok', 'sys', {}],
+        ['ECB', 'y', 'End combat → battle draft', 'ok', 'sys', {}],
+        ['ESS', 'y', 'End session → recap draft', 'ok', 'sys', {}],
+        ['DR', 'o', 'Drafts in the Logbook (no review list)', 'inc', 'dm', { p: ['L2-1'] }]],
+        e: [['DOCK', 'LS'], ['DOCK', 'CL'], ['LS', 'CL', 'last 30 s'], ['CL', 'WHO'], ['WHO', 'DMD', 'DM'], ['WHO', 'PLF', 'player'], ['PLF', 'PICK', '', 'y'], ['DMD', 'DR'], ['PICK', 'DR'], ['ECB', 'DR'], ['ESS', 'DR']] },
+      { t: 'Review and publish', mode: 'now', role: 'both', n: [
+        ['LB', 's', 'Logbook: Archive · Sessions · Recaps · Campaign book · History', 'inc', 'dm', { code: 'JS/Campaign/pages/memories.js', p: ['L2-1', 'L2-2'] }],
+        ['WR', 'a', 'Write / edit a memory', 'ok', 'dm', { inp: 'Kind, players or DM only, text', perm: 'Text on every plan (migration 20261201130000, uncommitted: deployment not verified); pictures, video, Foggy recaps and the book need Adventurer or Dungeon Master' }],
+        ['PUB', 'a', 'Publish (asks first if DM-only)', 'ok', 'dm', {}],
+        ['DEL', 'a', 'Delete (confirm)', 'ok', 'dm', {}],
+        ['SES', 's', 'Sessions: record + private DM notes', 'ok', 'dm', { code: 'JS/Campaign/logbook-sessions.js' }],
+        ['FOG', 'a', 'Draft with Foggy+ → review before saving', 'ok', 'dm', {}],
+        ['REC', 's', 'Recaps: “Write a meeting recap”', 'inc', 'dm', { p: ['L2-2'] }],
+        ['PL', 's', 'Players read published memories', 'ok', 'pl', {}],
+        ['BK', 's', 'Campaign book: prices; checkout disabled, says why', 'mock', 'any', {}],
+        ['TL', 's', 'Timeline (repeats History)', 'inc', 'any', { p: ['L2-4'] }]],
+        e: [['LB', 'WR'], ['WR', 'PUB'], ['WR', 'DEL'], ['PUB', 'PL'], ['LB', 'SES'], ['SES', 'FOG'], ['LB', 'REC'], ['LB', 'BK'], ['PL', 'TL', 'also']] },
+      { t: 'One review list', mode: 'new', role: 'both', n: [
+        ['SRC', 'y', 'Clips · battles · session recaps', 'ok', 'sys', {}],
+        ['PLQ', 'y', 'Players’ clips → the DM’s review list', 'rec', 'sys', { perm: 'Decision L-D1 (policy change)' }],
+        ['REV', 's', 'Logbook opens on “To review (5)”', 'rec', 'dm', {}],
+        ['ACT', 'a', 'Publish / Edit / Delete / Keep private', 'rec', 'dm', {}],
+        ['SES', 's', 'Sessions: the one recap place', 'rec', 'dm', {}],
+        ['PL', 's', 'Players read what is published', 'ok', 'pl', {}]],
+        e: [['SRC', 'REV'], ['PLQ', 'REV'], ['REV', 'ACT'], ['ACT', 'PL', 'Publish'], ['REV', 'SES', 'recap']] }],
+    problems: [['L2-1', 'High', 'No “to review” list', 'Drafts arrive from four sources; the DM hunts through tabs.', 'Logbook opens on “To review (N)” when drafts exist.'],
+      ['L2-2', 'Medium', 'Two places to write recaps', 'Sessions and Recaps.', 'Merge Recaps into Sessions.'],
+      ['L2-3', 'Medium', 'Players’ clips are public before curation', '', 'Send them to the DM’s review list (L-D1), or style them as clip cards.'],
+      ['L2-4', 'Low', 'Timeline duplicates the Logbook', '', 'Remove from the sidebar (P-5).']],
+    build: ['campaign-specialist (memories.js, logbook-sessions.js). Clip routing for players: database policy → owner approval.'] });
+
+  // ===== Foggie =====
+  journey({ id: 'F', ex: 'F', built: 'After “Save to Homebrew” or “Save to an adventure”, a notice offers Open. Deleting a draft uses the in-app dialog.', group: 'Foggie', title: 'Foggie on the Dashboard', roles: 'Anyone with the plan', goal: 'Start, create, review, edit, save, then use the result in a campaign.', entry: 'Dashboard sidebar → Foggy (PRO tag).',
+    sections: [
+      { t: 'Start and create', mode: 'now', role: 'both', n: [
+        ['FG', 's', 'Dashboard → Foggy (PRO)', 'ok', 'any', { code: 'JS/Dashboard/foggy/foggy-ui.js' }],
+        ['ACC', 'd', 'Plan includes Foggy?', 'ok', 'sys', { auto: 'Decided by the database (foggy_access)' }],
+        ['LK', 'x', 'Lock: Adventurer = Foggie, DM plan = Foggie+ · See the plans', 'ok', 'sys', {}],
+        ['SW', 'd', 'Owner’s switch on?', 'mock', 'sys', { res: 'app_flags “foggy”; current value not verified' }],
+        ['OFF', 'x', 'Composer disabled, says why', 'mock', 'sys', {}],
+        ['TB', 's', 'Tabs: Chat · Write an adventure · Make · Pictures & maps · Music plan', 'ok', 'any', {}],
+        ['REQ', 'a', 'Type a request; kind; tone', 'ok', 'any', { inp: 'Request text (suggestions offered); kind: NPC, location, monster, item, spell, handout, map, portrait, outline; tone' }],
+        ['GEN', 'y', 'Server (Gemini): plan + daily cap → draft stored', 'ok', 'sys', { code: 'supabase/functions/foggy-generate; the browser never calls an AI' }],
+        ['DR', 'o', 'Draft in the library (“remaining today” shown)', 'ok', 'any', {}]],
+        e: [['FG', 'ACC'], ['ACC', 'LK', 'no', 'f'], ['ACC', 'SW', 'yes'], ['SW', 'OFF', 'no', 'f'], ['SW', 'TB', 'yes'], ['TB', 'REQ'], ['REQ', 'GEN'], ['GEN', 'DR']] },
+      { t: 'Review, save, use', mode: 'now', role: 'both', n: [
+        ['DR', 's', 'Draft', 'ok', 'any', {}],
+        ['EDN', 'x', 'No editing before saving', 'inc', 'sys', { p: ['F-1'] }],
+        ['SA', 'a', 'Save to an adventure (select)', 'ok', 'any', { res: 'Added to the adventure’s Assets, origin “foggy”' }],
+        ['SH', 'a', 'Save to Homebrew (monster, NPC, spell, item)', 'ok', 'any', { res: 'Real stat blocks' }],
+        ['AL', 'x', 'Failure → native alert', 'inc', 'sys', {}],
+        ['OK', 'o', '“Saved to Homebrew” text; no Open link', 'inc', 'any', { p: ['F-2'] }],
+        ['SHR', 'a', 'Later: Campaign → Bestiary → My homebrew → Share with this campaign', 'inc', 'dm', { p: ['F-2'] }],
+        ['USE', 'o', 'Campaign Bestiary → Combat', 'ok', 'dm', {}]],
+        e: [['DR', 'EDN'], ['DR', 'SA'], ['DR', 'SH'], ['SH', 'AL', '', 'f'], ['SA', 'OK'], ['SH', 'OK'], ['OK', 'SHR'], ['SHR', 'USE']] },
+      { t: 'Edit, save with Open, share', mode: 'new', role: 'both', n: [
+        ['DR', 's', 'Draft', 'ok', 'any', {}],
+        ['ED', 'a', 'Edit (inline)', 'rec', 'any', {}],
+        ['ST', 'a', 'Save to… (adventure / Homebrew)', 'rec', 'any', {}],
+        ['TO', 'y', 'Toast: “Saved to Homebrew · Open”', 'rec', 'sys', {}],
+        ['OPN', 'o', 'Opens the saved item', 'rec', 'any', {}],
+        ['SHC', 'a', 'Share with <campaign>', 'rec', 'dm', {}],
+        ['USE', 'o', 'Ready in the campaign Bestiary and Combat', 'ok', 'dm', {}]],
+        e: [['DR', 'ED'], ['ED', 'ST'], ['DR', 'ST'], ['ST', 'TO'], ['TO', 'OPN', 'Open'], ['TO', 'SHC'], ['SHC', 'USE']] }],
+    problems: [['F-1', 'Medium', 'A draft can’t be edited before saving', '', 'Inline Edit on the draft.'],
+      ['F-2', 'Medium', 'No Open link and no next step after saving', 'Using it in a campaign needs sharing the homebrew elsewhere.', 'Toast with Open and “Share with <campaign>”.'],
+      ['F-3', 'Low', 'Foggy vs Foggie in the interface', '', 'One name (U-2).']],
+    build: ['dashboard-specialist (foggy-ui.js, foggy-studio.js). No server change.'] });
+
+  journey({ id: 'F2', ex: 'F', group: 'Foggie', title: 'Foggie inside a campaign', roles: 'DM', goal: 'Use Foggie with the campaign’s context, without leaving it.', entry: 'Campaign sidebar → Foggy (DM only); Foggy features inside other pages.',
+    other: 'Players have no Foggy item. If they reach it, they read “Campaign Foggy is for the Dungeon Master of this campaign”.',
+    sections: [
+      { t: 'Today', mode: 'now', role: 'dm', n: [
+        ['SB', 's', 'Campaign sidebar → Foggy (DM, PRO)', 'ok', 'dm', { code: 'JS/Campaign/pages/foggy.js' }],
+        ['PL', 'd', 'DM has the Dungeon Master plan?', 'ok', 'sys', {}],
+        ['LK', 'x', 'Lock (an Adventurer DM has Foggie on the Dashboard only)', 'inc', 'sys', { p: ['F2-2'] }],
+        ['UI', 's', 'Same Foggy, campaign scope: campaign drafts and adventure', 'ok', 'dm', {}],
+        ['PRP', 'a', 'Prepare the next session (journey P1)', 'ok', 'dm', {}],
+        ['LI', 'a', 'Listen: music cues (Foggie+)', 'inc', 'dm', { res: 'Not exercised in this review (server foggy-listen)' }],
+        ['NAV', 'a', 'Links (plans, saved items)', 'inc', 'dm', { p: ['F2-1'] }],
+        ['OUT', 'x', 'Dashboard in the same tab: campaign and call left', 'inc', 'sys', { p: ['F2-1'] }],
+        ['CTX', 's', 'Foggy in context: Logbook recap, Combat Assist/Auto, Prepare, Guide wording', 'ok', 'dm', { res: 'Each one is reviewed before saving' }]],
+        e: [['SB', 'PL'], ['PL', 'LK', 'no', 'f'], ['PL', 'UI', 'yes'], ['UI', 'PRP'], ['UI', 'LI'], ['UI', 'NAV'], ['NAV', 'OUT', '', 'f'], ['UI', 'CTX', 'also']] },
+      { t: 'Proposed', mode: 'new', role: 'dm', n: [
+        ['UI', 's', 'Campaign Foggy', 'ok', 'dm', {}],
+        ['DR', 's', 'Draft', 'ok', 'dm', {}],
+        ['ST', 'a', 'Save to… (defaults to this campaign’s adventure)', 'rec', 'dm', {}],
+        ['SHR', 'a', 'Share with this campaign (homebrew)', 'rec', 'dm', {}],
+        ['NT', 'y', 'Dashboard links open in a new tab', 'rec', 'sys', {}],
+        ['LK', 's', 'Lock panel: what Adventurer has, what the top plan adds', 'rec', 'dm', {}]],
+        e: [['UI', 'DR'], ['DR', 'ST'], ['ST', 'SHR'], ['UI', 'NT']] }],
+    problems: [['F2-1', 'Medium', 'Links leave the campaign (and the call)', '', 'Open Dashboard links in a new tab.'],
+      ['F2-2', 'Medium', 'The plan split is hard to understand', 'Foggie on the Dashboard with Adventurer, Campaign Foggy only with the top plan.', 'The lock panel says what each plan includes.']],
+    build: ['campaign-specialist (pages/foggy.js navigate); dashboard-specialist (foggy-ui.js save defaults).'] });
+
+  // ===== Supporting =====
+  journey({ id: 'X1', group: 'Supporting', title: 'Free Marketplace and Store', roles: 'Anyone', goal: 'Get free official content; buy simple goods.', entry: 'Header icon next to the bell; Create Campaign content-source links.',
+    sections: [
+      { t: 'Today', mode: 'now', role: 'both', n: [
+        ['IC', 's', 'Header icon → Marketplace', 'ok', 'any', { code: 'JS/Dashboard/marketplace/market-page.js' }],
+        ['OR', 's', 'Originals (free)', 'ok', 'any', {}],
+        ['GET', 'a', 'Get it free', 'ok', 'any', {}],
+        ['HB', 'o', 'Added to Homebrew / Adventures', 'ok', 'any', {}],
+        ['ST', 's', 'Store', 'ok', 'any', {}],
+        ['CHK', 'a', 'Cart → checkout', 'mock', 'any', { res: 'Nothing ships; payment simulated while demo_payments is on; orders are real records' }],
+        ['CMN', 's', 'Community · creator · moderation', 'inc', 'any', { res: 'Out of scope (owner decision)' }]],
+        e: [['IC', 'OR'], ['OR', 'GET'], ['GET', 'HB'], ['IC', 'ST'], ['ST', 'CHK'], ['IC', 'CMN']] },
+      { t: 'Proposed', mode: 'new', role: 'both', n: [
+        ['MK', 's', 'Marketplace: free Originals only', 'rec', 'any', { perm: 'Decision P-4 (data kept)' }],
+        ['GET', 'a', 'Get it free', 'ok', 'any', {}],
+        ['TO', 'y', 'Toast “Added to Homebrew · Open”', 'rec', 'sys', {}],
+        ['ST', 's', 'Store (simple)', 'ok', 'any', {}],
+        ['CHK', 'a', 'Cart → checkout (demo until payments are on)', 'mock', 'any', {}]],
+        e: [['MK', 'GET'], ['GET', 'TO'], ['ST', 'CHK']] }],
+    problems: [['X1-1', 'Medium', 'Out-of-scope Marketplace areas still present', 'Community listings, creator pages, moderation.', 'Remove from the interface without deleting data (P-4).']],
+    build: ['dashboard-specialist (market-page.js views). No payment behavior change.'] });
+
+  journey({ id: 'X2', group: 'Supporting', title: 'Music in the campaign', roles: 'DM', goal: 'Set the mood at the table and in the call.', entry: 'Campaign → Music (DM); Combat More → music.',
+    other: 'Players hear music only through Meeting in the Fog sharing; they have no Music page.',
+    sections: [
+      { t: 'Today', mode: 'now', role: 'dm', n: [
+        ['MU', 's', 'Campaign → Music (DM)', 'ok', 'dm', { code: 'JS/Campaign/pages/music.js' }],
+        ['CTL', 'a', 'Controller, shortcuts (Space N P S), scenes & cues, playlists', 'ok', 'dm', {}],
+        ['LS', 'y', 'Playlists and scenes stored in this browser', 'inc', 'sys', { p: ['X2-1'] }],
+        ['CB', 's', 'Combat More → music; launcher offers music', 'inc', 'dm', {}],
+        ['SH', 'y', 'Shared to players through Meeting in the Fog', 'ok', 'sys', {}]],
+        e: [['MU', 'CTL'], ['CTL', 'LS', '', 'y'], ['CTL', 'SH'], ['CB', 'CTL']] },
+      { t: 'Proposed', mode: 'new', role: 'dm', n: [
+        ['MU', 's', 'Music (unchanged)', 'ok', 'dm', {}],
+        ['ENC', 'y', 'Encounter music plays on Start combat (journey C)', 'rec', 'sys', {}],
+        ['ACC', 'y', 'Playlists in the account (decision X-D1, later)', 'rec', 'sys', {}]],
+        e: [['ENC', 'MU'], ['MU', 'ACC', '', 'y']] }],
+    problems: [['X2-1', 'Medium', 'Playlists live in one browser', 'A DM on another device has none.', 'Account storage later (X-D1).']],
+    build: ['combat-music-specialist.'] });
+
+  journey({ id: 'X3', group: 'Supporting', title: 'Live signals and notifications', roles: 'Everyone', goal: 'Know what happens in my campaigns without checking every page.', entry: 'Notification bell; campaign sidebar badge.',
+    sections: [
+      { t: 'Today', mode: 'now', role: 'both', n: [
+        ['EV', 'y', 'Something happens in the campaign', 'ok', 'sys', {}],
+        ['SCH', 'y', 'Scheduling, the book, the call opening → database notification with a link', 'ok', 'sys', { code: 'private.notify_campaign / notify_user' }],
+        ['ONE', 'x', 'Delivered to the first browser only, then marked read', 'inc', 'sys', { code: 'JS/campaign-notifications.js' }],
+        ['FEED', 'y', 'Feed unread badge (the only badge)', 'ok', 'sys', {}],
+        ['NONE', 'x', 'No signal: combat / your turn, session started, joined, character ready, drafts, meeting changed', 'inc', 'sys', { p: ['X-2', 'X-7'] }]],
+        e: [['EV', 'SCH'], ['SCH', 'ONE', '', 'f'], ['EV', 'FEED'], ['EV', 'NONE', '', 'f']] },
+      { t: 'Proposed', mode: 'new', role: 'both', n: [
+        ['EV', 'y', 'Realtime events the shell already receives', 'ok', 'sys', {}],
+        ['BAR', 's', 'Campaign bar status: session · combat / your turn · call', 'rec', 'any', {}],
+        ['NT', 'y', 'Notifications for “away” events: joined, ready, meeting scheduled / changed / cancelled', 'rec', 'sys', {}],
+        ['ACC', 'y', 'Read state per account across devices (U-7, later)', 'rec', 'sys', {}]],
+        e: [['EV', 'BAR'], ['EV', 'NT'], ['NT', 'ACC', '', 'y']] }],
+    problems: [['X-2', 'High', 'No live status bar in the campaign', 'Session, combat, turn and call are invisible from other pages.', 'Campaign bar status area.'],
+      ['X-7', 'High', 'Changes that reach nobody', 'Direct meetings, edits, cancellations, joins, ready characters.', 'Notifications for those events.']],
+    build: ['campaign-specialist (campaign-shell.js assigned); notifications: database functions → owner approval.'] });
+
+  journey({ id: 'X4', group: 'Supporting', title: 'Campaign Feed', roles: 'DM, Player', goal: 'Talk with the party between and during sessions.', entry: 'Campaign → Feed (unread badge).',
+    sections: [
+      { t: 'Today', mode: 'now', role: 'both', n: [
+        ['FD', 's', 'Campaign → Feed', 'ok', 'any', { perm: 'DM and active members only (Row Level Security)', code: 'JS/Campaign/pages/feed.js' }],
+        ['LV', 'd', 'Realtime connected?', 'ok', 'sys', {}],
+        ['LIVE', 'y', 'New messages arrive live', 'ok', 'sys', {}],
+        ['RF', 'x', '“Live updates are not connected. Refresh”', 'ok', 'sys', {}],
+        ['WR', 'a', 'Write; Load older; delete my own (DM: any)', 'ok', 'any', { perm: 'Nobody deletes in an archived campaign' }],
+        ['SV', 'a', 'DM: Save a message to the Logbook', 'ok', 'dm', { next: 'A memory draft (journey L2)' }],
+        ['CL', 'y', 'Players’ clips appear as “✂ Clip:” messages', 'inc', 'sys', { p: ['L2-3'] }],
+        ['MC', 's', 'Meeting in the Fog card at the top', 'inc', 'any', { p: ['L1-1'] }]],
+        e: [['FD', 'LV'], ['LV', 'LIVE', 'yes'], ['LV', 'RF', 'no', 'f'], ['FD', 'WR'], ['WR', 'SV'], ['FD', 'CL'], ['FD', 'MC']] },
+      { t: 'Proposed', mode: 'new', role: 'both', n: [
+        ['FD', 's', 'Feed: the message board only', 'ok', 'any', {}],
+        ['CALL', 's', 'The call lives in the campaign bar (journey L1)', 'rec', 'any', {}],
+        ['CLP', 'y', 'Players’ clips go to the DM’s review list (journey L2)', 'rec', 'sys', {}]],
+        e: [['FD', 'CALL', 'moved'], ['FD', 'CLP', 'moved']] }],
+    problems: [['L1-1', 'High', 'The call’s entry point is a Feed card', '', 'Call control in the campaign bar.'], ['L2-3', 'Medium', 'Players’ clips are public before curation', '', 'Send them to the DM’s review list.']],
+    build: ['campaign-specialist.'] });
+
+  journey({ id: 'X5', built: 'Signed-out visitors can browse the same Monsters & Spells and the rules glossary at Pages/library.html (see E1).', group: 'Supporting', title: 'Monsters & Spells / Bestiary', roles: 'DM, Player', goal: 'Look up a monster or spell quickly, and use it in Combat.', entry: 'Dashboard → Monsters & Spells; Campaign → Bestiary; deep links from encounters.',
+    sections: [
+      { t: 'Today', mode: 'now', role: 'both', n: [
+        ['DB', 's', 'Dashboard → Monsters & Spells', 'ok', 'any', { auto: 'Tab, selection, search and filters kept for this browser tab', code: 'JS/Dashboard/compendium/compendium-page.js' }],
+        ['DL', 's', 'Deep link from an encounter → entry with “← Back to <origin>”', 'ok', 'any', {}],
+        ['CB', 's', 'Campaign → Bestiary (source shown: SRD / Campaign homebrew / My homebrew)', 'ok', 'any', { code: 'JS/Campaign/pages/bestiary.js' }],
+        ['WHO', 'd', 'DM or player?', 'ok', 'sys', {}],
+        ['ADD', 'a', 'DM: Add to the encounter (Combat)', 'ok', 'dm', {}],
+        ['SHR', 'a', 'DM: Share my homebrew with this campaign', 'ok', 'dm', {}],
+        ['SP', 's', 'Player: spells only (monster stat blocks are DM material)', 'ok', 'pl', {}]],
+        e: [['DL', 'DB', 'same page'], ['CB', 'WHO'], ['WHO', 'ADD', 'DM'], ['WHO', 'SHR', 'DM'], ['WHO', 'SP', 'player']] },
+      { t: 'Proposed', mode: 'new', role: 'both', n: [
+        ['ADD', 'a', 'Add to encounter', 'ok', 'dm', {}],
+        ['WH', 'd', 'Which: the running combat or a saved encounter?', 'rec', 'dm', {}],
+        ['GD', 's', 'Character Guide spell names link to their entry, inside the workspace', 'rec', 'pl', {}]],
+        e: [['ADD', 'WH']] }],
+    problems: [['P5-1', 'Medium', 'Two kinds of encounter, no single list', '', 'Add to encounter asks which one.']],
+    build: ['dashboard-specialist (compendium), campaign-specialist (Bestiary). Scope rule: a reference that serves Combat and the Character Guide.'] });
+
+  // Cross-journey problems (also in USER_FLOWS.md section 13)
+  var CROSS = [['X-1', 'High', 'Leaving the campaign shell loses context', 'Back links don’t cross shells and the call ends.', 'Cross-shell return links; during a session, Dashboard links open in a new tab.', ['E', 'G2', 'E2', 'F2', 'L1']],
+    ['X-3', 'High', 'Duplicates', 'Two prep pages (one broken), two recap places, four encounter entry points, Timeline vs Logbook.', 'One home per feature.', ['P1', 'L2', 'P5']],
+    ['X-4', 'High', 'Too much up front', 'The long create form, three ways to schedule, 13 wizard steps.', 'Progressive disclosure.', ['A', 'D', 'E']],
+    ['X-5', 'High', 'Browser-only data', 'Characters, playlists, the reader position.', 'Account storage (database decisions).', ['E', 'X2']],
+    ['X-6', 'Medium', 'Inconsistent confirmations', 'None, native confirm(), native alert(), the app’s dialog.', 'One confirm dialog; Undo for reversible actions.', ['C3', 'F']],
+    ['X-8', 'Medium', 'Names', 'Meetings vs Meeting in the Fog; Foggy vs Foggie; Dungeon Master the role vs the plan.', 'One glossary.', ['D', 'L1', 'F', 'E2']]];
+
+  var BUILD = [
+    [1, 'Retire the broken #prep page; sidebar “Prepare” → #foggy/prepare', 'P1-1', 'S', 'campaign-specialist', '', 'Built'],
+    [2, 'Campaign bar status area: session · combat / your turn · call control', 'X-2, B-1, C-1, L1-1, L1-3', 'M', 'campaign-specialist (+ combat-music-specialist)', '', ''],
+    [3, 'Player Combat: Map tab with state kept; End my turn; enter own initiative', 'B-2, B-3, P3-2, P3-3', 'L', 'combat-music-specialist', 'Maybe', 'Partly'],
+    [4, '“My character” drawer in Combat with the Guide’s turn advice', 'E-3, B-4', 'M', 'combat-music-specialist + dashboard-specialist', '', ''],
+    [5, 'Wizard from a campaign returns to it; level-up returns and records', 'E-1, G2-1', 'M', 'dashboard-specialist (fog-nav.js assigned)', '', 'Partly'],
+    [6, 'Cross-shell back links; Dashboard links in a new tab during a session or call', 'X-1, L1-2', 'M', 'Manager assigns fog-nav.js, router.js', '', 'Partly'],
+    [7, 'Create campaign: Name + Max players; Overview setup checklist', 'A-1, A-3, A-4, A-5', 'M', 'dashboard-specialist, campaign-specialist', 'Yes (A-D1)', 'Partly'],
+    [8, 'Join lands on “Choose your character”; invite link', 'C2-1, C2-2', 'S–M', 'dashboard-specialist, campaign-specialist', 'Maybe', 'Partly'],
+    [9, 'Notifications: joined, character ready, meeting scheduled / edited / rescheduled / cancelled', 'X-7, C2-3, S2-1', 'M', 'Manager', 'Yes', ''],
+    [10, 'Schedule: one “Find a date” entry; direct form as a link; rename to Schedule', 'D-1, D-3', 'M', 'campaign-specialist', '', ''],
+    [11, 'End session completes today’s meeting and carries its summary', 'S2-2', 'S', 'campaign-specialist', '', ''],
+    [12, 'Logbook “To review” list; merge Recaps into Sessions', 'L2-1, L2-2', 'M', 'campaign-specialist', '', ''],
+    [13, 'Reading Mode offers to set the current section; encounter music autoplay', 'C-2, C-3', 'S', 'campaign-specialist, combat-music-specialist', '', ''],
+    [14, 'Encounters lists every encounter with Run now', 'P5-1', 'M', 'combat-music-specialist', '', ''],
+    [15, 'Foggie: edit the draft; Save to… with Open; Share with campaign', 'F-1, F-2, F2-1', 'M', 'dashboard-specialist', '', 'Partly'],
+    [16, 'Archive with Undo; one confirm dialog', 'C3-1, X-6', 'M', 'Manager assigns the shared module', '', 'Built'],
+    [17, 'Entry logic and public Dashboard', 'E1-1', 'L', 'Manager, dashboard-specialist; security review', '', 'Built (home page)'],
+    [18, 'Remove out-of-scope entries (community Marketplace, creator, Academy, Timeline, social profile)', 'X1-1, L2-4', 'M', 'Manager, specialists', 'No (data kept)', 'Partly'],
+    [19, 'Account storage for characters (and playlists)', 'E-2, X2-1', 'L', 'Manager', 'Yes', ''],
+    [20, 'Loading line + error panel on every page that fetches; Foggy alert → inline message', 'States', 'S–M', 'campaign-specialist, dashboard-specialist', '', ''],
+    [21, '“Edit the text in Adventures ↗” in campaign Editing Mode; reader/editor links in a new tab during a session', 'P0-1, P0-2', 'S', 'campaign-specialist', '', '']];
+  var DECISIONS = [['A-D1', 'Create a campaign without an adventure (database rule relaxed at creation; still required to Start)', 'Yes'],
+    ['E-D1', 'Store characters in the account, not only the browser', 'Yes'], ['E-D2', '“Suggested build” defaults in the wizard', 'Yes, after E-D1'],
+    ['L-D1', 'Players’ clips go to the DM’s review list instead of the Feed', 'Yes'], ['B-D1', '“Players end their own turns” on by default for new encounters', 'Yes; the DM can turn it off'],
+    ['X-D1', 'Account storage for playlists and scenes', 'Later'], ['P-1', 'Entry logic and public Dashboard', 'Approved; built as a public home page'], ['P-4', 'Remove out-of-scope features from the interface (data kept)', 'Yes'],
+    ['P-5', 'Remove Timeline from the sidebar', 'Yes'], ['U-1', 'Rename Meetings → Schedule; call control in the campaign bar', 'Yes'], ['U-2', 'Product and plan names', 'Owner decision; the app still says “Foggy”'],
+    ['U-3', 'Invite links in addition to codes', 'Yes'], ['U-7', 'Notification read state per account', 'Later (database)'], ['U-10', 'During a session or call, Dashboard links open in a new tab', 'Approved; built for calls']];
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // State
+  var BY = {}; J.forEach(function (j) { BY[j.id] = j; });
+  var PROBLEMS = []; J.forEach(function (j) { j.problems.forEach(function (p) {
+    var had = PROBLEMS.filter(function (q) { return q.id === p[0]; })[0];
+    if (had) { if (had.j.indexOf(j.id) < 0) had.j.push(j.id); return; }
+    PROBLEMS.push({ id: p[0], sev: p[1], title: p[2], detail: p[3], fix: p[4], j: [j.id] }); }); });
+  CROSS.forEach(function (p) { if (!PROBLEMS.some(function (q) { return q.id === p[0]; })) PROBLEMS.push({ id: p[0], sev: p[1], title: p[2], detail: p[3], fix: p[4], j: p[5], cross: true }); });
+  var S = { view: 'journeys', j: 'A', persp: 'all', mode: 'now', sel: null, sev: 'all' };
+  try { var st = JSON.parse(localStorage.getItem('fod_uf3') || '{}'); ['persp', 'mode'].forEach(function (k) { if (st[k]) S[k] = st[k]; }); } catch (e) {}
+  function save() { try { localStorage.setItem('fod_uf3', JSON.stringify({ persp: S.persp, mode: S.mode })); } catch (e) {} }
+  function readHash() {
+    var h = location.hash.replace(/^#/, ''); if (!h) return;
+    var q = {}; h.split('&').forEach(function (kv) { var p = kv.split('='); q[p[0]] = decodeURIComponent(p[1] || ''); });
+    if (q.view) S.view = q.view; if (q.j && BY[q.j]) S.j = q.j; if (q.p) S.persp = q.p; if (q.m) S.mode = q.m;
+  }
+  function writeHash() { var h = '#view=' + S.view + (S.view === 'journeys' ? '&j=' + S.j + '&p=' + S.persp + '&m=' + S.mode : ''); if (location.hash !== h) history.replaceState(null, '', h); }
+
+  function secVisible(sec) { return sec.mode === S.mode && (S.persp === 'all' || sec.role === 'both' || (S.persp === 'dm' ? sec.role === 'dm' : sec.role === 'player')); }
+  function dimmed(who) { return S.persp === 'dm' ? who === 'pl' : S.persp === 'player' ? who === 'dm' : false; }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Sidebar
+  function renderList() {
+    var html = '', last = '';
+    J.forEach(function (j) {
+      if (j.group !== last) { html += '<div class="group">' + esc(j.group) + '</div>'; last = j.group; }
+      var counts = { brk: 0, inc: 0 };
+      j.sections.forEach(function (s) { if (s.mode !== 'now') return; s.n.forEach(function (n) { if (counts[n[3]] != null) counts[n[3]]++; }); });
+      var has = j.sections.some(function (s) { return s.mode === S.mode && (S.persp === 'all' || s.role === 'both' || (S.persp === 'dm' ? s.role === 'dm' : s.role === 'player')); });
+      html += '<button type="button" class="jlink' + (j.id === S.j && S.view === 'journeys' ? ' cur' : '') + (has ? '' : ' off') + '" data-j="' + j.id + '" title="' + (has ? '' : 'No steps for this perspective') + '">' +
+        '<span class="id">' + esc(j.id) + '</span><span>' + esc(j.title) + (j.ex ? ' <span class="faint">(' + j.ex + ')</span>' : '') + '</span>' +
+        '<span class="cnt">' + (counts.brk ? '<i class="s-brk" title="Broken steps today">✕' + counts.brk + '</i>' : '') + (counts.inc ? '<i class="s-inc" title="Incomplete steps today">◐' + counts.inc + '</i>' : '') + '</span></button>';
+    });
+    $('#jlist').innerHTML = html;
+    $$('[data-persp]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.persp === S.persp)); });
+    $$('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)); });
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Layout of one section (layered graph: back-edge detection, longest-path ranks, barycenter ordering)
+  var W = 184, GX = 28, GY = 58, PAD = 22;
+  function layout(sec) {
+    var nodes = sec.n.map(function (a, i) { return { id: a[0], kind: a[1], label: a[2], st: a[3], who: a[4], d: a[5] || {}, idx: i }; });
+    var byId = {}; nodes.forEach(function (n) { byId[n.id] = n; });
+    var edges = sec.e.filter(function (a) { return byId[a[0]] && byId[a[1]]; }).map(function (a, i) {
+      var f = a[3] || ''; return { i: i, from: a[0], to: a[1], label: a[2] || '', fail: f.indexOf('f') >= 0, back: f.indexOf('b') >= 0, auto: f.indexOf('y') >= 0 };
+    });
+    var out = {}, inc = {}; nodes.forEach(function (n) { out[n.id] = []; inc[n.id] = []; });
+    edges.forEach(function (e) { out[e.from].push(e); inc[e.to].push(e); });
+    var color = {};
+    function dfs(u) { color[u] = 1; out[u].forEach(function (e) { if (e.back) return; if (color[e.to] === 1) e.back = true; else if (!color[e.to]) dfs(e.to); }); color[u] = 2; }
+    nodes.forEach(function (n) { if (!inc[n.id].some(function (e) { return !e.back; }) && !color[n.id]) dfs(n.id); });
+    nodes.forEach(function (n) { if (!color[n.id]) dfs(n.id); });
+    nodes.forEach(function (n) { n.rank = 0; });
+    for (var it = 0, ch = true; ch && it < 60; it++) { ch = false; edges.forEach(function (e) { if (e.back) return; var a = byId[e.from], b = byId[e.to]; if (b.rank < a.rank + 1) { b.rank = a.rank + 1; ch = true; } }); }
+    var maxR = 0; nodes.forEach(function (n) { if (n.rank > maxR) maxR = n.rank; });
+    var rows = []; for (var r = 0; r <= maxR; r++) rows.push([]);
+    nodes.forEach(function (n) { rows[n.rank].push(n); });
+    function setPos() { rows.forEach(function (row) { row.forEach(function (n, i) { n.pos = i - (row.length - 1) / 2; }); }); }
+    setPos();
+    function sweep(down) {
+      (down ? rows : rows.slice().reverse()).forEach(function (row) {
+        row.forEach(function (n) {
+          var nb = (down ? inc[n.id] : out[n.id]).filter(function (e) { return !e.back; }).map(function (e) { return byId[down ? e.from : e.to]; })
+            .filter(function (m) { return down ? m.rank < n.rank : m.rank > n.rank; });
+          n.bary = nb.length ? nb.reduce(function (s, m) { return s + m.pos; }, 0) / nb.length : n.pos;
+        });
+        row.sort(function (a, b) { return (a.bary - b.bary) || (a.idx - b.idx); });
+        row.forEach(function (n, i) { n.pos = i - (row.length - 1) / 2; });
+      });
+    }
+    for (var k = 0; k < 4; k++) { sweep(true); sweep(false); }
+    var maxLen = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+    var innerW = maxLen * W + (maxLen - 1) * GX;
+    nodes.forEach(function (n) { n.x = PAD + innerW / 2 + n.pos * (W + GX) - W / 2; });
+    return { nodes: nodes, edges: edges, byId: byId, out: out, inc: inc, rows: rows, width: innerW + PAD * 2 };
+  }
+
+  function stBadge(st, cls) { var s = STATUS[st]; return '<span class="' + (cls || 'badge ' + s[2]) + '">' + s[0] + ' ' + s[1] + '</span>'; }
+  function nodeHTML(n, si) {
+    var cls = 'node k-' + n.kind + ' st-' + n.st + (dimmed(n.who) ? ' dim' : '');
+    var pc = (n.d.p || []).length;
+    return '<button type="button" class="' + cls + '" data-sec="' + si + '" data-id="' + esc(n.id) + '" aria-label="' + esc(KIND[n.kind] + ': ' + n.label + ', ' + STATUS[n.st][1]) + '">' +
+      (pc ? '<span class="pm" title="' + pc + ' problem(s)">' + pc + '</span>' : '') +
+      '<span class="k"><span>' + KIND[n.kind] + '</span><span>' + WHO[n.who] + '</span></span>' + esc(n.label) +
+      '<span class="st s-' + n.st + '"><span>' + STATUS[n.st][0] + '</span>' + STATUS[n.st][1] + '</span></button>';
+  }
+
+  var LAYOUTS = [];
+  function drawSection(si, sec, host) {
+    var L = layout(sec); LAYOUTS[si] = L;
+    var chart = host.querySelector('.chart'), canvas = host.querySelector('.canvas');
+    canvas.innerHTML = L.nodes.map(function (n) { return nodeHTML(n, si); }).join('');
+    var y = PAD;
+    L.rows.forEach(function (row) {
+      var h = 0;
+      row.forEach(function (n) { n.el = canvas.querySelector('[data-id="' + n.id + '"]'); n.h = n.el.offsetHeight; if (n.h > h) h = n.h; });
+      row.forEach(function (n) { n.y = y; n.el.style.left = n.x + 'px'; n.el.style.top = n.y + 'px'; });
+      row.top = y; row.bot = y + h;
+      y += h + GY;
+    });
+    var height = y - GY + PAD;
+    L.nodes.forEach(function (n) {
+      var o = L.out[n.id].filter(function (e) { return !e.back && L.byId[e.to].rank > n.rank; }).sort(function (a, b) { return L.byId[a.to].x - L.byId[b.to].x; });
+      o.forEach(function (e, i) { e.so = (i - (o.length - 1) / 2) * Math.min(16, 140 / Math.max(1, o.length)); });
+      var ii = L.inc[n.id].filter(function (e) { return !e.back && L.byId[e.from].rank < n.rank; }).sort(function (a, b) { return L.byId[a.from].x - L.byId[b.from].x; });
+      ii.forEach(function (e, i) { e.to_o = (i - (ii.length - 1) / 2) * Math.min(16, 140 / Math.max(1, ii.length)); });
+    });
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.innerHTML = '<defs>' + [['ok', 'var(--edge)'], ['fail', 'var(--fod-danger)'], ['auto', 'var(--fod-info)'], ['hl', 'var(--fod-accent-text)']].map(function (m) {
+      return '<marker id="m' + si + '-' + m[0] + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:' + m[1] + '"/></marker>';
+    }).join('') + '</defs>';
+    var maxX = L.width, backCount = 0;
+    L.edges.forEach(function (e) {
+      var s = L.byId[e.from], t = L.byId[e.to], d;
+      if (!e.back && t.rank > s.rank) {
+        var sx = s.x + W / 2 + (e.so || 0), sy = s.y + s.h, tx = t.x + W / 2 + (e.to_o || 0), ty = t.y - 2;
+        // an edge that skips rows passes each row in between through a gap, never through a node
+        var pts = [[sx, sy]];
+        for (var rk = s.rank + 1; rk < t.rank; rk++) {
+          var row = L.rows[rk], want = sx + (tx - sx) * (rk - s.rank) / (t.rank - s.rank);
+          var xs = row.map(function (m) { return m.x; }).sort(function (a, b) { return a - b; });
+          var blocked = xs.some(function (x) { return want > x - 8 && want < x + W + 8; });
+          if (blocked) {
+            var cands = [xs[0] - GX / 2, xs[xs.length - 1] + W + GX / 2];
+            for (var q = 0; q < xs.length - 1; q++) cands.push((xs[q] + W + xs[q + 1]) / 2);
+            want = cands.sort(function (a, b) { return Math.abs(a - want) - Math.abs(b - want); })[0];
+          }
+          pts.push([want, row.top - 4], [want, row.bot + 4]);
+        }
+        pts.push([tx, ty]);
+        d = 'M' + sx + ',' + sy;
+        for (var pi = 1; pi < pts.length; pi++) {
+          var a0 = pts[pi - 1], a1 = pts[pi];
+          if (pi % 2 === 0 && pi < pts.length - 1) { d += ' L' + a1[0] + ',' + a1[1]; continue; } // straight through the row's gap
+          var dy = Math.max(18, (a1[1] - a0[1]) * 0.5);
+          d += ' C' + a0[0] + ',' + (a0[1] + dy) + ' ' + a1[0] + ',' + (a1[1] - dy) + ' ' + a1[0] + ',' + a1[1];
+        }
+        e.labelY = ty - 20;
+      } else if (!e.back && t.rank === s.rank) {
+        var right = t.x > s.x, x1 = right ? s.x + W : s.x, y1 = s.y + s.h / 2, x2 = right ? t.x : t.x + W, y2 = t.y + t.h / 2, mx = (x1 + x2) / 2;
+        d = 'M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + (x2 + (right ? -2 : 2)) + ',' + y2;
+      } else {
+        // back edge: orthogonal route through the gaps between rows (down, out to the right of every node it passes, up, in),
+        // so neither the line nor its label crosses a node
+        var r0 = Math.min(s.rank, t.rank), r1 = Math.max(s.rank, t.rank), right = Math.max(s.x, t.x) + W;
+        L.nodes.forEach(function (m) { if (m.rank >= r0 && m.rank <= r1 && m.x + W > right) right = m.x + W; });
+        var off = (backCount++ % 3) * 7, rr = 8;
+        var sx = s.x + W - 18 - off, sy = s.y + s.h, g1 = L.rows[s.rank].bot + GY / 2 - 8 + off;
+        var tx = t.x + W - 18 - off, ty = t.y - 2, g2 = L.rows[t.rank].top - GY / 2 + 8 - off;
+        var cx = right + 22 + off * 2;
+        if (cx + 24 > maxX) maxX = cx + 24;
+        d = 'M' + sx + ',' + sy + ' L' + sx + ',' + (g1 - rr) + ' Q' + sx + ',' + g1 + ' ' + (sx + rr) + ',' + g1 + ' L' + (cx - rr) + ',' + g1 +
+          ' Q' + cx + ',' + g1 + ' ' + cx + ',' + (g1 - rr) + ' L' + cx + ',' + (g2 + rr) + ' Q' + cx + ',' + g2 + ' ' + (cx - rr) + ',' + g2 +
+          ' L' + (tx + rr) + ',' + g2 + ' Q' + tx + ',' + g2 + ' ' + tx + ',' + (g2 + rr) + ' L' + tx + ',' + ty;
+        e.apex = { x: cx + 5, y: (g1 + g2) / 2 };
+      }
+      e.kindC = e.fail ? 'fail' : e.auto ? 'auto' : 'ok';
+      var p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', d); p.setAttribute('class', 'edge ' + (e.fail ? 'fail ' : '') + (e.auto ? 'auto ' : '') + (e.back ? 'back' : ''));
+      p.setAttribute('marker-end', 'url(#m' + si + '-' + e.kindC + ')'); p.dataset.from = e.from; p.dataset.to = e.to;
+      svg.appendChild(p); e.path = p;
+    });
+    svg.setAttribute('width', maxX); svg.setAttribute('height', height);
+    canvas.insertBefore(svg, canvas.firstChild);
+    var placed = [];
+    L.edges.forEach(function (e) {
+      if (!e.label) return;
+      var p = e.path, len = p.getTotalLength(), pt;
+      if (e.labelY != null) { var lo = 0, hi = len; for (var k = 0; k < 22; k++) { var m = (lo + hi) / 2; if (p.getPointAtLength(m).y < e.labelY) lo = m; else hi = m; } pt = p.getPointAtLength(lo); }
+      else pt = p.getPointAtLength(len / 2);
+      var el = document.createElement('span'); el.className = 'elabel ' + (e.kindC === 'ok' ? '' : e.kindC);
+      el.textContent = e.label; el.dataset.from = e.from; el.dataset.to = e.to; el.style.left = pt.x + 'px'; el.style.top = pt.y + 'px';
+      canvas.appendChild(el);
+      if (e.apex) { // back loop: label starts just right of the loop's apex
+        pt = { x: e.apex.x + el.offsetWidth / 2, y: e.apex.y };
+        el.style.left = pt.x + 'px'; el.style.top = pt.y + 'px';
+        if (pt.x + el.offsetWidth / 2 + 8 > maxX) maxX = pt.x + el.offsetWidth / 2 + 8;
+      }
+      var r = { x: pt.x - el.offsetWidth / 2, y: pt.y - el.offsetHeight / 2, w: el.offsetWidth, h: el.offsetHeight };
+      for (var t = 0; t < 4; t++) { var hit = placed.filter(function (o) { return r.x < o.x + o.w + 4 && o.x < r.x + r.w + 4 && r.y < o.y + o.h + 2 && o.y < r.y + r.h + 2; })[0]; if (!hit) break; r.y = hit.y - r.h - 3; }
+      el.style.top = (r.y + r.h / 2) + 'px'; placed.push(r);
+    });
+    canvas.style.width = maxX + 'px'; canvas.style.height = height + 'px';
+    L.cw = maxX; L.ch = height; L.chart = chart; L.canvas = canvas;
+    fit(L);
+  }
+  function fit(L) {
+    var avail = L.chart.clientWidth, s = Math.min(1, avail / L.cw);
+    if (s < 0.74) s = 1; // too small to read: scroll sideways instead
+    L.canvas.style.transform = s < 1 ? 'scale(' + s + ')' : '';
+    L.canvas.style.marginInline = s === 1 && L.cw < avail ? 'auto' : '0';
+    L.chart.style.height = (L.ch * s + 2) + 'px';
+    var hint = L.chart.parentElement.querySelector('.scroll-hint'); if (hint) hint.hidden = !(s === 1 && L.cw > avail + 2);
+  }
+  window.addEventListener('resize', function () { LAYOUTS.forEach(function (L) { if (L && L.chart) fit(L); }); });
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Details
+  function fieldsHTML(n) {
+    var d = n.d, h = '';
+    FIELDS.forEach(function (f) { if (d[f[0]]) h += '<div class="' + (f[0] === 'auto' ? 'auto' : '') + '"><b>' + f[1] + '</b><p>' + (f[0] === 'code' ? '<code>' + esc(d[f[0]]) + '</code>' : esc(d[f[0]])) + '</p></div>'; });
+    return h;
+  }
+  function connHTML(si, n) {
+    var L = LAYOUTS[si], outs = L.out[n.id], ins = L.inc[n.id], h = '';
+    if (outs.length) h += '<div><b>Leads to</b>' + outs.map(function (e) { return '<button type="button" class="conn" data-goto="' + si + ':' + e.to + '">→ ' + esc(L.byId[e.to].label) + (e.label ? ' <small>(' + esc(e.label) + ')</small>' : '') + '</button>'; }).join('') + '</div>';
+    else h += '<div><b>Leads to</b><p class="faint">End of this section</p></div>';
+    if (ins.length) h += '<div><b>Comes from</b>' + ins.map(function (e) { return '<button type="button" class="conn" data-goto="' + si + ':' + e.from + '">← ' + esc(L.byId[e.from].label) + '</button>'; }).join('') + '</div>';
+    return h;
+  }
+  function probChips(n) {
+    return (n.d.p || []).map(function (id) { var p = PROBLEMS.filter(function (q) { return q.id === id; })[0]; return p ? '<button type="button" class="badge ' + sevCls(p.sev) + ' chip" data-prob="' + id + '">' + id + ' · ' + esc(p.title) + '</button>' : ''; }).join(' ');
+  }
+  function sevCls(s) { return s === 'High' ? 'b-danger' : s === 'Medium' ? 'b-warning' : 'b-neutral'; }
+  function renderPanel() {
+    var host = $('#dpanel'); if (!host) return;
+    if (!S.sel) { host.innerHTML = '<p class="eyebrow">Step details</p><p class="empty" style="margin-top:8px">Select a step in a flowchart to see how the user arrives, what they can do, the result, where it leads and how they return.</p>'; return; }
+    var L = LAYOUTS[S.sel.si], n = L && L.byId[S.sel.id]; if (!n) return;
+    host.innerHTML = '<p class="eyebrow">' + KIND[n.kind] + ' · ' + WHO[n.who] + '</p><h3>' + esc(n.label) + '</h3><div class="row" style="margin-bottom:12px">' + stBadge(n.st) + '</div>' +
+      '<div class="fields">' + fieldsHTML(n) + connHTML(S.sel.si, n) + ((n.d.p || []).length ? '<div><b>Problems here</b><div class="row" style="margin-top:4px">' + probChips(n) + '</div></div>' : '') + '</div>';
+  }
+  function select(si, id, scroll) {
+    S.sel = id == null ? null : { si: si, id: id };
+    $$('#view-journeys .node').forEach(function (el) { el.classList.toggle('sel', !!S.sel && +el.dataset.sec === S.sel.si && el.dataset.id === S.sel.id); });
+    $$('#view-journeys .sec').forEach(function (secEl) {
+      var k = +secEl.dataset.sec;
+      $$('.edge, .elabel', secEl).forEach(function (p) {
+        var on = !!S.sel && S.sel.si === k && (p.dataset.from === S.sel.id || p.dataset.to === S.sel.id);
+        p.classList.toggle('hl', on);
+        if (p.tagName.toLowerCase() === 'path') { var base = p.classList.contains('fail') ? 'fail' : p.classList.contains('auto') ? 'auto' : 'ok'; p.setAttribute('marker-end', 'url(#m' + k + '-' + (on ? 'hl' : base) + ')'); }
+      });
+    });
+    $$('#view-journeys .step').forEach(function (el) { var on = !!S.sel && el.dataset.key === S.sel.si + ':' + S.sel.id; el.classList.toggle('sel', on); });
+    renderPanel();
+    if (S.sel && window.matchMedia('(max-width: 1240px)').matches) {
+      var stepEl = $('#view-journeys .step[data-key="' + si + ':' + id + '"]');
+      if (stepEl) { stepEl.parentElement.open = true; stepEl.open = true; if (scroll !== false) stepEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Journey view
+  function renderJourney() {
+    var j = BY[S.j], view = $('#view-journeys');
+    var vis = []; j.sections.forEach(function (s, i) { if (secVisible(s)) vis.push(i); });
+    var counts = {}; Object.keys(STATUS).forEach(function (k) { counts[k] = 0; });
+    var nAuto = 0, nAct = 0;
+    vis.forEach(function (i) { j.sections[i].n.forEach(function (n) { counts[n[3]]++; if (n[1] === 'y') nAuto++; if (n[1] === 'a') nAct++; }); });
+    var head = '<div class="page-head"><span class="eyebrow">' + esc(j.group) + ' · Journey ' + esc(j.id) + (j.ex ? ' · example ' + j.ex + ' in the brief' : '') + '</span><h1>' + esc(j.title) + '</h1><p>' + esc(j.goal) + '</p>' +
+      '<div class="jmeta"><div><b>Roles</b>' + esc(j.roles) + '</div><div><b>Entry points</b>' + esc(j.entry) + '</div><div><b>Showing</b>' + (S.mode === 'now' ? 'Today, as the code works' : 'Proposed flow') + ' · ' + (S.persp === 'all' ? 'both perspectives' : S.persp === 'dm' ? 'Dungeon Master' : 'Player') + '</div></div>' +
+      '<div class="summary">' + Object.keys(STATUS).filter(function (k) { return counts[k]; }).map(function (k) { return '<span class="badge ' + STATUS[k][2] + '">' + STATUS[k][0] + ' ' + counts[k] + ' ' + STATUS[k][1] + '</span>'; }).join('') +
+      '<span class="badge b-neutral">' + nAct + ' user actions</span><span class="badge b-info">⚙ ' + nAuto + ' automatic</span></div></div>';
+    var body = '';
+    if (!vis.length) {
+      body += '<div class="note info">' + esc(S.persp === 'player' ? (j.other || 'No player steps in this journey.') : S.persp === 'dm' ? (j.other || 'No Dungeon Master steps in this journey.') : 'Nothing to show.') + ' <button type="button" class="btn-link" data-persp-go="all">Show both perspectives</button></div>';
+    }
+    if (j.built) body += '<div class="note info"><b>Built 2026-12-04.</b> ' + esc(j.built) + '</div>';
+    if (j.dmNote && S.persp !== 'player') body += '<div class="note">' + esc(j.dmNote) + '</div>';
+    if (S.mode === 'now') body += '<div class="note info">Switch to <button type="button" class="btn-link" data-mode-go="new">Proposed</button> to see the simplified flow for this journey.</div>';
+    vis.forEach(function (i, k) {
+      var s = j.sections[i];
+      body += '<section class="sec" data-sec="' + i + '"><div class="sec-head"><span class="num">' + (k + 1) + '/' + vis.length + '</span><h2>' + esc(s.t) + '</h2>' +
+        '<span class="badge ' + (s.role === 'dm' ? 'b-gold' : s.role === 'player' ? 'b-info' : 'b-neutral') + '">' + (s.role === 'dm' ? 'Dungeon Master' : s.role === 'player' ? 'Player' : 'DM and players') + '</span>' +
+        (s.mode === 'new' ? '<span class="badge b-info">Proposed</span>' : '<span class="badge b-neutral">Today</span>') + '</div>' +
+        '<p class="scroll-hint faint" hidden>Scroll the chart sideways, or open “Steps in order” below.</p><div class="chart"><div class="canvas"></div></div><details class="steps"><summary>Steps in order (' + s.n.length + '), expandable</summary><div class="slist"></div></details></section>';
+    });
+    // problems + build
+    var probs = j.problems;
+    body += '<section class="sec"><div class="sec-head"><h2>Problems found</h2><span class="badge b-danger">' + probs.length + '</span></div><div class="plist">' +
+      probs.map(function (p) { return '<div class="prob sev-' + p[1] + '" id="prob-' + p[0] + '"><h4><code>' + p[0] + '</code>' + esc(p[2]) + ' <span class="badge ' + sevCls(p[1]) + '">' + p[1] + '</span></h4>' + (p[3] ? '<p>' + esc(p[3]) + '</p>' : '') + '<p class="fix">' + esc(p[4]) + '</p>' + stepLinks(j, p[0]) + '</div>'; }).join('') + '</div></section>';
+    body += '<section class="sec"><div class="sec-head"><h2>What it takes to build</h2><span class="badge b-info">' + (j.built ? 'Partly built: see the note above' : 'Not started') + '</span></div><ul class="build">' + j.build.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></section>';
+    view.innerHTML = head + '<div class="jgrid"><div>' + body + '</div><aside class="dpanel panel" id="dpanel" aria-live="polite"></aside></div>';
+    LAYOUTS = [];
+    vis.forEach(function (i) {
+      var host = view.querySelector('.sec[data-sec="' + i + '"]');
+      drawSection(i, j.sections[i], host);
+      var L = LAYOUTS[i], order = [];
+      L.rows.forEach(function (row) { row.slice().sort(function (a, b) { return a.x - b.x; }).forEach(function (n) { order.push(n); }); });
+      host.querySelector('.slist').innerHTML = order.map(function (n, k) {
+        return '<details class="step" data-key="' + i + ':' + n.id + '"><summary><span class="n">' + (k + 1) + '</span><span class="t"><small>' + KIND[n.kind] + ' · ' + WHO[n.who] + '</small>' + esc(n.label) + '</span>' + stBadge(n.st) + '</summary>' +
+          '<div class="body"><div class="fields">' + fieldsHTML(n) + connHTML(i, n) + ((n.d.p || []).length ? '<div><b>Problems here</b><div class="row" style="margin-top:4px">' + probChips(n) + '</div></div>' : '') + '</div></div></details>';
+      }).join('');
+    });
+    if (S.sel && !(LAYOUTS[S.sel.si] && LAYOUTS[S.sel.si].byId[S.sel.id])) S.sel = null;
+    select(S.sel ? S.sel.si : null, S.sel ? S.sel.id : null, false);
+  }
+  function stepLinks(j, pid) {
+    var out = [];
+    j.sections.forEach(function (s, i) { if (!secVisible(s)) return; s.n.forEach(function (n) { if ((n[5] && n[5].p || []).indexOf(pid) >= 0) out.push('<button type="button" class="badge b-neutral chip" data-goto="' + i + ':' + n[0] + '">Step: ' + esc(n[2]) + '</button>'); }); });
+    return out.length ? '<div class="row">' + out.join('') + '</div>' : '';
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Other views
+  function renderProblems() {
+    var order = { High: 0, Medium: 1, Low: 2 };
+    var list = PROBLEMS.filter(function (p) { return S.sev === 'all' || p.sev === S.sev; }).sort(function (a, b) { return order[a.sev] - order[b.sev]; });
+    var cnt = { High: 0, Medium: 0, Low: 0 }; PROBLEMS.forEach(function (p) { cnt[p.sev]++; });
+    $('#view-problems').innerHTML = '<div class="page-head"><span class="eyebrow">Every journey</span><h1>All problems</h1><p>Problems found in the code, per journey, plus the cross-journey ones. Each has a concrete fix. Open a journey to see the steps it affects.</p></div>' +
+      '<div class="filters">' + ['all', 'High', 'Medium', 'Low'].map(function (s) { return '<button type="button" class="btn" data-sev="' + s + '" aria-pressed="' + (S.sev === s) + '"' + (S.sev === s ? ' style="border-color:var(--fod-accent-text)"' : '') + '>' + (s === 'all' ? 'All (' + PROBLEMS.length + ')' : s + ' (' + cnt[s] + ')') + '</button>'; }).join('') + '</div>' +
+      '<div class="plist">' + list.map(function (p) {
+        return '<div class="prob sev-' + p.sev + '"><h4><code>' + p.id + '</code>' + esc(p.title) + ' <span class="badge ' + sevCls(p.sev) + '">' + p.sev + '</span>' + (p.cross ? '<span class="badge b-gold">Cross-journey</span>' : '') + '</h4>' +
+          (p.detail ? '<p>' + esc(p.detail) + '</p>' : '') + '<p class="fix">' + esc(p.fix) + '</p><div class="row">' + p.j.map(function (id) { return '<button type="button" class="badge b-neutral chip" data-open-j="' + id + '" data-open-p="' + p.id + '">Journey ' + id + ': ' + esc(BY[id].title) + ' →</button>'; }).join('') + '</div></div>';
+      }).join('') + '</div>';
+  }
+  var STATES = [
+    ['Workspace (shell)', '—', '“No campaign selected”', '“Could not open the campaign” + Back to the Dashboard', 'Not a member: “Campaign not found… Join with the invite code”'],
+    ['Any campaign section (router)', '“Loading…”', '—', '“Could not open this section” + Try again', 'DM-only: “<Section> is for the Dungeon Master” + Go to Overview; unknown: “Section not found”'],
+    ['Overview', '—', '“No meeting is scheduled” (DM: Schedule a meeting); setup banner', '—', 'Archived banner'],
+    ['Meetings', '—', '“No upcoming meetings”; “No meeting history yet”', 'Message + Try again', 'Players answer and RSVP only'],
+    ['Characters', '—', '“No players yet. Share the invite code from Members”', 'Seat save failure message', 'Party locked after start; edition mismatch refused'],
+    ['Combat', '—', 'DM: setup; player: no fight', 'MISSING: behavior without Realtime not traced', 'Plan-locked modes visible with their plan'],
+    ['Map', '“Loading the map…”', 'DM: “No map shared yet…”; player: “The DM isn’t showing a map right now.”', '“Not set up” (migration named for the DM)', 'Own token only, when allowed'],
+    ['Adventures (campaign)', '—', 'No adventure: Choose / Open Adventures; no chapters: “Write some in the editor”', '—', 'Players see shared reveals only'],
+    ['Logbook', '“Loading…”', 'Player: “Nothing in the Logbook yet”; DM: “Start the campaign’s Logbook”; “Nothing matches”; “No completed meetings yet”', 'Message + Try again', 'Plan extras explained; archived read-only'],
+    ['Feed', '—', '—', 'Message + Try again; “Live updates are not connected. Refresh”', 'Members only'],
+    ['Meeting in the Fog', '“Connecting…”, “Reconnecting…”', 'No room: waiting / Start (DM)', '“Couldn’t connect”, “Disconnected”, weak connection', '“Not set up”'],
+    ['Foggy', '—', '“No drafts yet.” (or “isn’t set up on the server yet”)', 'Message + Try again; homebrew save: native alert', 'Plan lock; owner switch off; Campaign Foggy is for the DM'],
+    ['Session Prep (#prep)', '“Loading campaign data…”', '—', 'BROKEN: always falls back to generic tips (P1-1)', 'DM only'],
+    ['Character wizard', '—', '—', 'Per-step validation', 'Edition locked for campaign drafts']];
+  function renderStates() {
+    function cell(t) { return /^(MISSING|BROKEN)/.test(t) ? '<span class="badge ' + (/^BROKEN/.test(t) ? 'b-danger' : 'b-warning') + '" style="white-space:normal;height:auto">' + esc(t) + '</span>' : esc(t); }
+    $('#view-states').innerHTML = '<div class="page-head"><span class="eyebrow">Verified in code</span><h1>Loading, empty, error and permission states</h1><p>What each page shows while loading, when there is nothing yet, when something fails, and when the user may not do something. “—” means no specific state was found.</p></div>' +
+      '<div class="panel tscroll"><table class="t"><thead><tr><th>Where</th><th>Loading</th><th>Empty</th><th>Error</th><th>Permission / unavailable</th></tr></thead><tbody>' +
+      STATES.map(function (r) { return '<tr><td><b>' + esc(r[0]) + '</b></td><td>' + cell(r[1]) + '</td><td>' + cell(r[2]) + '</td><td>' + cell(r[3]) + '</td><td>' + cell(r[4]) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="note" style="margin-top:16px"><b>Gaps.</b> Several pages that fetch data show no loading line of their own (Overview, Meetings, Characters, Feed). Combat without Realtime is unknown. Foggy’s homebrew failure uses a native alert. <b>Recommended:</b> one loading line (“Loading &lt;section&gt;…”) and the router’s error panel with Try again for every fetch (implementation item 20).</div>';
+  }
+  function renderBuild() {
+    $('#view-build').innerHTML = '<div class="page-head"><span class="eyebrow">Status as of 2026-12-04</span><h1>Implementation list</h1><p>What each recommendation takes, who would own it under CLAUDE.md section 5, and whether it touches the database (supabase/**, which needs the owner’s explicit approval). None of the built items touched the database. USER_FLOWS.md section 14 says what each partly built item covers. Suggested order for what is left: 2 → 3 → 4 → 9–12 → the rest.</p></div>' +
+      '<div class="panel tscroll"><table class="t"><thead><tr><th>#</th><th>Change</th><th>Fixes</th><th>Effort</th><th>Owner</th><th>Database</th><th>Status</th></tr></thead><tbody>' +
+      BUILD.map(function (b) { return '<tr><td>' + b[0] + '</td><td>' + esc(b[1]) + '</td><td><code>' + esc(b[2]) + '</code></td><td>' + b[3] + '</td><td>' + esc(b[4]) + '</td><td>' + (b[5] ? '<span class="badge ' + (/^Yes/.test(b[5]) ? 'b-warning' : 'b-neutral') + '">' + esc(b[5]) + '</span>' : '—') + '</td><td>' + (b[6] ? '<span class="badge ' + (/^Built/.test(b[6]) ? 'b-success' : 'b-warning') + '">' + esc(b[6]) + '</span>' : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<h2 style="font-size:18px;margin:26px 0 10px">Decisions that need approval</h2><div class="panel tscroll"><table class="t"><thead><tr><th>#</th><th>Decision</th><th>Recommendation</th></tr></thead><tbody>' +
+      DECISIONS.map(function (d) { return '<tr><td><code>' + d[0] + '</code></td><td>' + esc(d[1]) + '</td><td>' + esc(d[2]) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  function renderReport() {
+    var legendNodes = [['s', 'Screen: a page, tab or dialog', 'ok', 'any'], ['a', 'User action: something the user does', 'ok', 'dm'], ['y', 'Automatic: the system does it, no user action', 'ok', 'sys'], ['d', 'Decision: a branch', 'ok', 'sys'], ['x', 'Problem or error path', 'inc', 'sys'], ['o', 'Result: where the user ends up', 'ok', 'pl']];
+    var stats = { ok: 0, inc: 0, brk: 0, mock: 0 }; J.forEach(function (j) { j.sections.forEach(function (s) { if (s.mode === 'now') s.n.forEach(function (n) { if (stats[n[3]] != null) stats[n[3]]++; }); }); });
+    $('#view-report').innerHTML = '<div class="page-head"><span class="eyebrow">For the owner</span><h1>Report &amp; legend</h1><p>USER_FLOWS.md v3 is the written reference; this explorer is for reviewing it. Everything was read from the code on 2026-12-03; live services were not run.</p></div>' +
+      '<div class="panel"><p class="eyebrow">Legend</p><div class="legend" style="margin-top:10px">' + legendNodes.map(function (l) { return '<div class="node k-' + l[0] + '"><span class="k"><span>' + KIND[l[0]] + '</span><span>' + WHO[l[3]] + '</span></span>' + esc(l[1]) + '</div>'; }).join('') + '</div>' +
+      '<div class="row" style="margin-top:14px">' + Object.keys(STATUS).map(function (k) { return stBadge(k); }).join('') + '<span class="badge b-neutral">Red dot = problems on the step</span><span class="badge b-info">Blue dashed line = automatic flow</span><span class="badge b-danger">Red line = failure path</span><span class="badge b-neutral">Dotted loop = goes back</span></div></div>' +
+      '<div class="report"><h2>Today, across all journeys</h2><div class="row">' + ['ok', 'inc', 'brk', 'mock'].map(function (k) { return '<span class="badge ' + STATUS[k][2] + '">' + STATUS[k][0] + ' ' + stats[k] + ' ' + STATUS[k][1] + '</span>'; }).join('') + '</div>' +
+      '<h2>1. Journeys inspected</h2><p>' + J.map(function (j) { return '<button type="button" class="btn-link" data-open-j="' + j.id + '">' + j.id + ' ' + esc(j.title) + '</button>'; }).join(' · ') + '</p>' +
+      '<h2>2. Biggest UX problems</h2><ol>' +
+      '<li><b>Leaving the campaign loses everything.</b> Character building, sheets, plans and Foggy links open the Dashboard in the same tab: back links don’t cross shells and a running call ends (X-1, E-1, L1-2).</li>' +
+      '<li><b>Players can’t tell it’s their turn</b> unless they are on Combat. Map and back loses their place, and they can’t end their own turn (B-1, B-2, B-3).</li>' +
+      '<li><b>Session Prep in the sidebar was broken</b>: it called a service that doesn’t exist and showed generic tips as Foggy’s prep (P1-1). <i>Fixed 2026-12-04: it now opens Foggy → Prepare.</i></li>' +
+      '<li><b>Characters live in one browser</b>: another device or cleared data and the library is gone (E-2).</li>' +
+      '<li><b>Too much up front</b>: a 10-field create form with a required adventure; three ways to schedule (A-1, A-2, D-1).</li>' +
+      '<li><b>Changes reach nobody</b>: direct meetings, edits, cancellations, joins (S2-1, X-7).</li>' +
+      '<li><b>Drafts pile up unseen</b>: four automatic sources, no review list (L2-1).</li></ol>' +
+      '<h2>3. Most important simplifications</h2><ol>' +
+      '<li>Create a campaign with <b>Name + Max players</b>, then a setup checklist on Overview.</li>' +
+      '<li>A <b>campaign bar status area</b> (session · combat / your turn · call) on every page.</li>' +
+      '<li><b>Map as a tab inside Combat</b>, choices kept; <b>End my turn</b> for players.</li>' +
+      '<li><b>One Prepare page</b>, one recap place, one encounter list.</li>' +
+      '<li><b>“Find a date”</b> as the single scheduling entry.</li>' +
+      '<li>Anything opened from a campaign <b>returns to it</b>; during a session, Dashboard links open in a new tab.</li></ol>' +
+      '<h2>4. What needs real implementation</h2><p>Items 1, 16 and 17 are built and nine more are partly built (2026-12-04); the rest is not started. See <button type="button" class="btn-link" data-view-go="build">Implementation</button>. Database work (owner approval): adventure optional at creation, new notifications, account storage for characters, player clip routing, possibly player initiative / end-turn functions.</p>' +
+      '<h2>5. Unclear or not verifiable from code</h2><ol>' +
+      '<li>Which migrations are deployed (notably the uncommitted Logbook-basic-free and book-design migrations).</li>' +
+      '<li>Whether the scheduler background job (pg_cron or scheduler-tick) runs.</li>' +
+      '<li>Realtime availability, and Combat’s behavior without it.</li>' +
+      '<li>LiveKit / Meeting in the Fog configuration; Foggy’s owner switch, Gemini secret and caps; foggy-listen and Guide AI wording.</li>' +
+      '<li>demo_payments state; e-mail confirmation and Google sign-in; notification fetch timing.</li>' +
+      '<li>Whether Create Campaign keeps inputs after a Marketplace link.</li></ol>' +
+      '<h2>Corrections to v2</h2><ol><li>No Quick mode in the character wizard.</li><li>Notifications are created by the database; each is delivered once to the first browser that fetches it.</li><li>Join opens Overview, not character choice.</li><li>Archive has no confirmation.</li></ol></div>';
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Render + events
+  function render() {
+    $$('.views [data-view]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === S.view)); });
+    ['journeys', 'problems', 'states', 'build', 'report'].forEach(function (v) { $('#view-' + v).hidden = v !== S.view; });
+    renderList();
+    if (S.view === 'journeys') renderJourney(); else if (S.view === 'problems') renderProblems(); else if (S.view === 'build') renderBuild(); else if (S.view === 'states') renderStates(); else renderReport();
+    writeHash(); save();
+  }
+  function openJourney(id, pid) {
+    S.view = 'journeys'; S.j = id; S.sel = null;
+    if (pid) { var j = BY[id]; var inNow = j.sections.some(function (s) { return s.mode === 'now' && s.n.some(function (n) { return (n[5] && n[5].p || []).indexOf(pid) >= 0; }); }); if (inNow) S.mode = 'now'; }
+    if (!BY[id].sections.some(function (s) { return s.mode === S.mode && secVisible(s); })) S.persp = 'all';
+    render(); window.scrollTo(0, 0);
+    if (pid) { var el = document.getElementById('prob-' + pid); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('pulse'); setTimeout(function () { el.classList.remove('pulse'); }, 2600); } }
+  }
+  document.addEventListener('click', function (e) {
+    var t;
+    if ((t = e.target.closest('.views [data-view]'))) { S.view = t.dataset.view; render(); window.scrollTo(0, 0); return; }
+    if ((t = e.target.closest('[data-j]'))) { openJourney(t.dataset.j); return; }
+    if ((t = e.target.closest('[data-persp]'))) { S.persp = t.dataset.persp; S.sel = null; render(); return; }
+    if ((t = e.target.closest('[data-persp-go]'))) { S.persp = t.dataset.perspGo; render(); return; }
+    if ((t = e.target.closest('[data-mode]'))) { S.mode = t.dataset.mode; S.sel = null; render(); return; }
+    if ((t = e.target.closest('[data-mode-go]'))) { S.mode = t.dataset.modeGo; S.sel = null; render(); return; }
+    if ((t = e.target.closest('[data-view-go]'))) { S.view = t.dataset.viewGo; render(); window.scrollTo(0, 0); return; }
+    if ((t = e.target.closest('[data-sev]'))) { S.sev = t.dataset.sev; renderProblems(); return; }
+    if ((t = e.target.closest('[data-open-j]'))) { openJourney(t.dataset.openJ, t.dataset.openP); return; }
+    if ((t = e.target.closest('.node[data-sec]'))) { var si = +t.dataset.sec, id = t.dataset.id; select(si, S.sel && S.sel.si === si && S.sel.id === id ? null : id); return; }
+    if ((t = e.target.closest('[data-goto]'))) {
+      var p = t.dataset.goto.split(':'); select(+p[0], p[1]);
+      var nodeEl = $('#view-journeys .node[data-sec="' + p[0] + '"][data-id="' + p[1] + '"]');
+      if (nodeEl && !window.matchMedia('(max-width: 1240px)').matches) nodeEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      return;
+    }
+    if ((t = e.target.closest('[data-prob]'))) { var el = document.getElementById('prob-' + t.dataset.prob); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('pulse'); setTimeout(function () { el.classList.remove('pulse'); }, 2600); } return; }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.sel) select(null, null); });
+
+  var theme = 'dark'; try { theme = localStorage.getItem('fod_ds_theme') || 'dark'; } catch (e) {}
+  function applyTheme() { document.documentElement.dataset.theme = theme; $('#themeBtn').textContent = theme === 'dark' ? 'Light' : 'Dark'; }
+  $('#themeBtn').addEventListener('click', function () { theme = theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('fod_ds_theme', theme); } catch (e) {} applyTheme(); });
+  applyTheme();
+  readHash();
+  window.addEventListener('hashchange', function () { readHash(); render(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(render); else render();
+  render();
+})();
+</script>
+</body>
+</html>

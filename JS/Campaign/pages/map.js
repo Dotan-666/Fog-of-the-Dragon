@@ -30,6 +30,19 @@
       '<p class="cw-page-sub">' + (isDm ? 'Share a map with the party, place the tokens and move them. Everyone sees the map you show, live.' : 'The map your Dungeon Master is showing, live.') + '</p></div><p class="cw-live" id="mp-live" aria-live="polite"></p></header><div id="mp-body"></div></div>';
     var body = host.querySelector('#mp-body');
 
+    // While a fight is running, the way back to the Combat page is at the top of the map (Combat links here too).
+    D().getCombat(ctx.id, isDm).then(function (cb) {
+      var enc = cb && cb.ok ? cb.encounter : null;
+      if (!enc || enc.status !== 'active' || !host.isConnected) return;
+      var head = host.querySelector('.cw-page-head');
+      if (!head || head.querySelector('.mp-back-combat')) return;
+      var a = document.createElement('a');
+      a.className = 'btn btn-secondary btn-sm mp-back-combat';
+      a.href = '#combat';
+      a.textContent = '← Back to combat' + (enc.round ? ' (round ' + enc.round + ')' : '');
+      head.appendChild(a);
+    });
+
     function current() { return maps.find(function (m) { return m.id === viewId; }) || null; }
     function canMove(t, m) { return !archived && (isDm || (m.playersMove && t.userId === ctx.me.id)); }
 

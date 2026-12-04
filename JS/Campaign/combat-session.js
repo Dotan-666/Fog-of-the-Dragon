@@ -32,11 +32,28 @@
   function monsterCombatant(entry, label) {
     var hp = entry.hpAverage != null ? entry.hpAverage : firstInt(entry.hp, 0);
     var dex = entry.abilities && entry.abilities.dex ? firstInt(entry.abilities.dex.mod, 0) : 0;
-    return {
+    var out = {
       kind: 'monster', name: label || entry.name, hpMax: hp, hp: hp, ac: firstInt(entry.ac, null),
       initMod: entry.initiative != null && /^[+-]?\d/.test(String(entry.initiative)) ? firstInt(String(entry.initiative).split(' ')[0], dex) : dex,
       ref: entry.key || null,
     };
+    var uses = legendaryUses(entry);
+    if (uses) out.legendary = { max: uses, left: uses };
+    return out;
+  }
+
+  /**
+   * Legendary Action uses per round, as the stat block states them: "Legendary Action Uses: 3 (4 in Lair)" (2024; the
+   * number outside a lair) or "can take 3 legendary actions" (2014). The SRD 5.1 data has no intro line, and every
+   * legendary creature in SRD 5.1 takes 3, so those entries get 3. null when the stat block has none or doesn't say.
+   */
+  function legendaryUses(entry) {
+    if (!entry || !entry.legendaryActions || !entry.legendaryActions.length) return null;
+    var t = String(entry.legendaryIntro || '');
+    var m = /Legendary Action Uses:\s*(\d+)/i.exec(t) || /can take (\d+) legendary actions/i.exec(t);
+    if (m) return Number(m[1]);
+    var ds = entry.dataset || {};
+    return !t && ds.origin === 'official-srd' && /5\.1/.test(String(ds.edition || ds.id || '')) ? 3 : null;
   }
 
   function pcCombatant(member, campaign) {
@@ -68,11 +85,17 @@
       var label = n > 1 || existing ? entry.name + ' ' + (existing + i + 1) : entry.name;
       var added = M().addCombatant(enc, monsterCombatant(entry, label));
       if (!added.ok) return added;
+      if (enc.status === 'active') {
+        // Joining a fight in progress: it rolls initiative now, so it takes its place in the order.
+        var r = M().rollInitiative(added.combatant);
+        M().setInitiative(enc, added.combatant.id, r.total);
+        M().log(enc, added.combatant.name + ' joins the fight (initiative ' + r.roll + (added.combatant.initMod >= 0 ? ' +' : ' ') + added.combatant.initMod + ' = ' + r.total + ').');
+      }
     }
     var saved = await D().saveCombat(ctx.id, enc, cur.encounter && cur.encounter.status !== 'ended' ? cur.version : null);
     if (!saved.ok) return saved;
     return { ok: true, count: n, started: enc.status === 'active' };
   }
 
-  global.FogCombatSession = { conditionNames: conditionNames, conditionText: conditionText, monsterCombatant: monsterCombatant, pcCombatant: pcCombatant, load: load, addMonsters: addMonsters };
+  global.FogCombatSession = { conditionNames: conditionNames, conditionText: conditionText, monsterCombatant: monsterCombatant, legendaryUses: legendaryUses, pcCombatant: pcCombatant, load: load, addMonsters: addMonsters };
 })(window);

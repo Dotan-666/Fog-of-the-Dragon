@@ -299,126 +299,206 @@
 .dash-back .fog-back-hint { font-size: 0.8rem; color: var(--text-muted, inherit); }
 
 /* ==========================================================================
-   Design language (both shells: Dashboard and Campaign workspace)
-   Three accents, each with a meaning, used sparingly over the black and burgundy:
-     brass   preparation, treasure, the Dungeon Master
-     arcane  magic, spells, music
-     mist    memory, the Logbook, Foggy
-   Shapes: pill buttons, rounded fields, softly rounded cards. Motion: a short page entrance and hover feedback; nothing
-   moves on its own for long, and everything stops for visitors who prefer reduced motion.
+   Design System components for both shells (Dashboard and Campaign workspace) — DESIGN_SYSTEM.md v1.1, sections 8–9.
+   Tokens come from Styles/fod-tokens.css (loaded after theme.css). Light Mode keeps the rules theme.css gives it.
+
+   What changed from the earlier "design language" layer (decisions D-3, D-4, D-5 in DESIGN_SYSTEM.md):
+   - one accent: crimson. Section hues no longer colour titles, tabs, focus rings or card hovers; the six hues stay
+     available only as small category markers (--fog-brass, --fog-arcane…);
+   - architectural shapes: 4px buttons and fields, 6px cards, 10px dialogs; no pills, no blanket cut corners;
+   - motion explains change only: one page fade, hover colour, no tilts, sweeps, floating icons, embers, shimmer or
+     pulsing gems. Ambient fog stays behind content and stops on working pages (Combat, Map, editors).
+   The protected dragon navigation animation is not touched here.
    ========================================================================== */
 :root {
   --fog-brass: #d4a853;
   --fog-arcane: #4fc2b0;
   --fog-mist: #a68ae0;
-  --fog-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --fog-radius-card: 16px;
+  --fog-flame: #ff7a45;
+  --fog-azure: #5aa9e6;
+  --fog-verdant: #6fbf73;
+  --fog-ease: var(--fod-ease-enter, cubic-bezier(0.16, 1, 0.3, 1));
+  --fog-radius-card: var(--fod-radius-md, 6px);
+  --page-accent: var(--fod-accent-text, #e85a6a);
+  /* pages without a line-art mark draw nothing (an empty mask, not a filled square) */
+  --page-motif: linear-gradient(transparent, transparent);
 }
 :root[data-theme="light"] {
   --fog-brass: #8f6410;
   --fog-arcane: #1c7a6d;
   --fog-mist: #6646ad;
+  --fog-flame: #b4501c;
+  --fog-azure: #2a6fa8;
+  --fog-verdant: #2f7d3a;
 }
 
-/* shapes */
-#page-content .btn, .campaign-body .btn { border-radius: 999px; }
-#page-content .btn-primary, .campaign-body .btn-primary { position: relative; overflow: hidden; }
-#page-content .btn-primary::after, .campaign-body .btn-primary::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.24) 50%, transparent 65%);
-  transform: translateX(-120%); transition: transform 0.7s var(--fog-ease);
+/* ---- focus (8, common states) ---- */
+.dashboard-body :is(a, button, summary, [tabindex]:not([tabindex="-1"]), input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--fod-focus);
+  outline-offset: 2px;
 }
-#page-content .btn-primary:hover::after, .campaign-body .btn-primary:hover::after { transform: translateX(120%); }
-.form-control-dark, .form-select-dark, .dashboard-fragment .form-control, .campaign-body .form-control, .campaign-body .cw-select { border-radius: 12px; }
+/* containers the routers focus after navigation (tabindex="-1") take focus for screen readers, not a visible ring */
+.dashboard-body [tabindex="-1"]:focus { outline: none; }
 
-/* the entrance used when a page opens (see "staggered arrival" below; it re-runs on every route change) */
-@keyframes fog-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* ---- buttons (8.1) ---- */
+.dashboard-body .btn {
+  gap: var(--fod-space-2);
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--fod-radius-sm);
+  font-family: var(--fod-font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  transform: none;
+  transition: background-color var(--fod-dur-fast) var(--fod-ease-standard), border-color var(--fod-dur-fast) var(--fod-ease-standard),
+    color var(--fod-dur-fast) var(--fod-ease-standard), box-shadow var(--fod-dur-fast) var(--fod-ease-standard);
+}
+.dashboard-body .btn:hover, .dashboard-body .btn:active { transform: none; }
+.dashboard-body .btn.btn-sm { min-height: 32px; padding: 6px 12px; font-size: 13px; gap: 6px; }
+.dashboard-body .btn:is(.btn-lg, .btn-large) { min-height: 48px; padding: 10px 24px; font-size: 16px; gap: 10px; }
+.dashboard-body .btn-primary {
+  background: var(--fod-accent);
+  color: var(--fod-text-on-accent);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.dashboard-body .btn-primary:hover { background: var(--fod-accent-hover); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--fod-glow-primary); }
+.dashboard-body .btn-primary:active { background: var(--fod-accent-active); box-shadow: none; }
+.dashboard-body :is(.btn-secondary, .btn-outline-crimson) {
+  background: transparent;
+  color: var(--fod-text);
+  border: 1px solid var(--fod-border-control);
+  box-shadow: none;
+}
+.dashboard-body :is(.btn-secondary, .btn-outline-crimson):hover { background: var(--fod-hover); border-color: var(--fod-text-muted); color: var(--fod-text); box-shadow: none; }
+.dashboard-body :is(.btn-secondary, .btn-outline-crimson):active { background: var(--fod-pressed); }
+.dashboard-body .btn-ghost { background: transparent; border: 1px solid transparent; color: var(--fod-text-muted); }
+.dashboard-body .btn-ghost:hover { background: var(--fod-hover); color: var(--fod-text); }
+.dashboard-body :is(.btn-danger, .btn-danger-outline, .btn-outline-danger) {
+  background: transparent;
+  color: var(--fod-danger);
+  border: 1px solid color-mix(in srgb, var(--fod-danger) 50%, transparent);
+}
+.dashboard-body :is(.btn-danger, .btn-danger-outline, .btn-outline-danger):hover { background: var(--fod-danger-soft); }
+.dashboard-body :is(.btn.btn-danger.btn-solid, .cw-btn-danger) {
+  background: var(--fod-danger-fill);
+  border: 1px solid var(--fod-danger-fill);
+  color: #fff;
+  border-radius: var(--fod-radius-sm);
+}
+.dashboard-body :is(.btn.btn-danger.btn-solid, .cw-btn-danger):hover { background: #bb2236; border-color: #bb2236; }
+.dashboard-body :is(.btn.btn-danger.btn-solid, .cw-btn-danger):active { background: #8a1626; }
+.dashboard-body .btn:disabled, .dashboard-body .btn[aria-disabled="true"], .dashboard-body .cw-btn-danger:disabled {
+  background: var(--fod-disabled-fill);
+  border-color: var(--fod-border);
+  color: var(--fod-text-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 1;
+}
+.dashboard-body .btn[aria-busy="true"] { cursor: progress; }
+/* the old light sweep on primary buttons is removed (9.4) */
+#page-content .btn-primary::after, .campaign-body .btn-primary::after { content: none; }
 
-/* interactive cards lift a little and catch the light */
+/* ---- fields (8.2) ---- */
+.dashboard-body :is(.form-control, .form-control-dark, .form-select-dark, .cw-select) {
+  border-radius: var(--fod-radius-sm);
+  transition: border-color var(--fod-dur-fast) var(--fod-ease-standard), box-shadow var(--fod-dur-fast) var(--fod-ease-standard);
+}
+:root:not([data-theme="light"]) .dashboard-body :is(.form-control, .form-control-dark, .form-select-dark, .cw-select) {
+  background-color: var(--fod-surface-sunken);
+  border-color: var(--fod-border-control);
+  color: var(--fod-text);
+}
+:root:not([data-theme="light"]) .dashboard-body :is(.form-control, .form-control-dark, .form-select-dark, .cw-select):hover:not(:focus):not(:disabled) { border-color: var(--fod-text-muted); }
+.dashboard-body :is(.form-control, .form-control-dark, .form-select-dark, .cw-select)::placeholder { color: var(--fod-text-faint); opacity: 1; }
+.dashboard-body :is(.form-control, .form-control-dark, .form-select-dark, .cw-select):focus {
+  outline: none;
+  border-color: var(--fod-accent-text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fod-focus) 25%, transparent);
+}
+.dashboard-body :is(.form-control, .form-control-dark, .form-select-dark, .cw-select)[aria-invalid="true"] { border-color: var(--fod-danger); }
+
+/* ---- tabs (8.5): crimson underline everywhere ---- */
+.cmp-tab.is-active { box-shadow: inset 0 -2px 0 var(--fod-accent); }
+
+/* ---- cards (8.7) ---- */
 #page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card) {
-  border-radius: 18px;
-  transition: transform 0.35s var(--fog-ease), border-color 0.25s ease, box-shadow 0.35s var(--fog-ease);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18), 0 8px 24px -12px rgba(0, 0, 0, 0.22);
+  border-radius: var(--fod-radius-md);
+  box-shadow: var(--fod-elev-1);
+  transition: border-color var(--fod-dur-fast) var(--fod-ease-standard), box-shadow var(--fod-dur-fast) var(--fod-ease-standard), transform var(--fod-dur-fast) var(--fod-ease-standard);
 }
 #page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card):hover {
-  transform: translateY(-4px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), 0 22px 40px -24px rgba(0, 0, 0, 0.55), 0 0 0 1px color-mix(in srgb, var(--fod-accent-text, #e85a6a) 22%, transparent);
+  transform: translateY(-1px);
+  border-color: var(--fod-accent-border);
+  box-shadow: var(--fod-elev-2);
 }
-:root[data-theme="light"] #page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card) {
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06), 0 6px 18px -8px rgba(0, 0, 0, 0.1);
-}
-:root[data-theme="light"] #page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card):hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 16px 32px -16px rgba(0, 0, 0, 0.18), 0 0 0 1px color-mix(in srgb, var(--fod-accent-text, #e85a6a) 18%, transparent);
+.cw-card { border-radius: var(--fod-radius-md); box-shadow: var(--fod-elev-1); transition: border-color var(--fod-dur-fast) var(--fod-ease-standard); }
+.cw-card:hover { box-shadow: var(--fod-elev-1); }
+.cw-dialog, .modal-card { border-radius: var(--fod-radius-lg); }
+
+/* Tier 2 frames keep the chamfer (6.3): the campaign hero, the session card, plan-lock panels and dialogs. Nothing else. */
+@supports (corner-shape: bevel) {
+  :where(.cw-ov-hero, .cw-session-card, .cw-lock-card, .featured-card, .cw-dialog, .modal-card, .fod-dialog) { corner-shape: bevel round bevel round; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  #page-content .btn-primary::after, .campaign-body .btn-primary::after { display: none; }
-  #page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card) { transition: none; }
-  #page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card):hover { transform: none; }
+/* ---- page header and titles (8.19): solid titles, a static rubric rule ---- */
+:where(.dashboard-fragment, #page-content) .page-header {
+  background-image: linear-gradient(to right, var(--fod-accent-hover) 0 56px, transparent 56px), linear-gradient(to right, var(--fod-border), transparent 92%);
+}
+:where(.dashboard-fragment, #page-content) .page-title { color: var(--fod-text-strong, var(--text-primary)); }
+.cw-page-title { position: relative; display: inline-block; padding-bottom: 0.45rem; color: var(--fod-text-strong); }
+.cw-page-title::after { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: 56px; background: var(--fod-accent-hover); }
+
+/* ---- page change (9.3): the page fades in once, as a whole ---- */
+@keyframes fog-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.cw-page, :is(.dashboard-fragment, .campaigns-page-container, .settings-page, .upgrade-page-container, .profile-wrapper) {
+  animation: fog-enter var(--fod-dur-base) var(--fod-ease-enter) both;
 }
 
-/* ==========================================================================
-   Atmosphere (both shells). Mostly black and burgundy still; on top of that:
-   - every section has its own accent light (--page-accent) and a drawn line-art watermark (original SVG, used as a mask)
-   - a castle in the fog stands far behind the content, with two slow drifting fog banks
-   - the page's parts arrive one after another (a short staggered entrance); cards answer the pointer
-   Everything stops for visitors who prefer reduced motion. Light Mode keeps it far quieter.
-   ========================================================================== */
-:root { --fog-flame: #ff7a45; --fog-azure: #5aa9e6; --fog-verdant: #6fbf73; }
-:root[data-theme="light"] { --fog-flame: #b4501c; --fog-azure: #2a6fa8; --fog-verdant: #2f7d3a; }
+/* ---- empty states (8.15): still, with one next step ---- */
+.empty-state-panel .empty-icon { color: var(--fod-accent-text); }
 
-:root { --page-accent: var(--fod-accent-text, #e85a6a); }
+/* ---- atmosphere (3.3, 9.4) ---- */
 .dashboard-content { isolation: isolate; }
-
-:is(.dashboard-content, #page-content):has(.cw-overview) { --page-accent: var(--cw-accent-text); }
-:is(.dashboard-content, #page-content):has(.cw-feed) { --page-accent: var(--fog-azure); }
-:is(.dashboard-content, #page-content):has(.cw-meetings) { --page-accent: var(--fog-azure); }
-:is(.dashboard-content, #page-content):has(.cw-members) { --page-accent: var(--fog-brass); }
-:is(.dashboard-content, #page-content):has(.cw-characters) { --page-accent: var(--fog-brass); }
-:is(.dashboard-content, #page-content):has(.cw-combat) { --page-accent: var(--fog-flame); }
-:is(.dashboard-content, #page-content):has(.cw-map) { --page-accent: var(--fog-verdant); }
-:is(.dashboard-content, #page-content):has(.cw-music) { --page-accent: var(--fog-arcane); }
-:is(.dashboard-content, #page-content):has(.cw-content) { --page-accent: var(--fog-brass); }
-:is(.dashboard-content, #page-content):has(.cw-bestiary) { --page-accent: var(--fog-verdant); }
-:is(.dashboard-content, #page-content):has(.cw-page.cw-memories) { --page-accent: var(--fog-mist); }
-:is(.dashboard-content, #page-content):has(.cw-foggy) { --page-accent: var(--fog-mist); }
-:is(.dashboard-content, #page-content):has(.campaigns-page-container) { --page-accent: var(--fod-accent-text); }
-:is(.dashboard-content, #page-content):has(.characters-page) { --page-accent: var(--fog-brass); }
-:is(.dashboard-content, #page-content):has(.music-page) { --page-accent: var(--fog-arcane); }
-:is(.dashboard-content, #page-content):has(.adventures-page) { --page-accent: var(--fog-brass); }
-:is(.dashboard-content, #page-content):has(.compendium-page) { --page-accent: var(--fog-verdant); }
-:is(.dashboard-content, #page-content):has(.homebrew-page) { --page-accent: var(--fog-flame); }
-:is(.dashboard-content, #page-content):has(.marketplace-page) { --page-accent: var(--fog-brass); }
-:is(.dashboard-content, #page-content):has(.foggy-page) { --page-accent: var(--fog-mist); }
-:is(.dashboard-content, #page-content):has(.billing-page) { --page-accent: var(--fog-azure); }
-:is(.dashboard-content, #page-content):has(.character-sheet-page) { --page-accent: var(--fog-brass); }
-:is(.dashboard-content, #page-content):has(.adventure-editor-page) { --page-accent: var(--fog-brass); }
-:is(.dashboard-content, #page-content):has(.homebrew-editor-page) { --page-accent: var(--fog-flame); }
-
-/* the far castle and the fog (fixed behind the content of both shells) */
+/* the far castle and a slow fog drift, behind the content, on the browsing pages only */
 .dashboard-content::before { content: ''; position: fixed; z-index: -2; right: 0; bottom: 0; width: min(72vw, 1100px); height: min(78vh, 760px); pointer-events: none;
   background: url('../../Assets/Pictures/side-back.jpg') right bottom / cover no-repeat;
-  filter: sepia(0.5) hue-rotate(-28deg) saturate(1.8) brightness(1.7) contrast(1.1); opacity: 0.55;
+  filter: sepia(0.5) hue-rotate(-28deg) saturate(1.8) brightness(1.7) contrast(1.1); opacity: 0.45;
   -webkit-mask-image: radial-gradient(ellipse 75% 80% at 78% 88%, #000 18%, transparent 72%); mask-image: radial-gradient(ellipse 75% 80% at 78% 88%, #000 18%, transparent 72%); }
 .dashboard-content::after { content: ''; position: fixed; z-index: -1; inset: var(--header-height, 64px) 0 0 0; pointer-events: none;
   background:
-    radial-gradient(ellipse 38% 30% at 82% 12%, color-mix(in srgb, var(--page-accent) 15%, transparent), transparent 70%),
-    radial-gradient(ellipse 45% 26% at 30% 96%, color-mix(in srgb, var(--page-accent) 9%, transparent), transparent 70%),
+    radial-gradient(ellipse 38% 30% at 82% 12%, color-mix(in srgb, var(--fod-accent) 14%, transparent), transparent 70%),
+    radial-gradient(ellipse 45% 26% at 30% 96%, color-mix(in srgb, var(--fod-accent) 8%, transparent), transparent 70%),
     radial-gradient(ellipse 50% 22% at 60% 70%, rgba(190, 170, 165, 0.05), transparent 70%);
   background-size: 140% 140%; animation: fog-bank 46s ease-in-out infinite alternate; }
 @keyframes fog-bank { from { background-position: 0% 0%, 100% 100%, 20% 60%; } to { background-position: 30% 12%, 60% 86%, 80% 40%; } }
 :root[data-theme="light"] .dashboard-content::before { opacity: 0.07; filter: sepia(0.6) saturate(1.1) brightness(1.05); }
 :root[data-theme="light"] .dashboard-content::after { opacity: 0.6; }
+/* working pages are Tier 0: no castle, no drift */
+.dashboard-content:has(.cw-combat, .cw-map, .adventure-editor-page, .homebrew-editor-page, .character-sheet-page, .character-wizard-page, .cw-encounter)::before,
+.dashboard-content:has(.cw-combat, .cw-map, .adventure-editor-page, .homebrew-editor-page, .character-sheet-page, .character-wizard-page, .cw-encounter)::after { content: none; }
 
-/* the section's watermark, top right of the page */
+/* the section's line-art mark, top right of the page: still, faint, crimson, wide screens only */
 :is(.cw-page, .dashboard-fragment, .campaigns-page-container) { position: relative; }
-:is(.cw-page, .dashboard-fragment, .campaigns-page-container)::before { content: ''; position: absolute; z-index: -1; top: -18px; right: -6px; width: 210px; height: 210px; pointer-events: none;
-  background: linear-gradient(160deg, var(--page-accent), color-mix(in srgb, var(--page-accent) 30%, transparent));
+:is(.cw-page, .dashboard-fragment, .campaigns-page-container)::before { content: ''; position: absolute; z-index: -1; top: -18px; right: -6px; width: 180px; height: 180px; pointer-events: none;
+  background: linear-gradient(160deg, var(--fod-accent-text), color-mix(in srgb, var(--fod-accent-text) 30%, transparent));
   -webkit-mask: var(--page-motif, none) center / contain no-repeat; mask: var(--page-motif, none) center / contain no-repeat;
-  opacity: 0.28; transform-origin: 60% 40%; animation: fog-motif 14s ease-in-out infinite alternate; }
-@keyframes fog-motif { from { transform: rotate(-5deg) translateY(0); } to { transform: rotate(4deg) translateY(10px); } }
-:root[data-theme="light"] :is(.cw-page, .dashboard-fragment, .campaigns-page-container)::before { opacity: 0.12; }
+  opacity: 0.16; }
+:root[data-theme="light"] :is(.cw-page, .dashboard-fragment, .campaigns-page-container)::before { opacity: 0.08; }
+.cw-combat::before, .cw-map::before { content: none; }
 
+@media (max-width: 1023px) {
+  :is(.cw-page, .dashboard-fragment, .campaigns-page-container)::before { content: none; }
+  .dashboard-content::before { width: 100vw; opacity: 0.18; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-content::after, .cw-page, :is(.dashboard-fragment, .campaigns-page-container, .settings-page, .upgrade-page-container, .profile-wrapper) { animation: none; }
+  #page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card):hover { transform: none; }
+  .dashboard-body .btn, .dashboard-body :is(.form-control, .form-control-dark, .form-select-dark, .cw-select) { transition: none; }
+}
+/* line-art marks per section (drawn by the rule above) */
 .cw-overview { --page-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='0.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='12 2 21 7 21 17 12 22 3 17 3 7'/%3E%3Cpolygon points='12 7 17 15 7 15'/%3E%3Cpath d='M12 2v5M3 7h9M21 7h-9M7 15l-4 2M17 15l4 2M7 15l5 7M17 15l-5 7M3 7l4 8M21 7l-4 8'/%3E%3C/svg%3E"); }
 .cw-feed { --page-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='0.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3C/svg%3E"); }
 .cw-meetings { --page-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='0.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E"); }
@@ -444,106 +524,6 @@
 .adventure-editor-page { --page-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='0.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2'/%3E%3Cpath d='M8 2v16M16 6v16'/%3E%3C/svg%3E"); }
 .homebrew-editor-page { --page-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='0.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 2h6M10 2v7L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V2M7 15h10'/%3E%3C/svg%3E"); }
 
-/* titles: the accent stroke draws itself in, with a subtle gradient wash */
-.cw-page-title { position: relative; display: inline-block; padding-bottom: 0.45rem; background: linear-gradient(135deg, var(--fod-text, #e5e5e5), color-mix(in srgb, var(--page-accent) 55%, var(--fod-text, #e5e5e5))); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-:root[data-theme="light"] .cw-page-title { background: linear-gradient(135deg, var(--fod-text, #222), color-mix(in srgb, var(--page-accent) 40%, var(--fod-text, #222))); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.cw-page-title::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 64px; border-radius: 3px;
-  background: linear-gradient(90deg, var(--page-accent), color-mix(in srgb, var(--page-accent) 10%, transparent)); transform-origin: left; animation: fog-draw 0.9s var(--fog-ease) 0.15s both;
-  box-shadow: 0 0 14px color-mix(in srgb, var(--page-accent) 55%, transparent); }
-@keyframes fog-draw { from { transform: scaleX(0); opacity: 0; } }
-:where(.dashboard-fragment, #page-content) .page-header { background-image: linear-gradient(to right, var(--page-accent) 0 64px, transparent 64px), linear-gradient(to right, var(--fod-border, rgba(138, 28, 38, 0.3)), transparent 92%);
-  animation: fog-rule 1s var(--fog-ease) both; }
-@keyframes fog-rule { from { background-size: 0% 2px, 0% 1px; } to { background-size: 100% 2px, 100% 1px; } }
-
-/* staggered arrival of a page's parts */
-.cw-page > *, :is(.dashboard-fragment, .campaigns-page-container, .settings-page, .upgrade-page-container, .profile-wrapper) > * { animation: fog-enter 0.5s var(--fog-ease) both; }
-.cw-page > *:nth-child(2), :is(.dashboard-fragment, .campaigns-page-container, .settings-page, .profile-wrapper) > *:nth-child(2) { animation-delay: 0.06s; }
-.cw-page > *:nth-child(3), :is(.dashboard-fragment, .campaigns-page-container, .settings-page, .profile-wrapper) > *:nth-child(3) { animation-delay: 0.12s; }
-.cw-page > *:nth-child(4), :is(.dashboard-fragment, .campaigns-page-container, .settings-page, .profile-wrapper) > *:nth-child(4) { animation-delay: 0.18s; }
-.cw-page > *:nth-child(n+5), :is(.dashboard-fragment, .campaigns-page-container, .settings-page, .profile-wrapper) > *:nth-child(n+5) { animation-delay: 0.24s; }
-
-/* tabs, links and fields answer in the section's color */
-.cmp-tab.is-active { box-shadow: inset 0 -2px 0 var(--page-accent); }
-.campaign-body .form-control:focus, .campaign-body .cw-select:focus, .form-control-dark:focus, .form-select-dark:focus { border-color: var(--page-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--page-accent) 22%, transparent); outline: none; }
-.cw-card { transition: border-color 0.3s ease, box-shadow 0.35s var(--fog-ease); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1), 0 4px 16px -8px rgba(0, 0, 0, 0.15); }
-.cw-card:hover { border-color: color-mix(in srgb, var(--page-accent) 32%, var(--cw-border)); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12), 0 8px 24px -12px rgba(0, 0, 0, 0.2); }
-:root[data-theme="light"] .cw-card { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 3px 12px -6px rgba(0, 0, 0, 0.08); }
-:root[data-theme="light"] .cw-card:hover { box-shadow: 0 1px 5px rgba(0, 0, 0, 0.06), 0 6px 18px -8px rgba(0, 0, 0, 0.12); }
-.cw-card > .cw-card-title:first-child::before, .cw-card > h2.cw-card-title::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 0.55rem; border-radius: 2px; transform: rotate(45deg) translateY(-1px);
-  background: var(--page-accent); box-shadow: 0 0 10px color-mix(in srgb, var(--page-accent) 70%, transparent); }
-
-/* empty states: the icon floats, embers rise */
-.empty-state-panel .empty-icon, .adventures-page .adv-empty-art, .homebrew-page .hb-empty-art { animation: fog-float 5s ease-in-out infinite; color: var(--page-accent); }
-@keyframes fog-float { 50% { transform: translateY(-7px); } }
-.empty-state-panel, .cw-card.cw-empty.cw-empty-lg { position: relative; overflow: hidden; }
-.empty-state-panel::after, .cw-card.cw-empty.cw-empty-lg::before { content: ''; position: absolute; left: 12%; bottom: -8px; width: 3px; height: 3px; border-radius: 50%; pointer-events: none; background: #ff9a5c;
-  box-shadow: 14vw -30px 0 0 #ff7a45, 31vw -8px 0 1px rgba(255, 122, 69, 0.8), 46vw -44px 0 0 #e85a6a, 58vw -16px 0 1px #ffb072, 69vw -36px 0 0 rgba(255, 122, 69, 0.7), 22vw -60px 0 0 rgba(232, 90, 106, 0.7), 40vw -74px 0 0 #ffb072;
-  filter: drop-shadow(0 0 4px rgba(255, 106, 48, 0.9)); animation: fog-embers 9s linear infinite; opacity: 0; }
-@keyframes fog-embers { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 0.9; } 70% { opacity: 0.5; } 100% { transform: translateY(-260px); opacity: 0; } }
-:root[data-theme="light"] .empty-state-panel::after, :root[data-theme="light"] .cw-card.cw-empty.cw-empty-lg::before { display: none; }
-
-/* progress and quota bars shimmer */
-.quota-progress-fill { position: relative; overflow: hidden; }
-.quota-progress-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%); transform: translateX(-100%); animation: fog-shimmer 3.2s ease-in-out infinite; }
-@keyframes fog-shimmer { 60%, 100% { transform: translateX(100%); } }
-
-@media (max-width: 900px) {
-  :is(.cw-page, .dashboard-fragment, .campaigns-page-container)::before { width: 120px; height: 120px; top: -6px; opacity: 0.13; }
-  .dashboard-content::before { width: 100vw; opacity: 0.22; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-content::after, :is(.cw-page, .dashboard-fragment, .campaigns-page-container)::before, .cw-page-title::after, :where(.dashboard-fragment, #page-content) .page-header,
-  .cw-page > *, :is(.dashboard-fragment, .campaigns-page-container, .settings-page, .upgrade-page-container, .profile-wrapper) > *,
-  .empty-state-panel .empty-icon, .adventures-page .adv-empty-art, .homebrew-page .hb-empty-art, .quota-progress-fill::after { animation: none; }
-  .empty-state-panel::after, .cw-card.cw-empty.cw-empty-lg::before { display: none; }
-}
-
-/* ==========================================================================
-   Shapes (both shells). Nothing on a page is a plain rectangle:
-     cards, panels, fields       two cut corners (top left and bottom right), like a blade
-     heroes, dialogs, empties    scooped corners, like an engraved plaque
-     pills, chips, badges        pointed ends, like a cut gem
-     tabs                        cut shoulders;   stats: all four corners cut
-   This uses corner-shape, which the border, the shadow and the focus ring all follow. Browsers without it keep the
-   rounded corners they had. The generic rules sit in :where() so any page rule can still override them.
-   ========================================================================== */
-:root { --fog-radius-card: 20px; }
-@supports (corner-shape: bevel) {
-  :where(#page-content, #campaign-content) :where([class*="card"], [class*="panel"], [class*="-box"], [class*="banner"], [class*="tile"], .cw-stage, .cw-turnbar, .accordion-item, .settings-section):where(:not([class*="icon"], [class*="avatar"], [class*="trigger"], [class*="close"], [class*="badge"], [class*="title"], [class*="portrait"], img)) { corner-shape: bevel round bevel round; }
-  :where(#page-content, #campaign-content) :where(.form-control, .form-control-dark, .form-select-dark, .cw-select, .modal-input, textarea, select, input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="password"], input[type="date"], input[type="time"], input[type="datetime-local"], input[type="url"]),
-  :where(.cw-dialog, .modal-card) :where(.form-control, .form-control-dark, .cw-select, .modal-input, textarea, select) { corner-shape: bevel round bevel round; }
-  :where(#page-content, #campaign-content) :where(.cw-ov-hero, .cw-session-card, .empty-state-panel, .cw-card.cw-empty, .profile-hero-card, .featured-card, .campaign-quota-panel, .cw-lock-card, .page-error-panel),
-  :where(.cw-dialog, .modal-card, .adv-modal-card, .hb-modal-card, .mk-modal) { corner-shape: scoop; }
-  :where(#page-content, #campaign-content, .cw-campaignbar) :where([class*="pill"], [class*="chip"], .cw-tag, [class*="-tag"], .campaign-status-badge, .adv-badge, .cmp-badge, .mk-badge, .music-badge, .role-badge, .plan-badge, .guide-badge, .popular-badge, .character-card-badge) { corner-shape: bevel; }
-  :where(#page-content, #campaign-content) :where(.cw-tab, .cmp-tab, .music-tab, .sheet-tab, .fg-tab, .mk-tab, .hb-kind-tab, .tab-btn) { corner-shape: bevel; }
-  :where(#page-content, #campaign-content) :where(.ability-box, .stat-box, .slot-box, .bl-tile, .mk-tile, .cw-datechip) { corner-shape: bevel; }
-  :where(#page-content, #campaign-content) :where(.adv-card-cover, .mk-cover, .bk-cover, .cv-cover, .rd-cover, .cw-mem-thumb, .mk-thumb, .adv-cover-preview, .cover-preview) { corner-shape: scoop; }
-}
-/* tiles and dialogs get a corner big enough to read as a shape */
-#page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card) { border-radius: 24px; }
-.cw-dialog, .modal-card { border-radius: 22px; }
-
-/* ==========================================================================
-   More life (both shells): tiles lean toward the reader, cards rise into view as the page scrolls,
-   the main action glows like an ember. All of it stops for visitors who prefer reduced motion.
-   ========================================================================== */
-#page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card):hover { transform: perspective(900px) translateY(-6px) rotateX(2.4deg); }
-@keyframes fog-reveal { from { opacity: 0.25; translate: 0 26px; scale: 0.97; } to { opacity: 1; translate: 0 0; scale: 1; } }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    :is(#page-content, #campaign-content) :is(.campaign-card, .adv-card, .character-card, .hb-card, .mk-card, .cw-music-card, .cw-bs-list-card, .cv-adventure-card, .fg-card, .bl-card, .option-card) {
-      animation: fog-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
-  }
-}
-#page-content .btn-primary, #campaign-content .btn-primary { transition: transform 0.25s var(--fog-ease), box-shadow 0.3s ease; }
-#page-content .btn-primary:hover, #campaign-content .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--fod-accent-text, #e85a6a) 75%, transparent), 0 0 0 1px color-mix(in srgb, var(--fod-accent-text, #e85a6a) 35%, transparent); }
-#page-content .btn-primary:active, #campaign-content .btn-primary:active { transform: translateY(0) scale(0.98); }
-/* pills and chips catch the light when touched */
-:is(#page-content, #campaign-content) :is(.cw-chip, .adv-chip, .music-chip, .fg-chip, .mk-chip, .guide-chip) { transition: transform 0.2s var(--fog-ease), border-color 0.2s ease, background-color 0.2s ease; }
-:is(#page-content, #campaign-content) :is(.cw-chip, .adv-chip, .music-chip, .fg-chip, .mk-chip, .guide-chip):hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--page-accent) 55%, transparent); }
-/* the empty state's own creature: the icon is watched from the dark */
-.cw-card > .cw-card-title:first-child::before, .cw-card > h2.cw-card-title::before { animation: fog-gem 4.5s ease-in-out infinite; }
-@keyframes fog-gem { 50% { box-shadow: 0 0 16px color-mix(in srgb, var(--page-accent) 95%, transparent); transform: rotate(45deg) translateY(-1px) scale(1.2); } }
 /* Footer inside the dashboard / campaign layout */
 .dashboard-content ~ .site-footer { margin-left: var(--sidebar-width, 0); padding: 48px 2rem 32px; transition: margin-left var(--transition-normal); }
 .dashboard-content ~ .site-footer .footer-container { max-width: 1200px; margin: 0 auto; }
@@ -552,9 +532,41 @@
   .dashboard-content ~ .site-footer .footer-nav { grid-template-columns: 1fr; gap: 1.5rem; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  #page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card):hover { transform: none; }
-  #page-content .btn-primary, #campaign-content .btn-primary, :is(#page-content, #campaign-content) :is(.cw-chip, .adv-chip, .music-chip, .fg-chip, .mk-chip, .guide-chip) { transition: none; }
-  #page-content .btn-primary:hover, #campaign-content .btn-primary:hover { transform: none; }
-  .cw-card > .cw-card-title:first-child::before, .cw-card > h2.cw-card-title::before { animation: none; }
+/* ==========================================================================
+   Shared dialog and toasts (JS/fod-ui.js) — DESIGN_SYSTEM.md 8.8, 8.9, 8.12
+   ========================================================================== */
+.fod-dialog { margin: auto; width: min(var(--fod-w-dialog-sm), calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0;
+  border: 1px solid var(--fod-border-strong); border-radius: var(--fod-radius-lg); background: var(--fod-surface-3); color: var(--fod-text);
+  box-shadow: var(--fod-elev-4); font-family: var(--fod-font-ui); }
+.fod-dialog[open] { animation: fod-dialog-in var(--fod-dur-base) var(--fod-ease-enter); }
+.fod-dialog::backdrop { background: var(--fod-scrim); }
+@keyframes fod-dialog-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+.fod-dialog-body { padding: var(--fod-space-6) var(--fod-space-6) var(--fod-space-2); }
+.fod-dialog-title { margin: 0 0 var(--fod-space-2); font-family: var(--fod-font-display); font-size: var(--fod-type-h3); line-height: 28px; font-weight: 600; color: var(--fod-text-strong); }
+.fod-dialog-text { margin: 0; font-size: var(--fod-type-body); line-height: 21px; color: var(--fod-text-muted); }
+.fod-dialog-actions { display: flex; justify-content: flex-end; gap: var(--fod-space-3); padding: var(--fod-space-4) var(--fod-space-6) var(--fod-space-6); }
+@media (max-width: 479px) {
+  .fod-dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: var(--fod-radius-lg) var(--fod-radius-lg) 0 0; }
+  .fod-dialog-actions { flex-direction: column-reverse; }
+  .fod-dialog-actions .btn { width: 100%; }
 }
+
+.fod-toasts { position: fixed; right: 16px; bottom: 16px; z-index: var(--fod-z-toast); display: flex; flex-direction: column; gap: var(--fod-space-2); width: min(400px, calc(100vw - 32px)); pointer-events: none; }
+.fod-toast { pointer-events: auto; display: flex; align-items: center; gap: var(--fod-space-3); padding: var(--fod-space-3) var(--fod-space-3) var(--fod-space-3) var(--fod-space-4);
+  border: 1px solid var(--fod-border-strong); border-left: 3px solid var(--fod-success); border-radius: var(--fod-radius-md); background: var(--fod-surface-2);
+  color: var(--fod-text); box-shadow: var(--fod-elev-2); font-family: var(--fod-font-ui); font-size: var(--fod-type-body); line-height: 20px;
+  animation: fod-toast-in var(--fod-dur-base) var(--fod-ease-enter); }
+.fod-toast.is-info { border-left-color: var(--fod-info); }
+.fod-toast.is-error { border-left-color: var(--fod-danger); }
+.fod-toast.is-leaving { opacity: 0; transition: opacity var(--fod-dur-fast) var(--fod-ease-exit); }
+.fod-toast-icon { flex: none; width: 16px; height: 16px; color: var(--fod-success); }
+.fod-toast.is-info .fod-toast-icon { color: var(--fod-info); }
+.fod-toast.is-error .fod-toast-icon { color: var(--fod-danger); }
+.fod-toast-text { flex: 1; min-width: 0; }
+.fod-toast-action { flex: none; padding: 4px 8px; border: 0; border-radius: var(--fod-radius-sm); background: none; color: var(--fod-accent-text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.fod-toast-action:hover { background: var(--fod-hover); text-decoration: underline; }
+.fod-toast-close { flex: none; width: 28px; height: 28px; border: 0; border-radius: var(--fod-radius-sm); background: none; color: var(--fod-text-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.fod-toast-close:hover { background: var(--fod-hover); color: var(--fod-text); }
+@keyframes fod-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 479px) { .fod-toasts { left: 8px; right: 8px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .fod-dialog[open], .fod-toast { animation: none; } }

@@ -1,6 +1,10 @@
 (function (global) {
   'use strict';
 
+  /** Confirmation through the shared app dialog (JS/fod-ui.js); the browser's own box only if that script is missing. */
+  function ask(o) { return global.FodUI ? global.FodUI.confirm(o) : Promise.resolve(global.confirm(o.title + (o.message ? '\n\n' + o.message : ''))); }
+  function tell(text) { if (global.FodUI) global.FodUI.toast(text, { kind: 'error' }); else global.alert(text); }
+
   var UI = function () {
     return global.FogCharacterUI;
   };
@@ -175,12 +179,15 @@
         return;
       }
       var del = e.target.closest('[data-delete]');
-      if (del && confirm('Delete "' + del.getAttribute('data-name') + '" from this browser? This cannot be undone.')) {
-        var id = del.getAttribute('data-delete');
-        var res = global.FogCharacterStore.remove(id);
-        if (!res.ok) alert(res.message);
-        else if (Registry()) Registry().release(id).then(function () { container.querySelector('#characters-limit').hidden = true; refresh(); });
-        refresh();
+      if (del) {
+        ask({ title: 'Delete "' + del.getAttribute('data-name') + '"?', message: 'The character is removed from this browser. This can’t be undone.', confirmLabel: 'Delete character', danger: true }).then(function (sure) {
+          if (!sure) return;
+          var id = del.getAttribute('data-delete');
+          var res = global.FogCharacterStore.remove(id);
+          if (!res.ok) tell(res.message);
+          else if (Registry()) Registry().release(id).then(function () { container.querySelector('#characters-limit').hidden = true; refresh(); });
+          refresh();
+        });
       }
     });
 
@@ -197,8 +204,10 @@
         var u = Registry().usage();
         var local = global.FogCharacterStore.listSummaries().map(function (c) { return c.id; });
         var away = ((u && u.ids) || []).filter(function (id) { return local.indexOf(id) < 0; });
-        if (!away.length || !confirm('Free ' + away.length + ' slot(s)? Only do this if those characters are gone; if they still exist in another browser, that browser keeps them but they stop counting until it is used again.')) return;
-        Promise.all(away.map(function (id) { return Registry().release(id); })).then(refresh);
+        if (!away.length) return;
+        ask({ title: 'Free ' + away.length + ' slot' + (away.length === 1 ? '' : 's') + '?', message: 'Only do this if those characters are gone. If they still exist in another browser, that browser keeps them, but they stop counting until it is used again.', confirmLabel: 'Free slots' }).then(function (sure) {
+          if (sure) Promise.all(away.map(function (id) { return Registry().release(id); })).then(refresh);
+        });
       }
     });
     var onUsage = function () { drawUsage(); };

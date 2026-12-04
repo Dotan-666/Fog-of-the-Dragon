@@ -8,12 +8,24 @@
  *   - Temporary Hit Points absorb damage first; healing never exceeds the maximum and never adds Temporary HP.
  *   - Initiative is a d20 + the Dexterity modifier (rolled on request; advantage and bonuses are typed in).
  *   - A creature is Bloodied while it has half its Hit Points or fewer (what players see for monsters).
+ *   - Dropping to 0 Hit Points: a character falls Unconscious and makes Death Saving Throws (10+ succeeds, a 1 counts
+ *     as two failures, a 20 brings it back with 1 HP; three successes = Stable, three failures = dead). Damage at 0 HP
+ *     is a failure (two on a critical hit); any healing ends it. Massive damage (what is left after reaching 0 is at
+ *     least the Hit Point maximum) is flagged for the DM to confirm, never applied by itself.
+ *   - Concentration: damage to a concentrating creature asks for a Constitution save, DC 10 or half the damage
+ *     (whichever is higher, at most 30); the DM records kept / lost. Dropping to 0 HP ends it.
+ *   - Reactions and Legendary Action uses come back at the start of the creature's turn.
  * Convenience (not a rule): a monster at 0 HP is marked defeated and skipped; player characters at 0 HP stay in
- * the order, because their turns still matter (Death Saving Throws).
+ * the order, because their turns still matter (Death Saving Throws). A condition can be given a duration in rounds,
+ * counted down at the end of that creature's turns (the DM picks it from the effect's text).
  *
- * Encounter: { schema: 1, name, status: 'setup' | 'active' | 'ended', paused, round, turnId, combatants: [...], log: [...] }
+ * Encounter: { schema: 1, name, status: 'setup' | 'active' | 'ended', paused, round, turnId, combatants: [...], log: [...],
+ *              checks?: [{ id, kind: 'concentration' | 'massive', who, dc?, spell?, amount? }] }
  * Combatant: { id, kind: 'pc' | 'monster' | 'npc', name, userId, initiative, initMod, ac, hpMax, hp, tempHp,
- *              conditions: [name], hidden, removed, notes, ref }
+ *              conditions: [name], hidden, removed, notes, ref,
+ *              optional: condTimers: { name: rounds left }, deathSaves: { s, f }, stable, dead, concentration (text),
+ *                        reactionUsed, legendary: { max, left } }
+ * The optional fields are added only when used, so encounters saved before them load unchanged.
  *
  * publicView(encounter) is what players receive: monster hit points, AC, notes and hidden combatants are left out.
  */
@@ -38,7 +50,7 @@
   function normalizeCombatant(c) {
     var hpMax = Math.max(0, int(c.hpMax, 0));
     var hp = c.hp == null || c.hp === '' ? hpMax : int(c.hp, hpMax);
-    return {
+    var out = {
       id: c.id || uid(),
       kind: KINDS.indexOf(c.kind) >= 0 ? c.kind : 'monster',
       name: String(c.name || 'Creature').trim().slice(0, 80) || 'Creature',
@@ -55,6 +67,10 @@
       notes: String(c.notes || '').slice(0, 500),
       ref: c.ref || null, // for example the compendium entry the monster came from
     };
+    var lmax = c.legendary ? int(c.legendary.max, 0) : 0;
+    if (lmax > 0) out.legendary = { max: lmax, left: Math.max(0, Math.min(lmax, int(c.legendary.left, lmax))) };
+    if (c.concentration) out.concentration = String(c.concentration).slice(0, 60);
+    return out;
   }
 
   function find(enc, id) {
@@ -77,13 +93,17 @@
     var order = turnOrder(enc);
     var idx = order.findIndex(function (c) { return c.id === id; });
     enc.combatants = enc.combatants.filter(function (c) { return c.id !== id; });
+    if (enc.checks) enc.checks = enc.checks.filter(function (k) { return k.who !== id; });
     if (wasTurn && enc.status === 'active') {
       var after = turnOrder(enc);
       enc.turnId = after.length ? (after[idx % after.length] || after[0]).id : null;
     }
   }
 
-  function isDefeated(c) { return c.kind !== 'pc' && c.hpMax > 0 && c.hp === 0; }
+  /** Monsters and NPCs at 0 HP; player characters only when they died (three failed Death Saving Throws). */
+  function isDefeated(c) { return c.kind === 'pc' ? !!c.dead : c.hpMax > 0 && c.hp === 0; }
+  /** A character at 0 HP who still rolls Death Saving Throws. */
+  function isDying(c) { return c.kind === 'pc' && c.hpMax > 0 && c.hp === 0 && !c.dead && !c.stable; }
   function inFight(c) { return !c.removed && !isDefeated(c); }
 
   /** Everyone still in the fight, highest initiative first; ties go to the higher modifier, then to who was added first. */
@@ -116,11 +136,34 @@
     enc.round = 1;
     enc.turnId = turnOrder(enc)[0].id;
     pushLog(enc, 'Combat started.');
+    startOfTurn(enc, find(enc, enc.turnId));
     return { ok: true };
   }
 
   function currentCombatant(enc) {
     return enc.status === 'active' && enc.turnId ? find(enc, enc.turnId) : null;
+  }
+
+  /** End of a creature's turn: condition durations count down (a condition ends when its rounds run out). */
+  function endOfTurn(enc, c) {
+    if (!c || !c.condTimers) return;
+    Object.keys(c.condTimers).forEach(function (name) {
+      if (c.conditions.indexOf(name) < 0) { delete c.condTimers[name]; return; }
+      c.condTimers[name] = int(c.condTimers[name], 1) - 1;
+      if (c.condTimers[name] <= 0) {
+        delete c.condTimers[name];
+        c.conditions.splice(c.conditions.indexOf(name), 1);
+        pushLog(enc, c.name + '\'s ' + name + ' condition ends (its duration ran out).');
+      }
+    });
+    if (!Object.keys(c.condTimers).length) delete c.condTimers;
+  }
+
+  /** Start of a creature's turn: its Reaction and Legendary Action uses come back. */
+  function startOfTurn(enc, c) {
+    if (!c) return;
+    if (c.reactionUsed) delete c.reactionUsed;
+    if (c.legendary) c.legendary.left = c.legendary.max;
   }
 
   /** Moves to the next creature in the order; a new round starts after the last one. */
@@ -131,12 +174,25 @@
     if (!order.length) return { ok: false, message: 'Nobody is left in the fight.' };
     var idx = order.findIndex(function (c) { return c.id === enc.turnId; });
     var next = idx < 0 ? 0 : idx + 1;
+    if (idx < 0 && enc.turnId) {
+      // The creature whose turn it was left the order during its turn (died, was removed from initiative): continue
+      // with whoever comes after it in the full initiative order.
+      var all = enc.combatants.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { return !x.c.removed && x.c.initiative != null; })
+        .sort(function (a, b) { return (b.c.initiative - a.c.initiative) || (b.c.initMod - a.c.initMod) || (a.i - b.i); }).map(function (x) { return x.c; });
+      var at = all.findIndex(function (c) { return c.id === enc.turnId; });
+      if (at >= 0) {
+        var later = all.slice(at + 1).find(inFight);
+        next = later ? order.indexOf(later) : order.length;
+      }
+    }
+    endOfTurn(enc, find(enc, enc.turnId));
     if (next >= order.length) {
       next = 0;
       enc.round += 1;
       pushLog(enc, 'Round ' + enc.round + ' begins.');
     }
     enc.turnId = order[next].id;
+    startOfTurn(enc, order[next]);
     return { ok: true, combatant: order[next] };
   }
 
@@ -193,17 +249,68 @@
     enc.turnId = null;
   }
 
-  /** Damage: Temporary Hit Points go first, then Hit Points (never below 0). */
-  function damage(enc, id, amount) {
+  function addCheck(enc, check) {
+    enc.checks = (enc.checks || []).filter(function (k) { return !(k.who === check.who && k.kind === check.kind); });
+    check.id = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    enc.checks.push(check);
+    if (enc.checks.length > 20) enc.checks = enc.checks.slice(-20);
+  }
+  function dropChecks(enc, id, kind) {
+    if (!enc.checks) return;
+    enc.checks = enc.checks.filter(function (k) { return !(k.who === id && (!kind || k.kind === kind)); });
+    if (!enc.checks.length) delete enc.checks;
+  }
+  function addFailures(enc, c, n) {
+    c.deathSaves = c.deathSaves || { s: 0, f: 0 };
+    c.deathSaves.f = Math.min(3, c.deathSaves.f + n);
+    if (c.deathSaves.f >= 3) { c.dead = true; delete c.stable; dropChecks(enc, c.id); pushLog(enc, c.name + ' dies (three failed Death Saving Throws).'); }
+  }
+  function endConcentration(enc, c, why) {
+    if (!c.concentration) return;
+    pushLog(enc, c.name + ' loses Concentration on ' + c.concentration + (why ? ' (' + why + ')' : '') + '.');
+    delete c.concentration;
+    dropChecks(enc, c.id, 'concentration');
+  }
+
+  /**
+   * Damage: Temporary Hit Points go first, then Hit Points (never below 0). opts.crit: the damage came from a critical
+   * hit (two Death Saving Throw failures for a character already at 0 HP).
+   */
+  function damage(enc, id, amount, opts) {
     var c = find(enc, id);
     var n = int(amount, NaN);
     if (!c || !(n > 0)) return { ok: false, message: 'Enter an amount greater than 0.' };
+    var before = c.hp;
     var left = n;
     var absorbed = Math.min(c.tempHp, left);
     c.tempHp -= absorbed;
     left -= absorbed;
     c.hp = Math.max(0, c.hp - left);
     pushLog(enc, c.name + ' takes ' + n + ' damage' + (absorbed ? ' (' + absorbed + ' absorbed by Temporary Hit Points)' : '') + '.');
+    if (c.kind === 'pc' && c.hpMax > 0 && !c.dead && left > 0) {
+      var overflow = before > 0 ? left - before : left;
+      if (before > 0 && c.hp === 0) {
+        c.deathSaves = { s: 0, f: 0 };
+        delete c.stable;
+        if (c.conditions.indexOf('Unconscious') < 0) c.conditions.push('Unconscious');
+        pushLog(enc, c.name + ' drops to 0 Hit Points and falls Unconscious.');
+        endConcentration(enc, c, 'dropped to 0 Hit Points');
+      } else if (before === 0) {
+        delete c.stable;
+        addFailures(enc, c, opts && opts.crit ? 2 : 1);
+        if (!c.dead) pushLog(enc, c.name + ' suffers ' + (opts && opts.crit ? 'two Death Saving Throw failures (critical hit)' : 'a Death Saving Throw failure') + ' (' + c.deathSaves.f + ' of 3).');
+      }
+      if (!c.dead && c.hp === 0 && overflow >= c.hpMax) {
+        addCheck(enc, { kind: 'massive', who: c.id, amount: overflow });
+        pushLog(enc, 'Massive damage: ' + overflow + ' damage remains after ' + c.name + ' reached 0 HP (Hit Point maximum ' + c.hpMax + '). By the rules the character dies outright; the DM confirms.');
+      }
+    }
+    if (c.kind !== 'pc' && c.hp === 0) endConcentration(enc, c, 'dropped to 0 Hit Points');
+    if (c.concentration && c.hp > 0) {
+      var dc = Math.min(30, Math.max(10, Math.floor(n / 2)));
+      addCheck(enc, { kind: 'concentration', who: c.id, dc: dc, spell: c.concentration });
+      pushLog(enc, c.name + ' must make a DC ' + dc + ' Constitution saving throw to keep Concentration on ' + c.concentration + '.');
+    }
     if (isDefeated(c)) {
       pushLog(enc, c.name + ' is defeated.');
       if (enc.status === 'active' && enc.turnId === c.id) {
@@ -230,9 +337,115 @@
     var c = find(enc, id);
     var n = int(amount, NaN);
     if (!c || !(n > 0)) return { ok: false, message: 'Enter an amount greater than 0.' };
+    if (c.dead) return { ok: false, message: c.name + ' is dead: healing doesn\'t bring a character back.' };
     var before = c.hp;
     c.hp = Math.min(c.hpMax, c.hp + n);
     pushLog(enc, c.name + ' regains ' + (c.hp - before) + ' Hit Points.');
+    if (c.kind === 'pc' && before === 0 && c.hp > 0) revive(enc, c);
+    return { ok: true };
+  }
+
+  /** Back above 0 HP: Death Saving Throws reset and the Unconscious condition from dropping to 0 ends. */
+  function revive(enc, c) {
+    delete c.deathSaves; delete c.stable;
+    var u = c.conditions.indexOf('Unconscious');
+    if (u >= 0) c.conditions.splice(u, 1);
+    if (c.condTimers) { delete c.condTimers.Unconscious; if (!Object.keys(c.condTimers).length) delete c.condTimers; }
+    dropChecks(enc, c.id, 'massive');
+    pushLog(enc, c.name + ' is conscious again.');
+  }
+
+  /** One Death Saving Throw (the d20 as rolled): 10+ success, 1 = two failures, 20 = back with 1 HP. */
+  function deathSave(enc, id, d20) {
+    var c = find(enc, id);
+    var r = int(d20, NaN);
+    if (!c || !isDying(c)) return { ok: false, message: 'Only a character at 0 Hit Points who isn\'t stable rolls Death Saving Throws.' };
+    if (!(r >= 1 && r <= 20)) return { ok: false, message: 'Enter the d20 result (1 to 20).' };
+    c.deathSaves = c.deathSaves || { s: 0, f: 0 };
+    if (r === 20) {
+      c.hp = 1;
+      pushLog(enc, c.name + ' rolls a 20 on a Death Saving Throw and regains 1 Hit Point.');
+      revive(enc, c);
+      return { ok: true, result: 'revived' };
+    }
+    if (r === 1) { pushLog(enc, c.name + ' rolls a 1 on a Death Saving Throw: two failures.'); addFailures(enc, c, 2); }
+    else if (r >= 10) {
+      c.deathSaves.s = Math.min(3, c.deathSaves.s + 1);
+      pushLog(enc, c.name + ' succeeds on a Death Saving Throw (' + r + '; ' + c.deathSaves.s + ' of 3).');
+      if (c.deathSaves.s >= 3) { c.stable = true; pushLog(enc, c.name + ' is Stable (no more Death Saving Throws; still Unconscious at 0 HP).'); }
+    } else { pushLog(enc, c.name + ' fails a Death Saving Throw (' + r + ').'); addFailures(enc, c, 1); }
+    return { ok: true, result: c.dead ? 'dead' : c.stable ? 'stable' : r >= 10 ? 'success' : 'failure' };
+  }
+
+  /** The DM sets the marks directly (a roll made at the table, a correction). */
+  function setDeathSaves(enc, id, s, f) {
+    var c = find(enc, id);
+    if (!c || c.kind !== 'pc') return { ok: false, message: 'Unknown character.' };
+    c.deathSaves = { s: Math.max(0, Math.min(3, int(s, 0))), f: Math.max(0, Math.min(3, int(f, 0))) };
+    if (c.deathSaves.f >= 3) { if (!c.dead) { c.dead = true; dropChecks(enc, c.id); pushLog(enc, c.name + ' dies (three failed Death Saving Throws).'); } }
+    else if (c.dead) { delete c.dead; pushLog(enc, c.name + ' is no longer marked dead.'); }
+    if (c.deathSaves.s >= 3 && !c.dead) { if (!c.stable) pushLog(enc, c.name + ' is Stable.'); c.stable = true; } else delete c.stable;
+    return { ok: true };
+  }
+
+  /** Concentration (a spell or effect name; empty ends it). */
+  function setConcentration(enc, id, what) {
+    var c = find(enc, id);
+    if (!c) return { ok: false, message: 'Unknown combatant.' };
+    var t = String(what || '').trim().slice(0, 60);
+    if (!t) { if (!c.concentration) return { ok: false, message: c.name + ' isn\'t concentrating.' }; endConcentration(enc, c, 'ended'); return { ok: true }; }
+    if (c.concentration && c.concentration !== t) endConcentration(enc, c, 'started concentrating on ' + t);
+    c.concentration = t;
+    pushLog(enc, c.name + ' is concentrating on ' + t + '.');
+    return { ok: true };
+  }
+
+  /** The DM's answer to a pending check: concentration 'kept' | 'lost'; massive damage 'dead' | 'ignore'. */
+  function resolveCheck(enc, checkId, outcome) {
+    var k = (enc.checks || []).find(function (x) { return x.id === checkId; });
+    if (!k) return { ok: false, message: 'That check was already answered.' };
+    var c = find(enc, k.who);
+    enc.checks = enc.checks.filter(function (x) { return x.id !== checkId; });
+    if (!enc.checks.length) delete enc.checks;
+    if (!c) return { ok: true };
+    if (k.kind === 'concentration') {
+      if (outcome === 'lost') endConcentration(enc, c, 'failed the DC ' + k.dc + ' Constitution save');
+      else pushLog(enc, c.name + ' keeps Concentration on ' + (c.concentration || k.spell) + ' (DC ' + k.dc + ' Constitution save).');
+    } else if (k.kind === 'massive' && outcome === 'dead') {
+      var wasTurn = enc.status === 'active' && enc.turnId === c.id;
+      var order = turnOrder(enc);
+      var at = order.findIndex(function (x) { return x.id === c.id; });
+      c.dead = true; delete c.stable;
+      pushLog(enc, c.name + ' dies outright from massive damage.');
+      if (wasTurn) { var after = turnOrder(enc); enc.turnId = after.length ? (after[at % after.length] || after[0]).id : null; }
+    }
+    return { ok: true };
+  }
+
+  function toggleReaction(enc, id) {
+    var c = find(enc, id);
+    if (!c) return { ok: false, message: 'Unknown combatant.' };
+    if (c.reactionUsed) delete c.reactionUsed; else { c.reactionUsed = true; pushLog(enc, c.name + ' uses its Reaction.'); }
+    return { ok: true };
+  }
+
+  /** Spends Legendary Action uses (most cost 1; some 2014 actions cost 2 or 3). */
+  function useLegendary(enc, id, cost) {
+    var c = find(enc, id);
+    var n = Math.max(1, int(cost, 1));
+    if (!c || !c.legendary) return { ok: false, message: 'This creature has no Legendary Actions.' };
+    if (c.legendary.left < n) return { ok: false, message: c.name + ' has ' + c.legendary.left + ' Legendary Action use' + (c.legendary.left === 1 ? '' : 's') + ' left this round.' };
+    c.legendary.left -= n;
+    return { ok: true };
+  }
+
+  /** A duration in rounds for one of the creature's conditions (0 or empty: until removed). */
+  function setConditionTimer(enc, id, name, rounds) {
+    var c = find(enc, id);
+    if (!c || c.conditions.indexOf(name) < 0) return { ok: false, message: 'That condition isn\'t on this creature.' };
+    var n = int(rounds, 0);
+    if (n > 0) { c.condTimers = c.condTimers || {}; c.condTimers[name] = Math.min(100, n); }
+    else if (c.condTimers) { delete c.condTimers[name]; if (!Object.keys(c.condTimers).length) delete c.condTimers; }
     return { ok: true };
   }
 
@@ -252,6 +465,7 @@
     var i = c.conditions.indexOf(name);
     if (i >= 0) {
       c.conditions.splice(i, 1);
+      if (c.condTimers) { delete c.condTimers[name]; if (!Object.keys(c.condTimers).length) delete c.condTimers; }
       pushLog(enc, c.name + ' is no longer ' + name + '.');
     } else {
       c.conditions.push(name);
@@ -284,8 +498,13 @@
       if (c.hidden || c.removed) return;
       shown[c.id] = true;
       var p = { id: c.id, kind: c.kind, name: c.name, userId: c.kind === 'pc' ? c.userId : null, initiative: c.initiative, conditions: c.conditions.slice(), defeated: isDefeated(c) };
+      if (c.condTimers) p.condTimers = clone(c.condTimers);
       if (c.kind === 'pc') {
         p.hp = c.hp; p.hpMax = c.hpMax; p.tempHp = c.tempHp; p.ac = c.ac;
+        if (c.deathSaves) p.deathSaves = clone(c.deathSaves);
+        if (c.stable) p.stable = true;
+        if (c.concentration) p.concentration = c.concentration;
+        if (c.reactionUsed) p.reactionUsed = true;
       } else {
         p.health = isDefeated(c) ? 'defeated' : bloodied(c) ? 'bloodied' : 'unhurt';
       }
@@ -329,6 +548,14 @@
     setInitiative: setInitiative,
     rollInitiative: rollInitiative,
     isDefeated: isDefeated,
+    isDying: isDying,
+    deathSave: deathSave,
+    setDeathSaves: setDeathSaves,
+    setConcentration: setConcentration,
+    resolveCheck: resolveCheck,
+    toggleReaction: toggleReaction,
+    useLegendary: useLegendary,
+    setConditionTimer: setConditionTimer,
     bloodied: bloodied,
     publicView: publicView,
     clone: clone,

@@ -1,0 +1,45 @@
+/* Logbook → Book: the offer shown before the campaign book is unlocked (JS/Campaign/pages/memories.js, drawBook). */
+
+.bo-offer { padding: 0; overflow: hidden; }
+.bo-intro { padding: 1.4rem 1.5rem 1.1rem; border-bottom: 1px solid var(--cw-border);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--cw-accent) 14%, transparent), transparent 65%); }
+.bo-title { margin: 0 0 0.4rem; font-family: 'Cinzel', serif; font-size: clamp(1.25rem, 2.4vw, 1.55rem); letter-spacing: 0.03em; }
+.bo-intro p { margin: 0; max-width: 62ch; color: var(--cw-muted); line-height: 1.55; }
+.bo-intro strong { color: var(--cw-text); }
+
+.bo-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr); }
+.bo-choose { display: grid; gap: 1rem; align-content: start; padding: 1.25rem 1.5rem 1.4rem; }
+.bo-group { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.bo-opt { display: grid; gap: 0.15rem; text-align: left; padding: 0.7rem 0.9rem; border-radius: 10px; border: 1px solid var(--cw-border); background: transparent; color: var(--cw-text); font: inherit; cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s; }
+.bo-opt span { font-weight: 700; }
+.bo-opt small { font-size: 0.8rem; color: var(--cw-muted); }
+.bo-opt:hover { border-color: color-mix(in srgb, var(--cw-accent) 55%, var(--cw-border)); }
+.bo-opt.is-on { border-color: var(--cw-accent); background: color-mix(in srgb, var(--cw-accent) 13%, transparent); box-shadow: inset 0 0 0 1px var(--cw-accent); }
+.bo-opt:focus-visible { outline: 2px solid var(--cw-accent-text); outline-offset: 2px; }
+
+.bo-prices { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.bo-prices th, .bo-prices td { padding: 0.45rem 0.6rem; text-align: left; border-bottom: 1px solid var(--cw-border); }
+.bo-prices thead th { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cw-muted); }
+.bo-prices tbody th { font-weight: 600; color: var(--cw-muted); }
+.bo-prices tr.is-on th { color: var(--cw-text); }
+.bo-prices td { font-variant-numeric: tabular-nums; }
+.bo-prices td.is-on { font-weight: 700; color: var(--cw-text); background: color-mix(in srgb, var(--cw-accent) 10%, transparent); }
+
+.bo-total { display: flex; flex-direction: column; gap: 0.4rem; padding: 1.25rem 1.5rem 1.4rem; border-left: 1px solid var(--cw-border);
+  background: color-mix(in srgb, var(--cw-bg) 55%, transparent); }
+.bo-total-label { font-size: 0.85rem; color: var(--cw-muted); }
+.bo-total-sum { font-family: 'Cinzel', serif; font-size: 2.1rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.bo-save { font-size: 0.85rem; font-weight: 600; color: var(--cw-ok); }
+.bo-save.is-hint { color: var(--cw-muted); font-weight: 500; }
+.bo-total .btn { margin-top: 0.6rem; width: 100%; justify-content: center; }
+.bo-total .cw-fine { margin: 0.35rem 0 0; font-size: 0.8rem; line-height: 1.5; }
+.bo-total .cw-banner { margin: 0.4rem 0 0; }
+
+@media (max-width: 760px) {
+  .bo-intro, .bo-choose, .bo-total { padding-left: 1rem; padding-right: 1rem; }
+  .bo-body { grid-template-columns: 1fr; }
+  .bo-total { border-left: 0; border-top: 1px solid var(--cw-border); }
+}
+@media (max-width: 420px) { .bo-group { grid-template-columns: 1fr; } }
+.bo-total .btn:disabled { opacity: 0.5; cursor: not-allowed; filter: saturate(0.6); box-shadow: none; }

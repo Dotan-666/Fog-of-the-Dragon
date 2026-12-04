@@ -1,7 +1,7 @@
 /**
  * Logbook → Sessions (#logbook/sessions): one record per game session, in order.
  *
- *   FogLogbookSessions.mount(host, ctx, { memories, meetings, canWrite, openEditor(preset|memory), reload }) → cleanup
+ *   FogLogbookSessions.mount(host, ctx, { memories, meetings, canWrite, imageUrls() → { path: url }, openEditor(preset|memory), reload }) → cleanup
  *
  * Everyone in the campaign sees: number, date, title, the linked meeting, the encounter results the players saw, and the
  * PUBLISHED player recap (a Logbook memory of kind "recap" linked to the session). The Dungeon Master also sees and edits the
@@ -52,9 +52,11 @@
       var results = s.results.length ? '<h4 class="cv-subheading">Encounters</h4><ul class="ls-results">' + s.results.map(function (r) {
         return '<li><strong>' + esc(r.title) + '</strong> — ' + r.rounds + ' round' + (r.rounds === 1 ? '' : 's') + (r.defeated && r.defeated.length ? '; defeated: ' + esc(r.defeated.join(', ')) : '') + (r.survivors && r.survivors.length ? '; still standing: ' + esc(r.survivors.join(', ')) : '') + '</li>';
       }).join('') + '</ul>' : '';
+      var LE = global.FogLogbookEditor;
+      var urls = o.imageUrls ? o.imageUrls() : {};   // signed URLs for pictures in the recaps (resolved by the Logbook page)
       var recapHtml = (isDm ? recaps : pub).map(function (m) {
         return '<div class="ls-recap"><h4 class="cv-subheading">' + esc(m.title) + (isDm && m.status !== 'published' ? ' <span class="cw-muted">(draft)</span>' : '') + (isDm && m.visibility === 'dm' ? ' <span class="cw-muted">(DM only)</span>' : '') + '</h4>' +
-          (m.content ? '<div class="cw-prose' + (global.FogLogbookEditor && global.FogLogbookEditor.isHtml(m.content) ? ' cw-rich-content' : '') + '">' + (global.FogLogbookEditor ? global.FogLogbookEditor.renderContent(m.content) : para(m.content)) + '</div>' : '') +
+          (m.content ? '<div class="cw-prose' + (LE && LE.isHtml(m.content) ? ' cw-rich-content' : '') + '">' + (LE ? LE.renderContent(m.content, { urls: urls }) : para(m.content)) + '</div>' : '') +
           (m.recap ? B().RECAP_SECTIONS.map(function (x) { return m.recap[x[0]] ? '<h5>' + x[1] + '</h5><div class="cw-prose">' + para(m.recap[x[0]]) + '</div>' : ''; }).join('') : '') +
           (isDm ? '<button type="button" class="cv-link-btn" data-ls="edit-recap" data-id="' + esc(m.id) + '">Edit</button>' : '') + '</div>';
       }).join('');
@@ -193,7 +195,10 @@
       else if (a === 'end' && s) {
         if (!(await UI().confirm({ title: 'End session ' + s.number + '?', message: 'It is marked as finished. Notes and the recap can still be written.', confirmLabel: 'End session' }))) return;
         var r = await D().endSession(s.id);
-        if (!r.ok) UI().notice(r.message, 'error'); else load();
+        if (!r.ok) { UI().notice(r.message, 'error'); return; }
+        var dr = global.FogClipThat ? await global.FogClipThat.draftRecap(ctx, s) : { made: false };
+        if (dr.made) { UI().notice('Session ' + s.number + ' ended. A recap draft was made from its battles and clips.'); ctx.emit('memory'); }
+        load();
       }
     });
 

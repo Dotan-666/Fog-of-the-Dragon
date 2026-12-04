@@ -17,6 +17,7 @@
  *   ctx.refLink(section, rest, label)         an in-app href (same tab) to referenced content, with the way back
  *   ctx.refHref(section, rest, label)         the same as a full URL, for an OPTIONAL "open in a new tab"
  *   ctx.dashboardUrl(hash)                    link to a Dashboard page (characters, adventures, …)
+ *   ctx.openDashboard(hash)                   go to a Dashboard page (a new tab during a call, so the call goes on)
  *   ctx.esc(text)                             HTML escape
  *   ctx.meeting                               the Meeting in the Fog call session (one per page; survives section changes)
  *   ctx.meetingUI                             its panel / dock: ctx.meetingUI.open()
@@ -228,6 +229,13 @@
       refLink: function (section, rest, label) { return global.FogCampaignReturn ? global.FogCampaignReturn.link(section, rest, label) : global.FogCampaignRouter.hrefFor(section, rest); },
       refHref: function (section, rest, label) { return global.FogCampaignReturn ? global.FogCampaignReturn.href(section, rest, label) : global.FogCampaignRouter.hrefFor(section, rest); },
       dashboardUrl: function (hash) { return 'dashboard.html' + (hash || '#campaigns'); },
+      // Goes to a Dashboard page; during a Meeting in the Fog call it opens in a new tab so the call isn't dropped.
+      openDashboard: function (hash) {
+        var url = 'dashboard.html' + (hash || '#campaigns');
+        var st = ctx.meeting && ctx.meeting.state ? ctx.meeting.state().status : 'idle';
+        if (st === 'connected' || st === 'reconnecting') global.open(url, '_blank', 'noopener');
+        else global.location.href = url;
+      },
       reload: async function () {
         var res = await global.FogCampaignStore.get(id);
         if (!res.ok) {
@@ -273,17 +281,35 @@
 
     // Meeting in the Fog: the call lives here, at shell level, so moving between sections never drops it.
     try {
-      await global.FogCampaignRouter.loadScripts(['Campaign/meeting/fog-media.js', 'Campaign/meeting/shared-audio.js', 'Campaign/meeting/meeting-session.js', 'Campaign/meeting/meeting-ui.js', 'Campaign/meeting/meeting-card.js', 'Campaign/meeting/speech-capture.js']);
+      await global.FogCampaignRouter.loadScripts(['Campaign/meeting/fog-media.js', 'Campaign/meeting/shared-audio.js', 'Campaign/meeting/meeting-session.js', 'Campaign/meeting/meeting-ui.js', 'Campaign/meeting/meeting-card.js']);
       ctx.meeting = global.FogMeetingSession.create(ctx, { provider: global.FogMeetingProvider || 'livekit' });
       ctx.meetingUI = global.FogMeetingUI.mount(ctx, ctx.meeting);
       global.addEventListener('pagehide', function () { ctx.meeting.destroy(); });
-      await global.FogCampaignRouter.loadScripts(['Campaign/meeting/meeting-panels.js', 'Campaign/combat-autolog.js']);
+      // Leaving this page ends the call, so during a call links to the Dashboard (character builder, adventures,
+      // Homebrew…) open in a new tab and the call goes on here.
+      document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('a[href]');
+        if (!a || e.defaultPrevented || a.target || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        var st = ctx.meeting && ctx.meeting.state ? ctx.meeting.state().status : 'idle';
+        if (st !== 'connected' && st !== 'reconnecting') return;
+        if (!/(^|\/)dashboard\.html/.test(a.getAttribute('href'))) return;
+        e.preventDefault();
+        global.open(a.href, '_blank', 'noopener');
+      });
+      await global.FogCampaignRouter.loadScripts(['Campaign/meeting/meeting-panels.js']);
       if (global.FogMeetingPanels) global.FogMeetingPanels.init(ctx);
-      if (global.FogSpeechCapture) global.FogSpeechCapture.init(ctx);
-      if (global.FogCombatAutoLog) global.FogCombatAutoLog.init(ctx);
     } catch (e) {
       console.error('Meeting in the Fog could not start', e); // the rest of the workspace keeps working
       ctx.meeting = null;
+    }
+    // Clip That: on every page, with or without a call. (The battle and the session write their own Logbook drafts:
+    // Combat at "End combat", the session card at "End session".)
+    try {
+      await global.FogCampaignRouter.loadScripts(['Campaign/meeting/speech-capture.js', 'Campaign/clip-that.js']);
+      if (global.FogSpeechCapture) global.FogSpeechCapture.init(ctx);
+      if (global.FogClipThat) global.FogClipThat.mount(ctx);
+    } catch (e) {
+      console.error('Clip That could not start', e);
     }
 
     if (global.FogCampaignReturn) global.FogCampaignRouter.onRendered(function (route) { global.FogCampaignReturn.update(route); });

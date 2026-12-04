@@ -1,0 +1,43 @@
+/* ==========================================================================
+   FOG OF THE DRAGON — public library (Pages/library.html). The Monsters & Spells browser keeps its Dashboard styles
+   (Styles/Dashboard/compendium.css); this file adds the page frame and the rules glossary.
+   ========================================================================== */
+.fod-library { max-width: var(--fod-w-wide); margin: 0 auto; padding-left: var(--fod-space-6); padding-right: var(--fod-space-6); padding-bottom: var(--fod-space-12); }
+.fod-loc { padding: var(--fod-space-4) 0 0; font-size: var(--fod-type-small); font-weight: 500; }
+.fod-loc a { color: var(--fod-accent-text) !important; }
+.fod-loc a:hover { text-decoration: underline; }
+
+/* section switch: tabs (8.5) */
+.lib-switch { display: flex; gap: var(--fod-space-5); margin: var(--fod-space-4) 0 var(--fod-space-6); border-bottom: 1px solid var(--fod-border); overflow-x: auto; }
+.lib-switch a { padding: 12px 0; font-size: 14px; font-weight: 600; color: var(--fod-text-muted) !important; white-space: nowrap; box-shadow: inset 0 -2px 0 transparent; }
+.lib-switch a:hover { color: var(--fod-text) !important; }
+.lib-switch a[aria-current="page"] { color: var(--fod-text-strong) !important; box-shadow: inset 0 -2px 0 var(--fod-accent); }
+
+/* the fragment's own Monsters / Spells tabs are replaced by the switch above */
+.fod-library #lib-compendium .cmp-tabs { display: none; }
+.fod-library .dashboard-fragment { max-width: none; padding-top: 0; }
+.lib-loading { color: var(--fod-text-muted); padding: var(--fod-space-8) 0; }
+
+/* glossary */
+.lib-search { display: block; max-width: 560px; margin-bottom: var(--fod-space-3); }
+.lib-search input { width: 100%; min-height: 40px; }
+.lib-count { margin: 0 0 var(--fod-space-4); font-size: var(--fod-type-small); color: var(--fod-text-faint); }
+.lib-terms { margin: 0; border-top: 1px solid var(--fod-border); }
+.lib-term { padding: var(--fod-space-4) 0; border-bottom: 1px solid var(--fod-border); display: grid; grid-template-columns: minmax(160px, 240px) minmax(0, 1fr); gap: var(--fod-space-6); }
+.lib-term dt { font-family: var(--fod-font-display); font-size: var(--fod-type-h4); line-height: 24px; font-weight: 600; color: var(--fod-text-strong); }
+.lib-term dd { margin: 0; font-family: var(--fod-font-reading), var(--fod-font-ui); font-size: var(--fod-type-reading-sm); line-height: 26px; color: var(--fod-text); max-width: 72ch; }
+.lib-tag { display: inline-block; margin-left: var(--fod-space-1); padding: 0 6px; border-radius: var(--fod-radius-xs); background: var(--fod-gold-soft); color: var(--fod-gold);
+  font-family: var(--fod-font-ui); font-size: var(--fod-type-caption); line-height: 20px; font-weight: 600; vertical-align: middle; }
+.lib-empty { padding: var(--fod-space-6) 0; color: var(--fod-text-muted); }
+.lib-attrib { margin-top: var(--fod-space-6); font-size: var(--fod-type-caption); color: var(--fod-text-faint); max-width: 90ch; }
+
+.lib-cta { display: flex; align-items: center; justify-content: space-between; gap: var(--fod-space-4); flex-wrap: wrap; margin-top: var(--fod-space-10);
+  padding: var(--fod-space-5) var(--fod-space-6); border: 1px solid var(--fod-gold-line); border-radius: var(--fod-radius-md); background: var(--fod-surface); }
+.lib-cta p { margin: 0; color: var(--fod-text-muted); max-width: 70ch; }
+.lib-cta strong { color: var(--fod-text-strong); }
+
+@media (max-width: 767px) {
+  .fod-library { padding-left: var(--fod-space-4); padding-right: var(--fod-space-4); }
+  .lib-term { grid-template-columns: 1fr; gap: var(--fod-space-1); }
+}
+.fod-library .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

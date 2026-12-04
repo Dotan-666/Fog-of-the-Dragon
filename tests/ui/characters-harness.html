@@ -69,6 +69,7 @@
         if ((m = /^#adventures\/([\w-]+)\/read$/.exec(hash))) return { key: 'adventure-read', params: { id: m[1] } };
         if ((m = /^#adventures\/([\w-]+)$/.exec(hash))) return { key: 'adventure-edit', params: { id: m[1] } };
         if (/^#bestiary-spells$/.test(hash)) return { key: 'bestiary-spells', params: {} };
+        if ((m = /^#academy(?:\/([\w-]+)\/([\w.-]+))?$/.exec(hash))) return { key: 'academy', params: { view: m[1] || 'home', id: m[2] || null } };
         if ((m = /^#grimoire\/([\w-]+)$/.exec(hash))) return { key: 'homebrew-edit', params: { id: m[1] } };
         var plain = hash.replace(/^#/, '');
         if (routes[plain] && routes[plain].fragment) return { key: plain, params: {} }; // any other registered page

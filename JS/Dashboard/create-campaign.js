@@ -39,6 +39,17 @@
     const players = form.querySelector('#required-players');
     if (Number.isFinite(plan.maxPeople)) players.max = String(plan.maxPeople);
     else players.removeAttribute('max');
+    const limitNote = form.querySelector('#required-players-limit');
+    if (limitNote) {
+      limitNote.textContent = Number.isFinite(plan.maxPeople)
+        ? `Your ${plan.name} plan allows up to ${plan.maxPeople} people.`
+        : `Your ${plan.name} plan has no party size limit.`;
+    }
+    // A problem in a field under "More settings" opens that section, so the browser can point at the field.
+    form.addEventListener('invalid', (e) => {
+      const more = e.target.closest && e.target.closest('details');
+      if (more) more.open = true;
+    }, true);
 
     // "Existing Campaign" options only make sense when that source is chosen
     const existingBox = form.querySelector('.existing-campaign-options');

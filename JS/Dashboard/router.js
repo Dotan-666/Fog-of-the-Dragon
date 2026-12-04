@@ -49,6 +49,10 @@
       if (parts[2] === 'read') return { name: 'adventure-read', params: { id: parts[1] } };
       return { name: 'adventure-edit', params: { id: parts[1] } };
     }
+    if (parts[0] === 'academy') {
+      // #academy[/<view>/<id>]: stage/<n>, lesson/<id>, quiz/<id>, practice/<id>
+      return { name: 'academy', params: { view: parts[1] || 'home', id: parts[2] || null } };
+    }
     if (parts[0] === 'marketplace') {
       // #marketplace[/<view>[/<id>]]: store, community, item/<sku>, listing/<id>, creator, new, edit/<id>, moderation, library, cart, checkout, order/<id>, orders
       return { name: 'marketplace', params: { view: parts[1] || 'store', id: parts[2] || null } };
@@ -139,6 +143,7 @@
   }, true);
 
   function routeKey(route) {
+    if (route.name === 'academy') return 'academy:' + route.params.view + ':' + (route.params.id || '');
     if (route.name === 'character-view' || route.name === 'character-edit' || route.name === 'character-levelup' || route.name === 'campaign-view' || route.name === 'adventure-edit' || route.name === 'adventure-read' || route.name === 'homebrew-edit') {
       return route.name + ':' + route.params.id;
     }

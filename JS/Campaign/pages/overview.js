@@ -62,10 +62,15 @@
     if (c.phase !== 'recruiting') return '';
     var issues = P().readiness(c);
     if (!issues.length) {
-      return '<div class="cw-banner is-ok"><strong>Everyone is here and every character is ready.</strong> ' + (ctx.isDm ? '<a href="#members">Start the campaign from Members</a>.' : 'Waiting for the Dungeon Master to start the campaign.') + '</div>';
+      return '<div class="cw-banner is-ok"><strong>Everyone is here and every character is ready.</strong> ' + (ctx.isDm ? '<a href="#settings/members">Start the campaign in Campaign Settings → Members</a>.' : 'Waiting for the Dungeon Master to start the campaign.') + '</div>';
     }
-    return '<div class="cw-banner"><strong>The party is still gathering.</strong><ul>' + issues.slice(0, 4).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' +
-      '<a class="btn btn-secondary btn-sm" href="#members">Members</a> <a class="btn btn-secondary btn-sm" href="#characters">Characters</a></div>';
+    // The DM's next step is usually inviting people, so the invite code is right here (it also stays in Settings → Members).
+    var invite = ctx.isDm && c.status === 'active' && c.inviteCode && c.roster.length < c.requiredPlayers
+      ? '<p class="cw-ov-invite">Invite code <span class="cv-code" id="ov-code">' + esc(c.inviteCode) + '</span> <button type="button" class="btn btn-secondary btn-sm" data-ov="copy-code">Copy code</button>' +
+        '<span class="cw-muted"> Players enter it under Dashboard → Campaigns → Join campaign.</span></p>'
+      : '';
+    return '<div class="cw-banner"><strong>The party is still gathering.</strong><ul>' + issues.slice(0, 4).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' + invite +
+      '<a class="btn btn-secondary btn-sm" href="#settings/members">Members</a> <a class="btn btn-secondary btn-sm" href="#characters">Characters</a></div>';
   }
 
   function meetingCard(state, ctx) {
@@ -109,22 +114,9 @@
         '<span class="cw-muted">' + (m.role === 'owner' ? 'Dungeon Master' : s ? esc(m.characterName + ' · ' + s.short) : 'No character yet') + '</span></div></li>';
     }).join('');
     return '<section class="cw-card"><h2 class="cw-card-title">Current party</h2><ul class="cw-party">' + rows + '</ul>' +
-      '<a class="cw-link" href="#members">Members</a> · <a class="cw-link" href="#characters">Characters</a></section>';
+      '<a class="cw-link" href="#settings/members">Members</a> · <a class="cw-link" href="#characters">Characters</a></section>';
   }
 
-  function quickActions(ctx) {
-    var items = [
-      ['characters', 'Open Characters'],
-      ['meetings', 'Open Meetings'],
-      ['combat', 'Open Combat'],
-      ctx.isDm ? ['music', 'Open Music'] : null,
-      ['content', 'Open Adventures'],
-      ['logbook', 'Open Logbook'],
-    ].filter(Boolean);
-    var routes = global.FogCampaignRoutes;
-    return '<nav class="cw-card cw-jump" aria-labelledby="ov-jump"><h2 class="cw-card-title" id="ov-jump">Jump to</h2><ul>' +
-      items.map(function (i) { return '<li><a href="#' + i[0] + '"><span class="cw-nav-icon" aria-hidden="true">' + routes[i[0]].icon + '</span><span>' + esc(i[1].replace(/^Open /, '')) + '</span><svg class="cw-jump-chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></a></li>'; }).join('') + '</ul></nav>';
-  }
 
   async function render(root, ctx) {
     var alive = true;
@@ -137,7 +129,7 @@
       if (!alive) return;
       body.innerHTML = setupBanner(ctx) + heroCard(ctx) + (ctx.isDm ? '<div id="ov-session" class="cw-ov-session"></div>' : '') +
         '<div class="cw-grid cw-ov-grid">' + meetingCard(state.meeting, ctx) + partyCard(ctx) + '</div>' +
-        '<div class="cw-grid cw-ov-grid cw-ov-grid-b">' + activityCard(state.activity, ctx) + quickActions(ctx) + '</div>';
+        '<div class="cw-grid">' + activityCard(state.activity, ctx) + '</div>';
     }
 
     async function load() {
@@ -163,7 +155,15 @@
     timer = global.setInterval(function () {
       root.querySelectorAll('[data-countdown]').forEach(function (el) { el.textContent = UI().countdown(el.getAttribute('data-countdown')); });
     }, 30000);
-    var offs = [ctx.on('meeting', load), ctx.on('message', load), ctx.on('campaign', draw)];
+    function onClick(e) {
+      if (!e.target.closest('[data-ov="copy-code"]')) return;
+      var code = ctx.campaign.inviteCode;
+      var say = function (text) { if (global.FodUI) global.FodUI.toast(text); else UI().notice(text); };
+      if (navigator.clipboard) navigator.clipboard.writeText(code).then(function () { say('Invite code ' + code + ' copied.'); }, function () { say('Invite code: ' + code); });
+      else say('Invite code: ' + code);
+    }
+    root.addEventListener('click', onClick);
+    var offs = [ctx.on('meeting', load), ctx.on('message', load), ctx.on('campaign', draw), function () { root.removeEventListener('click', onClick); }];
     return function cleanup() {
       alive = false;
       global.clearInterval(timer);

@@ -203,10 +203,33 @@
       } else if (action === 'settings') {
         global.location.href = campaignUrl(id, 'settings');
       } else if (action === 'archive') {
+        // Archiving is reversible, so it is not confirmed: the toast offers Undo for 8 seconds (DESIGN_SYSTEM.md 8.9).
         const res = await store.archive(id);
-        showMessage(res.ok ? `"${campaign.name}" moved to the archive. Its info and settings are kept there.` : res.message);
+        if (!res.ok) { showMessage(res.message); return; }
         load();
-      } else if (action === 'delete' && global.confirm(`Delete "${campaign.name}" for everyone in it? This can't be undone. (Archive it instead to keep its details.)`)) {
+        if (global.FodUI) {
+          global.FodUI.toast(`"${campaign.name}" moved to the archive.`, {
+            actionLabel: 'Undo',
+            duration: 8000,
+            onAction: async () => {
+              const back = await store.restore(id);
+              if (!back.ok) global.FodUI.toast(back.message, { kind: 'error' });
+              if (alive) load();
+            },
+          });
+        } else {
+          showMessage(`"${campaign.name}" moved to the archive. Its info and settings are kept there.`);
+        }
+      } else if (action === 'delete') {
+        const sure = global.FodUI
+          ? await global.FodUI.confirm({
+            title: `Delete "${campaign.name}"?`,
+            message: 'It is deleted for everyone in it. This can’t be undone. Archive it instead to keep its details.',
+            confirmLabel: 'Delete campaign',
+            danger: true,
+          })
+          : global.confirm(`Delete "${campaign.name}" for everyone in it? This can't be undone. (Archive it instead to keep its details.)`);
+        if (!sure) return;
         const res = await store.remove(id);
         showMessage(res.ok ? `"${campaign.name}" was deleted.` : res.message);
         load();
@@ -257,7 +280,8 @@
         return;
       }
       closeModal();
-      global.location.href = campaignUrl(res.id, 'overview');
+      // The first thing a new player does is choose a character, so the campaign opens on Characters.
+      global.location.href = campaignUrl(res.id, 'characters');
     });
 
     function onKeydown(e) {

@@ -101,7 +101,7 @@
     global.FogValidateCharacter.sanitizeChoices(d);
     var res = Store.save(d);
     if (!res.ok) return res;
-    global.location.href = ctx.dashboardUrl('#characters/new/' + d.id);
+    if (ctx.openDashboard) ctx.openDashboard('#characters/new/' + d.id); else global.location.href = ctx.dashboardUrl('#characters/new/' + d.id);
     return { ok: true };
   }
 

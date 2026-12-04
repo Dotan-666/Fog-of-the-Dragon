@@ -31,18 +31,20 @@
   }
   function roman(n) { var r = ''; [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].forEach(function (p) { while (n >= p[0]) { r += p[1]; n -= p[0]; } }); return r; }
 
-  function richContent(text) {
+  // Rich (editor) content: pictures get their signed URLs, videos become a player on screen and a link in print.
+  function richContent(text, urls) {
     if (!text) return '';
     var LE = window.FogLogbookEditor;
-    if (LE && LE.isHtml(text)) return '<div class="cw-rich-content">' + LE.sanitize(text) + '</div>';
+    if (LE && LE.isHtml(text)) return '<div class="cw-rich-content">' + LE.renderContent(text, { urls: urls }) + '</div>';
     return para(text);
   }
 
   function memoryHtml(m, urls) {
-    var img = m.image_path && urls[m.image_path] ? '<figure class="bk-figure"><img src="' + esc(urls[m.image_path]) + '" alt="' + esc(m.title) + '">' + (m.kind === 'map' || m.kind === 'image' ? '<figcaption>' + esc(m.title) + '</figcaption>' : '') + '</figure>' : '';
-    if (m.kind === 'quote') return '<blockquote class="bk-quote">' + richContent(m.content) + (m.subject ? '<cite>' + esc(m.subject) + '</cite>' : '') + '</blockquote>' + img;
+    // data-mem-path lets a saved (edited) book point the picture at a fresh signed URL later.
+    var img = m.image_path && urls[m.image_path] ? '<figure class="bk-figure"><img src="' + esc(urls[m.image_path]) + '" data-mem-path="' + esc(m.image_path) + '" alt="' + esc(m.title) + '">' + (m.kind === 'map' || m.kind === 'image' ? '<figcaption>' + esc(m.title) + '</figcaption>' : '') + '</figure>' : '';
+    if (m.kind === 'quote') return '<blockquote class="bk-quote">' + richContent(m.content, urls) + (m.subject ? '<cite>' + esc(m.subject) + '</cite>' : '') + '</blockquote>' + img;
     var recap = m.recap ? RECAP_SECTIONS.map(function (s) { return m.recap[s[0]] ? '<h5>' + s[1] + '</h5>' + para(m.recap[s[0]]) : ''; }).join('') : '';
-    return '<section class="bk-memory"><h4>' + esc(m.title) + '</h4><p class="bk-meta">' + esc(KIND_LABEL[m.kind] || 'Memory') + (m.subject ? ' · ' + esc(m.subject) : '') + (m.occurred_on ? ' · ' + esc(date(m.occurred_on)) : '') + '</p>' + img + richContent(m.content) + recap + '</section>';
+    return '<section class="bk-memory"><h4>' + esc(m.title) + '</h4><p class="bk-meta">' + esc(KIND_LABEL[m.kind] || 'Memory') + (m.subject ? ' · ' + esc(m.subject) : '') + (m.occurred_on ? ' · ' + esc(date(m.occurred_on)) : '') + '</p>' + img + richContent(m.content, urls) + recap + '</section>';
   }
 
   function timeline(book) {
@@ -87,5 +89,15 @@
       '<footer class="bk-foot">Made with Fog of the Dragon · D&amp;D 5e 2024 rules content (CC BY 4.0)</footer></article>';
   }
 
-  global.FogBookRender = { render: render, RECAP_SECTIONS: RECAP_SECTIONS, KIND_LABEL: KIND_LABEL, esc: esc };
+  /** Every picture the book shows (main pictures and pictures inside the content), to sign before rendering. */
+  function imagePaths(book) {
+    var LE = global.FogLogbookEditor;
+    var out = [];
+    ((book && book.memories) || []).forEach(function (m) {
+      [m.image_path].concat(LE ? LE.imagePaths(m.content) : []).forEach(function (p) { if (p && out.indexOf(p) < 0) out.push(p); });
+    });
+    return out;
+  }
+
+  global.FogBookRender = { render: render, imagePaths: imagePaths, RECAP_SECTIONS: RECAP_SECTIONS, KIND_LABEL: KIND_LABEL, esc: esc };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8,6 +8,9 @@
 (function (global) {
   'use strict';
 
+  /** Confirmation through the shared app dialog (JS/fod-ui.js); the browser's own box only if that script is missing. */
+  function ask(o) { return global.FodUI ? global.FodUI.confirm(o) : Promise.resolve(global.confirm(o.title + (o.message ? '\n\n' + o.message : ''))); }
+
   var Api = function () { return global.FogRulesApi; };
   var Opt = function () { return global.FogCharacterOptions; };
   var Val = function () { return global.FogValidateCharacter; };
@@ -1230,6 +1233,16 @@
     var campaignLink = doc.meta && doc.meta.campaignLink;
     if (campaignLink && mode === 'create') {
       notices.push('Building ' + (campaignLink.forName ? 'a character for ' + campaignLink.forName : 'your character') + ' for the campaign "' + campaignLink.campaignName + '". Saving sends it to the campaign.');
+      // Leaving the creator goes back where it started: the campaign's Characters page (the draft is kept).
+      // (a fresh copy of the button drops the router's own "go to #characters" click handler)
+      var oldExit = root.querySelector('#wizard-exit');
+      var exitBtn = oldExit.cloneNode(false);
+      exitBtn.removeAttribute('data-fog-nav');
+      exitBtn.textContent = 'Back to ' + campaignLink.campaignName;
+      oldExit.replaceWith(exitBtn);
+      exitBtn.addEventListener('click', function () {
+        global.location.href = 'campaign.html?c=' + encodeURIComponent(campaignLink.campaignId) + '#characters';
+      });
     }
     notices = notices.concat(Val().sanitizeChoices(doc));
     if (mode === 'levelup') {
@@ -1509,12 +1522,13 @@
           global.FogDashboardRouter.navigateTo('#characters/' + stored.id);
           break;
         case 'discard':
-          if (confirm('Discard your unsaved edits?')) {
+          ask({ title: 'Discard your unsaved edits?', message: 'The character goes back to how it was when you last saved it.', confirmLabel: 'Discard edits', danger: true }).then(function (sure) {
+            if (!sure) return;
             var latest = Store().get(stored.id);
             delete latest.editDraft;
             Store().save(latest);
             global.FogDashboardRouter.navigateTo('#characters/' + stored.id);
-          }
+          });
           break;
         default:
           void key;
@@ -1694,7 +1708,13 @@
       if (!E || mode !== 'create' || (doc.meta && doc.meta.campaignLink)) return;
       next = E.normalize(next);
       if (next === E.ofCharacter(doc) || (!E.isAvailable(next) && next !== E.ofCharacter(stored))) return;
-      if (!confirm('Switch this character to the ' + E.label(next) + '? Your rules choices (class, background, abilities and so on) will be cleared. The level, name and story are kept.')) return;
+      ask({ title: 'Switch to the ' + E.label(next) + '?', message: 'Your rules choices (class, background, abilities and so on) are cleared. The level, name and story are kept.', confirmLabel: 'Switch rules' }).then(function (sure) {
+        if (sure) applyEdition(next, btn);
+      });
+    }
+
+    function applyEdition(next, btn) {
+      var E = global.FogEditions;
       if (btn) btn.setAttribute('aria-busy', 'true');
       E.load(next).then(function (ok) {
         if (btn) btn.removeAttribute('aria-busy');

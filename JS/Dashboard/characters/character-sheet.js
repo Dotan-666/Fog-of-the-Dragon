@@ -6,6 +6,9 @@
 (function (global) {
   'use strict';
 
+  /** Confirmation through the shared app dialog (JS/fod-ui.js); the browser's own box only if that script is missing. */
+  function ask(o) { return global.FodUI ? global.FodUI.confirm(o) : Promise.resolve(global.confirm(o.title + (o.message ? '\n\n' + o.message : ''))); }
+
   var Api = function () { return global.FogRulesApi; };
   var Store = function () { return global.FogCharacterStore; };
   var UI = function () { return global.FogCharacterUI; };
@@ -355,10 +358,13 @@
         });
         return;
       }
-      if (e.target.closest('[data-sheet-delete]') && confirm('Delete "' + doc.narrative.name + '" from this browser? This cannot be undone.')) {
-        Store().remove(doc.id);
-        if (global.FogCharacterRegistry) global.FogCharacterRegistry.release(doc.id); // the slot is free again
-        global.FogDashboardRouter.navigateTo('#characters');
+      if (e.target.closest('[data-sheet-delete]')) {
+        ask({ title: 'Delete "' + doc.narrative.name + '"?', message: 'The character is removed from this browser. This can’t be undone.', confirmLabel: 'Delete character', danger: true }).then(function (sure) {
+          if (!sure) return;
+          Store().remove(doc.id);
+          if (global.FogCharacterRegistry) global.FogCharacterRegistry.release(doc.id); // the slot is free again
+          global.FogDashboardRouter.navigateTo('#characters');
+        });
       }
     });
 

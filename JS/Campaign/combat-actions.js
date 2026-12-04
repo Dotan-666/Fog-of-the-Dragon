@@ -7,7 +7,8 @@
  *   FogCombatActions.resolveAttack(opts)      the numbers of one attack against one target (pure; dice are passed in)
  *
  * Action: { id, name, group: action|bonus|reaction|legendary|spell, type: attack|save|text,
- *           bonus?, reach?, attackKind?, dc?, ability?, area?, multi?, half?, damage: [{ dice, average, type }], text, recharge? }
+ *           bonus?, reach?, attackKind?, dc?, ability?, area?, multi?, half?, damage: [{ dice, average, type }], text, recharge?,
+ *           cost? (Legendary Action uses it spends: 1, or "Costs 2 Actions" in 2014 stat blocks) }
  * Only what the stat block or sheet says is returned: nothing is invented. Text-only abilities stay "text" (the DM resolves them).
  */
 (function (global) {
@@ -36,6 +37,7 @@
     var text = String(a.text || '');
     var rech = /\((Recharge [^)]+|\d+\/Day[^)]*)\)/i.exec(name);
     var base = { id: group + ':' + slug(name), name: name, group: group, text: strip(text), recharge: rech ? rech[1] : null, damage: [] };
+    if (group === 'legendary') { var cost = /\(Costs (\d+) Actions?\)/i.exec(name); base.cost = cost ? Number(cost[1]) : 1; }
     var atk = /^_(Melee|Ranged|Melee or Ranged) Attack Roll:_\s*([+−-]\d+)\s*,?\s*([^_]*?)\s*_Hit:_\s*([\s\S]*)$/.exec(text);
     if (atk) {
       return Object.assign(base, {

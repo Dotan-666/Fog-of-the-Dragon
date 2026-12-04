@@ -21,6 +21,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
   document.documentElement.classList.remove("fog-auth-pending");
+  // This browser has been here: index.html now opens the Dashboard (signed in) or the public home page (signed out).
+  try { localStorage.setItem("fod_visited", "1"); } catch (e) { /* storage blocked */ }
 
   // Session ended while the page was open (logged out in another tab, revoked, refresh token expired).
   let loggingOut = false;

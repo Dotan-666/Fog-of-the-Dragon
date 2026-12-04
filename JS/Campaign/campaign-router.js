@@ -43,7 +43,12 @@
     });
     var name = parts[0] || global.FogCampaignDefaultRoute || 'overview';
     var alias = global.FogCampaignRouteAliases && global.FogCampaignRouteAliases[name];
-    return { name: alias || name, rest: parts.slice(1), query: query };
+    if (alias) {
+      // an alias may name a sub-page too ('foggy/prepare')
+      var ap = alias.split('/');
+      return { name: ap[0], rest: ap.slice(1).concat(parts.slice(1)), query: query };
+    }
+    return { name: name, rest: parts.slice(1), query: query };
   }
 
   function loadScripts(list) {

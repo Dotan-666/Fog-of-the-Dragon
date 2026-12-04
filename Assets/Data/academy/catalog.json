@@ -1,0 +1,1228 @@
+{
+ "builtAt": "2026-12-02T13:28:35.659Z",
+ "stages": [
+  {
+   "n": 1,
+   "expected": 18,
+   "title": "First-Time DM",
+   "goal": "From zero to running your first session.",
+   "outcome": "Run the core rules loop, hold a session zero, prepare and run a one-shot for 3–5 players, handle a simple combat and end the night on time.",
+   "available": true,
+   "writing": false,
+   "lessons": 18,
+   "minutes": 252,
+   "modules": [
+    {
+     "id": "1.1",
+     "title": "What a Dungeon Master actually does",
+     "lessons": [
+      {
+       "id": "s1-m1-l1",
+       "n": 1,
+       "title": "The three jobs: referee, narrator, host",
+       "minutes": 10,
+       "objectives": [
+        "Describe the three roles a Dungeon Master plays at the table.",
+        "Explain why being a good host matters more than knowing every rule or telling a perfect story."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s1-m1-l2",
+       "n": 2,
+       "title": "The conversation loop",
+       "minutes": 10,
+       "objectives": [
+        "Run the basic loop of play: describe, players act, resolve, describe.",
+        "End every description with a clear prompt that hands the decision back to the players."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s1-m1-l3",
+       "n": 3,
+       "title": "You don't need to know everything",
+       "minutes": 10,
+       "objectives": [
+        "List what a DM genuinely needs to know before their first session.",
+        "Identify what can safely wait until later, and how to handle it when it comes up."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s1-m1-l4",
+       "n": 4,
+       "title": "What players want (and why it differs)",
+       "minutes": 12,
+       "objectives": [
+        "Recognise common reasons people enjoy playing D&D.",
+        "Plan a session so each player gets at least one moment they'll enjoy."
+       ],
+       "fod": []
+      }
+     ],
+     "quiz": {
+      "id": "s1-m1-quiz",
+      "title": "Knowledge check: What a Dungeon Master actually does",
+      "questions": 7,
+      "minutes": 5
+     }
+    },
+    {
+     "id": "1.2",
+     "title": "Just enough rules to run a game",
+     "lessons": [
+      {
+       "id": "s1-m2-l1",
+       "n": 1,
+       "title": "Ability checks, DCs and when to roll",
+       "minutes": 12,
+       "objectives": [
+        "Call for an ability check with the right ability, skill and Difficulty Class.",
+        "Decide when no roll is needed, and say what's at stake before a roll."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s1-m2-l2",
+       "n": 2,
+       "title": "Advantage, saves and attacks in one page",
+       "minutes": 12,
+       "objectives": [
+        "Apply Advantage and Disadvantage correctly and quickly.",
+        "Resolve a saving throw and an attack roll, including a critical hit, without stopping play.",
+        "Read the key numbers on a monster stat block."
+       ],
+       "fod": [
+        "Bestiary"
+       ]
+      },
+      {
+       "id": "s1-m2-l3",
+       "n": 3,
+       "title": "How characters work, from the DM's chair",
+       "minutes": 15,
+       "objectives": [
+        "Read a character sheet and find the numbers a DM needs during play.",
+        "Summarise what each player character can do on one index card.",
+        "Explain the difference between how martial characters and spellcasters use their resources."
+       ],
+       "fod": [
+        "Character Builder",
+        "Character Guide",
+        "Guided tips"
+       ]
+      },
+      {
+       "id": "s1-m2-l4",
+       "n": 4,
+       "title": "Making rulings, not looking rules up",
+       "minutes": 12,
+       "objectives": [
+        "Make a fair ruling in the moment using a simple four-step routine.",
+        "Record rulings and follow up on them after the session.",
+        "Handle a player who disagrees with a ruling without stalling the game."
+       ],
+       "fod": []
+      }
+     ],
+     "quiz": {
+      "id": "s1-m2-quiz",
+      "title": "Knowledge check: Just enough rules to run a game",
+      "questions": 8,
+      "minutes": 6
+     }
+    },
+    {
+     "id": "1.3",
+     "title": "Session zero: setting the table",
+     "lessons": [
+      {
+       "id": "s1-m3-l1",
+       "n": 1,
+       "title": "Why session zero exists",
+       "minutes": 10,
+       "objectives": [
+        "Explain what goes wrong when a group doesn't share expectations.",
+        "List the topics a session zero covers and plan a short agenda for your own group."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s1-m3-l2",
+       "n": 2,
+       "title": "Tone, content and safety tools",
+       "minutes": 14,
+       "objectives": [
+        "Agree on the tone of a game with your group using simple scales.",
+        "Use lines and veils to agree on content boundaries.",
+        "Introduce and respond to in-game safety tools such as the X-card and the open door."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s1-m3-l3",
+       "n": 3,
+       "title": "Characters that fit together",
+       "minutes": 15,
+       "objectives": [
+        "Guide players to characters who have reasons to adventure together.",
+        "Use connection questions to link characters before play.",
+        "Set up your campaign, invite your players and schedule your first session."
+       ],
+       "fod": [
+        "Campaigns",
+        "Invite code",
+        "Campaign Characters",
+        "Meetings"
+       ]
+      }
+     ],
+     "quiz": {
+      "id": "s1-m3-quiz",
+      "title": "Knowledge check: Session zero",
+      "questions": 7,
+      "minutes": 5
+     }
+    },
+    {
+     "id": "1.4",
+     "title": "Preparing your first session",
+     "lessons": [
+      {
+       "id": "s1-m4-l1",
+       "n": 1,
+       "title": "The one-shot shape: hook, journey, climax, ending",
+       "minutes": 12,
+       "objectives": [
+        "Structure a single session around a hook, a journey, a climax and an ending.",
+        "Build a time budget that guarantees you reach the climax with time to spare."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s1-m4-l2",
+       "n": 2,
+       "title": "Prepare situations, not scripts",
+       "minutes": 13,
+       "objectives": [
+        "Prepare scenes as situations (place, people, problem, pressure) rather than fixed sequences of events.",
+        "Give each important NPC a goal and something they know.",
+        "Keep key information portable so the adventure survives players going off-script."
+       ],
+       "fod": [
+        "Adventure editor"
+       ]
+      },
+      {
+       "id": "s1-m4-l3",
+       "n": 3,
+       "title": "The one-page session plan",
+       "minutes": 11,
+       "objectives": [
+        "Fit everything needed to run a session onto a single page.",
+        "Run a session from that page, glancing rather than reading."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s1-m4-l4",
+       "n": 4,
+       "title": "Adapting a ready-made adventure",
+       "minutes": 15,
+       "objectives": [
+        "Read a ready-made adventure as a DM and pull out its spine.",
+        "Adapt an adventure to your group's size, time, tone and characters.",
+        "Make an adventure feel like yours with a few small, deliberate changes."
+       ],
+       "fod": [
+        "Adventures",
+        "Adventure Reader",
+        "FOD Originals",
+        "Foggy"
+       ]
+      }
+     ],
+     "quiz": {
+      "id": "s1-m4-quiz",
+      "title": "Knowledge check: Preparing your first session",
+      "questions": 8,
+      "minutes": 6
+     }
+    },
+    {
+     "id": "1.5",
+     "title": "Running the night",
+     "lessons": [
+      {
+       "id": "s1-m5-l1",
+       "n": 1,
+       "title": "Opening strong: the first five minutes",
+       "minutes": 11,
+       "objectives": [
+        "Open a session with action or a clear question instead of a long monologue.",
+        "Get every player acting within the first fifteen minutes."
+       ],
+       "fod": [
+        "Music"
+       ]
+      },
+      {
+       "id": "s1-m5-l2",
+       "n": 2,
+       "title": "Your first combat, start to finish",
+       "minutes": 16,
+       "objectives": [
+        "Start a combat, including surprise and initiative, without confusion.",
+        "Run player and monster turns quickly, using an 'on deck' call.",
+        "Recognise when a fight is decided and end it well."
+       ],
+       "fod": [
+        "Combat tracker",
+        "Bestiary"
+       ]
+      },
+      {
+       "id": "s1-m5-l3",
+       "n": 3,
+       "title": "When things go sideways",
+       "minutes": 14,
+       "objectives": [
+        "Recover calmly from your own mistakes, rules gaps and unexpected player plans.",
+        "Rescue a fight or a session that's going badly without taking away the players' choices.",
+        "End the night well and capture what you learned."
+       ],
+       "fod": [
+        "Meetings",
+        "Logbook"
+       ]
+      }
+     ],
+     "quiz": {
+      "id": "s1-m5-quiz",
+      "title": "Knowledge check: Running the night",
+      "questions": 8,
+      "minutes": 6
+     }
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "expected": 17,
+   "title": "Confident DM",
+   "goal": "Consistent, engaging sessions.",
+   "outcome": "Write memorable NPCs and locations, build balanced encounters, keep combat moving, pace a session around tension, use music and atmosphere, and prepare a session in under an hour.",
+   "available": true,
+   "writing": false,
+   "lessons": 17,
+   "minutes": 250,
+   "modules": [
+    {
+     "id": "2.1",
+     "title": "NPCs people remember",
+     "lessons": [
+      {
+       "id": "s2-m1-l1",
+       "n": 1,
+       "title": "Want, fear, secret: the three-line NPC",
+       "minutes": 12,
+       "objectives": [
+        "Give any NPC a want, a fear and a secret in three short lines.",
+        "Use those three lines to decide how an NPC reacts to anything the players try.",
+        "Turn a secret into something the players can discover and use."
+       ],
+       "fod": [
+        "Adventure editor"
+       ]
+      },
+      {
+       "id": "s2-m1-l2",
+       "n": 2,
+       "title": "Voices and mannerisms without acting skills",
+       "minutes": 11,
+       "objectives": [
+        "Make each important NPC distinct with one physical tic and one verbal tic.",
+        "Change your delivery (pace, volume, formality) instead of attempting accents.",
+        "Keep NPCs consistent from session to session with a simple voice card."
+       ],
+       "fod": [
+        "Adventure editor",
+        "Homebrew NPCs"
+       ]
+      },
+      {
+       "id": "s2-m1-l3",
+       "n": 3,
+       "title": "Villains with reasons",
+       "minutes": 15,
+       "objectives": [
+        "Build an antagonist whose goal makes sense from their own point of view.",
+        "Give the villain a plan in steps that moves forward while the party rests.",
+        "Show the villain's presence before the final confrontation."
+       ],
+       "fod": [
+        "Homebrew NPCs",
+        "Adventure editor",
+        "Foggy"
+       ]
+      }
+     ],
+     "quiz": {
+      "id": "s2-m1-quiz",
+      "title": "Knowledge check: NPCs people remember",
+      "questions": 7,
+      "minutes": 5
+     }
+    },
+    {
+     "id": "2.2",
+     "title": "Places with a story",
+     "lessons": [
+      {
+       "id": "s2-m2-l1",
+       "n": 1,
+       "title": "Describing with three senses",
+       "minutes": 11,
+       "objectives": [
+        "Describe a location in three to four sentences using at least three senses.",
+        "Lead with the most important detail and end on something the players can act on.",
+        "Reveal a place in layers as the players explore it, instead of all at once."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s2-m2-l2",
+       "n": 2,
+       "title": "Locations that cause trouble",
+       "minutes": 12,
+       "objectives": [
+        "Give each location a problem, a secret and a reason to return.",
+        "Fill a location with a few interactive features instead of exhaustive detail.",
+        "Let a location change between visits so it stays interesting."
+       ],
+       "fod": [
+        "Adventure editor"
+       ]
+      },
+      {
+       "id": "s2-m2-l3",
+       "n": 3,
+       "title": "Your starting region on one page",
+       "minutes": 14,
+       "objectives": [
+        "Sketch a small region with a home base, two or three nearby locations and the routes between them.",
+        "Create two factions with opposing wants that connect to your NPCs and locations.",
+        "Keep the region small and leave blanks to fill in through play."
+       ],
+       "fod": [
+        "Campaign Map",
+        "Foggy"
+       ]
+      }
+     ],
+     "quiz": {
+      "id": "s2-m2-quiz",
+      "title": "Knowledge check: Places with a story",
+      "questions": 7,
+      "minutes": 5
+     }
+    },
+    {
+     "id": "2.3",
+     "title": "Encounters that matter",
+     "lessons": [
+      {
+       "id": "s2-m3-l1",
+       "n": 1,
+       "title": "Why are they fighting? Stakes and goals",
+       "minutes": 12,
+       "objectives": [
+        "Give every encounter a purpose beyond 'kill them'.",
+        "Write a goal for each side and decide what happens if the party loses.",
+        "Connect each encounter to your arc so its outcome changes what comes next."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s2-m3-l2",
+       "n": 2,
+       "title": "Balance in practice: difficulty and danger",
+       "minutes": 15,
+       "objectives": [
+        "Build a combat with the 2024 XP budget for a chosen difficulty.",
+        "Spot the warning signs the budget doesn't show: big hitters, swarms of weak creatures, too many stat blocks.",
+        "Adjust an encounter for the real party in front of you, before and during the fight."
+       ],
+       "fod": [
+        "Bestiary",
+        "Encounters"
+       ]
+      },
+      {
+       "id": "s2-m3-l3",
+       "n": 3,
+       "title": "Terrain, objectives and enemy tactics",
+       "minutes": 14,
+       "objectives": [
+        "Add three terrain features to a fight that create choices: cover, elevation, hazards or movement.",
+        "Give a fight an objective that pulls both sides away from simply trading blows.",
+        "Write a short tactics plan for each kind of opponent based on its stat block and goal."
+       ],
+       "fod": [
+        "Adventure editor: Encounters",
+        "Homebrew monsters"
+       ]
+      },
+      {
+       "id": "s2-m3-l4",
+       "n": 4,
+       "title": "Encounters that aren't fights",
+       "minutes": 15,
+       "objectives": [
+        "Design a social or exploration encounter with a goal, an obstacle, several approaches and real consequences.",
+        "Use a simple tracker (successes against failures, or a clock) to give a non-combat challenge shape and tension.",
+        "Make failure change the situation instead of stopping the game."
+       ],
+       "fod": [
+        "Bestiary",
+        "Adventure editor: Encounters",
+        "Combat"
+       ]
+      }
+     ],
+     "quiz": {
+      "id": "s2-m3-quiz",
+      "title": "Knowledge check: Encounters that matter",
+      "questions": 8,
+      "minutes": 6
+     }
+    },
+    {
+     "id": "2.4",
+     "title": "Keeping combat fast and fun",
+     "lessons": [
+      {
+       "id": "s2-m4-l1",
+       "n": 1,
+       "title": "The pace of a round",
+       "minutes": 12,
+       "objectives": [
+        "Find where time goes in a combat round and cut the slow parts.",
+        "Keep player turns short with 'on deck' calls, clear prompts and quick rulings.",
+        "Run monster turns in under thirty seconds with prepared choices and one-sentence descriptions."
+       ],
+       "fod": [
+        "Combat tracker"
+       ]
+      },
+      {
+       "id": "s2-m4-l2",
+       "n": 2,
+       "title": "Monsters that act like monsters",
+       "minutes": 13,
+       "objectives": [
+        "Play a creature according to how clever it is and what it wants.",
+        "Decide in advance when opponents flee, surrender or call for help, and run it at the table.",
+        "Turn a surrender or retreat into a new scene instead of a dead end."
+       ],
+       "fod": [
+        "Combat tracker"
+       ]
+      },
+      {
+       "id": "s2-m4-l3",
+       "n": 3,
+       "title": "Ending a fight before it gets boring",
+       "minutes": 13,
+       "objectives": [
+        "Recognise the signs that a fight is decided.",
+        "End a decided fight quickly and satisfyingly, without taking away the players' choices.",
+        "Rescue a fight that isn't decided but has gone flat."
+       ],
+       "fod": [
+        "Combat tracker"
+       ]
+      }
+     ],
+     "quiz": {
+      "id": "s2-m4-quiz",
+      "title": "Knowledge check: Keeping combat fast and fun",
+      "questions": 7,
+      "minutes": 5
+     }
+    },
+    {
+     "id": "2.5",
+     "title": "Pacing, tension and atmosphere",
+     "lessons": [
+      {
+       "id": "s2-m5-l1",
+       "n": 1,
+       "title": "The rhythm of a session",
+       "minutes": 12,
+       "objectives": [
+        "Plan a session as alternating waves of tension and release.",
+        "Vary scene types and lengths so the evening doesn't feel monotonous.",
+        "Read the table's energy and change pace during play."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s2-m5-l2",
+       "n": 2,
+       "title": "Atmosphere: light, sound and silence",
+       "minutes": 13,
+       "objectives": [
+        "Use music and ambience on purpose to support a scene's mood without distracting from play.",
+        "Know when to turn the music off, and use silence as a cue.",
+        "Build a short cue list for the key scenes of a session."
+       ],
+       "fod": [
+        "Campaign Music",
+        "Music library",
+        "Sound Board",
+        "Adventure editor: Encounters"
+       ]
+      },
+      {
+       "id": "s2-m5-l3",
+       "n": 3,
+       "title": "Preparing a session in under an hour",
+       "minutes": 14,
+       "objectives": [
+        "Use a repeatable prep routine that fits in under an hour.",
+        "Start each prep from the previous session's recap and reflection.",
+        "Spend prep time on what you'll actually use at the table."
+       ],
+       "fod": [
+        "Logbook",
+        "Meetings",
+        "Session Prep",
+        "Adventure editor"
+       ]
+      },
+      {
+       "id": "s2-m5-l4",
+       "n": 4,
+       "title": "Cliffhangers and strong endings",
+       "minutes": 15,
+       "objectives": [
+        "End each session at a moment that makes players want to come back.",
+        "Choose between a cliffhanger and a resolved ending, and plan both in advance.",
+        "Close an arc with consequences, closing moments and a look ahead."
+       ],
+       "fod": [
+        "Logbook",
+        "Meetings",
+        "Campaign Music"
+       ]
+      }
+     ],
+     "quiz": {
+      "id": "s2-m5-quiz",
+      "title": "Knowledge check: Pacing, tension and atmosphere",
+      "questions": 8,
+      "minutes": 6
+     }
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "expected": 14,
+   "title": "Advanced DM",
+   "goal": "Improvisation, storytelling and sophisticated design.",
+   "outcome": "Improvise confidently, structure non-linear adventures, design multi-stage and non-combat encounters, run a setting that reacts to the players, and manage table dynamics.",
+   "available": true,
+   "writing": false,
+   "lessons": 14,
+   "minutes": 216,
+   "modules": [
+    {
+     "id": "3.1",
+     "title": "Improvisation",
+     "lessons": [
+      {
+       "id": "s3-m1-l1",
+       "n": 1,
+       "title": "\"Yes, and…\", \"No, but…\" and the cost of \"no\"",
+       "minutes": 13,
+       "objectives": [
+        "Respond to unexpected player plans with one of four answers: yes and, yes but, no but, or a plain no.",
+        "Recognise the hidden cost of saying no, and when no is still the right answer.",
+        "Turn a player's idea into a situation with a fair risk instead of a yes/no verdict."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s3-m1-l2",
+       "n": 2,
+       "title": "Improv toolkit: names, lists and filler scenes",
+       "minutes": 13,
+       "objectives": [
+        "Build a one-page improvisation toolkit: names, quick NPCs, places, complications and rewards.",
+        "Prepare two or three filler scenes that can drop into almost any session.",
+        "Use the toolkit at the table without slowing play, and record what you invent."
+       ],
+       "fod": [
+        "Foggy"
+       ]
+      },
+      {
+       "id": "s3-m1-l3",
+       "n": 3,
+       "title": "When the players skip your adventure",
+       "minutes": 14,
+       "objectives": [
+        "Move prepared material to where the players go, without taking away their choices.",
+        "Know where the line is between reusing material and railroading.",
+        "Recover when the players leave the adventure entirely."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s3-m1-l4",
+       "n": 4,
+       "title": "Scenario drills",
+       "minutes": 12,
+       "objectives": [
+        "Use a five-second decision routine to respond to unexpected player choices.",
+        "Practise improvisation deliberately with realistic 'the players just did X' scenarios.",
+        "Run a scene you deliberately left unprepared, and reflect on it."
+       ],
+       "fod": []
+      }
+     ],
+     "quiz": {
+      "id": "s3-m1-quiz",
+      "title": "Knowledge check: Improvisation",
+      "questions": 7,
+      "minutes": 5
+     }
+    },
+    {
+     "id": "3.2",
+     "title": "Story structure without railroading",
+     "lessons": [
+      {
+       "id": "s3-m2-l1",
+       "n": 1,
+       "title": "Nodes, clues and the three-clue rule",
+       "minutes": 15,
+       "objectives": [
+        "Structure an investigation or quest as nodes connected by clues, instead of a fixed chain of scenes.",
+        "Apply the three-clue rule so missed clues don't stall the adventure.",
+        "Add proactive clues that come to the players when they're stuck."
+       ],
+       "fod": [
+        "Adventure editor"
+       ]
+      },
+      {
+       "id": "s3-m2-l2",
+       "n": 2,
+       "title": "Fronts and clocks: a world that moves",
+       "minutes": 14,
+       "objectives": [
+        "Write a front for each active threat: who they are, what they want, their warning signs and the outcome if nobody stops them.",
+        "Use clocks to track progress for threats, factions and dangers in a way players can feel.",
+        "Advance the world between sessions in under ten minutes."
+       ],
+       "fod": [
+        "Timeline",
+        "Logbook"
+       ]
+      },
+      {
+       "id": "s3-m2-l3",
+       "n": 3,
+       "title": "Player characters at the centre",
+       "minutes": 13,
+       "objectives": [
+        "Tie an adventure's plot to each character's backstory and goals with small, specific hooks.",
+        "Give each character a thread that can develop over an adventure, with the player's consent.",
+        "Make the characters' choices change the story, and show those changes."
+       ],
+       "fod": [
+        "Characters"
+       ]
+      },
+      {
+       "id": "s3-m2-l4",
+       "n": 4,
+       "title": "Writing your adventure",
+       "minutes": 15,
+       "objectives": [
+        "Assemble an original two-to-three-session adventure from a premise, fronts, nodes and character threads.",
+        "Write it in a format you can run at the table: short, scannable, situation-based.",
+        "Check the adventure for dead ends, railroads and missing spotlight before you run it."
+       ],
+       "fod": [
+        "Adventures",
+        "Adventure editor",
+        "Adventure Reader"
+       ]
+      }
+     ],
+     "quiz": {
+      "id": "s3-m2-quiz",
+      "title": "Knowledge check: Story structure without railroading",
+      "questions": 8,
+      "minutes": 6
+     }
+    },
+    {
+     "id": "3.3",
+     "title": "Advanced encounter design",
+     "lessons": [
+      {
+       "id": "s3-m3-l1",
+       "n": 1,
+       "title": "Set pieces and multi-stage battles",
+       "minutes": 15,
+       "objectives": [
+        "Design a climactic fight in two or three phases, each changing the terrain, the objective or the enemy's behaviour.",
+        "Solve the lone-boss problem with extra actions, allies and an environment that acts.",
+        "Budget a set piece with the 2024 rules, counting hazards and phases as part of the difficulty."
+       ],
+       "fod": [
+        "Encounters",
+        "Combat tracker"
+       ]
+      },
+      {
+       "id": "s3-m3-l2",
+       "n": 2,
+       "title": "Traps, hazards and chases",
+       "minutes": 14,
+       "objectives": [
+        "Design traps as fair problems with a clue, a choice and a consequence, not as surprise damage.",
+        "Use environmental hazards as dynamic pressure, often tracked with a clock.",
+        "Run a quick, tense chase with a simple lead track and complications."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s3-m3-l3",
+       "n": 3,
+       "title": "Custom monsters that feel fair",
+       "minutes": 15,
+       "objectives": [
+        "Create a custom creature by starting from an SRD stat block and changing one thing at a time.",
+        "Check a custom creature's numbers against SRD creatures of the same Challenge Rating.",
+        "Give a boss a signature ability that is telegraphed, counterable and memorable."
+       ],
+       "fod": [
+        "Homebrew monsters",
+        "Bestiary",
+        "Combat tracker"
+       ]
+      }
+     ],
+     "quiz": {
+      "id": "s3-m3-quiz",
+      "title": "Knowledge check: Advanced encounter design",
+      "questions": 8,
+      "minutes": 6
+     }
+    },
+    {
+     "id": "3.4",
+     "title": "The table, not just the game",
+     "lessons": [
+      {
+       "id": "s3-m4-l1",
+       "n": 1,
+       "title": "Spotlight balance",
+       "minutes": 13,
+       "objectives": [
+        "Notice how attention is shared at your table, using a simple spotlight tally.",
+        "Bring quieter players in without putting them on the spot.",
+        "Redirect a dominant player kindly, at the table and in private."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s3-m4-l2",
+       "n": 2,
+       "title": "Player types and what they need",
+       "minutes": 13,
+       "objectives": [
+        "Map each player's appetites and plan a session with something for everyone.",
+        "Recognise when appetites clash and design scenes that feed several at once.",
+        "Adapt to newcomers, veterans and players whose interests change, without labelling anyone."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s3-m4-l3",
+       "n": 3,
+       "title": "Feedback from your players",
+       "minutes": 15,
+       "objectives": [
+        "Ask for feedback in ways that get honest, specific answers.",
+        "Listen to feedback without getting defensive, and sort patterns from one-offs.",
+        "Act on one piece of feedback and show the players you heard them."
+       ],
+       "fod": []
+      }
+     ],
+     "quiz": {
+      "id": "s3-m4-quiz",
+      "title": "Knowledge check: The table, not just the game",
+      "questions": 7,
+      "minutes": 5
+     }
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "expected": 10,
+   "title": "Master DM",
+   "goal": "Your personal style and exceptional experiences.",
+   "outcome": "Plan a long-term campaign with arcs and payoffs, handle difficult situations with care, and develop your own style through deliberate reflection.",
+   "available": true,
+   "writing": false,
+   "lessons": 10,
+   "minutes": 154,
+   "modules": [
+    {
+     "id": "4.1",
+     "title": "Running a long campaign",
+     "lessons": [
+      {
+       "id": "s4-m1-l1",
+       "n": 1,
+       "title": "Arcs, seasons and endings",
+       "minutes": 14,
+       "objectives": [
+        "Plan a long campaign as a series of arcs grouped into seasons, each with its own satisfying ending.",
+        "Hold a campaign's big question loosely enough that players' choices can change the answer.",
+        "Plan a campaign ending, and know when and how to end a campaign well."
+       ],
+       "fod": [
+        "Logbook",
+        "Campaign book"
+       ]
+      },
+      {
+       "id": "s4-m1-l2",
+       "n": 2,
+       "title": "Foreshadowing and payoffs",
+       "minutes": 13,
+       "objectives": [
+        "Plant details early that can pay off sessions or arcs later.",
+        "Keep a list of planted seeds and harvest the ones the players care about.",
+        "Pay off what the players themselves have planted: promises, grudges and questions."
+       ],
+       "fod": [
+        "Logbook",
+        "Timeline"
+       ]
+      },
+      {
+       "id": "s4-m1-l3",
+       "n": 3,
+       "title": "Campaign memory",
+       "minutes": 13,
+       "objectives": [
+        "Keep a campaign record that stays useful after months of play: people, places, promises, consequences.",
+        "Use a short, consistent routine after every session so continuity never becomes a chore.",
+        "Share memory with the players through recaps, and let them help."
+       ],
+       "fod": [
+        "Logbook",
+        "Timeline",
+        "Session Prep",
+        "Meetings"
+       ]
+      },
+      {
+       "id": "s4-m1-l4",
+       "n": 4,
+       "title": "Burnout and sustainable DMing",
+       "minutes": 14,
+       "objectives": [
+        "Recognise the early signs of DM burnout in yourself.",
+        "Set a sustainable rhythm of prep, play and breaks for a campaign of months or years.",
+        "Share the load with players and plan pauses without losing the campaign."
+       ],
+       "fod": [
+        "Meetings",
+        "Logbook"
+       ]
+      }
+     ],
+     "quiz": {
+      "id": "s4-m1-quiz",
+      "title": "Knowledge check: Running a long campaign",
+      "questions": 7,
+      "minutes": 5
+     }
+    },
+    {
+     "id": "4.2",
+     "title": "Difficult situations",
+     "lessons": [
+      {
+       "id": "s4-m2-l1",
+       "n": 1,
+       "title": "Conflict at the table",
+       "minutes": 15,
+       "objectives": [
+        "Tell in-character conflict (part of the story) from out-of-character conflict (between people).",
+        "De-escalate tension during a session without taking sides.",
+        "Hold a calm, private conversation that resolves a recurring problem between players."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s4-m2-l2",
+       "n": 2,
+       "title": "When a player crosses a line",
+       "minutes": 15,
+       "objectives": [
+        "Respond immediately and calmly when content or behaviour crosses a line at the table.",
+        "Hold a clear private conversation about behaviour, with a stated expectation and consequence.",
+        "Know when a situation goes beyond the game, and put people's safety first."
+       ],
+       "fod": []
+      },
+      {
+       "id": "s4-m2-l3",
+       "n": 3,
+       "title": "Absences, schedule gaps and changing groups",
+       "minutes": 14,
+       "objectives": [
+        "Agree simple rules with your group for absences, cancellations and minimum attendance.",
+        "Handle absent characters, long gaps and partial groups without breaking the story.",
+        "Bring new players in and give departing players a good send-off."
+       ],
+       "fod": []
+      }
+     ],
+     "quiz": {
+      "id": "s4-m2-quiz",
+      "title": "Knowledge check: Difficult situations",
+      "questions": 7,
+      "minutes": 5
+     }
+    },
+    {
+     "id": "4.3",
+     "title": "Your style as a DM",
+     "lessons": [
+      {
+       "id": "s4-m3-l1",
+       "n": 1,
+       "title": "Finding your strengths",
+       "minutes": 13,
+       "objectives": [
+        "Gather evidence of your strengths from your reflections, your players and your own enjoyment.",
+        "Map your strengths and growth areas across the skills of this course.",
+        "Design sessions that lean into your strengths, while keeping weaker areas good enough."
+       ],
+       "fod": [
+        "Logbook"
+       ]
+      },
+      {
+       "id": "s4-m3-l2",
+       "n": 2,
+       "title": "Deliberate practice",
+       "minutes": 13,
+       "objectives": [
+        "Turn a growth area into a specific, practicable skill goal for one month.",
+        "Practise it on purpose before, during and after sessions, and away from the table.",
+        "Keep a short DM journal that shows your progress over time."
+       ],
+       "fod": [
+        "Logbook"
+       ]
+      },
+      {
+       "id": "s4-m3-l3",
+       "n": 3,
+       "title": "Your DM style guide",
+       "minutes": 15,
+       "objectives": [
+        "Write a one-page DM style guide that describes how you run games and what players can expect.",
+        "Use the style guide to set expectations with new players and keep yourself consistent.",
+        "Plan and run a showcase session built around your strengths, with structured player feedback."
+       ],
+       "fod": [
+        "Logbook",
+        "Meetings",
+        "Campaign Music"
+       ]
+      }
+     ],
+     "quiz": {
+      "id": "s4-m3-quiz",
+      "title": "Knowledge check: Your style as a DM",
+      "questions": 6,
+      "minutes": 5
+     }
+    }
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "id": "p2-checklist-session-prep-routine",
+   "stage": 2,
+   "title": "Session Prep Routine: the 50-Minute Checklist",
+   "kind": "worksheet",
+   "minutes": 4
+  },
+  {
+   "id": "p2-scenario-drills-stage-2",
+   "stage": 2,
+   "title": "Scenario Drills — Stage 2: \"What Would You Do?\"",
+   "kind": "drills",
+   "minutes": 15
+  },
+  {
+   "id": "p2-worksheet-encounter-design",
+   "stage": 2,
+   "title": "Encounter Design Worksheet",
+   "kind": "worksheet",
+   "minutes": 6
+  },
+  {
+   "id": "p2-worksheet-location",
+   "stage": 2,
+   "title": "Location Worksheet",
+   "kind": "worksheet",
+   "minutes": 4
+  },
+  {
+   "id": "p2-worksheet-npc",
+   "stage": 2,
+   "title": "NPC Worksheet: Want, Fear, Secret, Voice",
+   "kind": "worksheet",
+   "minutes": 4
+  },
+  {
+   "id": "p3-improv-toolkit",
+   "stage": 3,
+   "title": "Improvisation Toolkit",
+   "kind": "guide",
+   "minutes": 7
+  },
+  {
+   "id": "p3-scenario-drills-stage-3",
+   "stage": 3,
+   "title": "Scenario Drills — Stage 3: \"What Would You Do?\"",
+   "kind": "drills",
+   "minutes": 17
+  },
+  {
+   "id": "p3-worksheet-boss-set-piece",
+   "stage": 3,
+   "title": "Boss and Set-Piece Worksheet",
+   "kind": "worksheet",
+   "minutes": 5
+  },
+  {
+   "id": "p3-worksheet-fronts-and-clocks",
+   "stage": 3,
+   "title": "Fronts and Clocks Worksheet",
+   "kind": "worksheet",
+   "minutes": 4
+  },
+  {
+   "id": "p3-worksheet-node-adventure-planner",
+   "stage": 3,
+   "title": "Node-Based Adventure Planner",
+   "kind": "worksheet",
+   "minutes": 4
+  },
+  {
+   "id": "p4-campaign-arc-planner",
+   "stage": 4,
+   "title": "Campaign Arc Planner",
+   "kind": "worksheet",
+   "minutes": 5
+  },
+  {
+   "id": "p4-dm-style-guide-template",
+   "stage": 4,
+   "title": "DM Style Guide Template",
+   "kind": "guide",
+   "minutes": 4
+  },
+  {
+   "id": "p4-player-feedback-form",
+   "stage": 4,
+   "title": "Player Feedback Form",
+   "kind": "guide",
+   "minutes": 4
+  },
+  {
+   "id": "p4-table-conflict-conversation-guide",
+   "stage": 4,
+   "title": "Table-Conflict Conversation Guide",
+   "kind": "guide",
+   "minutes": 7
+  },
+  {
+   "id": "p1-music-cues-starter-one-shot",
+   "stage": 1,
+   "title": "Music Cue List — The Lantern Thief of Brindle Ford",
+   "kind": "music",
+   "minutes": 6
+  },
+  {
+   "id": "p1-one-page-session-plan-example",
+   "stage": 1,
+   "title": "One-Page Session Plan — Worked Example",
+   "kind": "worksheet",
+   "minutes": 8
+  },
+  {
+   "id": "p1-pregenerated-characters",
+   "stage": 1,
+   "title": "Pre-made Characters for The Lantern Thief of Brindle Ford",
+   "kind": "characters",
+   "minutes": 22
+  },
+  {
+   "id": "p1-scenario-drills-stage-1",
+   "stage": 1,
+   "title": "Scenario Drills — Stage 1: \"What Would You Do?\"",
+   "kind": "drills",
+   "minutes": 19
+  },
+  {
+   "id": "p1-starter-one-shot",
+   "stage": 1,
+   "title": "The Lantern Thief of Brindle Ford",
+   "kind": "adventure",
+   "minutes": 37
+  },
+  {
+   "id": "p1-worksheet-one-page-session-plan",
+   "stage": 1,
+   "title": "One-Page Session Plan",
+   "kind": "worksheet",
+   "minutes": 4
+  },
+  {
+   "id": "p1-worksheet-post-session-reflection",
+   "stage": 1,
+   "title": "Post-Session Reflection",
+   "kind": "worksheet",
+   "minutes": 5
+  },
+  {
+   "id": "p1-worksheet-session-zero",
+   "stage": 1,
+   "title": "Session Zero Worksheet",
+   "kind": "worksheet",
+   "minutes": 7
+  }
+ ]
+}

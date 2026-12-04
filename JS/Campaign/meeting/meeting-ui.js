@@ -114,7 +114,7 @@
           : '<label class="mf-switch"><input type="checkbox" data-mf="hear-music"' + (st.hearMusic ? ' checked' : '') + '> Hear the DM\'s music</label>') +
         (st.musicBlocked && st.hearMusic && !ctx.isDm ? '<button type="button" class="mf-btn" data-mf="start-music"><span>▶ Start the music</span></button>' : '') +
         (st.musicVolume !== null && st.musicVolume !== undefined ? '<label class="mf-switch mf-vol"><span>Music</span><input type="range" min="0" max="100" step="5" value="' + st.musicVolume + '" data-mf="music-volume" aria-label="My music volume"></label>' : '') +
-        (global.FogSpeechCapture && global.FogSpeechCapture.isAvailable() ? '<button type="button" class="mf-btn" data-mf="clip-that"' + (live ? '' : ' disabled') + '><span>Clip That</span></button>' : '') +
+        '<button type="button" class="mf-btn" data-mf="clip-that" title="Clip this moment into the Logbook (Alt+C)"' + (live ? '' : ' disabled') + '><span>Clip That</span></button>' +
         '<span class="mf-spacer"></span>' +
         (ctx.isDm && st.room ? '<button type="button" class="mf-btn is-danger-outline" data-mf="close-room"' + (live ? '' : ' disabled') + '><span>Close room</span></button>' : '') +
         (live || st.status === 'joining' ? '<button type="button" class="mf-btn is-danger" data-mf="leave">' + I.leave + '<span>Leave</span></button>'
@@ -173,7 +173,7 @@
       else if (a === 'devices') { showDevices = !showDevices; if (showDevices) session.refreshDevices(); }
       else if (a === 'leave') { panelOpen = false; await session.leave(); }
       else if (a === 'rejoin' && st.room) session.join(st.room.id);
-      else if (a === 'clip-that' && global.FogSpeechCapture) global.FogSpeechCapture.clip();
+      else if (a === 'clip-that' && global.FogClipThat) global.FogClipThat.clip('meeting');
       else if (a === 'start-music') await session.startMusic();
       else if (a === 'close-room') {
         var ok = global.FogCampaignUI && global.FogCampaignUI.confirm ? await global.FogCampaignUI.confirm({ title: 'Close the room for everyone?', message: 'Everyone is disconnected. You can open a new room later.', confirmLabel: 'Close room', danger: true }) : global.confirm('Close the room for everyone?');

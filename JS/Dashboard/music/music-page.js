@@ -5,6 +5,10 @@
 (function (global) {
   'use strict';
 
+  /** Confirmation and error messages through the shared app dialog and toasts (JS/fod-ui.js); the browser's own boxes only if that script is missing. */
+  function ask(o) { return global.FodUI ? global.FodUI.confirm(o) : Promise.resolve(global.confirm(o.title + (o.message ? '\n\n' + o.message : ''))); }
+  function tell(text) { if (global.FodUI) global.FodUI.toast(text, { kind: 'error' }); else global.alert(text); }
+
   var Store = function () { return global.FogMusicStore; };
   var Player = function () { return global.FogMusicPlayer; };
   var Cat = function () { return global.FogAudioCatalog; };
@@ -444,23 +448,25 @@
         case 'pl-remove': Store().removeFromPlaylist(pl, i); break;
         case 'delete-pl': {
           var p = Store().getPlaylist(pl);
-          if (p && confirm('Delete the playlist "' + p.name + '"? The tracks themselves are not deleted.')) {
+          if (p) ask({ title: 'Delete the playlist "' + p.name + '"?', message: 'The tracks themselves are not deleted.', confirmLabel: 'Delete playlist', danger: true }).then(function (sure) {
+            if (!sure) return;
             if (snap.queue && snap.queue.playlistId === pl) Player().stop();
             Store().deletePlaylist(pl);
-          }
+          });
           break;
         }
         case 'delete-upload': {
           var u = uploads.filter(function (x) { return x.id === t.getAttribute('data-id'); })[0];
-          if (u && confirm('Delete "' + u.name + '" from this browser? It is also removed from your playlists.')) {
+          if (u) ask({ title: 'Delete "' + u.name + '"?', message: 'It is removed from this browser and from your playlists. This can’t be undone.', confirmLabel: 'Delete track', danger: true }).then(function (sure) {
+            if (!sure) return;
             if (snap.current && snap.current.ref === 'up:' + u.id) Player().stop();
             Store().deleteUpload(u.id).then(function () { return loadUploads(); }).then(function () { if (alive) renderAll(); });
-          }
+          });
           break;
         }
         case 'stop-effects': Player().stopEffects(); break;
         case 'clear-history':
-          if (confirm('Clear your play history?')) Store().clearHistory();
+          ask({ title: 'Clear your play history?', message: 'Your playlists and favorites are kept.', confirmLabel: 'Clear history' }).then(function (sure) { if (sure) Store().clearHistory(); });
           break;
         default:
       }
@@ -477,11 +483,11 @@
           var name = prompt('Name the new playlist');
           if (!name) return;
           var cr = Store().createPlaylist(name);
-          if (!cr.ok) { alert(cr.message); return; }
+          if (!cr.ok) { tell(cr.message); return; }
           v = cr.playlist.id;
         }
         var r = Store().addToPlaylist(v, ref);
-        if (!r.ok) alert(r.message);
+        if (!r.ok) tell(r.message);
         else flash(t.closest('.music-item'), 'Added to "' + r.playlist.name + '"');
         return;
       }
@@ -491,7 +497,7 @@
       if (t.hasAttribute('data-music-pref')) { Player().setPrefs({ generatedMinutes: Number(t.value) }); return; }
       if (t.hasAttribute('data-music-rename')) {
         var rr = Store().renamePlaylist(t.getAttribute('data-music-rename'), t.value);
-        if (!rr.ok) alert(rr.message);
+        if (!rr.ok) tell(rr.message);
         return;
       }
       if (t.hasAttribute('data-music-up-name') || t.hasAttribute('data-music-up-cat') || t.hasAttribute('data-music-up-tags')) {
@@ -540,7 +546,7 @@
       e.preventDefault();
       var input = $('#music-pl-name');
       var r = Store().createPlaylist(input.value);
-      if (!r.ok) { alert(r.message); return; }
+      if (!r.ok) { tell(r.message); return; }
       input.value = '';
       session(PL_KEY, r.playlist.id);
     });

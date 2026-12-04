@@ -467,7 +467,8 @@
     var res = await sb().rpc('campaign_feature_access', { target_campaign: campaignId });
     if (res.error) return fail(res.error, 'Could not check this campaign\'s features.');
     var a = res.data || {};
-    return { ok: true, access: { ownerPlan: a.owner_plan, memories: !!a.memories, bookUnlocked: !!a.book_unlocked, bookIncludedByPlan: !!a.book_included_by_plan, bookPurchased: !!a.book_purchased, bookPurchasedBy: a.book_purchased_by || null } };
+    return { ok: true, access: { ownerPlan: a.owner_plan, memories: !!a.memories, bookUnlocked: !!a.book_unlocked, bookIncludedByPlan: !!a.book_included_by_plan, bookPurchased: !!a.book_purchased, bookPurchasedBy: a.book_purchased_by || null,
+      bookPricing: Number(a.book_pricing) || 1, bookPrintReady: !!a.book_print_ready } };
   }
 
   async function listMemories(campaignId) {
@@ -554,6 +555,38 @@
     var res = await sb().rpc('campaign_book', { target_campaign: campaignId });
     if (res.error) return fail(res.error, 'Could not open the campaign book.');
     return { ok: true, book: res.data };
+  }
+
+  // The DM's designed version of the book, shared with the whole campaign (migration 20261201120000_campaign_book_designs.sql).
+  function bookDesignFail(error, fallback) {
+    var msg = (error && error.message) || '';
+    if (/campaign_book_design|save_campaign_book_design|delete_campaign_book_design/.test(msg) && /does not exist|Could not find|schema cache/i.test(msg)) {
+      return { ok: false, notSetUp: true, message: 'Shared book designs aren\'t set up on the server yet (migration 20261201120000_campaign_book_designs.sql).' };
+    }
+    var r = fail(error, fallback);
+    if (/another device/.test(msg)) r.conflict = true;
+    return r;
+  }
+  async function getBookDesign(campaignId) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('campaign_book_design', { target_campaign: campaignId });
+    if (res.error) return bookDesignFail(res.error, 'Could not load the book design.');
+    return { ok: true, design: res.data || null };
+  }
+  async function saveBookDesign(campaignId, html, source, expectedVersion) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('save_campaign_book_design', { target_campaign: campaignId, p_html: html, p_source: source || null, expected_version: expectedVersion || 0 });
+    if (res.error) return bookDesignFail(res.error, 'Could not save the book design.');
+    return { ok: true, version: res.data };
+  }
+  async function deleteBookDesign(campaignId) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('delete_campaign_book_design', { target_campaign: campaignId });
+    if (res.error) return bookDesignFail(res.error, 'Could not remove the book design.');
+    return { ok: true };
   }
 
   async function listHistory(campaignId) {
@@ -866,7 +899,7 @@
     listCampaignHomebrew: listCampaignHomebrew, shareHomebrew: shareHomebrew, unshareHomebrew: unshareHomebrew,
     featureAccess: featureAccess, listMemories: listMemories, saveMemory: saveMemory, deleteMemory: deleteMemory,
     uploadMemoryImage: uploadMemoryImage, removeMemoryImage: removeMemoryImage, memoryImageUrls: memoryImageUrls,
-    getBook: getBook, listHistory: listHistory,
+    getBook: getBook, listHistory: listHistory, getBookDesign: getBookDesign, saveBookDesign: saveBookDesign, deleteBookDesign: deleteBookDesign,
     getRooms: getRooms, getRoom: getRoom, openRoom: openRoom, closeRoom: closeRoom, joinRoom: joinRoom, leaveRoom: leaveRoom, leaveRoomOnUnload: leaveRoomOnUnload,
     heartbeat: heartbeat, rememberSession: rememberSession, setRoomAudio: setRoomAudio, serverClockOffset: serverClockOffset, mediaStatus: mediaStatus, connectedNow: connectedNow,
     roomFromRow: roomFromRow,

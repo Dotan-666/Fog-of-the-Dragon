@@ -1,0 +1,302 @@
+/**
+ * Clip That: keep a moment of the game in the Logbook with one tap, from any page of the campaign (at the table or in a call).
+ *
+ *   FogClipThat.mount(ctx)      the dock (bottom right): "Listen" and "Clip that" (also Alt+C)
+ *   FogClipThat.clip(source)    make a clip now
+ *
+ * A clip is what was said in the last 30 seconds (when Listen is on: FogSpeechCapture turns speech into text on this device;
+ * nothing is recorded or uploaded) or what the person types, plus where the game stood: the session that is running and,
+ * during a fight, the encounter, round and whose turn it was (from the players' view of the combat, so nothing hidden leaks).
+ *
+ *   Dungeon Master  the clip is saved at once as a DRAFT Logbook memory (a quote, or a moment), linked to the session; a small
+ *                   card lets them fix the words, say who said it, publish it to the party or delete it.
+ *   Players         the database lets only the DM write the Logbook, so a player's clip goes to the campaign Feed (everyone
+ *                   sees it); the DM's Logbook picks it up as a draft by itself, the moment it arrives or the next time the
+ *                   DM opens the campaign. The DM still decides what is published.
+ *
+ * The rest of the automatic Logbook: "End combat" writes the battle as a draft (pages/combat.js), and "End session" calls
+ * FogClipThat.draftRecap(ctx, session), which gathers the session's battles, clips and moments into a draft recap.
+ */
+(function (global) {
+  'use strict';
+
+  var PREFIX = '✂ Clip: ';
+  var KINDS = [['quote', 'Quote'], ['event', 'Moment'], ['battle', 'Battle'], ['discovery', 'Discovery'], ['character', 'Character moment']];
+  var SCISSORS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>';
+  var MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg>';
+
+  function D() { return global.FogCampaignData; }
+  function UI() { return global.FogCampaignUI; }
+  function S() { return global.FogSpeechCapture; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function today() { return new Date().toISOString().slice(0, 10); }
+  function short(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; }
+
+  /** "✂ Clip: <title>\n“words” — who\n(context)"  ⇄  { title, text, who, context, kind } */
+  function format(c) {
+    var lines = [PREFIX + short(c.title, 150)];
+    if (c.text) lines.push((c.kind === 'quote' ? '“' + c.text + '”' : c.text) + (c.who ? ' — ' + c.who : ''));
+    else if (c.who) lines.push('— ' + c.who);
+    if (c.context) lines.push('(' + c.context + ')');
+    return lines.join('\n').slice(0, 1990);
+  }
+  function parse(body) {
+    if (typeof body !== 'string' || body.indexOf(PREFIX) !== 0) return null;
+    var lines = body.slice(PREFIX.length).split('\n');
+    var out = { title: lines[0].trim(), text: '', who: '', context: '', kind: 'event' };
+    lines.slice(1).forEach(function (l) {
+      var m;
+      if ((m = /^\((.*)\)$/.exec(l.trim()))) { out.context = m[1]; return; }
+      if ((m = /^(.*?)(?: — (.+))?$/.exec(l.trim()))) {
+        var words = m[1].trim();
+        if (/^“.*”$/.test(words)) { out.kind = 'quote'; words = words.slice(1, -1); }
+        if (words === '' && /^— /.test(l.trim())) { out.who = l.trim().slice(2); return; }
+        out.text = out.text ? out.text + '\n' + words : words;
+        if (m[2]) out.who = m[2].trim();
+      }
+    });
+    return out.title ? out : null;
+  }
+  function contentOf(c, by) {
+    return [c.text, c.context ? '— ' + c.context : '', by ? 'Clipped by ' + by + '.' : ''].filter(Boolean).join('\n\n');
+  }
+  function autoTitle(text, context, kind) {
+    if (text) { var first = text.split(/(?<=[.!?])\s/)[0]; return kind === 'quote' ? '“' + short(first, 90) + '”' : short(first, 100); }
+    return context ? 'A moment: ' + short(context, 120) : 'A moment at the table';
+  }
+
+  var ctx = null, root = null, offs = [];
+  var session = null;                 // the session that is running, if any
+  var card = null;                    // the clip being shown { kind, title, text, who, context, memoryId, status, busy, heard }
+  var importing = {};                 // feed message ids being imported (DM)
+
+  // ---- the session and the fight ------------------------------------------------------------------------------------
+  async function refreshSession() {
+    if (!ctx || !D() || !D().listSessions) return;
+    var r = await D().listSessions(ctx.id);
+    session = r && r.ok ? (r.sessions || []).find(function (s) { return s.status === 'active'; }) || null : null;
+  }
+  async function context() {
+    var parts = [];
+    if (session) parts.push(session.title || 'Session ' + session.number);
+    try {
+      var cb = D().getCombat ? await D().getCombat(ctx.id, false) : null; // the players' view: nothing hidden goes into a clip
+      var e = cb && cb.ok ? cb.encounter : null;
+      if (e && e.status === 'active') {
+        var cur = (e.combatants || []).find(function (c) { return c.id === e.turnId; });
+        parts.push((e.name || 'Combat') + ', round ' + e.round + (cur ? ' (' + cur.name + '\'s turn)' : ''));
+      }
+    } catch (err) { /* no fight information: the clip still works */ }
+    return parts.join(' · ');
+  }
+
+  // ---- the dock ---------------------------------------------------------------------------------------------------
+  function drawDock() {
+    if (!root) return;
+    var dock = root.querySelector('.ct-dock');
+    var canListen = S() && S().isAvailable();
+    var on = canListen && S().listening();
+    var wanted = canListen && S().wanted && S().wanted();
+    dock.innerHTML = (canListen ? '<button type="button" class="ct-listen' + (on ? ' is-on' : wanted ? ' is-starting' : '') + '" data-ct="listen" aria-pressed="' + !!wanted + '" title="' + (on ? 'Listening: the last 30 seconds can be clipped. Nothing is recorded or uploaded. Click to stop.' : 'Listen, so a clip can catch the last 30 seconds of what was said (speech to text on this device).') + '">' + MIC + '<span>' + (on ? 'Listening' : wanted ? 'Starting…' : 'Listen') + '</span></button>' : '') +
+      '<button type="button" class="ct-clip" data-ct="clip" title="Clip this moment into the Logbook (Alt+C)" aria-keyshortcuts="Alt+C">' + SCISSORS + '<span>Clip that</span></button>';
+  }
+
+  // ---- the card ---------------------------------------------------------------------------------------------------
+  function drawCard() {
+    var el = root.querySelector('.ct-card');
+    if (!card) { el.hidden = true; el.innerHTML = ''; return; }
+    var dm = ctx.isDm;
+    var who = ctx.campaign.roster.filter(function (m) { return m.status === 'active'; }).map(function (m) { return [m.characterName, m.displayName]; });
+    var status = card.busy ? 'Saving…' : dm ? (card.memoryId ? (card.status === 'published' ? 'Published to the party' : 'Saved as a draft in the Logbook') : 'Not saved') : 'Not sent yet';
+    el.hidden = false;
+    el.innerHTML = '<form class="ct-form" novalidate><header class="ct-head"><div><span class="ct-eyebrow">' + SCISSORS + ' Clip</span><span class="ct-status' + (card.memoryId ? ' is-saved' : '') + '" role="status">' + esc(status) + '</span></div>' +
+      '<button type="button" class="ct-x" data-ct="close" aria-label="Close the clip">×</button></header>' +
+      (card.heard === false ? '<p class="ct-hint">' + (S() && S().isAvailable() ? (S().listening() ? 'Nothing was heard in the last 30 seconds.' : 'Turn on <strong>Listen</strong> and a clip catches the last 30 seconds of what was said.') + ' Type it instead:' : 'Type what was said or what happened:') + '</p>' : '') +
+      '<div class="ct-kinds" role="group" aria-label="What kind of moment">' + KINDS.map(function (k) { return '<button type="button" class="ct-kind' + (card.kind === k[0] ? ' is-on' : '') + '" data-ct-kind="' + k[0] + '" aria-pressed="' + (card.kind === k[0]) + '">' + k[1] + '</button>'; }).join('') + '</div>' +
+      '<label class="ct-field"><span>' + (card.kind === 'quote' ? 'What was said' : 'What happened') + '</span><textarea name="text" rows="3" maxlength="1200" placeholder="' + (card.kind === 'quote' ? 'The words, exactly as said' : 'One or two lines') + '">' + esc(card.text) + '</textarea></label>' +
+      '<div class="ct-row"><label class="ct-field"><span>Title</span><input name="title" maxlength="150" value="' + (card.titleAuto ? '' : esc(card.title)) + '" placeholder="' + esc(card.titleAuto ? short(card.title, 60) : 'A title') + '"></label>' +
+      '<label class="ct-field"><span>' + (card.kind === 'quote' ? 'Who said it' : 'Who (optional)') + '</span><input name="who" maxlength="80" list="ct-who" value="' + esc(card.who) + '"><datalist id="ct-who">' + who.map(function (w) { return (w[0] ? '<option value="' + esc(w[0]) + '">' : '') + '<option value="' + esc(w[1]) + '">'; }).join('') + '</datalist></label></div>' +
+      (card.context ? '<p class="ct-context">' + esc(card.context) + '</p>' : '') +
+      '<footer class="ct-actions">' + (dm
+        ? (card.memoryId ? '<button type="button" class="cv-link-btn cv-danger" data-ct="delete">Delete</button>' : '') + '<span class="ct-spacer"></span>' +
+          '<button type="submit" class="btn btn-secondary btn-sm" data-ct-save="draft"' + (card.busy ? ' disabled' : '') + '>Save</button>' +
+          '<button type="submit" class="btn btn-primary btn-sm" data-ct-save="published"' + (card.busy ? ' disabled' : '') + '>' + (card.status === 'published' ? 'Save' : 'Publish to the party') + '</button>'
+        : '<span class="ct-fine">Goes to the Feed; the DM adds it to the Logbook.</span><span class="ct-spacer"></span><button type="submit" class="btn btn-primary btn-sm" data-ct-save="send"' + (card.busy ? ' disabled' : '') + '>Send clip</button>') +
+      '</footer></form>';
+  }
+  function readForm() {
+    var f = root.querySelector('.ct-form');
+    if (!f || !card) return;
+    var t = f.title.value.trim();
+    card.titleAuto = !t;   // an empty title follows the words (shown as the placeholder); a typed one is kept
+    card.text = f.text.value.trim();
+    card.who = f.who.value.trim();
+    card.title = t || autoTitle(card.text, card.context, card.kind);
+  }
+
+  async function saveDm(status) {
+    readForm();
+    if (!card.title) card.title = autoTitle(card.text, card.context, card.kind);
+    card.busy = true; drawCard();
+    var res = await D().saveMemory(ctx.id, { id: card.memoryId || undefined, kind: card.kind, title: card.title, content: contentOf(card), occurredOn: today(), subject: card.who, imagePath: null, visibility: 'players', status: status, sessionId: session ? session.id : undefined });
+    if (!card) return res;
+    card.busy = false;
+    if (!res.ok) { drawCard(); UI().notice(res.message || 'The clip couldn\'t be saved.', 'error'); return res; }
+    card.memoryId = res.memory.id; card.status = status;
+    return res;
+  }
+
+  async function clip(source) {
+    if (!ctx || !root || ctx.campaign.status === 'archived') return;
+    if (card && card.busy) return;
+    var text = S() && S().listening() ? S().recent(30) : '';
+    var ctxText = await context();
+    var kind = text ? 'quote' : 'event';
+    card = { kind: kind, title: autoTitle(text, ctxText, kind), titleAuto: true, text: text, who: '', context: ctxText, memoryId: null, status: 'draft', busy: false, heard: !!text, source: source || 'dock' };
+    drawCard();
+    // The DM's clip is kept at once, so one tap in the middle of the action is enough; the card is only for fixing it.
+    if (ctx.isDm && (text || ctxText)) {
+      var r = await saveDm('draft');
+      if (r && r.ok) { drawCard(); UI().notice('Clipped to the Logbook (draft).'); }
+    }
+    var first = root.querySelector('.ct-form textarea');
+    if (first && !text) first.focus();
+  }
+
+  // ---- players' clips, picked up by the DM ------------------------------------------------------------------------
+  function importedKey() { return 'fog_clip_imported_' + ctx.id; }
+  function imported() { try { return JSON.parse(global.localStorage.getItem(importedKey()) || '[]'); } catch (e) { return []; } }
+  function markImported(id) { try { var l = imported(); l.push(id); global.localStorage.setItem(importedKey(), JSON.stringify(l.slice(-400))); } catch (e) { /* the memory check below still stops duplicates */ } }
+  async function importClip(msg, memories) {
+    if (!ctx || !ctx.isDm || !msg || msg.authorId === ctx.me.id || importing[msg.id] || imported().indexOf(msg.id) >= 0) return false;
+    var c = parse(msg.body);
+    if (!c) return false;
+    importing[msg.id] = true;
+    var author = ctx.campaign.roster.find(function (m) { return m.userId === msg.authorId; });
+    var by = author ? (author.characterName ? author.characterName + ' (' + author.displayName + ')' : author.displayName) : 'a player';
+    var content = contentOf(c, by);
+    if ((memories || []).some(function (m) { return m.title === c.title && String(m.content || '').indexOf('Clipped by') >= 0; })) { markImported(msg.id); return false; }
+    var res = await D().saveMemory(ctx.id, { kind: c.kind, title: c.title, content: content, occurredOn: String(msg.createdAt || '').slice(0, 10) || today(), subject: c.who, imagePath: null, visibility: 'players', status: 'draft', sessionId: session ? session.id : undefined });
+    delete importing[msg.id];
+    if (res.ok) markImported(msg.id);
+    return res.ok;
+  }
+  async function catchUp() {
+    if (!ctx || !ctx.isDm || !D().listMessages) return;
+    var r = await Promise.all([D().listMessages(ctx.id), D().listMemories(ctx.id)]);
+    if (!r[0].ok) return;
+    var mems = r[1].ok ? r[1].memories : [];
+    var n = 0;
+    for (var i = 0; i < r[0].messages.length; i++) if (await importClip(r[0].messages[i], mems)) n++;
+    if (n) UI().notice(n + ' clip' + (n === 1 ? '' : 's') + ' from the players ' + (n === 1 ? 'was' : 'were') + ' added to the Logbook as draft' + (n === 1 ? '' : 's') + '.');
+  }
+
+  // ---- the session's recap, drafted at "End session" ---------------------------------------------------------------
+  /**
+   * Gathers what the Logbook caught during the session (battles written at "End combat", clips, moments, discoveries,
+   * decisions) into a DRAFT recap linked to it, unless it already has one. The DM rewrites and publishes it (or asks Foggy+).
+   * Returns { ok, made, message }.
+   */
+  async function draftRecap(c, s) {
+    if (!c || !c.isDm || !s || !D().listMemories) return { ok: false, made: false };
+    var r = await D().listMemories(c.id);
+    if (!r.ok) return { ok: false, made: false, message: r.message };
+    var mine = r.memories.filter(function (m) { return m.sessionId === s.id; });
+    if (mine.some(function (m) { return m.kind === 'recap'; })) return { ok: true, made: false };
+    var by = function (kinds) { return mine.filter(function (m) { return kinds.indexOf(m.kind) >= 0; }).sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); }); };
+    var firstPara = function (t) { return String(t || '').split(/\n\s*\n/)[0].trim(); };
+    var line = function (m) { var p = firstPara(m.content); return '• ' + m.title + (p && p !== m.title ? ': ' + short(p, 400) : ''); };
+    var rc = {};
+    var happened = by(['battle', 'event', 'milestone', 'location']).map(line);
+    (s.results || []).forEach(function (x) {
+      // a fight already written as a battle memory (End combat links them) isn't told twice
+      if (!x || !x.title || mine.some(function (m) { return m.kind === 'battle' && (m.id === x.memoryId || m.title === x.title); })) return;
+      happened.push('• ' + x.title + ': ' + x.rounds + ' round' + (x.rounds === 1 ? '' : 's') + (x.defeated && x.defeated.length ? '; ' + x.defeated.join(', ') + ' fell' : '') + '.');
+    });
+    if (happened.length) rc.happened = happened.join('\n');
+    var moments = by(['quote', 'character']).map(function (m) {
+      var words = firstPara(m.content) || m.title;
+      return '• ' + (m.kind === 'quote' && !/^“/.test(words) ? '“' + words + '”' : words) + (m.subject ? ' — ' + m.subject : '');
+    });
+    if (moments.length) rc.moments = moments.join('\n');
+    var disc = by(['discovery', 'npc', 'map']).map(line);
+    if (disc.length) rc.discoveries = disc.join('\n');
+    var dec = by(['decision']).map(line);
+    if (dec.length) rc.decisions = dec.join('\n');
+    if (!Object.keys(rc).length) return { ok: true, made: false };
+    var res = await D().saveMemory(c.id, { kind: 'recap', title: 'Recap: Session ' + s.number + (s.title && s.title !== 'Session ' + s.number ? ' — ' + s.title : ''), content: '', occurredOn: (s.startedAt || '').slice(0, 10) || today(), meetingId: s.meetingId || null, subject: '', imagePath: null, recap: rc, visibility: 'players', status: 'draft', sessionId: s.id });
+    return { ok: res.ok, made: res.ok, message: res.message };
+  }
+
+  // ---- events -----------------------------------------------------------------------------------------------------
+  async function onClick(e) {
+    var k = e.target.closest('[data-ct-kind]');
+    if (k && card) { readForm(); card.kind = k.getAttribute('data-ct-kind'); if (card.titleAuto) card.title = autoTitle(card.text, card.context, card.kind); drawCard(); return; }
+    var b = e.target.closest('[data-ct]');
+    if (!b) return;
+    var a = b.getAttribute('data-ct');
+    if (a === 'clip') clip('dock');
+    else if (a === 'listen') {
+      if (!S()) return;
+      if (S().wanted && S().wanted()) S().stop();
+      else { var r = S().start(); if (!r.ok) UI().notice(r.message, 'error'); }
+      drawDock();
+    } else if (a === 'close') { card = null; drawCard(); }
+    else if (a === 'delete' && card && card.memoryId) {
+      var del = await D().deleteMemory(card.memoryId);
+      if (!del.ok) { UI().notice(del.message, 'error'); return; }
+      card = null; drawCard(); UI().notice('Clip deleted.');
+    }
+  }
+  async function onSubmit(e) {
+    if (!e.target.classList.contains('ct-form') || !card) return;
+    e.preventDefault();
+    var mode = (e.submitter && e.submitter.getAttribute('data-ct-save')) || (ctx.isDm ? 'draft' : 'send');
+    readForm();
+    if (!card.text && !card.title) { UI().notice('Write what was said or what happened first.', 'error'); return; }
+    if (ctx.isDm) {
+      var r = await saveDm(mode === 'published' ? 'published' : 'draft');
+      if (r && r.ok) { UI().notice(mode === 'published' ? 'Published to the party\'s Logbook.' : 'Clip saved in the Logbook.'); card = null; drawCard(); }
+      return;
+    }
+    if (!card.title) card.title = autoTitle(card.text, card.context, card.kind);
+    card.busy = true; drawCard();
+    var s = await D().sendMessage(ctx.id, format(card));
+    if (!card) return;
+    card.busy = false;
+    if (!s.ok) { drawCard(); UI().notice(s.message || 'The clip couldn\'t be sent.', 'error'); return; }
+    card = null; drawCard();
+    UI().notice('Clip sent: it\'s in the Feed, and the DM\'s Logbook picks it up.');
+  }
+  function onKey(e) {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyC' || (e.key || '').toLowerCase() === 'c')) { e.preventDefault(); clip('keyboard'); return; }
+    if (e.key === 'Escape' && card && root.contains(document.activeElement)) { card = null; drawCard(); }
+  }
+
+  function mount(c) {
+    if (root) destroy();
+    ctx = c;
+    if (!ctx || ctx.campaign.status === 'archived') return;
+    root = document.createElement('div');
+    root.className = 'ct-root';
+    root.innerHTML = '<div class="ct-dock" role="region" aria-label="Clip That"></div><section class="ct-card" aria-label="Clip" hidden></section>';
+    document.body.appendChild(root);
+    root.addEventListener('click', onClick);
+    root.addEventListener('submit', onSubmit);
+    document.addEventListener('keydown', onKey);
+    if (S() && S().onChange) offs.push(S().onChange(drawDock));
+    offs.push(ctx.on('session', refreshSession));
+    if (ctx.isDm) offs.push(ctx.on('message', function (m) { importClip(m, null).then(function (ok) { if (ok) UI().notice('A clip from the players was added to the Logbook (draft).'); }); }));
+    drawDock();
+    refreshSession().then(function () { if (ctx && ctx.isDm) catchUp(); });
+  }
+  function destroy() {
+    offs.forEach(function (off) { try { off(); } catch (e) { /* already gone */ } });
+    offs = [];
+    document.removeEventListener('keydown', onKey);
+    if (root) root.remove();
+    root = null; card = null; ctx = null; session = null;
+  }
+
+  global.FogClipThat = { mount: mount, clip: clip, destroy: destroy, draftRecap: draftRecap, parse: parse, format: format, PREFIX: PREFIX };
+})(typeof window !== 'undefined' ? window : globalThis);

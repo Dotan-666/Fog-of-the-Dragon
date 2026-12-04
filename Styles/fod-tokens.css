@@ -1,0 +1,193 @@
+/* ==========================================================================
+   FOG OF THE DRAGON — Design System tokens (DESIGN_SYSTEM.md v1.1, sections 4–7 and 9.2)
+
+   Loaded right after Styles/theme.css on every page that uses the Design System (Dashboard, Campaign workspace,
+   the public home page and library, the introduction page).
+
+   theme.css stays the approved source for the existing Dark and Light values (--fod-bg, --fod-surface, --fod-text,
+   --fod-accent…). This file only ADDS the tokens the Design System introduced (surface-3, border-control, gold,
+   states, spacing, radius, motion, layers…) and maps the older variable names onto them. It never redefines a value
+   that theme.css already sets for Light Mode, so the approved Light and Dark Modes are unchanged.
+   ========================================================================== */
+
+:root {
+  /* ---- surfaces (4.2) ---- */
+  --fod-surface-3: #1f1216;
+  --fod-surface-sunken: #0c0809;
+  --fod-surface-wine: #2a0f15;
+  --fod-scrim: rgba(8, 5, 6, 0.72);
+  --fod-image-scrim: linear-gradient(180deg, rgba(8, 5, 6, 0) 0%, rgba(8, 5, 6, 0.88) 100%);
+
+  /* ---- borders ---- */
+  --fod-border-strong: #4a2a30;
+  --fod-border-control: #7a5a5e;
+  --fod-gold-line: rgba(212, 168, 83, 0.35);
+
+  /* ---- text ---- */
+  --fod-text-strong: #ffffff;
+  --fod-text-faint: #8a7a6f;
+  --fod-text-disabled: #5f5450;
+  --fod-text-on-accent: #ffffff;
+
+  /* ---- accent: crimson ---- */
+  --fod-accent-active: #6e101c;
+  --fod-accent-soft: rgba(139, 21, 35, 0.16);
+  --fod-accent-border: rgba(184, 29, 50, 0.35);
+  --fod-focus: #e85a6a;
+
+  /* ---- accent: gold ---- */
+  --fod-gold: #d4a853;
+  --fod-gold-soft: rgba(212, 168, 83, 0.14);
+
+  /* ---- states: text/icon, fill (white text), soft background ---- */
+  --fod-success: #5cb87a;
+  --fod-success-fill: #2f7a4c;
+  --fod-success-soft: rgba(92, 184, 122, 0.12);
+  --fod-warning: #e0a43a;
+  --fod-warning-fill: #8a5a0e;
+  --fod-warning-soft: rgba(224, 164, 58, 0.12);
+  --fod-danger: #f07d88;
+  --fod-danger-fill: #a51c2e;
+  --fod-danger-soft: rgba(240, 125, 136, 0.12);
+  --fod-info: #5aa9e6;
+  --fod-info-fill: #2a6fa8;
+  --fod-info-soft: rgba(90, 169, 230, 0.12);
+
+  /* ---- interaction overlays ---- */
+  --fod-hover: rgba(238, 231, 221, 0.06);
+  --fod-pressed: rgba(238, 231, 221, 0.10);
+  --fod-disabled-fill: #180e11;
+
+  /* ---- elevation (6.4) ---- */
+  --fod-elev-1: 0 1px 2px rgba(0, 0, 0, 0.40);
+  --fod-elev-2: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --fod-elev-3: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --fod-elev-4: 0 24px 64px rgba(0, 0, 0, 0.65);
+  --fod-glow-primary: 0 6px 18px -8px rgba(232, 90, 106, 0.55);
+
+  /* ---- typography (5.1, 5.2) ---- */
+  --fod-font-display: 'Cinzel', 'Cormorant SC', Georgia, serif;
+  --fod-font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fod-font-reading: 'EB Garamond', Georgia, serif;
+  --fod-font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --fod-type-display-xl: clamp(48px, 7vw, 88px);
+  --fod-type-display: 40px;
+  --fod-type-h1: 30px;
+  --fod-type-h2: 24px;
+  --fod-type-h3: 20px;
+  --fod-type-h4: 16px;
+  --fod-type-h5: 14px;
+  --fod-type-overline: 12px;
+  --fod-type-body-lg: 16px;
+  --fod-type-body: 14px;
+  --fod-type-small: 13px;
+  --fod-type-caption: 12px;
+  --fod-type-reading: 18px;
+  --fod-type-reading-sm: 16px;
+
+  /* ---- spacing, 4px base (6.1) ---- */
+  --fod-space-0-5: 2px;
+  --fod-space-1: 4px;
+  --fod-space-2: 8px;
+  --fod-space-3: 12px;
+  --fod-space-4: 16px;
+  --fod-space-5: 20px;
+  --fod-space-6: 24px;
+  --fod-space-8: 32px;
+  --fod-space-10: 40px;
+  --fod-space-12: 48px;
+  --fod-space-16: 64px;
+  --fod-space-20: 80px;
+
+  /* ---- shape (6.3) ---- */
+  --fod-radius-xs: 2px;
+  --fod-radius-sm: 4px;
+  --fod-radius-md: 6px;
+  --fod-radius-lg: 10px;
+  --fod-radius-round: 999px;
+
+  /* ---- widths (6.5) ---- */
+  --fod-w-reading: 68ch;
+  --fod-w-form: 640px;
+  --fod-w-content: 1200px;
+  --fod-w-wide: 1440px;
+  --fod-w-dialog-sm: 420px;
+  --fod-w-dialog-md: 560px;
+  --fod-w-dialog-lg: 760px;
+
+  /* ---- layers (7.2) ---- */
+  --fod-z-base: 0;
+  --fod-z-raised: 1;
+  --fod-z-sticky: 100;
+  --fod-z-backdrop: 850;
+  --fod-z-sidebar: 900;
+  --fod-z-header: 1000;
+  --fod-z-dropdown: 1100;
+  --fod-z-dock: 1150;
+  --fod-z-overlay: 1200;
+  --fod-z-dialog: 1300;
+  --fod-z-toast: 1400;
+  --fod-z-tooltip: 1500;
+
+  /* ---- motion (9.2) ---- */
+  --fod-dur-instant: 80ms;
+  --fod-dur-fast: 150ms;
+  --fod-dur-base: 220ms;
+  --fod-dur-slow: 320ms;
+  --fod-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --fod-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --fod-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Light Mode: only the tokens added above. Everything theme.css already defines for Light Mode is left to theme.css. */
+:root[data-theme="light"] {
+  --fod-surface-3: var(--l-surface-3, #efe7dd);
+  --fod-surface-sunken: #ffffff;
+  --fod-surface-wine: #f6e7e4;
+  --fod-scrim: rgba(28, 20, 18, 0.45);
+  --fod-image-scrim: linear-gradient(180deg, rgba(28, 20, 18, 0) 0%, rgba(28, 20, 18, 0.78) 100%);
+  --fod-border-strong: var(--l-border-strong, #cfbfae);
+  --fod-border-control: #9a8574;
+  --fod-gold-line: rgba(143, 100, 16, 0.35);
+  --fod-text-strong: var(--l-text-strong, #1c1412);
+  --fod-text-faint: #6a5a52;
+  --fod-text-disabled: #a39488;
+  --fod-accent-active: #6e101c;
+  --fod-accent-soft: rgba(139, 21, 35, 0.08);
+  --fod-accent-border: rgba(139, 21, 35, 0.30);
+  --fod-focus: #9a1b2b;
+  --fod-gold: #8f6410;
+  --fod-gold-soft: rgba(143, 100, 16, 0.10);
+  --fod-success: #2c7f4c;
+  --fod-success-fill: #2c7f4c;
+  --fod-success-soft: rgba(44, 127, 76, 0.10);
+  --fod-warning: #9a6612;
+  --fod-warning-fill: #9a6612;
+  --fod-warning-soft: rgba(154, 102, 18, 0.10);
+  --fod-danger: #a51c2e;
+  --fod-danger-fill: #a51c2e;
+  --fod-danger-soft: rgba(165, 28, 46, 0.08);
+  --fod-info: #2a6fa8;
+  --fod-info-fill: #2a6fa8;
+  --fod-info-soft: rgba(42, 111, 168, 0.10);
+  --fod-hover: rgba(42, 32, 28, 0.05);
+  --fod-pressed: rgba(42, 32, 28, 0.09);
+  --fod-disabled-fill: var(--l-surface-3, #efe7dd);
+  --fod-elev-1: 0 1px 2px rgba(60, 35, 25, 0.08);
+  --fod-elev-2: 0 4px 12px rgba(60, 35, 25, 0.10);
+  --fod-elev-3: 0 12px 32px rgba(60, 35, 25, 0.14);
+  --fod-elev-4: 0 24px 64px rgba(60, 35, 25, 0.18);
+}
+
+/* --------------------------------------------------------------------------
+   Decision D-2: one crimson and one muted grey in both shells.
+   Styles/main.css (the landing page's tokens) is loaded after Styles/dashboard.css in the two shells and replaced the
+   shell values with a brighter crimson (#b41e2d) and a cool grey (#9ca3af) that is not in the palette. In the shells
+   the shell values come back, mapped to the Design System tokens. Dark Mode only: Light Mode keeps the values
+   theme.css gives it.
+   -------------------------------------------------------------------------- */
+:root:not([data-theme="light"]) .dashboard-body {
+  --primary-crimson: var(--fod-accent);
+  --primary-crimson-hover: var(--fod-accent-hover);
+  --text-muted: var(--fod-text-faint);
+}

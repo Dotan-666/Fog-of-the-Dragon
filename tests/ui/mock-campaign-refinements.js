@@ -321,7 +321,9 @@
   };
   data.saveMemory = function (cid, m) {
     if (!String(m.title || '').trim()) return I.no('Give the memory a title.');
-    if (!I.isOwner(cid) || !I.active(cid) || !hasMemories(cid)) return I.no('Only the Dungeon Master can change memories, and only while the campaign is active and the plan includes the Logbook.');
+    // the basic Logbook (text) works on every plan; pictures and video blocks need the plan (20261201130000_logbook_basic_free.sql)
+    var textOnly = !m.imagePath && !/data-mem-path|data-video|<img|<iframe|<video/i.test(m.content || '');
+    if (!I.isOwner(cid) || !I.active(cid) || (!hasMemories(cid) && !textOnly)) return I.no('Only the Dungeon Master can change memories, only while the campaign is active, and pictures and videos need the Adventurer or Dungeon Master plan.');
     var now = new Date().toISOString();
     var row = S().memories.find(function (x) { return x.id === m.id; });
     if (!row) { row = { id: I.uid(), campaignId: cid, createdAt: now }; S().memories.push(row); }
@@ -337,6 +339,30 @@
   data.uploadMemoryImage = function (cid, vis) { return I.ok({ path: cid + '/' + (vis === 'players' ? 'players' : 'dm') + '/' + I.uid().replace(/[^A-Za-z0-9]/g, '') + '.jpg' }); };
   data.removeMemoryImage = function () { return I.ok(); };
   data.memoryImageUrls = function (paths) { var o = {}; (paths || []).filter(Boolean).forEach(function (p) { o[p] = pixel; }); return Promise.resolve(o); };
+  // The DM's designed book, shared with the campaign (same rules as 20261201120000_campaign_book_designs.sql)
+  data.getBookDesign = function (cid) {
+    if (!I.isMember(cid)) return I.no('Campaign not found.');
+    if (!bookUnlocked(cid)) return I.no('The campaign book isn’t unlocked for this campaign.');
+    var d = (S().bookDesigns || {})[cid];
+    return I.ok({ design: d ? I.clone(d) : null });
+  };
+  data.saveBookDesign = function (cid, html, source, version) {
+    if (!I.isOwner(cid)) return I.no('Only the campaign’s Dungeon Master can design the book.');
+    if (!bookUnlocked(cid)) return I.no('The campaign book isn’t unlocked for this campaign.');
+    if (/<\s*(script|object|embed|style)\b|\son[a-z]+\s*=|javascript\s*:/i.test(html)) return I.no('The book contains content that isn’t allowed.');
+    S().bookDesigns = S().bookDesigns || {};
+    var cur = S().bookDesigns[cid];
+    if ((cur ? cur.version : 0) !== (version || 0)) return Promise.resolve({ ok: false, conflict: true, message: 'The book was changed on another device since you opened it. Reload the page to get the latest design.' });
+    S().bookDesigns[cid] = { html: html, source: source || null, version: (cur ? cur.version : 0) + 1, updated_at: new Date().toISOString(), updated_by_name: nameOf(I.me) };
+    I.save();
+    return I.ok({ version: S().bookDesigns[cid].version });
+  };
+  data.deleteBookDesign = function (cid) {
+    if (!I.isOwner(cid)) return I.no('Only the campaign’s Dungeon Master can change the book.');
+    if (S().bookDesigns) delete S().bookDesigns[cid];
+    I.save();
+    return I.ok();
+  };
   data.getBook = function (cid) {
     if (!I.isMember(cid)) return I.no('Campaign not found.');
     if (!bookUnlocked(cid)) return I.no('The campaign book isn’t unlocked for this campaign.');

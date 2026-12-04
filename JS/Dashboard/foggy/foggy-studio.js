@@ -10,6 +10,9 @@
 (function (global) {
   'use strict';
 
+  /** Confirmation and error messages through the shared app dialog and toasts (JS/fod-ui.js); the browser's own boxes only if that script is missing. */
+  function tell(text) { if (global.FodUI) global.FodUI.toast(text, { kind: 'error' }); else global.alert(text); }
+
   var F = function () { return global.FogFoggy; };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /** A little Markdown (paragraphs, **bold**, _italic_, lists, headings) on ESCAPED text. */
@@ -126,17 +129,17 @@
         var r = await F().saveToAdventure(d, sel.value);
         b.disabled = false;
         b.textContent = r.ok ? 'Added ✓' : 'Add to adventure as an asset';
-        if (!r.ok) global.alert(r.message);
+        if (!r.ok) tell(r.message);
       } else if (a === 'apply-edit') {
         var mm = msgs[Number(b.getAttribute('data-m'))];
         var ed = mm && mm.data.result.edits[Number(b.getAttribute('data-i'))];
         var adv = $('#fs-chatform').adv.value || adventureId;
-        if (!ed || !adv) { global.alert('Choose the adventure first.'); return; }
+        if (!ed || !adv) { tell('Choose the adventure first.'); return; }
         if (!(await confirmBox('Replace the ' + ed.field + ' of this section in your adventure with Foggy\'s version? The old text is replaced.'))) return;
         b.disabled = true;
         var r2 = await F().applyEdit(adv, ed);
         if (!alive) return;
-        if (!r2.ok) { b.disabled = false; global.alert(r2.message); return; }
+        if (!r2.ok) { b.disabled = false; tell(r2.message); return; }
         ed.applied = true; drawMsgs();
       }
     }
@@ -356,7 +359,7 @@
         b.disabled = true; b.textContent = 'Saving…';
         var r2 = await F().saveImageToAdventure(im, sel.value);
         if (!alive) return;
-        if (!r2.ok) { b.disabled = false; b.textContent = 'Save to adventure'; global.alert(r2.message); return; }
+        if (!r2.ok) { b.disabled = false; b.textContent = 'Save to adventure'; tell(r2.message); return; }
         im.status = 'saved'; draw();
       }
     }

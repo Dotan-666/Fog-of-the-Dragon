@@ -619,3 +619,78 @@
   .lp-monster-strip { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
   .lp-final-monsters { display: none; }
 }
+
+/* ==========================================================================
+   Campaign Logbook (#logbook): the campaign's memories, given their own stage.
+   A product sketch of a Logbook entry (not live data) on two stacked pages.
+   ========================================================================== */
+.lp-logbook { background: radial-gradient(ellipse 55% 60% at 85% 40%, rgba(212, 168, 83, 0.08), transparent 70%), radial-gradient(ellipse 50% 50% at 5% 80%, rgba(139, 21, 35, 0.14), transparent 70%), var(--lp-ink); overflow: hidden; }
+.lp-logbook-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); gap: 3rem clamp(3rem, 6vw, 6rem); align-items: center; }
+.lp-eyebrow { font-family: var(--font-heading); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--lp-brass); margin: 0 0 1rem; }
+.lp-logbook-list { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
+.lp-logbook-list li { display: grid; grid-template-columns: 2.6rem 1fr; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--lp-rule); }
+.lp-logbook-list li:last-child { border-bottom: 1px solid var(--lp-rule); }
+.lp-logbook-list .lp-ico { width: 38px; height: 38px; padding: 8px; border-radius: 50%; stroke: var(--lp-brass); background: rgba(212, 168, 83, 0.1); border: 1px solid rgba(212, 168, 83, 0.28); }
+.lp-logbook-list h3 { font-family: var(--font-heading); font-size: 1.08rem; font-weight: 700; color: var(--lp-bone); margin: 0.15rem 0 0.3rem; }
+.lp-logbook-list p { color: var(--lp-ash); line-height: 1.6; margin: 0; font-size: 0.96rem; }
+.lp-logbook-cta { margin: 2rem 0 0; }
+
+/* the entry: parchment on two pages, a little askew */
+.lp-logbook-art { position: relative; margin: 0; padding: 1.5rem 0.5rem 1.5rem 1.5rem; }
+.lp-lb-page { position: relative; z-index: 1; padding: 1.5rem 1.6rem 1.2rem; border-radius: 6px; color: #2a1f17;
+  background: radial-gradient(ellipse 80% 60% at 30% 10%, rgba(255, 255, 255, 0.35), transparent 70%), linear-gradient(180deg, #f1e4c8, #e3cfa6);
+  box-shadow: 0 30px 60px -28px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(139, 21, 35, 0.35), inset 0 0 50px rgba(120, 80, 30, 0.22);
+  transform: rotate(-1.2deg); transition: transform 0.5s var(--lp-ease); }
+.lp-lb-page-back { position: absolute; inset: 0.6rem 0 2.2rem 2.6rem; z-index: 0; padding: 0; transform: rotate(3deg); background: linear-gradient(180deg, #d9c39a, #c7ad80); opacity: 0.55; }
+.lp-logbook-art:hover .lp-lb-page:not(.lp-lb-page-back) { transform: rotate(0deg) translateY(-4px); }
+.lp-lb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; font-size: 0.78rem; font-weight: 600; color: #6b5440; text-transform: uppercase; letter-spacing: 0.08em; }
+.lp-lb-head time { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.lp-lb-chip { padding: 0.2rem 0.6rem; border-radius: 999px; background: #8b1523; color: #f6efe1; letter-spacing: 0.06em; }
+.lp-lb-title { font-family: var(--font-heading); font-size: clamp(1.35rem, 2.2vw, 1.7rem); line-height: 1.15; color: #3b1018; margin: 0.7rem 0 0.9rem; }
+.lp-lb-media { position: relative; margin: 0 0 0.9rem; border-radius: 4px; overflow: hidden; border: 3px solid #fffaf0; box-shadow: 0 8px 18px -10px rgba(40, 20, 10, 0.7); transform: rotate(0.8deg); }
+.lp-lb-media img { display: block; width: 100%; height: clamp(150px, 18vw, 210px); object-fit: cover; object-position: 50% 35%; }
+.lp-lb-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.2rem 0.75rem 0.45rem; font-size: 0.75rem; font-style: italic; color: #f6efe1; background: linear-gradient(to top, rgba(20, 8, 10, 0.8), transparent); }
+.lp-lb-box { margin: 0 0 0.85rem; padding: 0.7rem 0.9rem; border-left: 3px solid #8b1523; background: rgba(139, 21, 35, 0.08); border-radius: 0 4px 4px 0; }
+.lp-lb-box-label { display: block; font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: #8b1523; margin-bottom: 0.25rem; }
+.lp-lb-box p { margin: 0; font-family: 'EB Garamond', Georgia, serif; font-size: 1rem; line-height: 1.45; color: #2a1f17; }
+.lp-lb-quote { margin: 0 0 0.85rem; padding: 0 0.4rem; text-align: center; }
+.lp-lb-quote p { margin: 0; font-family: var(--font-heading); font-size: 1.05rem; color: #3b1018; }
+.lp-lb-quote cite { display: block; margin-top: 0.2rem; font-size: 0.78rem; font-style: normal; color: #6b5440; }
+.lp-lb-video { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.7rem; border-radius: 6px; background: #1b1013; color: #f6efe1; }
+.lp-lb-video strong { display: block; font-size: 0.88rem; }
+.lp-lb-video em { display: block; font-style: normal; font-size: 0.74rem; color: #c9b98a; }
+.lp-lb-play { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: linear-gradient(180deg, #c8233a, #8b1523); box-shadow: 0 0 0 4px rgba(184, 29, 50, 0.25); }
+.lp-lb-play svg { width: 14px; height: 14px; fill: #fff; margin-left: 2px; }
+.lp-lb-foot { display: flex; align-items: center; gap: 0.45rem; margin: 0.9rem 0 0; font-size: 0.76rem; color: #6b5440; }
+.lp-lb-dot { width: 8px; height: 8px; border-radius: 50%; background: #3f7d4f; box-shadow: 0 0 0 3px rgba(63, 125, 79, 0.2); }
+
+@media (max-width: 960px) {
+  .lp-logbook-grid { grid-template-columns: 1fr; }
+  .lp-logbook-art { max-width: 560px; width: 100%; margin: 0 auto; }
+}
+@media (max-width: 640px) {
+  .lp-logbook-art { padding: 1rem 0.25rem 1rem 0.75rem; }
+  .lp-lb-page { padding: 1.2rem 1.1rem 1rem; }
+  .lp-lb-page-back { inset: 0.4rem 0 1.6rem 1.4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-lb-page, .lp-logbook-art:hover .lp-lb-page:not(.lp-lb-page-back) { transition: none; }
+}
+
+/* Dungeon Master Academy (#academy): a band with the course in four numbers */
+.lp-academy { padding-top: clamp(2.5rem, 5vw, 4rem); }
+.lp-academy-band { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem clamp(2rem, 5vw, 4rem); align-items: center; padding: clamp(1.6rem, 4vw, 2.8rem); border: 1px solid rgba(212, 168, 83, 0.28); border-radius: var(--lp-radius);
+  background: radial-gradient(ellipse 60% 90% at 100% 0%, rgba(212, 168, 83, 0.1), transparent 70%), linear-gradient(180deg, var(--lp-char-2), var(--lp-char)); }
+.lp-academy-cta { margin: 1.6rem 0 0; }
+.lp-academy-facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+.lp-academy-facts li { display: grid; gap: 0.15rem; padding: 1rem 1.1rem; border: 1px solid var(--lp-rule); border-radius: 14px; background: rgba(8, 5, 6, 0.45); }
+.lp-academy-facts strong { font-family: var(--font-heading); font-size: 2rem; line-height: 1; color: var(--lp-brass); }
+.lp-academy-facts span { font-size: 0.88rem; color: var(--lp-ash); }
+@media (max-width: 960px) { .lp-academy-band { grid-template-columns: 1fr; } }
+/* the header has seven section links: between tablet and laptop widths keep the five that matter most on one line */
+@media (min-width: 769px) and (max-width: 1180px) {
+  .lp .nav-links a[href="#philosophy"], .lp .nav-links a[href="#faq"] { display: none; }
+}
+@media (min-width: 769px) and (max-width: 940px) {
+  .lp .nav-links a[href="#problem"] { display: none; }
+}
