@@ -176,11 +176,11 @@
   box-shadow: 0 8px 24px var(--fx-shadow-11);
 }
 
-/* Fixed 16:9 Artwork Wrapper & Fallback Handling */
+/* Card cover at 4:3 (DESIGN_SYSTEM_VISUAL §8 aspect ratios) & fallback handling */
 .campaign-artwork-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
   background-color: var(--fx-bg-25);
   overflow: hidden;
   border-bottom: 1px solid rgba(138, 28, 38, 0.2);

@@ -196,13 +196,15 @@ modes and Logbook extras.
 ## 5. Campaign Management
 
 > **Navigation, built 2026-12-04 (DESIGN_SYSTEM_VISUAL.html):**
-> - **Campaign sidebar:** Campaign (Overview, Schedule, Party, Feed) · Play (Combat, Encounters (DM), Map (DM)) · Story (Logbook) ·
->   Prepare (Adventure, DM) · Reference (Bestiary). Members, Music, Timeline and Foggy left the sidebar at the owner's request;
+> - **Campaign sidebar** (2026-12-04, owner: "the fewest tabs", then "maximum of 3 groups"): Campaign (Overview, Schedule, Party,
+>   Feed) · Play (Combat, Map (DM), Bestiary) · Story (Logbook, Adventure (DM)). Encounters left the sidebar: the DM reaches the
+>   Encounter Builder from Combat setup (step 2, Monsters). Members, Music, Timeline and Foggy had already left;
 >   their old links open Settings → Members, Overview, Logbook → History and Overview.
 > - **Campaign bar:** shows "Session N live", "Combat · round N" and "Join call · N inside" when they happen. Campaign settings is
 >   an icon button.
-> - **Dashboard sidebar:** Campaigns · Play (Characters) · Create (Adventures, Homebrew, Music) · Reference (Monsters & Spells) ·
->   Shop (Marketplace, Store) · Account (Profile, Settings, Upgrade). Foggy left the sidebar (journey F).
+> - **Dashboard sidebar** (2026-12-04, four groups): Play (Campaigns, Characters) · Create (Adventures, Homebrew, Music) ·
+>   Reference (Monsters & Spells) · Account (Profile, Settings, Upgrade; restored at the owner's request). Store and Marketplace
+>   left the sidebar and open from the header icons; Billing opens from the account menu. Foggy left the sidebar (journey F).
 
 ### A. Create a campaign
 
@@ -382,6 +384,18 @@ higher, the seat records it automatically and confirms "Recorded level 5". Other
 ## 7. Scheduler
 
 ### D. Schedule a session
+
+> **Built 2026-12-04: automatic scheduler without polls** (owner: "sends notifications to every person individually … without
+> endless polls"; no Gemini). Migration `20261204120000_schedule_usual_times.sql` (additive; the owner applies it).
+> - **Your usual times**: each person marks a weekly grid once (morning, afternoon, evening, night: Usually free / Sometimes / No)
+>   plus busy dates, in their own time zone. Only the scheduler sees it: nobody else, not even the DM.
+> - **Rhythm** (DM, off by default): every 1, 2 or 4 weeks, session length, plan ahead, notice, where.
+> - **The background step** finds the next time that fits everyone, proposes it and tells **each person individually**
+>   ("… fits your usual times. Confirm or say you can't"). "I can't make it" marks that day busy and the next time is proposed by
+>   itself. When nothing fits, only the people blocking the best 2–3 times are asked, each on their own, with one-tap answers.
+> - **Feed hints**: phrase matching in the browser ("away 20–27 Dec", "can't make Friday") offers the author alone a one-tap
+>   "Mark those days busy?"; nothing changes by itself.
+> - The DM's own requests ("Find a time") work as before.
 
 **Goal:** the party agrees on a date, and everyone knows when, where and how. **Entry:** Campaign → Meetings (tabs:
 Upcoming · History · Availability polls); Overview "Next meeting" card (DM empty state: "Schedule a meeting"); notifications.
@@ -746,8 +760,16 @@ card.
 > **Built 2026-12-04:** After "Save to Homebrew" or "Save to an adventure", a notice offers **Open**. Deleting a draft uses the in-app dialog.
 >
 > **Owner decision 2026-12-04:** Foggie is no longer a sidebar item: "he'll be with you when you need it". He opens from the page you are
-> working on: Adventures → **Write with Foggy** (`#foggy/adventure`), Homebrew → **Make with Foggy** (`#foggy/make`), Music → **Plan with
-> Foggy** (`#foggy/music`). Each opens Foggy on the matching tab with "← Back to <page>". The `#foggy` route and its saves are unchanged.
+> working on, as a drawer on that page (rebuilt later on 2026-12-04, owner: "make foggie unique in each page"), each with its own steps:
+> - Adventures → **Write with Foggie**: premise, level range, length and tone → an outline (chapters, planned sections, twists) →
+>   **Create this adventure** (a new draft).
+> - Homebrew → **Make with Foggie**: kind (monster, NPC, spell, item), description, CR / spell level / rarity → the same stat block or
+>   spell card the editor shows → **Save to Homebrew**.
+> - Music → **Plan with Foggie**: an adventure and a chapter → catalog tracks with preview and Keep → **Create playlist**.
+>
+> Nothing is saved before the review step. Code: `JS/Dashboard/foggy/foggie-panel.js` plus one script per page. The `#foggy` studio
+> and its saves are unchanged for old links. Music has no free-text scene field: the server ignores free text (changing that needs
+> `supabase/functions/foggy-assistant`, owner approval).
 
 **Goal:** start, create, review, edit, save, and use the content in a campaign. **Entry:** a "… with Foggy" button on Adventures,
 Homebrew or Music (until 2026-12-04: Dashboard sidebar → Foggy).

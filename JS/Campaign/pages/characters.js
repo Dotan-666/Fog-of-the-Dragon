@@ -72,7 +72,7 @@
     function seatCard(c, m) {
       var recruiting = c.phase === 'recruiting' && c.status === 'active';
       var s = P().summarize(m.character, c);
-      var portrait = P().portraitOf(m.character);
+      var portrait = P().portraitOf(m.character, s && s.className);
       var head = '<div class="cw-char-head">' + (portrait ? '<img class="cw-portrait" src="' + esc(portrait) + '" alt="Portrait of ' + esc(m.characterName) + '">' : '<span class="cw-portrait cw-portrait-empty" aria-hidden="true">' + esc((m.characterName || m.displayName || '?').charAt(0).toUpperCase()) + '</span>') +
         '<div><h3>' + esc(s ? m.characterName : 'No character yet') + '</h3><p class="cw-muted">Player: ' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</p></div></div>';
       var info = '';

@@ -86,7 +86,6 @@
     var archived = c.status === 'archived';
     host.innerHTML = '<div class="cw-page cw-content"><header class="cw-page-head"><div><h2 class="cw-page-title">Adventure</h2>' +
       '<p class="cw-page-sub">The adventure this campaign runs. Only you can see it; share parts with the players when the story gets there.</p></div><div class="cw-head-actions" id="ct-head"></div></header>' +
-      '<details class="cw-card cw-encounters" id="ct-enc-card"><summary><span class="cw-card-title">⚔ Encounters</span> <span class="cw-muted" id="ct-enc-count"></span></summary><div id="ct-enc"></div><p class="cw-muted cw-fine" id="ct-enc-save" aria-live="polite"></p></details>' +
       '<div id="ct-body"></div></div>';
     var body = host.querySelector('#ct-body');
 
@@ -105,44 +104,16 @@
       return null;
     }
     var adv = advRes.adventure;
-    // Encounters: edited here (saved into the adventure) and started into Combat.
-    var encCleanup = null, encTimer = null;
-    function encCount() { var n = (adv.content.encounters || []).length; host.querySelector('#ct-enc-count').textContent = n ? '(' + n + ')' : '— add the fights of this adventure'; }
-    async function saveAdventure() {
-      var st = host.querySelector('#ct-enc-save');
-      st.textContent = 'Saving…';
-      var r = await global.FogAdventureStore.save(adv);
-      if (!alive) return;
-      if (r.ok) { adv.version = r.version != null ? r.version : adv.version; st.textContent = '● Saved in the adventure'; }
-      else st.textContent = 'Not saved: ' + r.message;
-    }
-    // The encounter tools need Monsters & Spells, Combat and the music catalog: loaded after the page is shown (DM only),
-    // so opening the adventure stays fast.
-    var ENC_SCRIPTS = ['character-engine/data/srd-5.2.1-core.js', 'character-engine/data/srd-5.2.1-spells.js', 'Dashboard/compendium/compendium-store.js', 'Dashboard/compendium/compendium-render.js',
+    // No Encounters panel here (owner, 2026-12-04): encounters are written in Adventures → Edit adventure, and Combat setup
+    // loads them. This page still starts a section's prepared encounter (Go to Combat), so the launcher is loaded after the
+    // page is shown (DM only) and opening the adventure stays fast.
+    var LAUNCH_SCRIPTS = ['character-engine/data/srd-5.2.1-core.js', 'character-engine/data/srd-5.2.1-spells.js', 'Dashboard/compendium/compendium-store.js', 'Dashboard/compendium/compendium-render.js',
       'Dashboard/homebrew/homebrew-model.js', 'Dashboard/homebrew/homebrew-store.js', 'Dashboard/compendium/compendium-page.js',
-      'character-engine/data/srd-5.2.1-glossary.js', 'Campaign/combat-model.js', 'Campaign/combat-session.js', 'Dashboard/music/audio-catalog.js',
-      'Dashboard/adventures/adventure-encounters.js', 'Campaign/campaign-maps.js', 'Campaign/encounter-launcher.js'];
-    var encCard = host.querySelector('#ct-enc-card');
-    encCount();
-    host.querySelector('#ct-enc').innerHTML = '<p class="cw-loading" role="status">Loading the encounter tools…</p>';
-    var encWasOpen = global.FogNav ? global.FogNav.state('encCard') : null;
-    encCard.open = encWasOpen != null ? !!encWasOpen : (adv.content.encounters || []).length > 0;
-    encCard.addEventListener('toggle', function () { if (global.FogNav) global.FogNav.state('encCard', encCard.open); });
-    global.FogCampaignRouter.loadScripts(ENC_SCRIPTS).then(function () { if (alive) mountEncounters(); }, function () {
-      if (alive) host.querySelector('#ct-enc').innerHTML = '<p class="cw-banner is-warn">The encounter tools couldn\'t be loaded. Reload the page to try again.</p>';
-    });
-    function mountEncounters() {
-      if (!global.FogEncounterEditor) { encCard.hidden = true; return; }
-      encCleanup = global.FogEncounterEditor.mount(host.querySelector('#ct-enc'), {
-        adventure: adv,
-        onChange: function () { encCount(); clearTimeout(encTimer); encTimer = setTimeout(saveAdventure, 900); },
-        onStart: archived ? null : function (e) { clearTimeout(encTimer); Promise.resolve(encTimer ? saveAdventure() : null).then(function () { return global.FogEncounterLauncher.start(ctx, adv, e); }).then(function (r) { if (r && !r.ok && !r.cancelled) UI().notice(r.message, 'error'); }); },
-        refLink: function (kind, key, label) { return ctx.refLink('bestiary', [kind, key], label || 'the adventure'); },
-        refHref: function (kind, key, label) { return ctx.refHref('bestiary', [kind, key], label || 'the adventure'); },
-        openId: global.FogNav ? global.FogNav.state('encOpen') : null,
-        onOpen: function (id) { if (global.FogNav) global.FogNav.state('encOpen', id); },
-      });
-      encCount();
+      'character-engine/data/srd-5.2.1-glossary.js', 'Campaign/combat-model.js', 'Campaign/combat-session.js', 'Campaign/campaign-maps.js', 'Campaign/encounter-launcher.js'];
+    global.FogCampaignRouter.loadScripts(LAUNCH_SCRIPTS).catch(function () {});
+    function launch(enc) {
+      if (!global.FogEncounterLauncher) { UI().notice('Combat is still loading. Try again in a moment.', 'error'); return Promise.resolve(); }
+      return global.FogEncounterLauncher.start(ctx, adv, enc).then(function (r) { if (r && !r.ok && !r.cancelled) UI().notice(r.message, 'error'); });
     }
     var progress = results[1].ok ? results[1].progress : { currentSection: null, completed: [] };
     var progressError = results[1].ok ? null : results[1].message;
@@ -200,7 +171,7 @@
       var imgs = (s.images || []).length;
       return '<header class="cw-sec-head"><span class="cw-kind">' + K.icon + ' ' + esc(K.label) + '</span><span class="cw-muted">' + esc(hit.chapter.title) + '</span></header><h3>' + esc(s.title || 'Untitled') + '</h3>' +
         (s.kind === 'encounter' ? '<p class="cw-muted">Creatures are listed below. Add them from <a href="#bestiary">Bestiary &amp; Spells</a>, then run the fight in <a href="#combat">Combat</a>.</p>' +
-          (function () { var pe = (adv.content.encounters || []).find(function (x) { return x.sectionId === s.id; }); return pe ? '<button type="button" class="btn btn-primary btn-sm" data-ct="start-combat" data-id="' + esc(pe.id) + '"' + (archived ? ' disabled' : '') + '>⚔ Go to Combat</button>' : '<p class="cw-muted cw-fine">No prepared encounter is linked to this section yet. Add one in the Encounters panel above and set its section.</p>'; })() : '') +
+          (function () { var pe = (adv.content.encounters || []).find(function (x) { return x.sectionId === s.id; }); return pe ? '<button type="button" class="btn btn-primary btn-sm" data-ct="start-combat" data-id="' + esc(pe.id) + '"' + (archived ? ' disabled' : '') + '>⚔ Go to Combat</button>' : '<p class="cw-muted cw-fine">No prepared encounter is linked to this section yet. Add one in <a href="' + esc(ctx.dashboardUrl('#adventures/' + adv.id)) + '">Edit adventure</a> → Encounters and set its section.</p>'; })() : '') +
         '<h4 class="cv-subheading">For the players</h4>' + (s.playerText ? '<div class="cw-prose">' + paragraphs(s.playerText) + '</div>' : '<p class="cw-muted">No player-facing text.</p>') +
         (s.dmNotes ? '<div class="cw-dmnote"><h4><span aria-hidden="true">🔒</span> DM notes <span class="cw-muted">(only you)</span></h4><div class="cw-prose">' + paragraphs(s.dmNotes) + '</div></div>' : '') +
         (fields ? '<dl class="cw-facts cw-facts-wide">' + fields + '</dl>' : '') +
@@ -224,9 +195,7 @@
         var token = ++readerToken;
         mountReader(body.querySelector('#ct-reader'), { id: adv.id, adventure: adv, onStartCombat: function (encId) {
           var enc = (adv.content.encounters || []).find(function (x) { return x.id === encId; });
-          if (!enc || !global.FogEncounterLauncher) return;
-          clearTimeout(encTimer);
-          Promise.resolve(encTimer ? saveAdventure() : null).then(function () { return global.FogEncounterLauncher.start(ctx, adv, enc); }).then(function (r) { if (r && !r.ok && !r.cancelled) UI().notice(r.message, 'error'); });
+          if (enc) launch(enc);
         } }, ctx).then(function (cleanup) {
           if (!alive || token !== readerToken || mode !== 'reading') { if (cleanup) cleanup(); return; }
           readerCleanup = cleanup;
@@ -287,11 +256,7 @@
       } else if (a === 'start-combat') {
         var enc = (adv.content.encounters || []).find(function (x) { return x.id === id; });
         if (!enc) { UI().notice('That encounter is no longer in the adventure.', 'error'); return; }
-        if (!global.FogEncounterLauncher) { UI().notice('The encounter tools are still loading. Try again in a moment.', 'error'); return; }
-        clearTimeout(encTimer);
-        await (encTimer ? saveAdventure() : Promise.resolve());
-        var r = await global.FogEncounterLauncher.start(ctx, adv, enc);
-        if (r && !r.ok && !r.cancelled) UI().notice(r.message, 'error');
+        await launch(enc);
       } else if (a === 'unshare') {
         var res2 = await D().removeReveal(id);
         if (!res2.ok) { UI().notice(res2.message, 'error'); return; }
@@ -305,7 +270,7 @@
     });
 
     draw();
-    return function () { alive = false; if (readerCleanup) readerCleanup(); if (encCleanup) encCleanup(); if (encTimer) { clearTimeout(encTimer); saveAdventure(); } };
+    return function () { alive = false; if (readerCleanup) readerCleanup(); };
   }
 
   function render(host, ctx, params) {

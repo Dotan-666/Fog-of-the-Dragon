@@ -352,6 +352,8 @@
       // Ranked options made by the database when answering ended (migration 20261117120100_scheduler_background.sql).
       suggestions: Array.isArray(r.suggestions) ? r.suggestions.map(function (x) { return { slotId: x.slot_id, start: x.start, end: x.end, yes: x.yes, total: x.total, preferred: x.preferred, maybe: x.maybe, everyone: !!x.everyone, missing: x.missing || [], hosts: x.hosts || [], fits: x.fits !== false, format: x.format }; }) : null,
       answersClosed: !!r.answers_closed, excludedUsers: r.excluded_users || [],
+      // A plan the scheduler made itself from everyone's usual times (migration 20261204120000_schedule_usual_times.sql).
+      rhythm: !!r.rhythm, rhythmInfo: r.rhythm_info || null,
     };
   }
 
@@ -418,6 +420,71 @@
   var submitAvailability = rpcOk('submit_schedule_response', function (id, o) {
     return { rid: id, p_availability: o.availability, p_can_host: !!o.canHost, p_host_location: o.hostLocation || null, p_share_location: !!o.shareLocation, p_host_note: o.hostNote || null, p_suggest_format: o.suggestFormat || null, p_suggestion: o.suggestion || null };
   }, 'Could not save your answer.');
+
+  // ---------------------------------------------------------------------------
+  // Usual times and the rhythm (migration 20261204120000_schedule_usual_times.sql). A person reads only their own row
+  // (Row Level Security); the database ranks times with everyone's rows in its own functions and plans by itself.
+  // ---------------------------------------------------------------------------
+  var TIMES_MIGRATION = 'supabase/migrations/20261204120000_schedule_usual_times.sql';
+  function timesFail(error, fallback) {
+    var msg = error && error.message ? error.message : '';
+    if (/campaign_member_times|schedule_rhythm|save_schedule_times|add_schedule_busy|set_schedule_rhythm|answer_schedule_ask|does not exist|schema cache|Could not find the (table|function|column)/i.test(msg)) {
+      return { ok: false, notSetUp: true, message: 'Automatic scheduling isn\'t set up on the server yet. The site owner needs to run ' + TIMES_MIGRATION + ' in Supabase → SQL Editor.' };
+    }
+    return fail(error, fallback);
+  }
+  function timesFromRow(r) {
+    if (!r) return null;
+    return { weekly: r.weekly || {}, busy: Array.isArray(r.busy) ? r.busy : [], timeZone: r.time_zone || null, setAt: r.set_at || null, isSet: !!r.set_at, ask: r.ask || null, updatedAt: r.updated_at };
+  }
+  /** The signed-in person's own usual times in this campaign (null when never saved). */
+  async function getScheduleTimes(campaignId) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().from('campaign_member_times').select('*').eq('campaign_id', campaignId).eq('user_id', me()).maybeSingle();
+    if (res.error) return timesFail(res.error, 'Could not load your usual times.');
+    return { ok: true, times: timesFromRow(res.data) };
+  }
+  /** o: { weekly: { mon: { evening: 'free' | 'sometimes' | 'no', … }, … }, busy: [{ from, to, note }], timeZone } */
+  async function saveScheduleTimes(campaignId, o) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('save_schedule_times', { target_campaign: campaignId, p_weekly: o.weekly || {}, p_busy: o.busy || [], p_time_zone: o.timeZone || null });
+    if (res.error) return timesFail(res.error, 'Could not save your usual times.');
+    return { ok: true, savedAt: res.data };
+  }
+  /** One busy day or period (from / to are 'YYYY-MM-DD'); added: false when it was already covered. */
+  async function addBusyDates(campaignId, from, to, note) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('add_schedule_busy', { target_campaign: campaignId, p_from: from, p_to: to || from, p_note: note || null });
+    if (res.error) return timesFail(res.error, 'Could not add the busy dates.');
+    return { ok: true, added: res.data !== false };
+  }
+  /** The DM's rhythm (null = off). Every member can read it, with the scheduler's last outcome. */
+  async function getScheduleRhythm(campaignId) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().from('campaigns').select('schedule_rhythm').eq('id', campaignId).maybeSingle();
+    if (res.error) return timesFail(res.error, 'Could not load the rhythm.');
+    return { ok: true, rhythm: res.data ? res.data.schedule_rhythm || null : null };
+  }
+  /** r: { every: 0 | 1 | 2 | 4, length (minutes), ahead (days), notice (days), where: 'fog' | 'link' | 'in_person', link, place, title } */
+  async function setScheduleRhythm(campaignId, r) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('set_schedule_rhythm', { target_campaign: campaignId, p_rhythm: r });
+    if (res.error) return timesFail(res.error, 'Could not save the rhythm.');
+    return { ok: true, result: res.data || null };
+  }
+  /** One-tap answer to the scheduler's personal question: the slot ids the person can make ([] = none of them). */
+  async function answerScheduleAsk(requestId, slotIds) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('answer_schedule_ask', { rid: requestId, p_slots: slotIds || [] });
+    if (res.error) return timesFail(res.error, 'Could not save your answer.');
+    return { ok: true, status: res.data };
+  }
 
   // ---------------------------------------------------------------------------
   // Campaign homebrew (the DM's copy shared with the campaign)
@@ -896,6 +963,8 @@
     listSchedules: listSchedules, createSchedule: createSchedule, publishSchedule: publishSchedule, cancelSchedule: cancelSchedule,
     declineSchedule: declineSchedule, reopenSchedule: reopenSchedule, setScheduleAutomation: setScheduleAutomation, confirmSchedule: confirmSchedule, proposeSchedule: proposeSchedule, proposeScheduleOption: proposeScheduleOption,
     submitAvailability: submitAvailability,
+    getScheduleTimes: getScheduleTimes, saveScheduleTimes: saveScheduleTimes, addBusyDates: addBusyDates,
+    getScheduleRhythm: getScheduleRhythm, setScheduleRhythm: setScheduleRhythm, answerScheduleAsk: answerScheduleAsk,
     listCampaignHomebrew: listCampaignHomebrew, shareHomebrew: shareHomebrew, unshareHomebrew: unshareHomebrew,
     featureAccess: featureAccess, listMemories: listMemories, saveMemory: saveMemory, deleteMemory: deleteMemory,
     uploadMemoryImage: uploadMemoryImage, removeMemoryImage: removeMemoryImage, memoryImageUrls: memoryImageUrls,

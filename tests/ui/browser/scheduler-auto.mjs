@@ -1,0 +1,219 @@
+/** Browser test (see lib.mjs for setup): the automatic scheduler (usual times, rhythm, personal proposals, asking only
+ *  the people who block, Feed suggestions to the author). Prints PASS/FAIL lines and a summary; exits non-zero on any failure. */
+import { open, go, A, text, SHOTS } from './lib.mjs';
+const results = [];
+const check = (name, cond, extra = '') => { results.push([cond ? 'PASS' : 'FAIL', name, cond ? '' : String(extra).slice(0, 300)]); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const q = (as, extra = '') => `as=${as}&c=${A}${extra}`;
+const { browser, page, errors } = await open({ w: 1440, h: 900 });
+await page.emulateTimezone('UTC'); // everyone's usual times below are in UTC, like the browser's
+const exists = sel => page.$(sel).then(x => !!x);
+const click = async (sel, ms = 400) => { await page.click(sel); await sleep(ms); };
+const run = async (name, fn) => { try { await fn(); } catch (e) { check(name + ' (crashed)', false, e.message + ' :: ' + page.url() + ' :: ' + (await page.evaluate(() => document.body.innerText).catch(() => '')).slice(0, 300)); } };
+const state = () => page.evaluate(() => __mock.state());
+const autoText = () => text(page, '#mt-auto');
+const stateKind = () => page.$eval('[data-sa-state]', e => e.getAttribute('data-sa-state'));
+const EVENINGS = { mon: { evening: 'free' }, tue: { evening: 'free' }, wed: { evening: 'free' }, thu: { evening: 'free' }, fri: { evening: 'free' }, sat: { evening: 'free' }, sun: { evening: 'free' } };
+const MORNINGS = { mon: { morning: 'free' }, tue: { morning: 'free' }, wed: { morning: 'free' }, thu: { morning: 'free' }, fri: { morning: 'free' }, sat: { morning: 'free' }, sun: { morning: 'free' } };
+const openMeetings = async (as, extra = '') => { await go(page, q(as, extra), 'meetings'); await page.waitForSelector('[data-sa-state]', { timeout: 8000 }); await sleep(300); };
+const saveRhythm = async (every, length = '180') => {
+  if (!(await page.$eval('[data-sa-part="rhythm"]', d => d.open))) await click('[data-sa-part="rhythm"] summary', 200);
+  await page.select('form[data-sa-form="rhythm"] [name=every]', String(every));
+  await page.select('form[data-sa-form="rhythm"] [name=length]', length);
+  await click('form[data-sa-form="rhythm"] [type=submit]', 1000);
+};
+const overflow = () => page.evaluate(() => ({ doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, auto: (() => { const e = document.querySelector('#mt-auto'); return e ? e.scrollWidth - e.clientWidth : 0; })() }));
+
+// ================= Usual times: grid autosave, private =================
+await run('times', async () => {
+  await openMeetings('dm', '&reset=1');
+  check('Auto: the Next session card is on the Schedule page, off by default', /Next session/.test(await autoText()) && /Automatic scheduling off/.test(await autoText()) && (await stateKind()) === 'off');
+  check('Auto: usual times open by themselves while not set, with the privacy line', await page.$eval('[data-sa-part="times"]', d => d.open) && /Only the scheduler sees these/.test(await autoText()));
+  check('Auto: the grid is 7 days × 4 times of day, and the DM also gets the Rhythm block', (await page.$$('[data-sa="cell"]')).length === 28 && await exists('[data-sa-part="rhythm"]'));
+  for (const d of ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) await page.click(`[data-sa="cell"][data-day="${d}"][data-block="evening"]`);
+  await click('[data-sa="paint"][data-level="sometimes"]', 100);
+  await page.click('[data-sa="cell"][data-day="sat"][data-block="afternoon"]');
+  await sleep(1200);
+  const row = (await state()).memberTimes.find(t => t.u === 'u-dm');
+  check('Auto: painted cells save by themselves (600 ms after the last tap), in the browser time zone', row && row.weekly.fri.evening === 'free' && row.weekly.sat.afternoon === 'sometimes' && row.timeZone === 'UTC' && !!row.setAt, JSON.stringify(row));
+  check('Auto: the saved state is shown', /Saved\./.test(await text(page, '.cw-auto-saved')));
+  check('Auto: the cells show their level', await page.$eval('[data-sa="cell"][data-day="sat"][data-block="afternoon"]', b => b.classList.contains('is-sometimes')) && await page.$eval('[data-sa="cell"][data-day="mon"][data-block="evening"]', b => b.classList.contains('is-free')));
+  await page.$eval('[name="sa-from"]', e => { e.value = '2026-12-24'; });
+  await page.$eval('[name="sa-to"]', e => { e.value = '2026-12-26'; });
+  await click('[data-sa="busy-add"]', 800);
+  const row2 = (await state()).memberTimes.find(t => t.u === 'u-dm');
+  check('Auto: busy dates are added and saved', row2.busy.some(b => b.from === '2026-12-24' && b.to === '2026-12-26') && (await page.$$('.cw-busy-list li')).length === 1, JSON.stringify(row2.busy));
+  await click('[data-sa="busy-del"]', 800);
+  check('Auto: busy dates can be removed', (await state()).memberTimes.find(t => t.u === 'u-dm').busy.length === 0);
+  await openMeetings('dm');
+  check('Auto: after a reload the grid comes back, folded, with a summary', !(await page.$eval('[data-sa-part="times"]', d => d.open)) && /evening/i.test(await text(page, '[data-sa-part="times"] .cw-auto-part-sum')) && await page.$eval('[data-sa="cell"][data-day="fri"][data-block="evening"]', b => b.classList.contains('is-free')));
+  // privacy: another person sees only their own (empty) grid
+  await openMeetings('p1');
+  const p1Times = await page.evaluate(async () => (await FogCampaignData.getScheduleTimes(FogCampaign.id)).times);
+  check('Auto (player): sees their own grid only, never the DM’s, and no Rhythm block', !(p1Times && p1Times.isSet) && (await page.$$('[data-sa="cell"].is-free')).length === 0 && !(await exists('[data-sa-part="rhythm"]')), JSON.stringify(p1Times));
+  check('Auto (player): the state says it is off and the DM can switch it on', /the DM can switch it on/.test(await autoText()));
+});
+
+// ================= Rhythm on: a time that fits everyone, one notification per person =================
+let firstSlot = null, reqId = null;
+await run('fits', async () => {
+  await page.evaluate(() => { __mock.setTimes('p1', { weekly: { mon: { evening: 'free' }, tue: { evening: 'free' }, wed: { evening: 'free' }, thu: { evening: 'free' }, fri: { evening: 'free' }, sat: { evening: 'free' }, sun: { evening: 'free' } }, timeZone: 'UTC' }); });
+  await page.evaluate(w => __mock.setTimes('p2', { weekly: w, timeZone: 'UTC' }), EVENINGS);
+  await openMeetings('dm');
+  const before = (await state()).notifs.length;
+  await saveRhythm(1);
+  const s = await state();
+  const r = s.schedules.find(x => x.rhythm);
+  reqId = r && r.id;
+  check('Rhythm: saving “every week” plans a session straight away from everyone’s usual times', r && r.status === 'awaiting_confirmation' && r.rhythmInfo.kind === 'fits' && r.durationMinutes === 180, JSON.stringify(r && [r.status, r.rhythmInfo]));
+  firstSlot = r && r.slots.find(x => x.id === r.proposal.slot_id);
+  const h = firstSlot && new Date(firstSlot.start).getUTCHours();
+  check('Rhythm: the proposed time is inside everyone’s usual evening and at least 3 days ahead', firstSlot && h >= 18 && h <= 20 && new Date(firstSlot.start) - Date.now() >= 3 * 86400000 - 60000, firstSlot && firstSlot.start);
+  check('Rhythm: up to 4 different days are kept in order as fallbacks', r && r.slots.length >= 2 && r.slots.length <= 4 && new Set(r.slots.map(x => x.start.slice(0, 10))).size === r.slots.length, r && JSON.stringify(r.slots));
+  const fresh = s.notifs.slice(before);
+  const per = ['u-dm', 'u-p1', 'u-p2'].map(u => fresh.filter(n => n.user === u && /Please confirm: Next session/.test(n.title)));
+  check('Rhythm: each person gets exactly one personal notification', per.every(x => x.length === 1), JSON.stringify(fresh.map(n => [n.user, n.title])));
+  check('Rhythm: the notification says it fits their usual times, with the time in their zone', per.every(x => /fits your usual times/.test(x[0].body) && /\d\d:\d\d–\d\d:\d\d UTC/.test(x[0].body)), JSON.stringify(per.map(x => x[0] && x[0].body)));
+  check('Rhythm: no campaign-wide broadcast for an automatic plan', !fresh.some(n => !n.user));
+  check('Rhythm: answers were filled in for everyone (Usually free = available), nobody had to vote', r.responses.length === 3 && r.responses.every(x => Object.values(x.availability).every(v => v === 'available')));
+  check('Rhythm: the pill and the state describe it in words', /Every week/.test(await text(page, '#mt-auto .cw-pill')) && (await stateKind()) === 'proposed', await autoText());
+  check('Rhythm (DM): Confirm is secondary for the DM', await exists('[data-sa="confirm"].btn-secondary') && await exists('[data-sa="decline"]'));
+  await click('[data-mt-tab="scheduling"]', 600);
+  const sched = await text(page, '#campaign-content');
+  check('Rhythm: the request card shows outcomes, never who is free when (only who has confirmed)', !(await exists('.cw-matrix')) && /Only outcomes are shown/.test(sched) && !/Riley Brook (Available|Maybe|No)\b/.test(sched), sched.slice(0, 400));
+  // screenshots: DM, desktop, dark and light
+  await openMeetings('dm');
+  await page.screenshot({ path: SHOTS + '/auto-dm-1440-dark.png', fullPage: true });
+  check('Layout (DM 1440 dark): no horizontal overflow', (await overflow()).doc <= 0 && (await overflow()).auto <= 0, JSON.stringify(await overflow()));
+  await openMeetings('dm', '&theme=light');
+  await page.screenshot({ path: SHOTS + '/auto-dm-1440-light.png', fullPage: true });
+  check('Layout (DM 1440 light): no horizontal overflow', (await overflow()).doc <= 0, JSON.stringify(await overflow()));
+});
+
+// ================= Player: confirm or “I can't make it” → busy date and the next time =================
+await run('decline', async () => {
+  await openMeetings('p1');
+  check('Rhythm (player): the proposal is in words with Confirm as the primary action', (await stateKind()) === 'proposed' && await exists('[data-sa="confirm"].btn-primary'), await autoText());
+  await click('#notificationTrigger', 300);
+  check('Rhythm (player): the personal notification is in the bell', /Please confirm: Next session/.test(await text(page, '#notificationList')));
+  await page.keyboard.press('Escape');
+  await page.setViewport({ width: 390, height: 844 });
+  await openMeetings('p1');
+  await page.screenshot({ path: SHOTS + '/auto-p1-390-dark.png', fullPage: true });
+  check('Layout (player 390 dark): no horizontal overflow', (await overflow()).doc <= 0 && (await overflow()).auto <= 0, JSON.stringify(await overflow()));
+  await openMeetings('p1', '&theme=light');
+  await page.screenshot({ path: SHOTS + '/auto-p1-390-light.png', fullPage: true });
+  check('Layout (player 390 light): no horizontal overflow', (await overflow()).doc <= 0, JSON.stringify(await overflow()));
+  const cell = await page.$eval('[data-sa="cell"]', b => b.getBoundingClientRect().height);
+  check('Layout (390): grid cells stay tappable (at least 32px high)', cell >= 32, String(cell));
+  await page.setViewport({ width: 1440, height: 900 });
+  await openMeetings('p1');
+  const before = (await state()).notifs.length;
+  await click('[data-sa="decline"]', 300);
+  if (await exists('[data-confirm-ok]')) await click('[data-confirm-ok]', 1000);
+  const s = await state();
+  const r = s.schedules.find(x => x.id === reqId);
+  const day = firstSlot.start.slice(0, 10);
+  const p1 = s.memberTimes.find(t => t.u === 'u-p1');
+  check('Can’t make it: that day is added to the person’s busy dates', p1.busy.some(b => b.from <= day && (b.to || b.from) >= day), JSON.stringify(p1.busy));
+  check('Can’t make it: the next time (another day) is proposed by itself', r.status === 'awaiting_confirmation' && r.proposal && r.proposal.slot_id !== firstSlot.id && r.slots.find(x => x.id === r.proposal.slot_id).start.slice(0, 10) !== day, JSON.stringify([r.status, r.proposal, r.declinedSlots]));
+  const fresh = s.notifs.slice(before);
+  check('Can’t make it: everyone is told personally about the new time, nobody is told why', ['u-dm', 'u-p1', 'u-p2'].every(u => fresh.filter(n => n.user === u && /Please confirm/.test(n.title)).length === 1) && !fresh.some(n => /Riley/.test(n.title + n.body)), JSON.stringify(fresh.map(n => [n.user, n.title, n.body])));
+  // everyone confirms: the meeting is created and the state says so
+  await openMeetings('p1');
+  await click('[data-sa="confirm"]', 800);
+  for (const who of ['p2', 'dm']) { await openMeetings(who); await click('[data-sa="confirm"]', 800); }
+  const s2 = await state();
+  check('Confirmed by everyone: one meeting is created', s2.meetings.filter(m => m.campaignId === A && m.status === 'scheduled').length === 1 && s2.schedules.find(x => x.id === reqId).status === 'confirmed');
+  await openMeetings('p1');
+  check('Confirmed: the card says the next session is confirmed', (await stateKind()) === 'upcoming' && /Confirmed/.test(await autoText()), await autoText());
+  check('Rhythm: with a session coming up, the scheduler does not plan another one', (await page.evaluate(() => __mock.runScheduler()))[A] === 'upcoming');
+});
+
+// ================= Nothing fits: ask only the people who block, one nudge for unset times =================
+await run('ask', async () => {
+  await openMeetings('dm', '&reset=1');
+  await page.evaluate(async w => { await FogCampaignData.saveScheduleTimes(FogCampaign.id, { weekly: w, busy: [], timeZone: 'UTC' }); __mock.setTimes('p1', { weekly: w, timeZone: 'UTC' }); }, EVENINGS);
+  await openMeetings('dm');
+  await saveRhythm(2);
+  const s = await state();
+  const r = s.schedules.find(x => x.rhythm);
+  check('Nothing fits: the plan asks instead of proposing', r && r.status === 'waiting' && r.rhythmInfo.kind === 'ask' && r.rhythmInfo.asked === 1 && r.slots.length <= 3, JSON.stringify(r && [r.status, r.rhythmInfo]));
+  const asks = s.notifs.filter(n => /Could you make one of these/.test(n.title));
+  check('Nothing fits: only the blocking person is asked, individually', asks.length === 1 && asks[0].user === 'u-p2' && /Everyone else can do/.test(asks[0].body), JSON.stringify(asks.map(n => [n.user, n.body])));
+  check('Nothing fits: someone with no usual times gets one nudge to set them', s.notifs.filter(n => n.user === 'u-p2' && /Set your usual times/.test(n.title)).length === 1);
+  check('Nothing fits: the others did not have to answer anything', r.responses.length === 2 && r.responses.every(x => x.userId !== 'u-p2'));
+  check('Nothing fits (DM): the state explains who was asked, in numbers only', (await stateKind()) === 'asking' && /asked the person who could unlock a time/.test(await autoText()) && !/Sam Okafor/.test(await autoText()), await autoText());
+  check('Nothing fits (DM): no question block for the DM', !(await exists('[data-sa="ask"]')));
+  await openMeetings('p1');
+  check('Nothing fits (other player): nothing to answer', !(await exists('[data-sa="ask"]')));
+  await openMeetings('p2');
+  const btns = await page.$$('[data-sa="ask"]');
+  check('Nothing fits (asked player): one-tap answers for each time, plus None of these', btns.length === r.slots.length && await exists('[data-sa="ask-none"]') && /Everyone else can/.test(await autoText()), await autoText());
+  await page.screenshot({ path: SHOTS + '/auto-p2-ask-1440-dark.png', fullPage: true });
+  const before = (await state()).notifs.length;
+  await click('[data-sa="ask"]', 1200);
+  const s2 = await state();
+  const r2 = s2.schedules.find(x => x.id === r.id);
+  check('Asked player answers: the time is proposed for everyone', r2.status === 'awaiting_confirmation' && r2.proposal && r2.proposal.slot_id === r.slots[0].id, JSON.stringify([r2.status, r2.proposal]));
+  const fresh = s2.notifs.slice(before);
+  check('Asked player answers: one personal notification each; the asked person hears it works for the whole party', ['u-dm', 'u-p1', 'u-p2'].every(u => fresh.filter(n => n.user === u && /Please confirm/.test(n.title)).length === 1) && /works for the whole party/.test(fresh.find(n => n.user === 'u-p2').body), JSON.stringify(fresh.map(n => [n.user, n.body])));
+  check('Asked player: the ask is marked answered in their own row', !!s2.memberTimes.find(t => t.u === 'u-p2').ask.answered_at);
+});
+
+// ================= Rhythm off; the manual request flow keeps working =================
+await run('off-manual', async () => {
+  await openMeetings('dm', '&reset=1');
+  await page.evaluate(async w => { await FogCampaignData.saveScheduleTimes(FogCampaign.id, { weekly: w, busy: [], timeZone: 'UTC' }); __mock.setTimes('p1', { weekly: w, timeZone: 'UTC' }); __mock.setTimes('p2', { weekly: w, timeZone: 'UTC' }); }, EVENINGS);
+  // a manual request is running: the rhythm waits for it and does not touch it
+  const id = await page.evaluate(async () => { const d = n => new Date(Date.now() + n * 86400000).toISOString(); const r = await FogCampaignData.createSchedule(FogCampaign.id, { title: 'Session 12 by hand', format: 'online', slots: [{ id: 's1', start: d(5), end: d(5.1) }, { id: 's2', start: d(6), end: d(6.1) }], due: d(2) }, false); await FogCampaignData.publishSchedule(r.id); return r.id; });
+  await openMeetings('dm');
+  await saveRhythm(1);
+  let s = await state();
+  check('Manual flow: while a DM request runs, the rhythm waits (no automatic plan)', !s.schedules.some(x => x.rhythm) && s.rhythms[A].status === 'running', JSON.stringify(s.rhythms[A]));
+  check('Manual flow: the card points at the running poll', (await stateKind()) === 'poll' && /Session 12 by hand/.test(await autoText()));
+  await click('[data-sa="show"]', 800);
+  check('Manual flow: Details opens the request on the Scheduling tab, names and the matrix as before', /Session 12 by hand/.test(await text(page, '#campaign-content')) && /Waiting for/.test(await text(page, '#campaign-content')) && (await page.$$('.cw-resp-list li')).length === 3);
+  await openMeetings('p1'); await click('[data-mt-tab="scheduling"]', 600);
+  check('Manual flow (player): the usual answer form is there', await exists('.cw-answer-form'));
+  // rhythm off: nothing happens by itself
+  await page.evaluate(async id => FogCampaignData.cancelSchedule(id), id).catch(() => {});
+  await openMeetings('dm');
+  await saveRhythm(0);
+  s = await state();
+  check('Rhythm off: the pill says automatic scheduling is off', /Automatic scheduling off/.test(await text(page, '#mt-auto .cw-pill')) && s.rhythms[A].every === 0);
+  check('Rhythm off: the background step plans nothing', (await page.evaluate(() => __mock.runScheduler()))[A] === 'off' && !(await state()).schedules.some(x => x.rhythm));
+});
+
+// ================= Feed: a suggestion to the author only =================
+await run('feed', async () => {
+  await go(page, q('p1', '&reset=1'), 'feed');
+  await page.evaluate(() => __mock.pushMessage('p1', 'Heads up, I’m away 20–27 Dec for the holidays'));
+  await page.evaluate(() => __mock.pushMessage('p2', 'I can’t make Friday'));
+  await go(page, q('p1'), 'feed'); await sleep(1500);
+  const hints = await page.$$eval('.cw-msg-hint', h => h.map(x => x.innerText));
+  check('Feed: the author gets one suggestion under their own message', hints.length === 1 && /20.27 Dec/.test(hints[0]) && /busy/i.test(hints[0]), JSON.stringify(hints));
+  check('Feed: the suggestion is marked as private to the author', await page.$eval('.cw-msg-hint', e => /only you see this/.test(e.getAttribute('aria-label'))));
+  await page.screenshot({ path: SHOTS + '/auto-feed-p1-1440-dark.png', fullPage: false });
+  await click('[data-fd="hint-yes"]', 1000);
+  const row = (await state()).memberTimes.find(t => t.u === 'u-p1');
+  check('Feed: one tap adds the busy dates, and the suggestion goes away', row && row.busy.some(b => b.from === '2026-12-20' && b.to === '2026-12-27') && !(await exists('.cw-msg-hint')), JSON.stringify(row && row.busy));
+  await go(page, q('p1'), 'feed'); await sleep(1500);
+  check('Feed: a covered suggestion does not come back', !(await exists('.cw-msg-hint')));
+  await go(page, q('dm'), 'feed'); await sleep(1500);
+  check('Feed (someone else): sees no suggestions under other people’s messages', !(await exists('.cw-msg-hint')) && /away 20–27 Dec/.test(await text(page, '#campaign-content')));
+  await go(page, q('p2'), 'feed'); await sleep(1500);
+  const h2 = await page.$$eval('.cw-msg-hint', h => h.map(x => x.innerText));
+  check('Feed (author of the second message): gets their own suggestion, Dismiss hides it for good', h2.length === 1 && /Fri/.test(h2[0]), JSON.stringify(h2));
+  await click('[data-fd="hint-no"]', 400);
+  await go(page, q('p2'), 'feed'); await sleep(1500);
+  check('Feed: a dismissed suggestion stays dismissed and changes nothing', !(await exists('.cw-msg-hint')) && !(await state()).memberTimes.some(t => t.u === 'u-p2'));
+});
+
+await browser.close();
+for (const [s, n, x] of results) console.log(s, n, x);
+const fails = results.filter(r => r[0] === 'FAIL').length;
+console.log(`\nFAILS: ${fails} / ${results.length}`);
+const js = errors.filter(e => !e.startsWith('404') && !/Failed to load resource: the server responded with a status of 404/.test(e)); // missing art assets in the test server
+console.log('JS ERRORS:', js);
+process.exit(fails || js.length ? 1 : 0);

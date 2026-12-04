@@ -648,8 +648,21 @@
       renderAll();
     });
 
+    // "Plan with Foggie" opens this page's own Foggie (JS/Dashboard/foggy/foggie-music.js); a playlist it creates opens here.
+    var foggieBtn = $('[data-foggie-open]');
+    var unbindFoggie = global.FogFoggie && global.FogFoggie.music
+      ? global.FogFoggie.bind(foggieBtn, function () {
+        return global.FogFoggie.music(root, {
+          navigate: function (h) { global.FogDashboardRouter.navigateTo(h); },
+          onCreated: function (id) { if (!alive) return; session(PL_KEY, id); showTab('playlists'); renderPlaylists(); },
+        });
+      })
+      : function () {};
+    if (foggieBtn && !(global.FogFoggie && global.FogFoggie.music)) foggieBtn.hidden = true;
+
     return function cleanup() {
       alive = false;
+      unbindFoggie();
       unsubPlayer();
       unsubStore();
       document.removeEventListener('keydown', onKey);

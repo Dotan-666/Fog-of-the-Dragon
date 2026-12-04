@@ -54,8 +54,15 @@
       return m ? (m.isMe ? 'You' : m.displayName) : 'Former member';
     }
 
+    // A plan the scheduler made from usual times shows outcomes only: never who can't make a time.
+    function countOf(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+
     // ---- Cards ------------------------------------------------------------------------------------------------
     function responders(r) {
+      if (r.rhythm && ['awaiting_confirmation', 'confirmed'].indexOf(r.status) < 0) {
+        var n = r.required.filter(function (u) { return r.responses.some(function (x) { return x.userId === u; }); }).length;
+        return '<p class="cw-muted">' + n + ' of ' + r.required.length + ' answered (filled in from usual times where they fit).</p>';
+      }
       return '<ul class="cw-resp-list" aria-label="Who has answered">' + r.required.map(function (u) {
         var done = r.responses.some(function (x) { return x.userId === u; });
         var conf = r.status === 'awaiting_confirmation' || r.status === 'confirmed' ? r.confirmations.some(function (c) { return c.userId === u && c.version === (r.proposal && r.proposal.version); }) || r.status === 'confirmed' : null;
@@ -105,7 +112,7 @@
       if (!an.unanimous.length) {
         return '<div class="cw-banner"><strong>No time works for everyone.</strong> Nobody is left out to force an agreement. Closest options:<ul>' + an.closest.map(function (s) {
           var missing = s.by.unavailable.concat(s.by.maybe, s.by.none).map(nameOf);
-          return '<li>' + esc(slotLabel(s.slot)) + ': ' + s.yes + ' of ' + s.total + ' available (' + esc(missing.join(', ')) + ' not a clear yes)</li>';
+          return '<li>' + esc(slotLabel(s.slot)) + ': ' + s.yes + ' of ' + s.total + ' available' + (r.rhythm ? '' : ' (' + esc(missing.join(', ')) + ' not a clear yes)') + '</li>';
         }).join('') + '</ul>' + (isDm && !archived ? '<button type="button" class="btn btn-secondary btn-sm" data-sc="reopen" data-id="' + esc(r.id) + '">Start another round</button>' : '<p class="cw-muted">The DM can start another round.</p>') + '</div>';
       }
       if (!isDm) return '<div class="cw-banner is-ok"><strong>' + an.unanimous.length + ' time' + (an.unanimous.length === 1 ? '' : 's') + ' work for everyone.</strong> Waiting for the DM to propose the final one.</div>';
@@ -127,10 +134,10 @@
       var dmId = r.createdBy;
       return '<section class="cw-suggest" aria-label="Suggested times"><h4>Suggested times <span class="cw-muted">ranked by who can come' + (r.durationMinutes ? ', for a ' + (r.durationMinutes / 60) + '-hour meeting' : '') + '</span></h4><ol class="cw-suggest-list">' +
         r.suggestions.map(function (s, i) {
-          var who = s.everyone ? '<strong class="cw-ok">Everyone can come (' + s.yes + '/' + s.total + ')</strong>' : '<strong>' + s.yes + ' of ' + s.total + ' can come</strong> <span class="cw-muted">· not a clear yes: ' + esc(s.missing.map(nameOf).join(', ')) + '</span>';
+          var who = s.everyone ? '<strong class="cw-ok">Everyone can come (' + s.yes + '/' + s.total + ')</strong>' : '<strong>' + s.yes + ' of ' + s.total + ' can come</strong>' + (r.rhythm ? '' : ' <span class="cw-muted">· not a clear yes: ' + esc(s.missing.map(nameOf).join(', ')) + '</span>');
           var fmt = s.format === 'in_person' ? 'In person' + (s.hosts.length ? ', host: ' + esc(s.hosts.map(nameOf).join(' or ')) : '') : 'Meeting in the Fog';
           var others = s.missing.filter(function (u) { return u !== dmId; });
-          var act = isDm && !archived && r.status === 'consensus' ? '<button type="button" class="btn btn-' + (i === 0 ? 'primary' : 'secondary') + ' btn-sm" data-sc="use-sugg" data-id="' + esc(r.id) + '" data-i="' + i + '">' + (!others.length ? 'Propose this' : 'Propose without ' + esc(others.map(nameOf).join(', '))) + '</button>' : '';
+          var act = isDm && !archived && r.status === 'consensus' ? '<button type="button" class="btn btn-' + (i === 0 ? 'primary' : 'secondary') + ' btn-sm" data-sc="use-sugg" data-id="' + esc(r.id) + '" data-i="' + i + '">' + (!others.length ? 'Propose this' : 'Propose without ' + (r.rhythm ? countOf(others.length, 'person').replace('persons', 'people') : esc(others.map(nameOf).join(', ')))) + '</button>' : '';
           return '<li class="cw-suggest-item' + (i === 0 ? ' is-best' : '') + (s.everyone ? ' is-all' : '') + '"><div class="cw-suggest-main"><span class="cw-suggest-when">' + (i === 0 ? '<span class="cw-tag is-now">Best</span> ' : '') + esc(dateTimeLabel(s.start)) + '</span>' + who +
             '<span class="cw-muted">' + fmt + (s.preferred ? ' · ' + s.preferred + ' prefer it' : '') + (s.maybe ? ' · ' + s.maybe + ' possibly' : '') + (s.fits ? '' : ' · <span class="cw-warn-text">shorter than the meeting</span>') + '</span></div>' + act + '</li>';
         }).join('') + '</ol>' + (isDm ? '' : '<p class="cw-muted cw-fine">The DM picks one; then everyone confirms it.</p>') + '</section>';
@@ -142,7 +149,7 @@
       var hosts = s.hosts.length ? s.hosts : r.responses.filter(function (x) { return x.canHost; }).map(function (x) { return x.userId; });
       var d = UI().dialog('<form class="cw-dialog-body" novalidate><h2 class="cw-dialog-title">Propose ' + esc(dateTimeLabel(s.start)) + '</h2>' +
         (s.everyone ? '<p>Everyone said they can come. Everyone will be asked to confirm this exact time.</p>'
-          : '<p class="cw-banner"><strong>Not everyone can come.</strong> ' + esc(s.missing.map(nameOf).join(', ')) + (s.missing.length === 1 ? ' is' : ' are') + ' left out of this meeting and told so; everyone else must confirm. Nobody is removed from the campaign.</p>') +
+          : '<p class="cw-banner"><strong>Not everyone can come.</strong> ' + (r.rhythm ? (s.missing.length === 1 ? 'The person who can\'t is' : 'The ' + s.missing.length + ' people who can\'t are') : esc(s.missing.map(nameOf).join(', ')) + (s.missing.length === 1 ? ' is' : ' are')) + ' left out of this meeting and told so; everyone else must confirm. Nobody is removed from the campaign.</p>') +
         '<div class="cw-field"><span>Format</span><div class="cw-opts-inline">' + formats.map(function (f, i) { return '<label class="cw-check"><input type="radio" name="format" value="' + f + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(FORMAT_LABEL[f]) + (f === s.format ? ' (suggested)' : '') + '</label>'; }).join('') + '</div></div>' +
         '<div data-sc-part="in_person"><label class="cw-field"><span>Host</span><select class="form-control" name="host"><option value="">Choose a host…</option>' + hosts.map(function (u) { return '<option value="' + esc(u) + '"' + (s.hosts.length === 1 && s.hosts[0] === u ? ' selected' : '') + '>' + esc(nameOf(u)) + '</option>'; }).join('') + '</select></label></div>' +
         '<div data-sc-part="online"><p class="cw-muted cw-fine">Meeting in the Fog: you open the room at meeting time from the Campaign Feed; everyone gets a Join button. No link needed.</p></div>' +
@@ -219,7 +226,8 @@
         body += responders(r);
         if (open && required && !archived) body += answerForm(r);
         else if (open && !required) body += '<p class="cw-muted">You joined after this request was sent, so it isn\'t waiting for your answer.</p>';
-        if (r.responses.length) body += matrix(r, an);
+        if (r.rhythm) body += '<p class="cw-muted cw-fine">Planned automatically from everyone\'s usual times. Only outcomes are shown: nobody sees why a time doesn\'t work for someone.</p>';
+        else if (r.responses.length) body += matrix(r, an);
         var sugg = r.responses.filter(function (x) { return x.suggestFormat || x.suggestion; });
         if (sugg.length) body += '<div class="cw-sugg"><h4>Suggestions</h4><ul>' + sugg.map(function (x) { return '<li><strong>' + esc(nameOf(x.userId)) + ':</strong> ' + (x.suggestFormat ? esc(SUGGEST_LABEL[x.suggestFormat]) + (x.suggestion ? '. ' : '') : '') + esc(x.suggestion) + '</li>'; }).join('') + '</ul></div>';
         var hostsInfo = r.responses.filter(function (x) { return x.canHost; });
@@ -229,8 +237,8 @@
         if ((r.excludedUsers || []).length) body += '<p class="cw-muted cw-fine">Not needed for this meeting: ' + esc(r.excludedUsers.map(nameOf).join(', ')) + '.</p>';
         if (status === 'consensus' || (status === 'awaiting_confirmation' && isDm)) body += proposalPanel(r, an);
         if (status === 'confirmed') body += '<p class="cw-ok"><strong>Confirmed by everyone.</strong> <a href="#meetings/' + esc(r.meetingId || '') + '">See the meeting</a></p>';
-        if (status === 'waiting' && an.waiting.length) body += '<p class="cw-muted">Waiting for ' + an.waiting.map(function (u) { return esc(nameOf(u)); }).join(', ') + '.</p>';
-        if (status === 'expired' || status === 'cancelled') body += '<p class="cw-muted">This request is ' + (status === 'expired' ? 'past its deadline' : 'cancelled') + '.</p>';
+        if (status === 'waiting' && an.waiting.length) body += '<p class="cw-muted">Waiting for ' + (r.rhythm ? countOf(an.waiting.length, 'answer') : an.waiting.map(function (u) { return esc(nameOf(u)); }).join(', ')) + '.</p>';
+        if (status === 'expired' || status === 'cancelled') body += '<p class="cw-muted">' + (r.rhythm && status === 'expired' ? 'This plan ended: its times passed or a newer plan replaced it.' : 'This request is ' + (status === 'expired' ? 'past its deadline' : 'cancelled') + '.') + '</p>';
       }
       var actions = [];
       if (isDm && !archived) {
@@ -546,5 +554,265 @@
     });
   }
 
-  global.FogCampaignScheduler = { render: render };
+  // =================================================================================================================
+  // Automatic scheduling (top of the Schedule page): the state in words, the person's own question or confirmation,
+  // "Your usual times" (only the scheduler sees them) and, for the DM, the rhythm.
+  // Migration 20261204120000_schedule_usual_times.sql does the planning; this only presents it and saves people's input.
+  // =================================================================================================================
+  var LEVEL_OF = { free: 'Usually free', sometimes: 'Sometimes', no: 'No' };
+  var LEVEL_SHORT = { free: 'Free', sometimes: 'Some', no: 'No' };
+
+  function mountAuto(host, ctx, hooks) {
+    var alive = true;
+    var campaignId = ctx.id;
+    var isDm = ctx.isDm;
+    var archived = ctx.campaign.status === 'archived';
+    var st = { loading: true, rhythm: null, times: null, schedules: [], meetings: [], error: null, notSetUp: false };
+    var weekly = {};
+    var busy = [];
+    var paint = 'free';
+    var saveTimer = null;
+    var saving = false;
+    var savedText = '';
+    var open = { times: null, rhythm: false };
+    var zone = M().browserZone();
+    function changed() { if (hooks && typeof hooks.onChanged === 'function') hooks.onChanged(); }
+
+    function levelOf(day, block) { return (weekly[day] && weekly[day][block]) || 'no'; }
+
+    function gridHtml() {
+      var head = '<thead><tr><th scope="col"><span class="cw-visually-hidden">Day</span></th>' + M().BLOCKS.map(function (b) {
+        return '<th scope="col">' + esc(b.label) + '<span>' + esc(b.hours) + '</span></th>';
+      }).join('') + '</tr></thead>';
+      var rows = M().DAYS.map(function (d) {
+        return '<tr><th scope="row"><abbr title="' + esc(d.label) + '">' + esc(d.short) + '</abbr></th>' + M().BLOCKS.map(function (b) {
+          var v = levelOf(d.id, b.id);
+          return '<td><button type="button" class="cw-wk-cell is-' + v + '" data-sa="cell" data-day="' + d.id + '" data-block="' + b.id + '" aria-label="' + esc(d.label + ' ' + b.label.toLowerCase() + ' (' + b.hours + '): ' + LEVEL_OF[v]) + '"' + (archived ? ' disabled' : '') + '>' + esc(LEVEL_SHORT[v]) + '</button></td>';
+        }).join('') + '</tr>';
+      }).join('');
+      return '<table class="cw-week"><caption class="cw-visually-hidden">Your usual week: for each day and time of day, Usually free, Sometimes or No</caption>' + head + '<tbody>' + rows + '</tbody></table>';
+    }
+
+    function timesHtml() {
+      var t = st.times;
+      var today = M().dateKey(new Date());
+      var upcomingBusy = busy.filter(function (b) { return (b.to || b.from) >= today; });
+      var summary = t && t.isSet ? (M().summarizeWeekly(weekly) || 'No usual free times yet') : 'Not set yet';
+      var openIt = open.times === null ? !(t && t.isSet) : open.times;
+      return '<details class="cw-auto-part" data-sa-part="times"' + (openIt ? ' open' : '') + '><summary><span class="cw-auto-part-title">Your usual times</span><span class="cw-auto-part-sum">' + esc(summary) + '</span></summary>' +
+        '<div class="cw-auto-body">' +
+        '<p class="cw-muted cw-fine">Only the scheduler sees these, never the party or the DM. Times are in your time zone (' + esc(zone) + '). Every change is saved by itself.</p>' +
+        '<div class="cw-auto-toolbar"><span class="cw-auto-label" id="sa-paint-l">Tap a cell to mark it</span><div class="cw-seg" role="group" aria-labelledby="sa-paint-l">' + M().LEVELS.map(function (l) {
+          return '<button type="button" data-sa="paint" data-level="' + l.id + '" aria-pressed="' + (paint === l.id) + '"' + (archived ? ' disabled' : '') + '><span class="cw-seg-swatch is-' + l.id + '" aria-hidden="true"></span>' + esc(l.label) + '</button>';
+        }).join('') + '</div></div>' +
+        gridHtml() +
+        '<h4 class="cw-auto-sub">Busy dates</h4>' +
+        (upcomingBusy.length ? '<ul class="cw-busy-list">' + upcomingBusy.map(function (b) {
+          var i = busy.indexOf(b);
+          return '<li><span>' + esc(M().busyLabel(b)) + (b.note ? ' <span class="cw-muted">· ' + esc(b.note) + '</span>' : '') + '</span>' +
+            (archived ? '' : '<button type="button" class="cw-icon-btn" data-sa="busy-del" data-i="' + i + '" aria-label="Remove busy dates ' + esc(M().busyLabel(b)) + '">&#10005;</button>') + '</li>';
+        }).join('') + '</ul>' : '<p class="cw-muted cw-fine">No busy dates. Add holidays, trips or one-off evenings you can\'t play.</p>') +
+        (archived ? '' : '<div class="cw-busy-add"><label class="cw-field"><span>From</span><input class="form-control" type="date" name="sa-from" min="' + today + '"></label>' +
+          '<label class="cw-field"><span>To (optional)</span><input class="form-control" type="date" name="sa-to" min="' + today + '"></label>' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-sa="busy-add">Add busy dates</button></div>') +
+        '<p class="cw-auto-saved" role="status" aria-live="polite">' + esc(savedText) + '</p></div></details>';
+    }
+
+    function rhythmHtml() {
+      var r = st.rhythm || {};
+      var every = M().rhythmOn(r) ? Number(r.every) : 0;
+      var sel = function (name, opts, cur) {
+        return '<select class="form-control" name="' + name + '"' + (archived ? ' disabled' : '') + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+      };
+      var where = r.where || 'fog';
+      return '<details class="cw-auto-part" data-sa-part="rhythm"' + (open.rhythm ? ' open' : '') + '><summary><span class="cw-auto-part-title">Rhythm</span><span class="cw-auto-part-sum">' + esc(M().rhythmSummary(r)) + '</span></summary>' +
+        '<form class="cw-auto-body" data-sa-form="rhythm" novalidate>' +
+        '<p class="cw-muted cw-fine">Off by default. When on, the scheduler checks every few minutes: when no session is planned it looks for a time that fits everyone\'s usual times and proposes it, and each person confirms. If nothing fits, it asks only the people who could unlock a time. Your own requests keep working.</p>' +
+        '<div class="cw-rhythm-grid">' +
+        '<label class="cw-field"><span>How often</span>' + sel('every', [[0, 'Off'], [1, 'Every week'], [2, 'Every 2 weeks'], [4, 'Every 4 weeks']], every) + '</label>' +
+        '<label class="cw-field"><span>Session length</span>' + sel('length', [[120, '2 hours'], [180, '3 hours'], [240, '4 hours'], [300, '5 hours'], [360, '6 hours']], r.length || 240) + '</label>' +
+        '<label class="cw-field"><span>Plan ahead</span>' + sel('ahead', [[7, '1 week'], [14, '2 weeks'], [21, '3 weeks']], r.ahead || 14) + '</label>' +
+        '<label class="cw-field"><span>Notice (at least)</span>' + sel('notice', [[1, '1 day'], [2, '2 days'], [3, '3 days'], [5, '5 days'], [7, '1 week']], r.notice || 3) + '</label>' +
+        '<label class="cw-field"><span>Where</span>' + sel('where', [['fog', 'Meeting in the Fog'], ['link', 'Our own link'], ['in_person', 'In person']], where) + '</label>' +
+        '<label class="cw-field" data-sa-where="link"' + (where === 'link' ? '' : ' hidden') + '><span>Meeting link</span><input class="form-control" name="link" maxlength="190" placeholder="https://" value="' + esc(r.link || '') + '"' + (archived ? ' disabled' : '') + '></label>' +
+        '<label class="cw-field" data-sa-where="in_person"' + (where === 'in_person' ? '' : ' hidden') + '><span>Usual place (shown to the party)</span><input class="form-control" name="place" maxlength="200" placeholder="e.g. Dana\'s flat" value="' + esc(r.place || '') + '"' + (archived ? ' disabled' : '') + '></label>' +
+        '</div><p class="cw-form-error" role="alert" hidden></p>' +
+        (archived ? '' : '<button type="submit" class="btn btn-secondary btn-sm">Save rhythm</button>') + '</form></details>';
+    }
+
+    function askHtml(ask) {
+      if (!ask || archived) return '';
+      var dur = ask.request.durationMinutes;
+      var label = function (s) { return M().whenLabel(s.start, dur ? new Date(new Date(s.start).getTime() + dur * 60000).toISOString() : s.end); };
+      return '<div class="cw-auto-ask" role="group" aria-labelledby="sa-ask-h"><p id="sa-ask-h"><strong>Could you make one of these?</strong> ' +
+        (ask.onlyMe ? 'Everyone else can.' : 'They work for most of the party.') + '</p><div class="cw-auto-ask-opts">' +
+        ask.slots.map(function (s) { return '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask" data-id="' + esc(ask.request.id) + '" data-slot="' + esc(s.id) + '">' + esc(label(s)) + ' works</button>'; }).join('') +
+        '<button type="button" class="cv-link-btn" data-sa="ask-none" data-id="' + esc(ask.request.id) + '">None of these</button></div></div>';
+    }
+
+    function draw() {
+      if (!alive) return;
+      if (st.loading) { host.innerHTML = '<section class="cw-card cw-auto"><p class="cw-loading" role="status">Loading the next session…</p></section>'; return; }
+      if (st.notSetUp) {
+        host.innerHTML = isDm ? '<section class="cw-card cw-auto"><p class="cw-muted">' + esc(st.error) + '</p></section>' : '';
+        return;
+      }
+      if (st.error) { host.innerHTML = '<section class="cw-card cw-auto"><p>' + esc(st.error) + '</p><button type="button" class="btn btn-secondary btn-sm" data-sa="retry">Try again</button></section>'; return; }
+      var state = M().autoState({ rhythm: st.rhythm, schedules: st.schedules, meetings: st.meetings, meId: ctx.me.id, isDm: isDm, times: st.times });
+      var on = M().rhythmOn(st.rhythm);
+      var confirm = '';
+      if (state.kind === 'proposed' && state.needsMyConfirmation && !archived) {
+        var p = state.request.proposal;
+        confirm = '<div class="cw-actions cw-auto-confirm"><button type="button" class="btn ' + (isDm ? 'btn-secondary' : 'btn-primary') + ' btn-sm" data-sa="confirm" data-id="' + esc(state.request.id) + '" data-version="' + p.version + '" data-slot="' + esc(p.slot_id) + '">Confirm</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-sa="decline" data-id="' + esc(state.request.id) + '">I can\'t make it</button></div>';
+      }
+      var link = state.request ? ' <button type="button" class="cv-link-btn" data-sa="show" data-id="' + esc(state.request.id) + '">Details</button>'
+        : state.meeting ? ' <a class="cv-link-btn" href="#meetings/' + esc(state.meeting.id) + '" data-sa="meeting">Details</a>' : '';
+      host.innerHTML = '<section class="cw-card cw-auto" aria-labelledby="sa-h"><header class="cw-auto-head"><h3 class="cw-auto-title" id="sa-h">Next session</h3>' +
+        '<span class="cw-pill ' + (on ? 'cw-pill-role' : 'cw-pill-none') + '">' + (on ? esc(M().rhythmSummary(st.rhythm)) : 'Automatic scheduling off') + '</span></header>' +
+        '<p class="cw-auto-state" data-sa-state="' + esc(state.kind) + '">' + esc(state.text) + link + '</p>' + confirm + askHtml(state.ask) +
+        '<div class="cw-auto-parts">' + timesHtml() + (isDm ? rhythmHtml() : '') + '</div></section>';
+    }
+
+    async function load() {
+      var sres = await D().listSchedules(campaignId); // also runs the server's processing for this campaign
+      if (!alive) return;
+      var res = await Promise.all([D().getScheduleRhythm(campaignId), D().getScheduleTimes(campaignId), D().listMeetings(campaignId)]);
+      if (!alive) return;
+      st.loading = false;
+      var bad = [sres].concat(res).find(function (x) { return !x.ok; });
+      st.notSetUp = res.some(function (x) { return x.notSetUp; });
+      st.error = bad ? bad.message : null;
+      if (bad) { draw(); return; }
+      st.schedules = sres.schedules; st.rhythm = res[0].rhythm; st.times = res[1].times; st.meetings = res[2].meetings;
+      if (!saving && !saveTimer) {
+        weekly = JSON.parse(JSON.stringify((st.times && st.times.weekly) || {}));
+        busy = ((st.times && st.times.busy) || []).slice();
+      }
+      draw();
+    }
+
+    function setSaved(text) { savedText = text; var el = host.querySelector('.cw-auto-saved'); if (el) el.textContent = text; }
+    async function saveNow() {
+      saveTimer = null;
+      saving = true;
+      setSaved('Saving…');
+      var res = await D().saveScheduleTimes(campaignId, { weekly: weekly, busy: busy, timeZone: zone });
+      saving = false;
+      if (!alive) return;
+      if (!res.ok) { setSaved('Not saved.'); UI().notice(res.message, 'error'); return; }
+      st.times = Object.assign({}, st.times || {}, { weekly: JSON.parse(JSON.stringify(weekly)), busy: busy.slice(), timeZone: zone, isSet: true, setAt: new Date().toISOString() });
+      setSaved('Saved.');
+      var sum = host.querySelector('[data-sa-part="times"] .cw-auto-part-sum');
+      if (sum) sum.textContent = M().summarizeWeekly(weekly) || 'No usual free times yet';
+    }
+    function saveSoon() { if (saveTimer) clearTimeout(saveTimer); setSaved('Saving…'); saveTimer = setTimeout(saveNow, 600); }
+
+    function redrawTimes() {
+      var el = host.querySelector('[data-sa-part="times"]');
+      if (!el) return;
+      var tmp = document.createElement('div');
+      tmp.innerHTML = timesHtml();
+      el.replaceWith(tmp.firstChild);
+    }
+
+    host.addEventListener('toggle', function (e) {
+      var part = e.target.getAttribute && e.target.getAttribute('data-sa-part');
+      if (part) open[part] = e.target.open;
+    }, true);
+
+    host.addEventListener('click', async function (e) {
+      var b = e.target.closest('[data-sa]');
+      if (!b || !host.contains(b)) return;
+      var a = b.getAttribute('data-sa');
+      if (a === 'retry') { st.loading = true; draw(); load(); }
+      else if (a === 'paint') {
+        paint = b.getAttribute('data-level');
+        host.querySelectorAll('[data-sa="paint"]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      } else if (a === 'cell') {
+        var day = b.getAttribute('data-day'), block = b.getAttribute('data-block');
+        weekly[day] = weekly[day] || {};
+        weekly[day][block] = paint;
+        b.className = 'cw-wk-cell is-' + paint;
+        b.textContent = LEVEL_SHORT[paint];
+        var bl = M().BLOCKS.find(function (x) { return x.id === block; });
+        b.setAttribute('aria-label', M().DAYS.find(function (x) { return x.id === day; }).label + ' ' + bl.label.toLowerCase() + ' (' + bl.hours + '): ' + LEVEL_OF[paint]);
+        saveSoon();
+      } else if (a === 'busy-add') {
+        var from = host.querySelector('[name="sa-from"]').value;
+        var to = host.querySelector('[name="sa-to"]').value || from;
+        if (!from) { UI().notice('Choose the first busy day.', 'error'); return; }
+        if (to < from) { UI().notice('The last busy day must be on or after the first.', 'error'); return; }
+        busy.push({ from: from, to: to });
+        busy.sort(function (x, y) { return x.from < y.from ? -1 : 1; });
+        redrawTimes();
+        await saveNow();
+      } else if (a === 'busy-del') {
+        busy.splice(Number(b.getAttribute('data-i')), 1);
+        redrawTimes();
+        await saveNow();
+      } else if (a === 'show') {
+        if (hooks && hooks.onShow) hooks.onShow(b.getAttribute('data-id'));
+      } else if (a === 'ask' || a === 'ask-none') {
+        b.disabled = true;
+        var res = await D().answerScheduleAsk(b.getAttribute('data-id'), a === 'ask' ? [b.getAttribute('data-slot')] : []);
+        if (!res.ok) { b.disabled = false; UI().notice(res.message, 'error'); return; }
+        UI().notice(a === 'ask' ? 'Thanks: the scheduler will use it.' : 'Thanks: the scheduler knows these don\'t work for you.');
+        load(); changed();
+      } else if (a === 'confirm') {
+        var rc = await D().confirmSchedule(b.getAttribute('data-id'), Number(b.getAttribute('data-version')), b.getAttribute('data-slot'));
+        if (!rc.ok) { UI().notice(rc.message, 'error'); return; }
+        UI().notice(rc.data ? 'Confirmed by everyone: the session is in Upcoming.' : 'Thanks: your confirmation is saved.');
+        load(); changed();
+      } else if (a === 'decline') {
+        if (!(await UI().confirm({ title: 'You can\'t make this time?', message: 'The proposal is withdrawn for everyone. This day is added to your busy dates and the next best time is proposed by itself. Nobody is told why.', confirmLabel: 'I can\'t make it' }))) return;
+        var rd = await D().declineSchedule(b.getAttribute('data-id'));
+        if (!rd.ok) { UI().notice(rd.message, 'error'); return; }
+        UI().notice('Done: the scheduler is looking for the next best time.');
+        load(); changed();
+      }
+    });
+
+    host.addEventListener('change', function (e) {
+      var f = e.target.closest('form[data-sa-form="rhythm"]');
+      if (f && e.target.name === 'where') {
+        f.querySelectorAll('[data-sa-where]').forEach(function (x) { x.hidden = x.getAttribute('data-sa-where') !== e.target.value; });
+      }
+    });
+
+    host.addEventListener('submit', async function (e) {
+      var f = e.target.closest('form[data-sa-form="rhythm"]');
+      if (!f) return;
+      e.preventDefault();
+      var err = f.querySelector('.cw-form-error');
+      err.hidden = true;
+      var btn = f.querySelector('[type=submit]');
+      btn.disabled = true;
+      var r = { every: Number(f.every.value), length: Number(f.length.value), ahead: Number(f.ahead.value), notice: Number(f.notice.value), where: f.where.value, link: f.link.value.trim() || null, place: f.place.value.trim() || null, title: (st.rhythm && st.rhythm.title) || 'Next session' };
+      var res = await D().setScheduleRhythm(campaignId, r);
+      btn.disabled = false;
+      if (!alive) return;
+      if (!res.ok) { err.textContent = res.message; err.hidden = false; return; }
+      var s = res.result && res.result.status;
+      UI().notice(r.every === 0 ? 'Automatic scheduling is off. Nothing happens by itself; a plan already running stays until you cancel it.'
+        : s === 'proposed' ? 'Rhythm saved. A time that fits everyone was proposed; each person was notified.'
+        : s === 'asked' ? 'Rhythm saved. Nothing fits everyone, so only the people who could unlock a time were asked.'
+        : s === 'upcoming' ? 'Rhythm saved. The next session is already planned; the scheduler plans the one after.'
+        : s === 'running' ? 'Rhythm saved. It takes over when the current request is finished.'
+        : s === 'later' ? 'Rhythm saved. The scheduler starts looking closer to the next session.'
+        : s === 'alone' ? 'Rhythm saved. It starts once someone else has joined.'
+        : 'Rhythm saved.');
+      open.rhythm = false;
+      load(); changed();
+    });
+
+    draw();
+    load();
+    return {
+      refresh: function () { if (alive && !saveTimer && !saving) load(); },
+      cleanup: function () { alive = false; if (saveTimer) { clearTimeout(saveTimer); saveNow(); } },
+    };
+  }
+
+  global.FogCampaignScheduler = { render: render, mountAuto: mountAuto };
 })(window);

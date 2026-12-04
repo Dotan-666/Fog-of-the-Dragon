@@ -290,8 +290,16 @@
     $('#hb-grid').innerHTML = '<p class="hb-loading">Loading your homebrew…</p>';
     load();
 
+    // "Make with Foggie" opens this page's own Foggie (JS/Dashboard/foggy/foggie-homebrew.js) beside the library.
+    var foggieBtn = $('[data-foggie-open]');
+    var unbindFoggie = global.FogFoggie && global.FogFoggie.homebrew
+      ? global.FogFoggie.bind(foggieBtn, function () { return global.FogFoggie.homebrew(root, { navigate: function (h) { router.navigateTo(h); }, onSaved: function () { if (alive) load(); } }); })
+      : function () {};
+    if (foggieBtn && !(global.FogFoggie && global.FogFoggie.homebrew)) foggieBtn.hidden = true;
+
     return function cleanup() {
       alive = false;
+      unbindFoggie();
       document.removeEventListener('keydown', onKey);
     };
   }

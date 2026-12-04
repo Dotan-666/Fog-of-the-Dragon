@@ -39,7 +39,7 @@
 }
 
 .characters-page .character-card-portrait {
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 4 / 5; /* DESIGN_SYSTEM_VISUAL §8: portraits are 4:5 */
   background: var(--fx-bg-37);
   display: flex;
   align-items: center;
@@ -165,3 +165,4 @@
   white-space: nowrap;
   vertical-align: 1px;
 }
+.characters-page .character-card-portrait img.portrait-plate { object-position: 50% 20%; }

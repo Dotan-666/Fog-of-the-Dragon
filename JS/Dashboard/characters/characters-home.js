@@ -91,7 +91,7 @@
 
     return (
       '<article class="character-card" data-id="' + esc(summary.id) + '">' +
-      '<div class="character-card-portrait">' + UI().portraitHtml(summary.portraitDataUrl) + '</div>' +
+      '<div class="character-card-portrait">' + UI().portraitHtml(summary.portraitDataUrl, '', summary.className) + '</div>' +
       '<div class="character-card-body">' +
       (isDraft ? '<span class="character-card-badge">Draft</span>' : '') +
       '<h3 class="character-card-name">' + esc(summary.name) + '</h3>' +

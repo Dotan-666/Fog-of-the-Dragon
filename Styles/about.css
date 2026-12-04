@@ -3,8 +3,9 @@
    only what is specific to this page is here.
    ========================================================================== */
 .ab-hero { position: relative; isolation: isolate; overflow: hidden; padding: clamp(9rem, 18vw, 13rem) 0 clamp(4rem, 8vw, 6rem); }
-.ab-hero-art { position: absolute; inset: 0; z-index: -1; background: url('../Assets/Pictures/side-back.jpg') center 45% / cover no-repeat;
-  filter: sepia(0.45) hue-rotate(-25deg) saturate(1.8) brightness(1.6) contrast(1.1); opacity: 0.85;
+/* The painted 16:9 plate (DESIGN_SYSTEM_VISUAL.html, section 8, family A); the scrim keeps the headline readable on its left. */
+.ab-hero-art { position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(8, 5, 5, 0.86) 0%, rgba(8, 5, 5, 0.62) 45%, rgba(8, 5, 5, 0.2) 100%), url('../Assets/Pictures/plates/about-hero.webp') center 40% / cover no-repeat;
   -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 96%); mask-image: linear-gradient(to bottom, #000 35%, transparent 96%); }
 .ab-hero .lp-display { max-width: 18ch; animation: ab-rise 1s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .ab-hero .lp-body { animation: ab-rise 1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; }

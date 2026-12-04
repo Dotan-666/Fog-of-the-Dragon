@@ -37,9 +37,19 @@
     host.innerHTML = '<div class="cw-page cw-meetings"><header class="cw-page-head"><div><h2 class="cw-page-title">Schedule</h2>' +
       '<p class="cw-page-sub">Plan the next session, find a time that works for everyone, and keep a record of every one that happened.</p></div>' +
       (isDm && !archived ? '<button type="button" class="btn btn-primary btn-sm" data-mt="new">Schedule a meeting</button>' : '') + '</header>' +
+      '<div id="mt-auto"></div>' +
       '<div class="cw-tabs" role="tablist"><button type="button" role="tab" class="cw-tab" data-mt-tab="upcoming" id="mt-tab-upcoming"></button><button type="button" role="tab" class="cw-tab" data-mt-tab="history" id="mt-tab-history"></button><button type="button" role="tab" class="cw-tab" data-mt-tab="scheduling" id="mt-tab-scheduling">Availability polls <span class="nav-pro-tag">PRO</span></button></div>' +
       '<div id="mt-list" role="tabpanel"></div></div>';
     var list = host.querySelector('#mt-list');
+    // Automatic scheduling (usual times, the rhythm, the state in words): scheduler-ui.js
+    var auto = global.FogCampaignScheduler && global.FogCampaignScheduler.mountAuto
+      ? global.FogCampaignScheduler.mountAuto(host.querySelector('#mt-auto'), ctx, {
+        onChanged: function () { if (!alive) return; refreshMeetings(); if (tab === 'scheduling') mountScheduler(); },
+        onShow: function (id) { if (!alive) return; selected = id; tab = 'scheduling'; draw(); },
+      })
+      : null;
+    var autoTimer = null;
+    function refreshAuto() { if (!auto) return; if (autoTimer) clearTimeout(autoTimer); autoTimer = setTimeout(function () { autoTimer = null; if (alive) auto.refresh(); }, 800); }
 
     function split() {
       var now = Date.now();
@@ -110,7 +120,7 @@
       var token = {};
       list.innerHTML = '';
       schedulerCleanup = function () { token.dead = true; };
-      Promise.resolve(global.FogCampaignScheduler.render(list, ctx, { selected: selected, onChanged: function () { if (alive) refreshMeetings(); } })).then(function (cleanup) {
+      Promise.resolve(global.FogCampaignScheduler.render(list, ctx, { selected: selected, onChanged: function () { if (alive) { refreshMeetings(); refreshAuto(); } } })).then(function (cleanup) {
         if (token.dead || !alive) { if (typeof cleanup === 'function') cleanup(); return; }
         schedulerCleanup = cleanup;
       });
@@ -258,13 +268,15 @@
     }, 30000);
     var loadTimer = null;
     function debouncedLoad() { if (loadTimer) clearTimeout(loadTimer); loadTimer = setTimeout(function () { loadTimer = null; load(); }, 2000); }
-    var offs = [ctx.on('meeting', debouncedLoad), ctx.on('campaign', draw)];
+    var offs = [ctx.on('meeting', debouncedLoad), ctx.on('meeting', refreshAuto), ctx.on('schedule', refreshAuto), ctx.on('campaign', draw)];
 
     return load(true).then(function () {
       return function cleanup() {
         alive = false;
         global.clearInterval(timer);
         if (loadTimer) clearTimeout(loadTimer);
+        if (autoTimer) clearTimeout(autoTimer);
+        if (auto) auto.cleanup();
         if (schedulerCleanup) schedulerCleanup();
         offs.forEach(function (off) { off(); });
       };

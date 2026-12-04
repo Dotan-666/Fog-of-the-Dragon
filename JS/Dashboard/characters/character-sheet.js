@@ -270,7 +270,7 @@
     limits.hidden = notes.length === 0;
 
     root.querySelector('#sheet-hero').innerHTML =
-      '<div class="sheet-portrait">' + UI().portraitHtml(doc.narrative.portraitDataUrl) + '</div>' +
+      '<div class="sheet-portrait">' + UI().portraitHtml(doc.narrative.portraitDataUrl, '', cls && cls.name) + '</div>' +
       '<div class="sheet-identity"><h1>' + esc(doc.narrative.name) + '</h1>' +
       '<div class="sheet-chips">' +
       '<span class="sheet-chip">Level ' + c.level + ' ' + esc(cls.name) + (sub ? ' (' + esc(sub.name) + ')' : '') + tip('class:' + cls.id, cls.name) + '</span>' +

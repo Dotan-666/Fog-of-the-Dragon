@@ -30,8 +30,8 @@
 
 .character-sheet-page .sheet-portrait {
   width: 120px;
-  height: 160px;
-  border-radius: 8px;
+  height: 150px; /* 4:5 portrait */
+  border-radius: var(--fod-radius-md, 6px);
   border: 1px solid rgba(138, 28, 38, 0.35);
   background: var(--fx-bg-37);
   overflow: hidden;

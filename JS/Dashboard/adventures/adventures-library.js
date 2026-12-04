@@ -76,7 +76,10 @@
       var initial = (a.title || '?').trim().charAt(0).toUpperCase();
       return '<article class="adv-card adv-status-' + esc(a.status) + '" data-id="' + esc(a.id) + '">' +
         '<a class="adv-card-cover" href="#adventures/' + esc(a.id) + '" data-adv-open="' + esc(a.id) + '" aria-label="Open ' + esc(a.title) + '">' +
-        (a.coverImage ? '<img src="' + esc(a.coverImage) + '" alt="">' : '<span class="adv-cover-placeholder" aria-hidden="true">' + esc(initial) + '</span>') +
+        // No cover of its own: the adventure's painted plate (always the same one for this adventure), else its initial.
+        (a.coverImage ? '<img src="' + esc(a.coverImage) + '" alt="">'
+          : global.FodPlates && global.FodPlates.adventureCover ? '<img class="adv-cover-plate" src="' + esc(global.FodPlates.adventureCover(a.id)) + '" alt="" loading="lazy">'
+          : '<span class="adv-cover-placeholder" aria-hidden="true">' + esc(initial) + '</span>') +
         '<span class="adv-badge adv-badge-' + esc(a.status) + '">' + esc(M().STATUS_LABEL[a.status]) + '</span></a>' +
         '<div class="adv-card-body">' +
         '<h2 class="adv-card-title"><a href="#adventures/' + esc(a.id) + '" data-adv-open="' + esc(a.id) + '">' + esc(a.title) + '</a></h2>' +
@@ -271,8 +274,16 @@
     $('#adv-grid').innerHTML = '<p class="adv-loading">Loading your adventures…</p>';
     load();
 
+    // "Write with Foggie" opens this page's own Foggie (JS/Dashboard/foggy/foggie-adventures.js) beside the library.
+    var foggieBtn = $('[data-foggie-open]');
+    var unbindFoggie = global.FogFoggie && global.FogFoggie.adventures
+      ? global.FogFoggie.bind(foggieBtn, function () { return global.FogFoggie.adventures(root, { navigate: function (h) { router.navigateTo(h); }, onCreated: function () { if (alive) load(); } }); })
+      : function () {};
+    if (foggieBtn && !(global.FogFoggie && global.FogFoggie.adventures)) foggieBtn.hidden = true;
+
     return function cleanup() {
       alive = false;
+      unbindFoggie();
       document.removeEventListener('keydown', onKey);
     };
   }

@@ -3,6 +3,9 @@
  * read or write them (Row Level Security). New messages from other members arrive through Supabase Realtime when it is
  * enabled for the project; otherwise the page says so and offers a Refresh button. Nothing here is simulated.
  * At the top: the Meeting in the Fog card (JS/Campaign/meeting/meeting-card.js); the call itself lives in the shell.
+ * Scheduler hints: under the signed-in person's OWN recent messages, simple phrase matching in this browser
+ * (FogScheduleModel.parseAvailability: no AI, nothing sent anywhere) offers a one-tap change to their own usual times,
+ * e.g. "You wrote you're away 20–27 Dec. Mark those days busy?". Nothing changes unless they accept; nobody else sees it.
  */
 (function (global) {
   'use strict';
@@ -30,6 +33,12 @@
     var loadingOlder = false;
     var campaignId = ctx.id;
     var archived = ctx.campaign.status === 'archived';
+    // Scheduler hints (only for my own messages): my usual times, and the hints I dismissed on this device.
+    var hints = { ready: false, times: null };
+    var HINT_KEY = 'fod-schedule-hints:' + campaignId + ':' + ctx.me.id;
+    var HINT_DAYS = 30;
+    function dismissed() { try { return JSON.parse(localStorage.getItem(HINT_KEY) || '[]'); } catch (e) { return []; } }
+    function dismiss(id) { var d = dismissed(); if (d.indexOf(id) < 0) d.push(id); try { localStorage.setItem(HINT_KEY, JSON.stringify(d.slice(-200))); } catch (e) { /* private mode */ } }
 
     root.innerHTML =
       '<div class="cw-page cw-feed"><header class="cw-page-head"><div><h2 class="cw-page-title">Feed</h2>' +
@@ -53,6 +62,27 @@
     function author(id) {
       var m = ctx.campaign.roster.find(function (x) { return x.userId === id; });
       return m || { displayName: 'Former member', role: 'player', avatarUrl: null, userId: id };
+    }
+
+    function hintsFor(m) {
+      var M = global.FogScheduleModel;
+      if (!hints.ready || !M || archived || m.authorId !== ctx.me.id) return [];
+      if (Date.now() - new Date(m.createdAt).getTime() > HINT_DAYS * 86400000) return [];
+      var t = hints.times || { weekly: {}, busy: [] };
+      var gone = dismissed();
+      return M.parseAvailability(m.body, m.createdAt).map(function (h, i) { h.key = m.id + ':' + i; return h; }).filter(function (h) {
+        if (gone.indexOf(h.key) >= 0) return false;
+        if (h.kind === 'busy') return !(t.busy || []).some(function (b) { return b.from <= h.from && (b.to || b.from) >= h.to; });
+        var blocks = h.block ? [h.block] : M.BLOCKS.map(function (b) { return b.id; });
+        return blocks.some(function (bl) { return ((t.weekly[h.day] || {})[bl] || 'no') !== h.level; });
+      });
+    }
+    function hintHtml(m) {
+      return hintsFor(m).map(function (h) {
+        return '<div class="cw-msg-hint" role="group" aria-label="Suggestion from the scheduler (only you see this)"><span class="cw-msg-hint-text">' + esc(h.text) + '</span>' +
+          '<span class="cw-msg-hint-acts"><button type="button" class="btn btn-secondary btn-sm" data-fd="hint-yes" data-key="' + esc(h.key) + '">' + esc(h.action) + '</button>' +
+          '<button type="button" class="cw-link-btn" data-fd="hint-no" data-key="' + esc(h.key) + '">Dismiss</button></span></div>';
+      }).join('');
     }
 
     function draw(keepScroll) {
@@ -86,7 +116,7 @@
             ? '<p class="cw-msg-body"><span class="cw-clip-tag">&#9986; Clip</span><span class="cw-clip-title">' + esc(clip.title) + '</span>' +
               (clip.text ? '<span class="cw-clip-text">' + esc(clip.kind === 'quote' ? '“' + clip.text + '”' : clip.text) + (clip.who ? ' — ' + esc(clip.who) : '') + '</span>' : clip.who ? '<span class="cw-clip-text">— ' + esc(clip.who) + '</span>' : '') +
               (clip.context ? '<span class="cw-clip-ctx">' + esc(clip.context) + '</span>' : '') + '</p></div>'
-            : '<p class="cw-msg-body">' + esc(m.body) + '</p></div>') +
+            : '<p class="cw-msg-body">' + esc(m.body) + '</p>' + hintHtml(m) + '</div>') +
           // Only the DM writes the Logbook (the database allows nothing else); players use Clip That, which the DM's Logbook picks up.
           (ctx.isDm && !archived ? '<button type="button" class="cw-icon-btn" data-fd="save-memory" data-mid="' + esc(m.id) + '" aria-label="Save to logbook" title="Save to the Logbook as a draft">&#128278;</button>' : '') +
           (canDelete ? '<button type="button" class="cw-icon-btn" data-fd="delete" data-id="' + esc(m.id) + '" aria-label="Delete this message" title="Delete">&#10005;</button>' : '') + '</article>';
@@ -143,6 +173,7 @@
       var b = e.target.closest('[data-fd]');
       if (!b) return;
       var a = b.getAttribute('data-fd');
+      if (a === 'hint-yes' || a === 'hint-no') { onHint(a, b); return; }
       if (a === 'older') loadOlder();
       else if (a === 'retry') loadFirst();
       else if (a === 'save-memory') {
@@ -168,6 +199,48 @@
         draw();
       }
     });
+
+    function findHint(key) {
+      var mid = key.slice(0, key.lastIndexOf(':'));
+      var msg = messages.find(function (m) { return m.id === mid; });
+      return msg ? hintsFor(msg).find(function (h) { return h.key === key; }) : null;
+    }
+    async function onHint(a, b) {
+      var key = b.getAttribute('data-key');
+      if (a === 'hint-no') { dismiss(key); draw(); return; }
+      var h = findHint(key);
+      if (!h) return;
+      b.disabled = true;
+      var res;
+      if (h.kind === 'busy') {
+        res = await D().addBusyDates(campaignId, h.from, h.to, 'From the Feed');
+        if (res.ok) { hints.times = hints.times || { weekly: {}, busy: [] }; hints.times.busy = (hints.times.busy || []).concat([{ from: h.from, to: h.to }]); }
+      } else {
+        var t = hints.times || { weekly: {}, busy: [], timeZone: null };
+        var weekly = JSON.parse(JSON.stringify(t.weekly || {}));
+        weekly[h.day] = weekly[h.day] || {};
+        (h.block ? [h.block] : global.FogScheduleModel.BLOCKS.map(function (x) { return x.id; })).forEach(function (bl) { weekly[h.day][bl] = h.level; });
+        res = await D().saveScheduleTimes(campaignId, { weekly: weekly, busy: t.busy || [], timeZone: global.FogScheduleModel.browserZone() });
+        if (res.ok) hints.times = Object.assign({}, t, { weekly: weekly, isSet: true });
+      }
+      if (!alive) return;
+      if (!res.ok) { b.disabled = false; UI().notice(res.message, 'error'); return; }
+      dismiss(key);
+      UI().notice(h.kind === 'busy' ? 'Added to your busy dates. Only the scheduler sees them.' : 'Your usual times were updated. Only the scheduler sees them.');
+      draw();
+    }
+    async function loadHints() {
+      if (archived || !D().getScheduleTimes) return;
+      try {
+        if (!global.FogScheduleModel && global.FogCampaignRouter) await global.FogCampaignRouter.loadScripts(['Campaign/schedule-model.js']);
+      } catch (e) { return; }
+      if (!global.FogScheduleModel || !alive) return;
+      var res = await D().getScheduleTimes(campaignId);
+      if (!alive || !res.ok) return; // not set up on the server: no hints
+      hints.times = res.times;
+      hints.ready = true;
+      draw();
+    }
 
     input.addEventListener('input', function () { root.querySelector('#fd-count').textContent = input.value.length + ' / ' + MAX; });
     input.addEventListener('keydown', function (e) {
@@ -200,6 +273,7 @@
     if (!global.FogMeetingCard) root.querySelector('#fd-fog').hidden = true;
 
     return loadFirst().then(function () {
+      loadHints();
       return function cleanup() {
         alive = false;
         offs.forEach(function (off) { off(); });

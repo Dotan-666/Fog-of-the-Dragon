@@ -2,6 +2,316 @@
   "note": "Assets for tools/build-art.mjs (DESIGN_SYSTEM_VISUAL.html section 8). status: todo | candidates | approved.",
   "assets": [
     {
+      "id": "campaign-hero-drowned-keep",
+      "name": "Campaign hero: drowned-keep",
+      "family": "A",
+      "ratio": "21:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/campaign-hero-drowned-keep.webp",
+      "subject": "A drowned keep at dusk: a half-sunken stone castle tower standing in a misty lake, a lone rowboat with a lantern approaching it",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-cover-drowned-keep",
+      "name": "Campaign cover: drowned-keep",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 1024,
+      "target": "Assets/Pictures/plates/campaign-cover-drowned-keep.webp",
+      "subject": "A drowned keep at dusk: a half-sunken stone castle tower standing in a misty lake, a lone rowboat with a lantern approaching it",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-hero-mountain-pass",
+      "name": "Campaign hero: mountain-pass",
+      "family": "A",
+      "ratio": "21:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/campaign-hero-mountain-pass.webp",
+      "subject": "A high mountain pass in fog: four small cloaked adventurers with torches crossing a narrow stone bridge over a deep chasm",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-cover-mountain-pass",
+      "name": "Campaign cover: mountain-pass",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 1024,
+      "target": "Assets/Pictures/plates/campaign-cover-mountain-pass.webp",
+      "subject": "A high mountain pass in fog: four small cloaked adventurers with torches crossing a narrow stone bridge over a deep chasm",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-hero-ruined-abbey",
+      "name": "Campaign hero: ruined-abbey",
+      "family": "A",
+      "ratio": "21:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/campaign-hero-ruined-abbey.webp",
+      "subject": "A ruined abbey courtyard at night: broken gothic arches and ivy, a cloaked figure holding a lantern before a sealed crypt door",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-cover-ruined-abbey",
+      "name": "Campaign cover: ruined-abbey",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 1024,
+      "target": "Assets/Pictures/plates/campaign-cover-ruined-abbey.webp",
+      "subject": "A ruined abbey courtyard at night: broken gothic arches and ivy, a cloaked figure holding a lantern before a sealed crypt door",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-hero-forest-road",
+      "name": "Campaign hero: forest-road",
+      "family": "A",
+      "ratio": "21:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/campaign-hero-forest-road.webp",
+      "subject": "A dark forest road: an old wayside shrine with a single candle, twisted ancient trees, low mist, a covered wagon far down the road",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-cover-forest-road",
+      "name": "Campaign cover: forest-road",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 1024,
+      "target": "Assets/Pictures/plates/campaign-cover-forest-road.webp",
+      "subject": "A dark forest road: an old wayside shrine with a single candle, twisted ancient trees, low mist, a covered wagon far down the road",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-hero-tavern-hall",
+      "name": "Campaign hero: tavern-hall",
+      "family": "A",
+      "ratio": "21:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/campaign-hero-tavern-hall.webp",
+      "subject": "A candlelit tavern hall: a party of adventurers around a long oak table studying an unrolled map, warm hearth glow, tankards and a sword",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-cover-tavern-hall",
+      "name": "Campaign cover: tavern-hall",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 1024,
+      "target": "Assets/Pictures/plates/campaign-cover-tavern-hall.webp",
+      "subject": "A candlelit tavern hall: a party of adventurers around a long oak table studying an unrolled map, warm hearth glow, tankards and a sword",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-hero-cavern-city",
+      "name": "Campaign hero: cavern-city",
+      "family": "A",
+      "ratio": "21:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/campaign-hero-cavern-city.webp",
+      "subject": "A vast underground cavern: a stone bridge over a chasm lit from below, small figures with lanterns crossing toward a carved city gate",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-cover-cavern-city",
+      "name": "Campaign cover: cavern-city",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 1024,
+      "target": "Assets/Pictures/plates/campaign-cover-cavern-city.webp",
+      "subject": "A vast underground cavern: a stone bridge over a chasm lit from below, small figures with lanterns crossing toward a carved city gate",
+      "status": "approved"
+    },
+    {
+      "id": "adventure-cover-dragon-gate",
+      "name": "Adventure cover: dragon-gate",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 1024,
+      "target": "Assets/Pictures/plates/adventure-cover-dragon-gate.webp",
+      "subject": "A great dungeon gate carved as an open dragon maw in a cliff face, torches on either side, a lone adventurer before it",
+      "status": "approved"
+    },
+    {
+      "id": "adventure-cover-ghost-ship",
+      "name": "Adventure cover: ghost-ship",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 1024,
+      "target": "Assets/Pictures/plates/adventure-cover-ghost-ship.webp",
+      "subject": "A sea cave at night with a wrecked ghost ship half in the water, pale lantern light, a small rowboat entering",
+      "status": "approved"
+    },
+    {
+      "id": "adventure-cover-red-moon-village",
+      "name": "Adventure cover: red-moon-village",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 1024,
+      "target": "Assets/Pictures/plates/adventure-cover-red-moon-village.webp",
+      "subject": "A haunted medieval village under a blood-red moon, timbered houses, shuttered windows, one lit doorway, mist in the street",
+      "status": "approved"
+    },
+    {
+      "id": "adventure-cover-storm-tower",
+      "name": "Adventure cover: storm-tower",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 1024,
+      "target": "Assets/Pictures/plates/adventure-cover-storm-tower.webp",
+      "subject": "A lonely wizard tower on a sea cliff in a storm, lightning in the clouds, one high window glowing",
+      "status": "approved"
+    },
+    {
+      "id": "adventure-cover-candle-crypt",
+      "name": "Adventure cover: candle-crypt",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 1024,
+      "target": "Assets/Pictures/plates/adventure-cover-candle-crypt.webp",
+      "subject": "A crypt with stone sarcophagi and carved knights, rows of candles, an open tomb with a faint glow",
+      "status": "approved"
+    },
+    {
+      "id": "adventure-cover-war-camp",
+      "name": "Adventure cover: war-camp",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 1024,
+      "target": "Assets/Pictures/plates/adventure-cover-war-camp.webp",
+      "subject": "A war camp at dawn: tents and banners on a hill, knights and soldiers by campfires, a castle on the horizon",
+      "status": "approved"
+    },
+    {
+      "id": "portrait-barbarian",
+      "name": "Class portrait: barbarian",
+      "family": "A",
+      "ratio": "4:5",
+      "width": 640,
+      "target": "Assets/Pictures/plates/portrait-barbarian.webp",
+      "subject": "A half-length portrait of a scarred human barbarian woman with braided hair, fur mantle and a great axe, facing three-quarters, looking at the viewer",
+      "status": "approved"
+    },
+    {
+      "id": "portrait-bard",
+      "name": "Class portrait: bard",
+      "family": "A",
+      "ratio": "4:5",
+      "width": 640,
+      "target": "Assets/Pictures/plates/portrait-bard.webp",
+      "subject": "A half-length portrait of an elf bard man in a doublet holding a lute, a knowing smile, facing three-quarters, looking at the viewer",
+      "status": "approved"
+    },
+    {
+      "id": "portrait-cleric",
+      "name": "Class portrait: cleric",
+      "family": "A",
+      "ratio": "4:5",
+      "width": 640,
+      "target": "Assets/Pictures/plates/portrait-cleric.webp",
+      "subject": "A half-length portrait of a dwarf cleric woman in mail with a holy symbol on her chest and a mace, facing three-quarters, looking at the viewer",
+      "status": "approved"
+    },
+    {
+      "id": "portrait-druid",
+      "name": "Class portrait: druid",
+      "family": "A",
+      "ratio": "4:5",
+      "width": 640,
+      "target": "Assets/Pictures/plates/portrait-druid.webp",
+      "subject": "A half-length portrait of a half-elf druid man with a wooden staff, antler circlet and leaf cloak, facing three-quarters, looking at the viewer",
+      "status": "approved"
+    },
+    {
+      "id": "portrait-fighter",
+      "name": "Class portrait: fighter",
+      "family": "A",
+      "ratio": "4:5",
+      "width": 640,
+      "target": "Assets/Pictures/plates/portrait-fighter.webp",
+      "subject": "A half-length portrait of a human fighter man in plate armour with a longsword and a battered shield, facing three-quarters, looking at the viewer",
+      "status": "approved"
+    },
+    {
+      "id": "portrait-monk",
+      "name": "Class portrait: monk",
+      "family": "A",
+      "ratio": "4:5",
+      "width": 640,
+      "target": "Assets/Pictures/plates/portrait-monk.webp",
+      "subject": "A half-length portrait of an orc monk woman in simple robes, hands wrapped, calm stance, facing three-quarters, looking at the viewer",
+      "status": "approved"
+    },
+    {
+      "id": "portrait-paladin",
+      "name": "Class portrait: paladin",
+      "family": "A",
+      "ratio": "4:5",
+      "width": 640,
+      "target": "Assets/Pictures/plates/portrait-paladin.webp",
+      "subject": "A half-length portrait of a dragonborn paladin in ornate plate armour with a radiant sword, without a helmet, facing three-quarters, looking at the viewer",
+      "status": "approved"
+    },
+    {
+      "id": "portrait-ranger",
+      "name": "Class portrait: ranger",
+      "family": "A",
+      "ratio": "4:5",
+      "width": 640,
+      "target": "Assets/Pictures/plates/portrait-ranger.webp",
+      "subject": "A half-length portrait of a halfling ranger woman with a hooded cloak, a longbow and a quiver, facing three-quarters, looking at the viewer",
+      "status": "approved"
+    },
+    {
+      "id": "portrait-rogue",
+      "name": "Class portrait: rogue",
+      "family": "A",
+      "ratio": "4:5",
+      "width": 640,
+      "target": "Assets/Pictures/plates/portrait-rogue.webp",
+      "subject": "A half-length portrait of a tiefling rogue man in dark leathers with twin daggers, half in shadow, facing three-quarters, looking at the viewer",
+      "status": "approved"
+    },
+    {
+      "id": "portrait-sorcerer",
+      "name": "Class portrait: sorcerer",
+      "family": "A",
+      "ratio": "4:5",
+      "width": 640,
+      "target": "Assets/Pictures/plates/portrait-sorcerer.webp",
+      "subject": "A half-length portrait of a human sorcerer woman with sparks of arcane fire in an open palm, facing three-quarters, looking at the viewer",
+      "status": "approved"
+    },
+    {
+      "id": "portrait-warlock",
+      "name": "Class portrait: warlock",
+      "family": "A",
+      "ratio": "4:5",
+      "width": 640,
+      "target": "Assets/Pictures/plates/portrait-warlock.webp",
+      "subject": "A half-length portrait of a gnome warlock man in a dark coat holding a pact tome with a faint green glow, facing three-quarters, looking at the viewer",
+      "status": "approved"
+    },
+    {
+      "id": "portrait-wizard",
+      "name": "Class portrait: wizard",
+      "family": "A",
+      "ratio": "4:5",
+      "width": 640,
+      "target": "Assets/Pictures/plates/portrait-wizard.webp",
+      "subject": "A half-length portrait of an old human wizard with a long beard, a spellbook and a tall staff, facing three-quarters, looking at the viewer",
+      "status": "approved"
+    },
+    {
+      "id": "about-hero",
+      "name": "About hero",
+      "family": "A",
+      "ratio": "16:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/about-hero.webp",
+      "subject": "A scribe's desk by candlelight in a stone library: an open illuminated codex showing a drawn dragon, a quill, a candle, polyhedral dice and a folded map",
+      "status": "approved"
+    },
+    {
       "id": "aboleth",
       "name": "Aboleth",
       "family": "B",
@@ -19,7 +329,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/adult-black-dragon.webp",
       "subject": "An adult black dragon: a huge dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "adult-bronze-dragon",
@@ -29,7 +339,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/adult-bronze-dragon.webp",
       "subject": "An adult bronze dragon: a huge dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "adult-gold-dragon",
@@ -39,7 +349,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/adult-gold-dragon.webp",
       "subject": "An adult gold dragon: a huge dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "adult-green-dragon",
@@ -49,7 +359,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/adult-green-dragon.webp",
       "subject": "An adult green dragon: a huge dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "adult-red-dragon",
@@ -69,7 +379,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/adult-silver-dragon.webp",
       "subject": "An adult silver dragon: a huge dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "air-elemental",
@@ -79,7 +389,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/air-elemental.webp",
       "subject": "An air elemental: a large elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "allosaurus",
@@ -89,7 +399,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/allosaurus.webp",
       "subject": "An allosaurus: a large beast (dinosaur), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ancient-black-dragon",
@@ -99,7 +409,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ancient-black-dragon.webp",
       "subject": "An ancient black dragon: a gargantuan dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ancient-bronze-dragon",
@@ -109,7 +419,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ancient-bronze-dragon.webp",
       "subject": "An ancient bronze dragon: a gargantuan dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ancient-copper-dragon",
@@ -119,7 +429,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ancient-copper-dragon.webp",
       "subject": "An ancient copper dragon: a gargantuan dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ancient-red-dragon",
@@ -129,7 +439,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ancient-red-dragon.webp",
       "subject": "An ancient red dragon: a gargantuan dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ancient-white-dragon",
@@ -139,7 +449,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ancient-white-dragon.webp",
       "subject": "An ancient white dragon: a gargantuan dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "animated-armor",
@@ -149,7 +459,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/animated-armor.webp",
       "subject": "An animated armor: a medium construct, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ankheg",
@@ -159,7 +469,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ankheg.webp",
       "subject": "An ankheg: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ankylosaurus",
@@ -169,7 +479,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ankylosaurus.webp",
       "subject": "An ankylosaurus: a huge beast (dinosaur), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ape",
@@ -179,7 +489,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ape.webp",
       "subject": "An ape: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "archelon",
@@ -189,7 +499,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/archelon.webp",
       "subject": "An archelon: a huge beast (dinosaur), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "awakened-shrub",
@@ -199,7 +509,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/awakened-shrub.webp",
       "subject": "An awakened shrub: a small plant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "axe-beak",
@@ -209,7 +519,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/axe-beak.webp",
       "subject": "An axe beak: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "azer-sentinel",
@@ -219,7 +529,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/azer-sentinel.webp",
       "subject": "An azer sentinel: a medium elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "baboon",
@@ -229,7 +539,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/baboon.webp",
       "subject": "A baboon: a small beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "balor",
@@ -239,7 +549,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/balor.webp",
       "subject": "A balor: a huge fiend (demon), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "bandit",
@@ -249,7 +559,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/bandit.webp",
       "subject": "A bandit: a medium or small humanoid, carrying leather armor, light crossbow, scimitar, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "bandit-captain",
@@ -259,7 +569,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/bandit-captain.webp",
       "subject": "A bandit captain: a medium or small humanoid, carrying pistol, scimitar, studded leather armor, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "barbed-devil",
@@ -269,7 +579,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/barbed-devil.webp",
       "subject": "A barbed devil: a medium fiend (devil), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "basilisk",
@@ -289,7 +599,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/bat.webp",
       "subject": "A bat: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "behir",
@@ -299,7 +609,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/behir.webp",
       "subject": "A behir: a huge monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "berserker",
@@ -309,7 +619,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/berserker.webp",
       "subject": "A berserker: a medium or small humanoid, carrying greataxe, hide armor, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "black-bear",
@@ -319,7 +629,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/black-bear.webp",
       "subject": "A black bear: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "black-pudding",
@@ -329,7 +639,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/black-pudding.webp",
       "subject": "A black pudding: a large ooze, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "blink-dog",
@@ -339,7 +649,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/blink-dog.webp",
       "subject": "A blink dog: a medium fey, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "blood-hawk",
@@ -349,7 +659,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/blood-hawk.webp",
       "subject": "A blood hawk: a small beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "boar",
@@ -359,7 +669,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/boar.webp",
       "subject": "A boar: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "bone-devil",
@@ -369,7 +679,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/bone-devil.webp",
       "subject": "A bone devil: a large fiend (devil), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "brass-dragon-wyrmling",
@@ -379,7 +689,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/brass-dragon-wyrmling.webp",
       "subject": "A brass dragon wyrmling: a medium dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "bronze-dragon-wyrmling",
@@ -389,7 +699,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/bronze-dragon-wyrmling.webp",
       "subject": "A bronze dragon wyrmling: a medium dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "brown-bear",
@@ -399,7 +709,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/brown-bear.webp",
       "subject": "A brown bear: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "bugbear-warrior",
@@ -409,7 +719,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/bugbear-warrior.webp",
       "subject": "A bugbear warrior: a medium fey (goblinoid), carrying hide armor, light hammers (3), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "bulette",
@@ -419,7 +729,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/bulette.webp",
       "subject": "A bulette: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "camel",
@@ -429,7 +739,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/camel.webp",
       "subject": "A camel: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "cat",
@@ -439,7 +749,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/cat.webp",
       "subject": "A cat: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "centaur-trooper",
@@ -449,7 +759,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/centaur-trooper.webp",
       "subject": "A centaur trooper: a large fey, carrying breastplate, longbow, pike, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "chimera",
@@ -459,7 +769,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/chimera.webp",
       "subject": "A chimera: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "chuul",
@@ -469,7 +779,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/chuul.webp",
       "subject": "A chuul: a large aberration, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "cloaker",
@@ -479,7 +789,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/cloaker.webp",
       "subject": "A cloaker: a large aberration, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "cloud-giant",
@@ -489,7 +799,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/cloud-giant.webp",
       "subject": "A cloud giant: a huge giant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "cockatrice",
@@ -499,7 +809,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/cockatrice.webp",
       "subject": "A cockatrice: a small monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "copper-dragon-wyrmling",
@@ -509,7 +819,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/copper-dragon-wyrmling.webp",
       "subject": "A copper dragon wyrmling: a medium dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "couatl",
@@ -519,7 +829,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/couatl.webp",
       "subject": "A couatl: a medium celestial, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "crab",
@@ -529,7 +839,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/crab.webp",
       "subject": "A crab: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "crocodile",
@@ -539,7 +849,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/crocodile.webp",
       "subject": "A crocodile: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "cultist",
@@ -549,7 +859,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/cultist.webp",
       "subject": "A cultist: a medium or small humanoid, carrying leather armor, sickle, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "cultist-fanatic",
@@ -559,7 +869,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/cultist-fanatic.webp",
       "subject": "A cultist fanatic: a medium or small humanoid, carrying holy symbol, leather armor, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "darkmantle",
@@ -569,7 +879,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/darkmantle.webp",
       "subject": "A darkmantle: a small aberration, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "death-dog",
@@ -579,7 +889,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/death-dog.webp",
       "subject": "A death dog: a medium monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "deer",
@@ -589,7 +899,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/deer.webp",
       "subject": "A deer: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "deva",
@@ -599,7 +909,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/deva.webp",
       "subject": "A deva: a medium celestial (angel), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "djinni",
@@ -609,7 +919,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/djinni.webp",
       "subject": "A djinni: a large elemental (genie), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "doppelganger",
@@ -619,7 +929,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/doppelganger.webp",
       "subject": "A doppelganger: a medium monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "dragon-turtle",
@@ -629,7 +939,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/dragon-turtle.webp",
       "subject": "A dragon turtle: a gargantuan dragon, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "dretch",
@@ -639,7 +949,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/dretch.webp",
       "subject": "A dretch: a small fiend (demon), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "drider",
@@ -649,7 +959,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/drider.webp",
       "subject": "A drider: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "druid",
@@ -659,7 +969,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/druid.webp",
       "subject": "A druid: a medium or small humanoid (druid), carrying studded leather armor, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "dust-mephit",
@@ -669,7 +979,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/dust-mephit.webp",
       "subject": "A dust mephit: a small elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "eagle",
@@ -679,7 +989,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/eagle.webp",
       "subject": "An eagle: a small beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "erinyes",
@@ -689,7 +999,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/erinyes.webp",
       "subject": "An erinyes: a medium fiend (devil), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ettercap",
@@ -699,7 +1009,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ettercap.webp",
       "subject": "An ettercap: a medium monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ettin",
@@ -709,7 +1019,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ettin.webp",
       "subject": "An ettin: a large giant, carrying battleaxe, morningstar, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "flesh-golem",
@@ -719,7 +1029,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/flesh-golem.webp",
       "subject": "A flesh golem: a medium construct, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "frog",
@@ -729,7 +1039,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/frog.webp",
       "subject": "A frog: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "gargoyle",
@@ -739,7 +1049,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/gargoyle.webp",
       "subject": "A gargoyle: a medium elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "gelatinous-cube",
@@ -759,7 +1069,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ghost.webp",
       "subject": "A ghost: a medium undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ghoul",
@@ -769,7 +1079,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ghoul.webp",
       "subject": "A ghoul: a medium undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-badger",
@@ -779,7 +1089,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-badger.webp",
       "subject": "A giant badger: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-bat",
@@ -789,7 +1099,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-bat.webp",
       "subject": "A giant bat: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-boar",
@@ -799,7 +1109,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-boar.webp",
       "subject": "A giant boar: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-centipede",
@@ -809,7 +1119,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-centipede.webp",
       "subject": "A giant centipede: a small beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-constrictor-snake",
@@ -819,7 +1129,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-constrictor-snake.webp",
       "subject": "A giant constrictor snake: a huge beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-crab",
@@ -829,7 +1139,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-crab.webp",
       "subject": "A giant crab: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-crocodile",
@@ -839,7 +1149,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-crocodile.webp",
       "subject": "A giant crocodile: a huge beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-elk",
@@ -849,7 +1159,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-elk.webp",
       "subject": "A giant elk: a huge celestial, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-fire-beetle",
@@ -859,7 +1169,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-fire-beetle.webp",
       "subject": "A giant fire beetle: a small beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-frog",
@@ -869,7 +1179,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-frog.webp",
       "subject": "A giant frog: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-goat",
@@ -879,7 +1189,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-goat.webp",
       "subject": "A giant goat: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-hyena",
@@ -889,7 +1199,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-hyena.webp",
       "subject": "A giant hyena: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-lizard",
@@ -899,7 +1209,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-lizard.webp",
       "subject": "A giant lizard: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-owl",
@@ -909,7 +1219,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-owl.webp",
       "subject": "A giant owl: a large celestial, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-rat",
@@ -919,7 +1229,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-rat.webp",
       "subject": "A giant rat: a small beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-scorpion",
@@ -929,7 +1239,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-scorpion.webp",
       "subject": "A giant scorpion: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-seahorse",
@@ -939,7 +1249,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-seahorse.webp",
       "subject": "A giant seahorse: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-shark",
@@ -949,7 +1259,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-shark.webp",
       "subject": "A giant shark: a huge beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-venomous-snake",
@@ -959,7 +1269,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-venomous-snake.webp",
       "subject": "A giant venomous snake: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-wasp",
@@ -969,7 +1279,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-wasp.webp",
       "subject": "A giant wasp: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-weasel",
@@ -979,7 +1289,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-weasel.webp",
       "subject": "A giant weasel: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-wolf-spider",
@@ -989,7 +1299,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-wolf-spider.webp",
       "subject": "A giant wolf spider: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "gibbering-mouther",
@@ -999,7 +1309,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/gibbering-mouther.webp",
       "subject": "A gibbering mouther: a medium aberration, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "glabrezu",
@@ -1009,7 +1319,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/glabrezu.webp",
       "subject": "A glabrezu: a large fiend (demon), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "gladiator",
@@ -1019,7 +1329,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/gladiator.webp",
       "subject": "A gladiator: a medium or small humanoid, carrying shield, spears (3), studded leather armor, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "goblin-boss",
@@ -1029,7 +1339,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/goblin-boss.webp",
       "subject": "A goblin boss: a small fey (goblinoid), carrying chain shirt, scimitar, shield, shortbow, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "goblin-minion",
@@ -1039,7 +1349,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/goblin-minion.webp",
       "subject": "A goblin minion: a small fey (goblinoid), carrying daggers (3), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "goblin-warrior",
@@ -1059,7 +1369,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/gold-dragon-wyrmling.webp",
       "subject": "A gold dragon wyrmling: a medium dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "gorgon",
@@ -1069,7 +1379,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/gorgon.webp",
       "subject": "A gorgon: a large construct, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "gray-ooze",
@@ -1079,7 +1389,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/gray-ooze.webp",
       "subject": "A gray ooze: a medium ooze, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "green-dragon-wyrmling",
@@ -1089,7 +1399,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/green-dragon-wyrmling.webp",
       "subject": "A green dragon wyrmling: a medium dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "green-hag",
@@ -1099,7 +1409,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/green-hag.webp",
       "subject": "A green hag: a medium fey, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "grick",
@@ -1109,7 +1419,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/grick.webp",
       "subject": "A grick: a medium aberration, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "griffon",
@@ -1119,7 +1429,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/griffon.webp",
       "subject": "A griffon: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "grimlock",
@@ -1129,7 +1439,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/grimlock.webp",
       "subject": "A grimlock: a medium aberration, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "guard",
@@ -1139,7 +1449,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/guard.webp",
       "subject": "A guard: a medium or small humanoid, carrying chain shirt, shield, spear, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "guard-captain",
@@ -1149,7 +1459,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/guard-captain.webp",
       "subject": "A guard captain: a medium or small humanoid, carrying breastplate, javelins (6), longsword, shield, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "guardian-naga",
@@ -1159,7 +1469,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/guardian-naga.webp",
       "subject": "A guardian naga: a large celestial, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "half-dragon",
@@ -1169,7 +1479,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/half-dragon.webp",
       "subject": "A half-dragon: a medium dragon, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "harpy",
@@ -1179,7 +1489,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/harpy.webp",
       "subject": "A harpy: a medium monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "hawk",
@@ -1189,7 +1499,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/hawk.webp",
       "subject": "A hawk: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "hell-hound",
@@ -1199,7 +1509,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/hell-hound.webp",
       "subject": "A hell hound: a medium fiend, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "hezrou",
@@ -1209,7 +1519,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/hezrou.webp",
       "subject": "A hezrou: a large fiend (demon), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "hill-giant",
@@ -1219,7 +1529,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/hill-giant.webp",
       "subject": "A hill giant: a huge giant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "hippogriff",
@@ -1229,7 +1539,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/hippogriff.webp",
       "subject": "A hippogriff: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "hippopotamus",
@@ -1239,7 +1549,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/hippopotamus.webp",
       "subject": "A hippopotamus: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "hobgoblin-warrior",
@@ -1249,7 +1559,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/hobgoblin-warrior.webp",
       "subject": "A hobgoblin warrior: a medium fey (goblinoid), carrying half plate armor, longbow, longsword, shield, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "homunculus",
@@ -1259,7 +1569,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/homunculus.webp",
       "subject": "A homunculus: a tiny construct, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "horned-devil",
@@ -1269,7 +1579,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/horned-devil.webp",
       "subject": "A horned devil: a large fiend (devil), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "hunter-shark",
@@ -1279,7 +1589,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/hunter-shark.webp",
       "subject": "A hunter shark: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "hydra",
@@ -1289,7 +1599,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/hydra.webp",
       "subject": "A hydra: a huge monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "hyena",
@@ -1299,7 +1609,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/hyena.webp",
       "subject": "A hyena: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ice-devil",
@@ -1309,7 +1619,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ice-devil.webp",
       "subject": "An ice devil: a large fiend (devil), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ice-mephit",
@@ -1319,7 +1629,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ice-mephit.webp",
       "subject": "An ice mephit: a small elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "imp",
@@ -1329,7 +1639,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/imp.webp",
       "subject": "An imp: a tiny fiend (devil), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "incubus",
@@ -1339,7 +1649,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/incubus.webp",
       "subject": "An incubus: a medium fiend, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "invisible-stalker",
@@ -1349,7 +1659,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/invisible-stalker.webp",
       "subject": "An invisible stalker: a large elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "iron-golem",
@@ -1359,7 +1669,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/iron-golem.webp",
       "subject": "An iron golem: a large construct, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "jackal",
@@ -1369,7 +1679,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/jackal.webp",
       "subject": "A jackal: a small beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "killer-whale",
@@ -1379,7 +1689,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/killer-whale.webp",
       "subject": "A killer whale: a huge beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "knight",
@@ -1389,7 +1699,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/knight.webp",
       "subject": "A knight: a medium or small humanoid, carrying greatsword, heavy crossbow, plate armor, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "kobold-warrior",
@@ -1399,7 +1709,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/kobold-warrior.webp",
       "subject": "A kobold warrior: a small dragon, carrying daggers (3), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "kraken",
@@ -1419,7 +1729,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/lemure.webp",
       "subject": "A lemure: a medium fiend (devil), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "lich",
@@ -1439,7 +1749,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/lion.webp",
       "subject": "A lion: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "lizard",
@@ -1449,7 +1759,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/lizard.webp",
       "subject": "A lizard: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "mage",
@@ -1459,7 +1769,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/mage.webp",
       "subject": "A mage: a medium or small humanoid (wizard), carrying wand, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "magma-mephit",
@@ -1469,7 +1779,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/magma-mephit.webp",
       "subject": "A magma mephit: a small elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "magmin",
@@ -1479,7 +1789,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/magmin.webp",
       "subject": "A magmin: a small elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "mammoth",
@@ -1489,7 +1799,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/mammoth.webp",
       "subject": "A mammoth: a huge beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "manticore",
@@ -1499,7 +1809,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/manticore.webp",
       "subject": "A manticore: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "marilith",
@@ -1509,7 +1819,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/marilith.webp",
       "subject": "A marilith: a large fiend (demon), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "mastiff",
@@ -1519,7 +1829,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/mastiff.webp",
       "subject": "A mastiff: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "medusa",
@@ -1529,7 +1839,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/medusa.webp",
       "subject": "A medusa: a medium monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "merfolk-skirmisher",
@@ -1539,7 +1849,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/merfolk-skirmisher.webp",
       "subject": "A merfolk skirmisher: a medium elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "merrow",
@@ -1549,7 +1859,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/merrow.webp",
       "subject": "A merrow: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "mimic",
@@ -1559,7 +1869,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/mimic.webp",
       "subject": "A mimic: a medium monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "minotaur-of-baphomet",
@@ -1569,7 +1879,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/minotaur-of-baphomet.webp",
       "subject": "A minotaur of baphomet: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "minotaur-skeleton",
@@ -1579,7 +1889,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/minotaur-skeleton.webp",
       "subject": "A minotaur skeleton: a large undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "mule",
@@ -1589,7 +1899,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/mule.webp",
       "subject": "A mule: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "mummy",
@@ -1609,7 +1919,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/mummy-lord.webp",
       "subject": "A mummy lord: a medium or small undead (cleric), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "nalfeshnee",
@@ -1619,7 +1929,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/nalfeshnee.webp",
       "subject": "A nalfeshnee: a large fiend (demon), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "night-hag",
@@ -1629,7 +1939,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/night-hag.webp",
       "subject": "A night hag: a medium fiend, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "nightmare",
@@ -1639,7 +1949,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/nightmare.webp",
       "subject": "A nightmare: a large fiend, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "noble",
@@ -1649,7 +1959,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/noble.webp",
       "subject": "A noble: a medium or small humanoid, carrying breastplate, rapier, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ochre-jelly",
@@ -1659,7 +1969,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ochre-jelly.webp",
       "subject": "An ochre jelly: a large ooze, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "octopus",
@@ -1669,7 +1979,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/octopus.webp",
       "subject": "An octopus: a small beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ogre",
@@ -1679,7 +1989,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ogre.webp",
       "subject": "An ogre: a large giant, carrying greatclub, javelins (3), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ogre-zombie",
@@ -1689,7 +1999,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ogre-zombie.webp",
       "subject": "An ogre zombie: a large undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "oni",
@@ -1699,7 +2009,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/oni.webp",
       "subject": "An oni: a large fiend, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "otyugh",
@@ -1709,7 +2019,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/otyugh.webp",
       "subject": "An otyugh: a large aberration, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "owl",
@@ -1719,7 +2029,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/owl.webp",
       "subject": "An owl: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "owlbear",
@@ -1739,7 +2049,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/panther.webp",
       "subject": "A panther: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "pegasus",
@@ -1749,7 +2059,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/pegasus.webp",
       "subject": "A pegasus: a large celestial, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "phase-spider",
@@ -1759,7 +2069,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/phase-spider.webp",
       "subject": "A phase spider: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "piranha",
@@ -1769,7 +2079,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/piranha.webp",
       "subject": "A piranha: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "pirate",
@@ -1779,7 +2089,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/pirate.webp",
       "subject": "A pirate: a medium or small humanoid, carrying daggers (6), leather armor, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "pirate-captain",
@@ -1789,7 +2099,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/pirate-captain.webp",
       "subject": "A pirate captain: a medium or small humanoid, carrying pistol, rapier, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "pit-fiend",
@@ -1799,7 +2109,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/pit-fiend.webp",
       "subject": "A pit fiend: a large fiend (devil), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "planetar",
@@ -1809,7 +2119,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/planetar.webp",
       "subject": "A planetar: a large celestial (angel), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "plesiosaurus",
@@ -1819,7 +2129,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/plesiosaurus.webp",
       "subject": "A plesiosaurus: a large beast (dinosaur), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "polar-bear",
@@ -1829,7 +2139,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/polar-bear.webp",
       "subject": "A polar bear: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "pony",
@@ -1839,7 +2149,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/pony.webp",
       "subject": "A pony: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "priest",
@@ -1849,7 +2159,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/priest.webp",
       "subject": "A priest: a medium or small humanoid (cleric), carrying chain shirt, holy symbol, mace, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "pseudodragon",
@@ -1859,7 +2169,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/pseudodragon.webp",
       "subject": "A pseudodragon: a tiny dragon, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "pteranodon",
@@ -1869,7 +2179,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/pteranodon.webp",
       "subject": "A pteranodon: a medium beast (dinosaur), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "purple-worm",
@@ -1879,7 +2189,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/purple-worm.webp",
       "subject": "A purple worm: a gargantuan monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "quasit",
@@ -1889,7 +2199,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/quasit.webp",
       "subject": "A quasit: a tiny fiend (demon), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "rakshasa",
@@ -1899,7 +2209,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/rakshasa.webp",
       "subject": "A rakshasa: a medium fiend, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "raven",
@@ -1909,7 +2219,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/raven.webp",
       "subject": "A raven: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "red-dragon-wyrmling",
@@ -1919,7 +2229,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/red-dragon-wyrmling.webp",
       "subject": "A red dragon wyrmling: a medium dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "reef-shark",
@@ -1929,7 +2239,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/reef-shark.webp",
       "subject": "A reef shark: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "remorhaz",
@@ -1939,7 +2249,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/remorhaz.webp",
       "subject": "A remorhaz: a huge monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "rhinoceros",
@@ -1949,7 +2259,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/rhinoceros.webp",
       "subject": "A rhinoceros: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "riding-horse",
@@ -1959,7 +2269,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/riding-horse.webp",
       "subject": "A riding horse: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "roc",
@@ -1969,7 +2279,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/roc.webp",
       "subject": "A roc: a gargantuan monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "roper",
@@ -1979,7 +2289,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/roper.webp",
       "subject": "A roper: a large aberration, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "rust-monster",
@@ -1989,7 +2299,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/rust-monster.webp",
       "subject": "A rust monster: a medium monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "saber-toothed-tiger",
@@ -1999,7 +2309,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/saber-toothed-tiger.webp",
       "subject": "A saber-toothed tiger: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "sahuagin-warrior",
@@ -2009,7 +2319,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/sahuagin-warrior.webp",
       "subject": "A sahuagin warrior: a medium fiend, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "salamander",
@@ -2019,7 +2329,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/salamander.webp",
       "subject": "A salamander: a large elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "satyr",
@@ -2029,7 +2339,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/satyr.webp",
       "subject": "A satyr: a medium fey, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "scorpion",
@@ -2039,7 +2349,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/scorpion.webp",
       "subject": "A scorpion: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "sea-hag",
@@ -2049,7 +2359,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/sea-hag.webp",
       "subject": "A sea hag: a medium fey, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "seahorse",
@@ -2059,7 +2369,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/seahorse.webp",
       "subject": "A seahorse: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "shadow",
@@ -2069,7 +2379,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/shadow.webp",
       "subject": "A shadow: a medium undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "shambling-mound",
@@ -2079,7 +2389,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/shambling-mound.webp",
       "subject": "A shambling mound: a large plant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "shield-guardian",
@@ -2089,7 +2399,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/shield-guardian.webp",
       "subject": "A shield guardian: a large construct, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "shrieker-fungus",
@@ -2099,7 +2409,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/shrieker-fungus.webp",
       "subject": "A shrieker fungus: a medium plant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "silver-dragon-wyrmling",
@@ -2109,7 +2419,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/silver-dragon-wyrmling.webp",
       "subject": "A silver dragon wyrmling: a medium dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "skeleton",
@@ -2129,7 +2439,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/solar.webp",
       "subject": "A solar: a large celestial (angel), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "specter",
@@ -2139,7 +2449,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/specter.webp",
       "subject": "A specter: a medium undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "sphinx-of-lore",
@@ -2149,7 +2459,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/sphinx-of-lore.webp",
       "subject": "A sphinx of lore: a large celestial, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "sphinx-of-valor",
@@ -2159,7 +2469,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/sphinx-of-valor.webp",
       "subject": "A sphinx of valor: a large celestial, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "sphinx-of-wonder",
@@ -2169,7 +2479,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/sphinx-of-wonder.webp",
       "subject": "A sphinx of wonder: a tiny celestial, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "spider",
@@ -2179,7 +2489,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/spider.webp",
       "subject": "A spider: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "spirit-naga",
@@ -2189,7 +2499,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/spirit-naga.webp",
       "subject": "A spirit naga: a large fiend, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "sprite",
@@ -2199,7 +2509,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/sprite.webp",
       "subject": "A sprite: a tiny fey, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "spy",
@@ -2209,7 +2519,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/spy.webp",
       "subject": "A spy: a medium or small humanoid, carrying hand crossbow, shortsword, thieves' tools, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "stirge",
@@ -2219,7 +2529,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/stirge.webp",
       "subject": "A stirge: a tiny monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "stone-giant",
@@ -2229,7 +2539,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/stone-giant.webp",
       "subject": "A stone giant: a huge giant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "stone-golem",
@@ -2239,7 +2549,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/stone-golem.webp",
       "subject": "A stone golem: a large construct, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "storm-giant",
@@ -2249,7 +2559,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/storm-giant.webp",
       "subject": "A storm giant: a huge giant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "succubus",
@@ -2259,7 +2569,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/succubus.webp",
       "subject": "A succubus: a medium fiend, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "swarm-of-bats",
@@ -2269,7 +2579,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/swarm-of-bats.webp",
       "subject": "A swarm of bats: a large swarm of tiny beasts, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "swarm-of-crawling-claws",
@@ -2279,7 +2589,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/swarm-of-crawling-claws.webp",
       "subject": "A swarm of crawling claws: a medium swarm of tiny undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "swarm-of-insects",
@@ -2289,7 +2599,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/swarm-of-insects.webp",
       "subject": "A swarm of insects: a medium swarm of tiny beasts, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "swarm-of-piranhas",
@@ -2299,7 +2609,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/swarm-of-piranhas.webp",
       "subject": "A swarm of piranhas: a medium swarm of tiny beasts, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "swarm-of-rats",
@@ -2309,7 +2619,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/swarm-of-rats.webp",
       "subject": "A swarm of rats: a medium swarm of tiny beasts, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "swarm-of-venomous-snakes",
@@ -2319,7 +2629,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/swarm-of-venomous-snakes.webp",
       "subject": "A swarm of venomous snakes: a medium swarm of tiny beasts, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "tarrasque",
@@ -2329,7 +2639,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/tarrasque.webp",
       "subject": "A tarrasque: a gargantuan monstrosity (titan), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "tiger",
@@ -2339,7 +2649,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/tiger.webp",
       "subject": "A tiger: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "tough",
@@ -2349,7 +2659,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/tough.webp",
       "subject": "A tough: a medium or small humanoid, carrying heavy crossbow, leather armor, mace, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "tough-boss",
@@ -2359,7 +2669,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/tough-boss.webp",
       "subject": "A tough boss: a medium or small humanoid, carrying chain mail, heavy crossbow, warhammer, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "treant",
@@ -2369,7 +2679,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/treant.webp",
       "subject": "A treant: a huge plant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "triceratops",
@@ -2379,7 +2689,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/triceratops.webp",
       "subject": "A triceratops: a huge beast (dinosaur), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "troll",
@@ -2399,7 +2709,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/troll-limb.webp",
       "subject": "A troll limb: a small giant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "tyrannosaurus-rex",
@@ -2409,7 +2719,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/tyrannosaurus-rex.webp",
       "subject": "A tyrannosaurus rex: a huge beast (dinosaur), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "unicorn",
@@ -2419,7 +2729,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/unicorn.webp",
       "subject": "An unicorn: a large celestial, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "vampire",
@@ -2429,7 +2739,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/vampire.webp",
       "subject": "A vampire: a medium or small undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "vampire-familiar",
@@ -2439,7 +2749,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/vampire-familiar.webp",
       "subject": "A vampire familiar: a medium or small humanoid, carrying daggers (10), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "vampire-spawn",
@@ -2449,7 +2759,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/vampire-spawn.webp",
       "subject": "A vampire spawn: a medium or small undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "venomous-snake",
@@ -2459,7 +2769,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/venomous-snake.webp",
       "subject": "A venomous snake: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "violet-fungus",
@@ -2469,7 +2779,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/violet-fungus.webp",
       "subject": "A violet fungus: a medium plant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "vrock",
@@ -2479,7 +2789,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/vrock.webp",
       "subject": "A vrock: a large fiend (demon), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "vulture",
@@ -2489,7 +2799,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/vulture.webp",
       "subject": "A vulture: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "warhorse",
@@ -2499,7 +2809,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/warhorse.webp",
       "subject": "A warhorse: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "warhorse-skeleton",
@@ -2509,7 +2819,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/warhorse-skeleton.webp",
       "subject": "A warhorse skeleton: a large undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "warrior-infantry",
@@ -2519,7 +2829,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/warrior-infantry.webp",
       "subject": "A warrior infantry: a medium or small humanoid, carrying chain shirt, spear, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "warrior-veteran",
@@ -2529,7 +2839,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/warrior-veteran.webp",
       "subject": "A warrior veteran: a medium or small humanoid, carrying greatsword, heavy crossbow, splint armor, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "water-elemental",
@@ -2539,7 +2849,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/water-elemental.webp",
       "subject": "A water elemental: a large elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "weasel",
@@ -2549,7 +2859,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/weasel.webp",
       "subject": "A weasel: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "werebear",
@@ -2559,7 +2869,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/werebear.webp",
       "subject": "A werebear: a medium or small monstrosity (lycanthrope), carrying handaxes (4), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "wereboar",
@@ -2569,7 +2879,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/wereboar.webp",
       "subject": "A wereboar: a medium or small monstrosity (lycanthrope), carrying javelins (6), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "wererat",
@@ -2579,7 +2889,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/wererat.webp",
       "subject": "A wererat: a medium or small monstrosity (lycanthrope), carrying hand crossbow, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "werewolf",
@@ -2589,7 +2899,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/werewolf.webp",
       "subject": "A werewolf: a medium or small monstrosity (lycanthrope), carrying longbow, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "wight",
@@ -2599,7 +2909,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/wight.webp",
       "subject": "A wight: a medium undead, carrying studded leather armor, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "will-o-wisp",
@@ -2609,7 +2919,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/will-o-wisp.webp",
       "subject": "A will-o'-wisp: a tiny undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "winter-wolf",
@@ -2619,7 +2929,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/winter-wolf.webp",
       "subject": "A winter wolf: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "wolf",
@@ -2639,7 +2949,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/worg.webp",
       "subject": "A worg: a large fey, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "wraith",
@@ -2649,7 +2959,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/wraith.webp",
       "subject": "A wraith: a medium or small undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "wyvern",
@@ -2659,7 +2969,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/wyvern.webp",
       "subject": "A wyvern: a large dragon, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "xorn",
@@ -2669,7 +2979,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/xorn.webp",
       "subject": "A xorn: a medium elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "young-black-dragon",
@@ -2679,7 +2989,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/young-black-dragon.webp",
       "subject": "A young black dragon: a large dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "young-blue-dragon",
@@ -2689,7 +2999,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/young-blue-dragon.webp",
       "subject": "A young blue dragon: a large dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "young-brass-dragon",
@@ -2699,7 +3009,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/young-brass-dragon.webp",
       "subject": "A young brass dragon: a large dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "young-bronze-dragon",
@@ -2709,7 +3019,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/young-bronze-dragon.webp",
       "subject": "A young bronze dragon: a large dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "young-copper-dragon",
@@ -2719,7 +3029,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/young-copper-dragon.webp",
       "subject": "A young copper dragon: a large dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "adult-blue-dragon",
@@ -2729,7 +3039,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/adult-blue-dragon.webp",
       "subject": "An adult blue dragon: a huge dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "adult-brass-dragon",
@@ -2739,7 +3049,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/adult-brass-dragon.webp",
       "subject": "An adult brass dragon: a huge dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "adult-copper-dragon",
@@ -2749,7 +3059,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/adult-copper-dragon.webp",
       "subject": "An adult copper dragon: a huge dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "adult-white-dragon",
@@ -2759,7 +3069,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/adult-white-dragon.webp",
       "subject": "An adult white dragon: a huge dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ancient-blue-dragon",
@@ -2769,7 +3079,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ancient-blue-dragon.webp",
       "subject": "An ancient blue dragon: a gargantuan dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ancient-brass-dragon",
@@ -2779,7 +3089,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ancient-brass-dragon.webp",
       "subject": "An ancient brass dragon: a gargantuan dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ancient-gold-dragon",
@@ -2789,7 +3099,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ancient-gold-dragon.webp",
       "subject": "An ancient gold dragon: a gargantuan dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ancient-green-dragon",
@@ -2799,7 +3109,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ancient-green-dragon.webp",
       "subject": "An ancient green dragon: a gargantuan dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ancient-silver-dragon",
@@ -2809,7 +3119,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ancient-silver-dragon.webp",
       "subject": "An ancient silver dragon: a gargantuan dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "animated-flying-sword",
@@ -2819,7 +3129,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/animated-flying-sword.webp",
       "subject": "An animated flying sword: a small construct, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "animated-rug-of-smothering",
@@ -2829,7 +3139,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/animated-rug-of-smothering.webp",
       "subject": "An animated rug of smothering: a large construct, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "archmage",
@@ -2839,7 +3149,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/archmage.webp",
       "subject": "An archmage: a medium or small humanoid (wizard), carrying wand, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "assassin",
@@ -2849,7 +3159,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/assassin.webp",
       "subject": "An assassin: a medium or small humanoid, carrying light crossbow, shortsword, studded leather armor, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "awakened-tree",
@@ -2859,7 +3169,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/awakened-tree.webp",
       "subject": "An awakened tree: a huge plant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "badger",
@@ -2869,7 +3179,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/badger.webp",
       "subject": "A badger: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "bearded-devil",
@@ -2879,7 +3189,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/bearded-devil.webp",
       "subject": "A bearded devil: a medium fiend (devil), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "black-dragon-wyrmling",
@@ -2889,7 +3199,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/black-dragon-wyrmling.webp",
       "subject": "A black dragon wyrmling: a medium dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "blue-dragon-wyrmling",
@@ -2899,7 +3209,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/blue-dragon-wyrmling.webp",
       "subject": "A blue dragon wyrmling: a medium dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "bugbear-stalker",
@@ -2909,7 +3219,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/bugbear-stalker.webp",
       "subject": "A bugbear stalker: a medium fey (goblinoid), carrying chain shirt, javelins (6), morningstar, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "chain-devil",
@@ -2919,7 +3229,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/chain-devil.webp",
       "subject": "A chain devil: a medium fiend (devil), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "clay-golem",
@@ -2929,7 +3239,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/clay-golem.webp",
       "subject": "A clay golem: a large construct, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "commoner",
@@ -2939,7 +3249,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/commoner.webp",
       "subject": "A commoner: a medium or small humanoid, carrying club, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "dire-wolf",
@@ -2949,7 +3259,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/dire-wolf.webp",
       "subject": "A dire wolf: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "draft-horse",
@@ -2959,7 +3269,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/draft-horse.webp",
       "subject": "A draft horse: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "dryad",
@@ -2969,7 +3279,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/dryad.webp",
       "subject": "A dryad: a medium fey, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "earth-elemental",
@@ -2979,7 +3289,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/earth-elemental.webp",
       "subject": "An earth elemental: a large elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "elephant",
@@ -2989,7 +3299,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/elephant.webp",
       "subject": "An elephant: a huge beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "elk",
@@ -2999,7 +3309,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/elk.webp",
       "subject": "An elk: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "fire-giant",
@@ -3009,7 +3319,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/fire-giant.webp",
       "subject": "A fire giant: a huge giant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "flying-snake",
@@ -3019,7 +3329,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/flying-snake.webp",
       "subject": "A flying snake: a tiny monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "frost-giant",
@@ -3029,7 +3339,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/frost-giant.webp",
       "subject": "A frost giant: a huge giant, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "ghast",
@@ -3039,7 +3349,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/ghast.webp",
       "subject": "A ghast: a medium undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-ape",
@@ -3049,7 +3359,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-ape.webp",
       "subject": "A giant ape: a huge beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-eagle",
@@ -3059,7 +3369,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-eagle.webp",
       "subject": "A giant eagle: a large celestial, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-octopus",
@@ -3069,7 +3379,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-octopus.webp",
       "subject": "A giant octopus: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-spider",
@@ -3079,7 +3389,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-spider.webp",
       "subject": "A giant spider: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-toad",
@@ -3089,7 +3399,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-toad.webp",
       "subject": "A giant toad: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "giant-vulture",
@@ -3099,7 +3409,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/giant-vulture.webp",
       "subject": "A giant vulture: a large monstrosity, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "gnoll-warrior",
@@ -3109,7 +3419,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/gnoll-warrior.webp",
       "subject": "A gnoll warrior: a medium fiend, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "goat",
@@ -3119,7 +3429,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/goat.webp",
       "subject": "A goat: a medium beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "hobgoblin-captain",
@@ -3129,7 +3439,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/hobgoblin-captain.webp",
       "subject": "A hobgoblin captain: a medium fey (goblinoid), carrying greatsword, half plate armor, longbow, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "lamia",
@@ -3139,7 +3449,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/lamia.webp",
       "subject": "A lamia: a large fiend, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "priest-acolyte",
@@ -3149,7 +3459,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/priest-acolyte.webp",
       "subject": "A priest acolyte: a medium or small humanoid (cleric), carrying chain shirt, holy symbol, mace, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "rat",
@@ -3159,7 +3469,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/rat.webp",
       "subject": "A rat: a tiny beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "scout",
@@ -3169,7 +3479,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/scout.webp",
       "subject": "A scout: a medium or small humanoid, carrying leather armor, longbow, shortsword, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "steam-mephit",
@@ -3179,7 +3489,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/steam-mephit.webp",
       "subject": "A steam mephit: a small elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "swarm-of-ravens",
@@ -3189,7 +3499,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/swarm-of-ravens.webp",
       "subject": "A swarm of ravens: a medium swarm of tiny beasts, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "weretiger",
@@ -3199,7 +3509,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/weretiger.webp",
       "subject": "A weretiger: a medium or small monstrosity (lycanthrope), carrying longbow, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "white-dragon-wyrmling",
@@ -3209,7 +3519,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/white-dragon-wyrmling.webp",
       "subject": "A white dragon wyrmling: a medium dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "young-gold-dragon",
@@ -3219,7 +3529,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/young-gold-dragon.webp",
       "subject": "A young gold dragon: a large dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "young-red-dragon",
@@ -3229,7 +3539,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/young-red-dragon.webp",
       "subject": "A young red dragon: a large dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "young-silver-dragon",
@@ -3239,7 +3549,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/young-silver-dragon.webp",
       "subject": "A young silver dragon: a large dragon (metallic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "young-white-dragon",
@@ -3249,7 +3559,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/young-white-dragon.webp",
       "subject": "A young white dragon: a large dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "zombie",
@@ -3259,7 +3569,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/zombie.webp",
       "subject": "A zombie: a medium undead, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "constrictor-snake",
@@ -3269,7 +3579,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/constrictor-snake.webp",
       "subject": "A constrictor snake: a large beast, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "efreeti",
@@ -3279,7 +3589,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/efreeti.webp",
       "subject": "An efreeti: a large elemental (genie), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "young-green-dragon",
@@ -3289,7 +3599,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/young-green-dragon.webp",
       "subject": "A young green dragon: a large dragon (chromatic), drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     },
     {
       "id": "fire-elemental",
@@ -3299,7 +3609,7 @@
       "width": 768,
       "target": "Assets/Images/monsters/fire-elemental.webp",
       "subject": "A fire elemental: a large elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
-      "status": "todo"
+      "status": "approved"
     }
   ]
 }

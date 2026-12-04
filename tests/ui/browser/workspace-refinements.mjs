@@ -17,20 +17,21 @@ await run('sidebar', async () => {
   await go(page, q('dm', '&reset=1'), 'overview');
   const groups = await page.$$eval('#cw-nav .nav-group', gs => gs.map(g => ({ title: g.querySelector('.nav-group-title').innerText, items: [...g.querySelectorAll('.fod-nav-label')].map(x => x.innerText) })));
   check('Sidebar: groups and names as specified (DM)', JSON.stringify(groups) === JSON.stringify([
-    { title: 'CAMPAIGN', items: ['Overview', 'Campaign Feed', 'Meetings', 'Members'] }, { title: 'PLAY', items: ['Characters', 'Combat', 'Map', 'Music'] },
-    { title: 'CONTENT', items: ['Adventures', 'Bestiary', 'Logbook', 'Foggy'] }]), JSON.stringify(groups));
+    { title: 'CAMPAIGN', items: ['Overview', 'Schedule', 'Party', 'Feed'] }, { title: 'PLAY', items: ['Combat', 'Map', 'Bestiary'] },
+    { title: 'STORY', items: ['Logbook', 'Adventure'] }]), JSON.stringify(groups));
+  check('Sidebar: at most three groups (owner, 2026-12-04)', groups.length <= 3, String(groups.length));
   const labels = (await page.$$eval('#cw-nav .fod-nav-label', l => l.map(x => x.innerText))).join('|');
-  check('Sidebar: no Settings entry and no Dashboard-only sections', !/Profile|Upgrade|Homebrew|Settings|Memories/.test(labels) && labels.split('|').filter((l) => l === 'Foggy').length === 1 && !labels.includes('Campaigns') && !(await exists('.fod-nav-item[data-cw-section="settings"]')) && !(await exists('.nav-group-title:not(:empty)') && (await page.$$eval('.nav-group-title', t => t.some(x => /MANAGEMENT/.test(x.innerText))))), labels);
+  check('Sidebar: no Settings entry and no Dashboard-only sections', !/Profile|Upgrade|Homebrew|Settings|Memories/.test(labels) && !labels.split('|').includes('Foggy') && !labels.includes('Campaigns') && !(await exists('.fod-nav-item[data-cw-section="settings"]')) && !(await exists('.nav-group-title:not(:empty)') && (await page.$$eval('.nav-group-title', t => t.some(x => /MANAGEMENT/.test(x.innerText))))), labels);
   check('Sidebar: uses the Dashboard markup (dragon layer, icon, label)', await page.$eval('#cw-nav .fod-nav-item', a => !!a.querySelector('.fod-dragon-layer video') && !!a.querySelector('svg.nav-icon') && a.classList.contains('fod-dragon-nav')) && await exists('aside.dashboard-sidebar .sidebar-bg-artwork') && await exists('header.dashboard-header .brand-container'));
   check('Sidebar: active item follows the section', await page.$eval('.fod-nav-item.nav-item-active .fod-nav-label', e => e.innerText === 'Overview'));
   await page.click('.fod-nav-item[data-cw-section="meetings"]'); await sleep(800);
-  check('Sidebar: navigation keeps the campaign and moves the active state', page.url().includes('c=' + A) && (await page.$eval('.fod-nav-item.nav-item-active .fod-nav-label', e => e.innerText)) === 'Meetings' && (await page.evaluate(() => location.hash)) === '#meetings');
+  check('Sidebar: navigation keeps the campaign and moves the active state', page.url().includes('c=' + A) && (await page.$eval('.fod-nav-item.nav-item-active .fod-nav-label', e => e.innerText)) === 'Schedule' && (await page.evaluate(() => location.hash)) === '#meetings');
   await page.click('#cw-settings-btn'); await sleep(800);
   check('Campaign Settings opens from the button in the campaign bar (not the sidebar)', (await page.evaluate(() => location.hash)) === '#settings' && /Campaign information/.test(await body()) && !(await exists('.fod-nav-item.nav-item-active')));
   await go(page, q('p1'), 'overview');
   const pl = (await page.$$eval('#cw-nav .fod-nav-label', l => l.map(x => x.innerText))).join('|');
-  check('Sidebar (player): no Music, otherwise the same sections', !pl.includes('Music') && pl.includes('Logbook') && pl.includes('Adventures') && pl.includes('Bestiary') && !pl.includes('Settings'), pl);
-  check('Bestiary lives in the Content group', await page.$$eval('#cw-nav .nav-group', gs => gs.some(g => /CONTENT/.test(g.querySelector('.nav-group-title').innerText) && [...g.querySelectorAll('.fod-nav-label')].some(l => l.innerText === 'Bestiary'))));
+  check('Sidebar (player): no Map or Adventure (DM only), otherwise the same sections', !pl.includes('Music') && pl.includes('Logbook') && !pl.includes('Adventure') && !pl.includes('Map') && pl.includes('Bestiary') && !pl.includes('Settings'), pl);
+  check('Bestiary lives in the Play group', await page.$eval('#cw-nav .nav-group', gs => gs.some(g => /PLAY/.test(g.querySelector('.nav-group-title').innerText) && [...g.querySelectorAll('.fod-nav-label')].some(l => l.innerText === 'Bestiary'))));
 });
 
 // Same look as the real Dashboard shell: compare computed styles with the Dashboard's own shell harness

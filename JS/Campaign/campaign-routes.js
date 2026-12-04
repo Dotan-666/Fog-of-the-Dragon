@@ -36,10 +36,10 @@
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
   }
 
-  // Sidebar sections, in order, as in the approved design (DESIGN_SYSTEM_VISUAL.html, Campaign Overview): Campaign, Play,
-  // Story, Prepare, Reference. Inside a group, items follow navOrder. navAccess: 'dm' hides an item from players' sidebar
-  // while the page itself stays reachable (players open the shared map from Combat).
-  global.FogCampaignNavGroups = ['Campaign', 'Play', 'Story', 'Prepare', 'Reference'];
+  // Nine items in three groups (owner, 2026-12-04: "the fewest tabs", then "tab groups … maximum of 3"). Items follow
+  // navOrder inside their group. navAccess: 'dm' hides an item from players' sidebar while the page stays reachable (players open the shared map
+  // from Combat). The Encounter Builder left the sidebar: Combat setup links to it, and its route is unchanged.
+  global.FogCampaignNavGroups = ['Campaign', 'Play', 'Story'];
   // Old links and notifications that used the former section name.
   // Old addresses that still open the right page. #sessionPrep was a second, broken copy of session preparation
   // (it looked for a service that does not exist); the working one is Foggy → Prepare the next session.
@@ -76,19 +76,19 @@
     },
     combat: {
       // The tracker is free; Foggy Assist (Adventurer) and Full Auto (Dungeon Master) are marked inside the page.
-      label: 'Combat', group: 'Play', navOrder: 1, access: 'all', page: 'combat',
+      label: 'Combat', group: 'Play', navOrder: 5, access: 'all', page: 'combat',
       icon: icon('<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M9.5 6.5L21 18v3h-3L6.5 9.5"/>'),
       scripts: PARTY.concat(COMPENDIUM, COMBAT, ['Campaign/pages/combat.js']),
       styles: ['Dashboard/compendium.css', 'Campaign/combat.css'], // the stat block dialog (rules scoped to .compendium-page); the combat layout
     },
     map: {
-      label: 'Map', group: 'Play', navOrder: 3, access: 'all', navAccess: 'dm', page: 'map',
+      label: 'Map', group: 'Play', navOrder: 6, access: 'all', navAccess: 'dm', page: 'map',
       icon: icon('<path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16"/><path d="M16 6v16"/>'),
       scripts: BASE.concat(ADVENTURE, ['Campaign/campaign-maps.js', 'Campaign/map-draw.js', 'Campaign/pages/map.js']),
       styles: [],
     },
     content: {
-      label: 'Adventure', group: 'Prepare', navOrder: 1, access: 'dm', page: 'content',
+      label: 'Adventure', group: 'Story', navOrder: 9, access: 'dm', page: 'content',
       icon: icon('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'),
       // (the DM's encounter tools load their own scripts after the page appears: see pages/content.js)
       scripts: PARTY.concat(ADVENTURE, ['Dashboard/adventures/adventure-reader.js', 'Campaign/pages/content.js']),
@@ -96,19 +96,19 @@
     },
     encounterBuilder: {
       // A planning aid that feeds the free tracker (like the Bestiary's "Add to encounter"), so it carries no plan tag.
-      label: 'Encounters', group: 'Play', navOrder: 2, access: 'dm', page: 'encounterBuilder',
+      label: 'Encounter Builder', access: 'dm', page: 'encounterBuilder', nav: false,
       icon: icon('<circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/>'),
       scripts: PARTY.concat(COMPENDIUM, ['Campaign/pages/encounter-builder.js']),
       styles: [],
     },
     bestiary: {
-      label: 'Bestiary', group: 'Reference', navOrder: 1, access: 'all', page: 'bestiary',
+      label: 'Bestiary', group: 'Play', navOrder: 7, access: 'all', page: 'bestiary',
       icon: icon('<path d="M12 2l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8z"/>'),
       scripts: BASE.concat(COMPENDIUM, COMBAT, ['Campaign/pages/bestiary.js']),
       styles: ['Dashboard/compendium.css'],
     },
     logbook: {
-      label: 'Logbook', group: 'Story', navOrder: 1, access: 'all', page: 'memories',
+      label: 'Logbook', group: 'Story', navOrder: 8, access: 'all', page: 'memories',
       icon: icon('<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>'),
       scripts: BASE.concat(['fog-payments.js', 'Campaign/book-render.js', 'Campaign/book-editor.js', 'Dashboard/foggy/foggy-service.js', 'Campaign/logbook-editor.js', 'Campaign/logbook-sessions.js', 'Campaign/pages/memories.js']),
       styles: ['Dashboard/campaign-view.css', 'Campaign/book-offer.css'],

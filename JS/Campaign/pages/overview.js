@@ -51,7 +51,7 @@
       c.startedAt ? ['Started', P().fmtDate(c.startedAt)] : ['Created', P().fmtDate(c.createdAt)],
     ];
     return '<section class="cw-ov-hero' + (c.coverUrl ? ' has-cover' : '') + '" aria-labelledby="ov-about">' +
-      '<img class="cw-ov-hero-img" src="' + esc(c.coverUrl || DEFAULT_PLATE) + '" alt="" loading="eager">' +
+      '<img class="cw-ov-hero-img" src="' + esc(c.coverUrl || (global.FodPlates ? global.FodPlates.campaignHero(c.id) : DEFAULT_PLATE)) + '" alt="" loading="eager">' +
       '<div class="cw-ov-hero-body"><h2 class="cw-visually-hidden" id="ov-about">About this campaign</h2>' +
       (c.description ? '<p class="cw-ov-lead">“' + esc(c.description) + '”</p>' : '<p class="cw-ov-lead cw-ov-lead-empty">No description yet.' + (ctx.isDm ? ' <a href="#settings">Add one in Campaign Settings</a>.' : '') + '</p>') +
       '<dl class="cw-ov-facts">' + rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></div></section>';
@@ -111,7 +111,9 @@
     var c = ctx.campaign;
     var rows = c.roster.map(function (m) {
       var s = m.role === 'owner' ? null : P().summarize(m.character, c);
-      return '<li class="cw-party-row">' + P().avatarHtml(m, 'cw-avatar') + '<div><strong>' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</strong>' +
+      // a player's row shows their character's portrait (their own, or the class plate), as in the Design System mock
+      var pic = s ? P().portraitOf(m.character, s.className) : null;
+      return '<li class="cw-party-row">' + (pic ? '<img class="cw-avatar cw-avatar-portrait" src="' + esc(pic) + '" alt="">' : P().avatarHtml(m, 'cw-avatar')) + '<div><strong>' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</strong>' +
         '<span class="cw-muted">' + (m.role === 'owner' ? 'Dungeon Master' : s ? esc(m.characterName + ' · ' + s.short) : 'No character yet') + '</span></div></li>';
     }).join('');
     return '<section class="cw-card"><div class="cw-card-head"><h2 class="cw-card-title">Party</h2><a class="cw-link" href="#characters">Open Party</a></div><ul class="cw-party">' + rows + '</ul></section>';

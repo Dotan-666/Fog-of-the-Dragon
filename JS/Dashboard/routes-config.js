@@ -45,6 +45,10 @@
   // Homebrew (sidebar: Homebrew → #grimoire). The renderer is shared with Monsters & Spells.
   var HOMEBREW_SCRIPTS = ['character-engine/data/srd-5.2.1-core.js', 'Dashboard/compendium/compendium-render.js', 'Dashboard/homebrew/homebrew-model.js', 'Dashboard/content-images.js', 'Dashboard/homebrew/homebrew-store.js'];
 
+  // Each of these pages has its own Foggie (opened beside the page, not the #foggy studio): the shared panel frame, plus the
+  // page's Foggie. Generation goes through foggy-service.js only (Edge Functions; no AI in the browser). Styles: foggy.css.
+  var FOGGIE_SCRIPTS = ['Dashboard/foggy/foggy-service.js', 'Dashboard/foggy/foggie-panel.js'];
+
   // Script sets the Campaign workspace (Pages/campaign.html) reuses, so the lists exist once.
   global.FogScriptSets = { CHARACTER: CHARACTER_SCRIPTS, MUSIC: MUSIC_SCRIPTS };
 
@@ -146,9 +150,10 @@
     },
     music: {
       fragment: 'music.html',
-      styles: ['music.css'],
+      styles: ['music.css', 'foggy.css'],
       // The player keeps playing after you leave the page (these scripts stay loaded).
-      scripts: MUSIC_SCRIPTS.concat(['Dashboard/music/music-page.js']),
+      // Plan with Foggie reads one of your adventures (adventure store) and suggests tracks from this library.
+      scripts: MUSIC_SCRIPTS.concat(['Dashboard/adventures/adventure-model.js', 'Dashboard/adventures/adventure-store.js'], FOGGIE_SCRIPTS, ['Dashboard/foggy/foggie-music.js', 'Dashboard/music/music-page.js']),
       initName: 'music',
       alwaysReload: true,
     },
@@ -163,8 +168,8 @@
     },
     adventures: {
       fragment: 'adventures.html',
-      styles: ['adventures.css'],
-      scripts: ['Dashboard/adventures/adventure-model.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js', 'Dashboard/adventures/adventures-library.js'],
+      styles: ['adventures.css', 'foggy.css'],
+      scripts: ['Dashboard/adventures/adventure-model.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js'].concat(FOGGIE_SCRIPTS, ['Dashboard/foggy/foggie-adventures.js', 'Dashboard/adventures/adventures-library.js']),
       initName: 'adventures',
       alwaysReload: true,
     },
@@ -178,8 +183,8 @@
     },
     grimoire: {
       fragment: 'homebrew.html',
-      styles: ['compendium.css', 'homebrew.css'],
-      scripts: HOMEBREW_SCRIPTS.concat(['Dashboard/homebrew/homebrew-library.js']),
+      styles: ['compendium.css', 'homebrew.css', 'foggy.css'],
+      scripts: HOMEBREW_SCRIPTS.concat(FOGGIE_SCRIPTS, ['Dashboard/foggy/foggie-homebrew.js', 'Dashboard/homebrew/homebrew-library.js']),
       initName: 'homebrew',
       alwaysReload: true,
     },
@@ -213,6 +218,7 @@
     },
     // Foggy: the AI assistant (chat, adventure writing, stat blocks, pictures and maps, music plans). AI runs only in the
     // Edge Functions; everything it makes is saved only when the user approves (JS/Dashboard/foggy/foggy-service.js).
+    // No page links here any more (Adventures, Homebrew and Music have their own Foggie); kept so old #foggy links work.
     // Dungeon Master Academy: #academy[/stage|lesson|quiz|practice/<id>] (content built from docs/academy/ by tools/build-academy.mjs)
     academy: {
       fragment: 'academy.html',

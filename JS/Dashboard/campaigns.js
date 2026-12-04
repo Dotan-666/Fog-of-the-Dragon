@@ -39,6 +39,8 @@
     if (global.FogCampaignStore.isSafeCoverUrl(c.coverUrl)) {
       return `<img src="${c.coverUrl}" alt="" class="campaign-artwork-img">`;
     }
+    // No cover of its own: the campaign's painted plate (the same scene as its Overview hero), or its initial if plates aren't loaded.
+    if (global.FodPlates) return `<img src="${esc(global.FodPlates.campaignCover(c.id))}" alt="" class="campaign-artwork-img" loading="lazy">`;
     const initial = (String(c.name || '').trim().replace(/^(the|a|an)\s+/i, '').charAt(0) || '?').toUpperCase();
     return `<div class="campaign-artwork-fallback" style="display: flex;" aria-hidden="true"><span class="fallback-title">${esc(initial)}</span></div>`;
   }

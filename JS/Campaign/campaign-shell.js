@@ -84,9 +84,10 @@
       if (!items.length) return '';
       var hasActive = items.indexOf(active) >= 0;
       var isCollapsed = collapsed[g] && !hasActive;
-      return '<div class="nav-group' + (isCollapsed ? ' nav-group-collapsed' : '') + '" data-nav-group="' + esc(g) + '">' +
-        '<button type="button" class="nav-group-toggle" data-toggle-group="' + esc(g) + '">' +
-        '<span class="nav-group-title">' + esc(g.toUpperCase()) + '</span>' + chevron + '</button>' +
+      // a group without a name is a plain list: no title, nothing to fold
+      return '<div class="nav-group' + (g && isCollapsed ? ' nav-group-collapsed' : '') + '" data-nav-group="' + esc(g) + '">' +
+        (g ? '<button type="button" class="nav-group-toggle" data-toggle-group="' + esc(g) + '">' +
+        '<span class="nav-group-title">' + esc(g.toUpperCase()) + '</span>' + chevron + '</button>' : '') +
         '<div class="nav-group-items">' + items.map(function (k) {
         var badge = k === 'feed' && unread > 0 ? '<span class="cw-badge" aria-label="' + unread + ' new messages">' + (unread > 9 ? '9+' : unread) + '</span>' : '';
         if (k === 'combat' && ctx.__combatLive) badge = '<span class="cw-badge cw-badge-live">Live</span>';

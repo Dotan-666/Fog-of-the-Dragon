@@ -165,11 +165,8 @@
   function setActiveNav(route) {
     var config = getRouteConfig(route);
     var navPage = (config && config.nav) || route.name;
-    // The sidebar's Shop group points at two Marketplace views: the free Originals (and the library they go to) and the Store.
-    if (route.name === 'marketplace') {
-      var v = route.params.view || 'store';
-      navPage = /^(originals|original|library)$/.test(v) ? 'marketplace/originals' : /^(store|item)$/.test(v) ? 'marketplace/store' : '';
-    }
+    // The Marketplace has no sidebar entry (2026-12-04): its header icon shows it is open (below).
+    if (route.name === 'marketplace') navPage = '';
     document.querySelectorAll('.fod-dragon-nav[data-page]').forEach(function (el) {
       el.classList.toggle('nav-item-active', el.getAttribute('data-page') === navPage);
     });

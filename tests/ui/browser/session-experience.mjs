@@ -25,19 +25,17 @@ await run('nav: adventure → monster → back', async () => {
   await go(page, q('dm', '&reset=1&dmplan=fogger-of-the-dragons'), 'content/s3');
   await seedEncounter();
   await go(page, q('dm', '&dmplan=fogger-of-the-dragons'), 'content/s3');
-  await page.waitForSelector('#ct-enc .enc-item', { timeout: 15000 });
-  check('Encounters: the adventure’s encounter is listed with Start encounter (DM)', /Ambush at the ford/.test(await text(page, '#ct-enc')) && await has('[data-enc-act="start"]'));
-  check('Referenced monster: an in-app link (same tab) plus an OPTIONAL ↗ new-tab link', await has('#ct-enc a.cw-ref-in') && await page.$eval('#ct-enc a.cw-ref-in', (a) => !a.target) && await page.$eval('#ct-enc a.cw-newtab', (a) => a.target === '_blank' && /tab=1/.test(a.href)));
-  await page.evaluate(() => window.scrollTo(0, 200));
-  await tap('#ct-enc a.cw-ref-in', 900);
+  await page.waitForSelector('.cw-content .cw-modebar', { timeout: 15000 });
+  check('No Encounters panel on the campaign Adventure page (owner, 2026-12-04)', !(await has('#ct-enc-card')) && !(await has('#ct-enc')));
+  // A reference link from the adventure (the same in-app link the reader and the editor build)
+  await page.evaluate(() => window.FogCampaignReturn.go('bestiary', ['monster', 'srd:goblin-warrior'], 'The Drowned Keep'));
   await waitHash(/^#bestiary\/monster\//);
   check('Monster opens in the Bestiary of the same tab, with the origin in the address', /from=content\/s3/.test(await hash()), await hash());
   check('“← Back to The Drowned Keep” is shown', /Back to The Drowned Keep/.test(await bar()), await bar());
   check('The monster’s stat block is shown', /Goblin Warrior/.test(await text(page, '#bs-detail')));
   await tap('.cw-return [data-fog-back]', 1200);
   check('Back returns to the exact adventure section', (await hash()) === '#content/s3', await hash());
-  await page.waitForSelector('#ct-enc .enc-item', { timeout: 15000 });
-  check('… with the Encounters card still open', await page.$eval('#ct-enc-card', (d) => d.open));
+  await page.waitForSelector('.cw-content .cw-modebar', { timeout: 15000 });
   await page.goForward(); await sleep(1200);
   check('Browser Forward goes to the monster again (with its Back bar)', /^#bestiary\/monster\//.test(await hash()) && /Back to The Drowned Keep/.test(await bar()), await hash());
   await page.goBack(); await sleep(1200);

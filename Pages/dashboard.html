@@ -146,9 +146,11 @@
 
   <div class="sidebar-scroll-container">
     <nav class="sidebar-nav">
-      <!-- Groups as in the approved design (DESIGN_SYSTEM_VISUAL.html, Navigation). Foggy has no sidebar entry: it opens
-           where it helps (adventures, homebrew, session preparation). The #foggy route still exists. -->
+      <!-- Four groups (owner, 2026-12-04: "the fewest tabs", then at most 3 groups, then "restore the settings, profile & upgrade
+           tabs … you can make a fourth tab group"). Marketplace and Store open from the header icons; Billing from the account menu;
+           Foggie opens inside the pages he helps (Adventures, Homebrew, Music). Their routes are unchanged. -->
       <div class="nav-group">
+        <span class="nav-group-title">PLAY</span>
         <a href="#" class="fod-nav-item fod-dragon-nav nav-item-active" data-page="campaigns">
           <div class="fod-dragon-layer">
             <img src="../Assets/Pictures/fog-dragon-frames/start.png" class="fod-dragon-frame fod-dragon-idle" alt="" />
@@ -161,12 +163,6 @@
           <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
           <span class="fod-nav-label">Campaigns</span>
         </a>
-      </div>
-
-      <div class="nav-separator"></div>
-
-      <div class="nav-group">
-        <span class="nav-group-title">PLAY</span>
         <a href="#" class="fod-nav-item fod-dragon-nav" data-page="characters">
           <div class="fod-dragon-layer">
             <img src="../Assets/Pictures/fog-dragon-frames/start.png" class="fod-dragon-frame fod-dragon-idle" alt="" />
@@ -180,9 +176,6 @@
           <span class="fod-nav-label">Characters</span>
         </a>
       </div>
-
-      <div class="nav-separator"></div>
-
       <div class="nav-group">
         <span class="nav-group-title">CREATE</span>
         <a href="#" class="fod-nav-item fod-dragon-nav" data-page="adventures">
@@ -222,9 +215,6 @@
           <span class="fod-nav-label">Music</span>
         </a>
       </div>
-
-      <div class="nav-separator"></div>
-
       <div class="nav-group">
         <span class="nav-group-title">REFERENCE</span>
         <a href="#" class="fod-nav-item fod-dragon-nav" data-page="bestiary-spells">
@@ -254,39 +244,6 @@
         </a>
         -->
       </div>
-
-      <div class="nav-separator"></div>
-
-      <div class="nav-group">
-        <span class="nav-group-title">SHOP</span>
-        <a href="#" class="fod-nav-item fod-dragon-nav" data-page="marketplace/originals">
-          <div class="fod-dragon-layer">
-            <img src="../Assets/Pictures/fog-dragon-frames/start.png" class="fod-dragon-frame fod-dragon-idle" alt="" />
-            <video class="fod-dragon-video" muted playsinline preload="auto">
-              <source src="../Assets/Videos/dragonV.mp4" type="video/mp4">
-            </video>
-            <img src="../Assets/Pictures/fog-dragon-frames/end.png" class="fod-dragon-frame fod-dragon-final" alt="" />
-            <div class="fod-dragon-mask"></div>
-          </div>
-          <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          <span class="fod-nav-label">Marketplace</span>
-        </a>
-        <a href="#" class="fod-nav-item fod-dragon-nav" data-page="marketplace/store">
-          <div class="fod-dragon-layer">
-            <img src="../Assets/Pictures/fog-dragon-frames/start.png" class="fod-dragon-frame fod-dragon-idle" alt="" />
-            <video class="fod-dragon-video" muted playsinline preload="auto">
-              <source src="../Assets/Videos/dragonV.mp4" type="video/mp4">
-            </video>
-            <img src="../Assets/Pictures/fog-dragon-frames/end.png" class="fod-dragon-frame fod-dragon-final" alt="" />
-            <div class="fod-dragon-mask"></div>
-          </div>
-          <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg>
-          <span class="fod-nav-label">Store</span>
-        </a>
-      </div>
-
-      <div class="nav-separator"></div>
-
       <div class="nav-group">
         <span class="nav-group-title">ACCOUNT</span>
         <a href="#" class="fod-nav-item fod-dragon-nav" data-page="profile">
@@ -348,6 +305,7 @@
   <script src="../JS/Dashboard/router.js"></script>
   <script src="../JS/campaign-notifications.js"></script>
   <script src="../JS/fod-ui.js"></script><!-- shared dialogs and toasts (Design System) -->
+  <script src="../JS/fod-plates.js"></script><!-- painted plates for things without a picture (Design System §8) -->
   <script src="../JS/fod-shell.js"></script>
   <script src="../JS/fog-footer.js"></script>
   <script src="../JS/dashboard.js"></script>

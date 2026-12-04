@@ -114,10 +114,13 @@
       '<p><strong>' + escapeHtml(w.mastery) + '.</strong> ' + escapeHtml(txt) + '</p>';
   }
 
-  function portraitHtml(dataUrl, cls) {
+  /** className (optional): without an uploaded portrait, the class's painted portrait is shown (FodPlates, Design System §8). */
+  function portraitHtml(dataUrl, cls, className) {
     if (dataUrl && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
       return '<img class="' + (cls || '') + '" src="' + dataUrl + '" alt="">';
     }
+    var plate = className && global.FodPlates ? global.FodPlates.portrait(className) : null;
+    if (plate) return '<img class="' + (cls ? cls + ' ' : '') + 'portrait-plate" src="' + escapeHtml(plate) + '" alt="" loading="lazy">';
     return '<svg class="portrait-placeholder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
   }
 

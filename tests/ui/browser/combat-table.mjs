@@ -2,7 +2,7 @@
  * Browser test (Playwright) for Combat at the table, on the campaign harness:
  *   - the plan split: the tracker is free; Foggy Assist needs Adventurer (dungeon-master), Full Auto needs Dungeon Master
  *     (fogger-of-the-dragons); locked modes stay visible with their plan and a link to the plans; no PRO tag on Combat.
- *   - one bar with every control in sight (no "More" menu): Undo, Previous, Pause, Map, End combat, Next turn; the
+ *   - one bar with every control in sight (no "More" menu): Undo, Map, End combat, Next turn (no Previous or Pause); the
  *     Party / Monsters settings row; "Add creature" at the end of the turn order.
  *   - quick hit points (from a creature's panel), Undo, keyboard shortcuts, death saving throws, massive damage,
  *     concentration checks, condition durations and rules, Reactions, Legendary Action uses, recharges, creatures joining
@@ -13,6 +13,10 @@
  *     the players' read-only result.
  *   - at the table / online, the floating map with the speed limit (DM moves any token, a player only their own on their
  *     turn when the map allows it).
+ *   - the empty page (DM and player), the setup checklist (Party toggles, grouped monsters with − / +, How you play,
+ *     Initiative with who is missing, Map; states in words; the summary line; one Start that explains what blocks it).
+ *   - the Map button: the DM with any map (not shown: "Show to players", "Add tokens", free placement in setup), a player
+ *     only with a shown map; in setup, in the bar and the turn card during the fight, never on the result.
  *   - the players' view, Encounters → Combat (2024 budgets), the Bestiary route, phone width, Dark and Light.
  *
  * Setup: serve the repository root over HTTP (python -m http.server 8123), then
@@ -57,7 +61,10 @@ const who = async (name) => (await enc()).combatants.find((c) => c.name === name
 const nameOfTurn = async () => { const e = await enc(); const c = e.combatants.find((x) => x.id === e.turnId); return c ? c.name : null; };
 const setInit = async (id, v) => { await page.fill(`#ini-${id}`, String(v)); await page.dispatchEvent(`#ini-${id}`, 'change'); await sleep(150); };
 const setVal = async (sel, v) => { await page.fill(sel, String(v)); await page.dispatchEvent(sel, 'change'); await sleep(250); };
+/** Set up: every character of the campaign joins the fight (step 1, one toggle each). */
+const addParty = async () => { for (let i = 0; i < 8; i++) { const b = await page.$('[data-cb="party-toggle"][aria-pressed="false"]'); if (!b) break; await b.click(); await sleep(300); } };
 const addMonster = async (q, n = 1) => {
+  if (await has('details.cf-addmon:not([open])')) { await page.click('details.cf-addmon > summary'); await sleep(200); }
   await page.fill('#cb-search', q); await sleep(300);
   if (n > 1) await page.fill('[data-count]', String(n));
   await tap('[data-cb="addmonster"]');
@@ -77,7 +84,7 @@ const shot = async (name, w, h) => { await page.setViewportSize({ width: w, heig
 /** A fresh fight: the party plus monsters, initiative in the given order, where the party plays, then Start. */
 async function freshFight({ plan = 'dungeon-master', monsters = [['goblin warrior', 1]], order = {}, mode = 'table' } = {}) {
   await go(`dm&reset=1&dmplan=${plan}`);
-  await tap('[data-cb="new"]', 400); await tap('[data-cb="addparty"]', 400);
+  await tap('[data-cb="new"]', 400); await addParty();
   for (const [q, n] of monsters) await addMonster(q, n);
   const ids = {};
   (await enc()).combatants.forEach((c) => { ids[c.name] = c.id; });
@@ -109,7 +116,7 @@ async function dragToken(tid, x, y) {
 await run('free plan: modes', async () => {
   await go('dm&reset=1&dmplan=warlord');
   const nav = await page.$$eval('.fod-nav-label', (l) => l.map((x) => [x.innerText, !!x.parentElement.querySelector('.nav-pro-tag')]));
-  check('Sidebar: Combat and Encounters carry no PRO tag (the basic tracker is free)', nav.some(([n, p]) => n === 'Combat' && !p) && nav.some(([n, p]) => n === 'Encounters' && !p), JSON.stringify(nav));
+  check('Sidebar: Combat carries no PRO tag (the basic tracker is free); the Encounter Builder, if listed, neither', nav.some(([n, p]) => n === 'Combat' && !p) && !nav.some(([n, p]) => /Encounter/.test(n) && p), JSON.stringify(nav));
   await tap('[data-cb="new"]');
   const modes = await page.$$eval('[data-cb="mode"]', (l) => l.map((b) => [b.dataset.mode, b.classList.contains('is-locked'), b.getAttribute('aria-pressed'), b.innerText.replace(/\s+/g, ' ')]));
   check('Free: Manual is on; Foggy Assist and Full Auto are visible, locked and tagged with their plan', modes.length === 3 && modes[0][2] === 'true' && modes[1][1] && modes[2][1] && /Adventurer/i.test(modes[1][3]) && /Dungeon Master/i.test(modes[2][3]), JSON.stringify(modes));
@@ -118,12 +125,12 @@ await run('free plan: modes', async () => {
   const href = await page.$eval('.cw-locknote a', (a) => a.getAttribute('href')).catch(() => '');
   check('Free: a locked mode explains the plan it needs and links to the plans (never a dead control)', /Full Auto.*Dungeon Master/.test(note) && /upgrade/.test(href) && (await enc()).autoMode === undefined, note + ' ' + href);
   await tap('[data-cb="lock-close"]');
-  check('Set up: "Where is the party?" offers At the table / Online; without a call it starts At the table', await has('.cf-setup-modes [data-cb="playmode"][data-mode="online"]') && await has('.cf-setup-modes [data-cb="playmode"][data-mode="table"][aria-pressed="true"]'));
+  check('Set up: "How you play" offers At the table / Online; without a call it starts At the table', await has('.cf-checklist [data-cb="playmode"][data-mode="online"]') && await has('.cf-checklist [data-cb="playmode"][data-mode="table"][aria-pressed="true"]'));
 });
 
 let ids = {};
 await run('free plan: a full fight', async () => {
-  await tap('[data-cb="addparty"]');
+  await addParty();
   await addMonster('goblin warrior', 2);
   await addMonster('red dragon wyrmling');
   const e0 = await enc();
@@ -136,15 +143,12 @@ await run('free plan: a full fight', async () => {
 
   // one bar, no menu
   const bar = await page.$$eval('.cf-bar [data-cb]', (l) => l.map((b) => b.dataset.cb));
-  check('No "More" menu: every control is in the bar (Undo, Previous, Pause, End combat, Next turn)', !(await has('.cf-menu')) && ['undo', 'prev', 'pause', 'end', 'next'].every((k) => bar.includes(k)), JSON.stringify(bar));
+  check('No "More" menu: every control is in the bar (Undo, End combat, Next turn)', !(await has('.cf-menu')) && ['undo', 'end', 'next'].every((k) => bar.includes(k)), JSON.stringify(bar));
+  check('No Previous or Pause button (owner, 2026-12-04)', !bar.includes('prev') && !bar.includes('pause') && !bar.includes('resume'), JSON.stringify(bar));
   check('The End combat button is marked destructive, with an icon and a word', /End combat/.test(await text('.cf-bar .btn-danger[data-cb="end"]')) && await has('.cf-bar .btn-danger[data-cb="end"] svg'));
   check('No shared map: no Map button', !(await has('[data-cb="map-toggle"]')));
   check('Settings row: where the party plays and who plays the monsters', await has('.cf-settings [data-cb="playmode"]') && await has('.cf-settings [data-cb="mode"]'));
   check('"Add creature" sits at the end of the turn order', await has('.cf-strip li:last-child [data-cb="add-open"]'));
-  await tap('.cf-bar [data-cb="pause"]');
-  check('Pause: the bar says Paused, Next turn is gone, Resume is offered', (await enc()).paused === true && await has('.cf-bar [data-cb="resume"]') && !(await has('.cf-bar [data-cb="next"]')));
-  await tap('.cf-bar [data-cb="resume"]');
-  check('Resume', (await enc()).paused === false && await has('.cf-bar [data-cb="next"]'));
 
   // quick hit points + undo
   await quick(ids['Goblin Warrior 2'], 4);
@@ -158,16 +162,14 @@ await run('free plan: a full fight', async () => {
   await page.fill(`[data-qhp="${ids['Goblin Warrior 2']}"]`, '3'); await page.press(`[data-qhp="${ids['Goblin Warrior 2']}"]`, 'Enter'); await sleep(300);
   check('Enter in the quick box deals damage', (await who('Goblin Warrior 2')).hp === 5);
 
-  // keyboard shortcuts and the Previous button
+  // keyboard shortcuts (P no longer moves back: there is no Previous)
   await page.click('.cw-page-title'); await page.keyboard.press('n'); await sleep(400);
   check('N moves to the next turn', (await enc()).turnId === ids['Brienne Ashford']);
   await page.keyboard.press('p'); await sleep(400);
-  check('P goes back a turn', (await enc()).turnId === ids['Goblin Warrior 1']);
+  check('P does nothing now', (await enc()).turnId === ids['Brienne Ashford']);
   await page.keyboard.press('u'); await sleep(400);
-  check('U undoes (the move back)', (await enc()).turnId === ids['Brienne Ashford']);
-  await tap('.cf-bar [data-cb="prev"]', 400);
-  check('The Previous button goes back a turn', (await enc()).turnId === ids['Goblin Warrior 1']);
-  await tap('.cf-bar [data-cb="undo"]', 400);
+  check('U undoes (the Next turn)', (await enc()).turnId === ids['Goblin Warrior 1']);
+  await page.keyboard.press('n'); await sleep(400);
 
   // condition with a duration, its rules text
   await openPanel(ids['Goblin Warrior 2']);
@@ -402,6 +404,80 @@ await run('at the table or online', async () => {
   await go('dm&dmplan=dungeon-master');
   await sleep(600);
   check('"End my turn" is applied by the DM\'s screen', (await enc()).turnId === f['Goblin Warrior'] && /Brienne Ashford's turn ends/.test(await logText()), await logText());
+});
+
+// ---- the setup checklist, the empty page and the Map button --------------------------------------------------------------
+/** A 12 × 8 map without tokens; shown to players only when asked. */
+const addMap = (show) => page.evaluate(async ([A, show]) => {
+  const c = document.createElement('canvas'); c.width = 240; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#3a3026'; g.fillRect(0, 0, 240, 160);
+  const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg'));
+  const up = await FogCampaignData.uploadMapImage(A, new File([blob], 'm.jpg', { type: 'image/jpeg' }));
+  const s = await FogCampaignData.saveMap(A, { key: 'crypt', title: 'The flooded crypt', imagePath: up.path, grid: { cols: 12, rows: 8 }, tokens: [], hidden: [], playersMove: true }, null);
+  if (show) await FogCampaignData.showMap(A, s.id);
+}, [A, show]);
+const openDock = async (sel) => { if (!(await has('#cf-mapdock'))) await tap(sel, 500); };
+await run('setup checklist and the Map button', async () => {
+  await page.evaluate(() => localStorage.setItem('fog_combat_map_open', '0'));
+  await go('dm&reset=1&dmplan=dungeon-master');
+  check('Empty Combat (DM): an H3, one line and one primary, "Set up an encounter" (the Encounter Builder beside it)', /No encounter yet/.test(await text('.cw-empty-lg h3')) && (await page.$$('.cw-empty-lg .btn-primary')).length === 1 && await has('.cw-empty-lg .btn-primary[data-cb="new"]') && await has('.cw-empty-lg a[href="#encounterBuilder"]'));
+  await go('p1');
+  check('Empty Combat (player): its own line and no button', /No fight right now/.test(await text('.cw-empty-lg h3')) && !(await has('.cw-empty-lg .btn')));
+  await go('dm&dmplan=dungeon-master');
+  await tap('[data-cb="new"]', 400);
+  const titles = await page.$$eval('.cf-checklist > .cf-cstep .cf-cstep-title', (l) => l.map((x) => x.textContent));
+  check('Setup is one numbered checklist: Party, Monsters, How you play, Initiative (no Map step without a map)', titles.length === 4 && /Party/.test(titles[0]) && /Monsters/.test(titles[1]) && /How you play/.test(titles[2]) && /Initiative/.test(titles[3]), JSON.stringify(titles));
+  const states = await page.$$eval('.cf-cstate', (l) => l.map((x) => x.innerText));
+  check('Every step says its state in words', states.length === 4 && states.every((t) => /^(Done|Needs attention|Optional)/.test(t)), JSON.stringify(states));
+  check('Nobody yet: Start is disabled, with the reason next to it', await page.$eval('[data-cb="start"]', (b) => b.disabled) && /at least two/.test(await text('#cf-setup-why')));
+  check('Step 2 leads to the Encounter Builder', await has('.cf-checklist a[href="#encounterBuilder"]'));
+  check('Step 3 explains At the table / Online in one sentence, beside who plays the monsters', /At the table you type the real dice/.test(await text('.cf-checklist')) && await has('.cf-checklist [data-cb="mode"]'));
+  await tap('[data-cb="party-toggle"]', 300);
+  check('Party: a toggle puts that character in the fight, and the step says so', (await enc()).combatants.filter((c) => c.kind === 'pc').length === 1 && /Done\s*·\s*1 of 2 characters/.test(await text('.cf-cstep:nth-child(1) .cf-cstate')), await text('.cf-cstep:nth-child(1) .cf-cstate'));
+  await tap('[data-cb="party-toggle"][aria-pressed="true"]', 300);
+  check('...and takes them out again', (await enc()).combatants.filter((c) => c.kind === 'pc').length === 0);
+  await addParty();
+  await addMonster('goblin warrior', 2);
+  check('Monsters: grouped by stat block with a count ("2 × Goblin Warrior")', /2 ×/.test(await text('.cf-group')) && /Goblin Warrior/.test(await text('.cf-group')));
+  await tap('.cf-group [data-cb="group-more"]', 300);
+  check('"+" adds one more, numbered after the others', !!(await who('Goblin Warrior 3')));
+  await tap('.cf-group [data-cb="group-less"]', 300);
+  check('"−" takes one away', !(await who('Goblin Warrior 3')) && (await enc()).combatants.filter((c) => c.kind === 'monster').length === 2);
+  const sum = await text('#cf-setup-sum');
+  check('The summary line: characters vs monsters · how you play · initiative', /2 characters vs 2 monsters · At the table · 2 initiatives missing/.test(sum), sum);
+  check('Initiative: the characters still missing are named, in words', /Missing:.*Brienne Ashford.*Tobias Vell/.test(await text('.cf-miss-line')) && /Needs attention/.test(await text('.cf-cstep:nth-child(4) .cf-cstate')));
+  check('Start stays enabled and says what it will do', !(await page.$eval('[data-cb="start"]', (b) => b.disabled)) && /Start offers to roll it/.test(await text('#cf-setup-why')));
+  await tap('[data-cb="rollmissing"]', 400);
+  check('"Roll for everyone missing" gives everybody initiative; the summary says ready', (await enc()).combatants.every((c) => c.initiative != null) && /initiative ready/.test(await text('#cf-setup-sum')) && /Done/.test(await text('.cf-cstep:nth-child(4) .cf-cstate')));
+  check('One crimson primary in the setup (Start combat)', (await page.$$('.cf-setup .btn-primary')).length === 1);
+  check('No map in the campaign: no Map step, no Map button', !(await has('[data-cb="map-toggle"]')) && (await page.$$('.cf-cstep')).length === 4);
+
+  await addMap(false);
+  await go('dm&dmplan=dungeon-master');
+  check('DM, a map that isn\'t shown: step 5 "Map" with a secondary "Map" button and its icon', (await page.$$('.cf-cstep')).length === 5 && /Map/.test(await text('.cf-checklist [data-cb="map-toggle"].btn-secondary')) && await has('.cf-checklist [data-cb="map-toggle"] svg'));
+  await openDock('.cf-checklist [data-cb="map-toggle"]');
+  check('The panel opens that map, says it isn\'t shown and offers "Show to players"', /The flooded crypt/.test(await text('.cf-mapdock')) && /Not shown to players/.test(await text('.cf-mapdock')) && await has('.cf-mapdock [data-cb="map-show"]'));
+  await go('p1');
+  check('Player, no map shown: no Map button', !(await has('[data-cb="map-toggle"]')));
+  await go('dm&dmplan=dungeon-master');
+  await openDock('.cf-checklist [data-cb="map-toggle"]');
+  await tap('.cf-mapdock [data-cb="map-sync"]', 900);
+  let st = await page.evaluate(() => __mock.state());
+  check('"Add tokens" puts every creature of the fight on the map', st.maps[0].tokens.length + ((st.mapHidden || {})[st.maps[0].id] || []).length === 4, JSON.stringify(st.maps[0].tokens.length));
+  const g1 = await who('Goblin Warrior 1');
+  const tid = st.maps[0].tokens.find((t) => t.combatantId === g1.id).id;
+  await dragToken(tid, 1, 6);
+  check('Setup: the DM moves a token freely (no movement limit before Start)', JSON.stringify(await tokenAt(tid)) === '[1,6]', JSON.stringify(await tokenAt(tid)));
+  await tap('.cf-mapdock [data-cb="map-show"]', 900);
+  st = await page.evaluate(() => __mock.state());
+  check('"Show to players" shows it to everyone', st.mapView[A] === st.maps[0].id && /Shown to players/.test(await text('.cf-mapdock')));
+  await go('p1');
+  check('Player, setup, a map shown: the Map button is in the bar', await has('.cf-bar [data-cb="map-toggle"]'));
+  await go('dm&dmplan=dungeon-master');
+  await tap('[data-cb="start"]', 600); await confirmIfAsked();
+  check('Fight: the Map button is in the bar and in the turn card', await has('.cf-bar [data-cb="map-toggle"]') && await has('#cf-turn [data-cb="map-toggle"]'));
+  await tap('.cf-bar [data-cb="end"]', 300); await confirmIfAsked();
+  check('The result screen: no Map button and no map panel', (await enc()).status === 'ended' && !(await has('[data-cb="map-toggle"]')) && !(await has('#cf-mapdock')));
+  await page.evaluate(() => localStorage.setItem('fog_combat_map_open', '0'));
 });
 
 // ---- the floating map and the speed limit ------------------------------------------------------------------------------

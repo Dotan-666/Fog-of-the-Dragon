@@ -2,17 +2,22 @@
  * FOD art pipeline (DESIGN_SYSTEM_VISUAL.html, section 8 "Image pipeline", option 1): Gemini candidates, a person picks.
  *
  *   node tools/build-art.mjs plan                         list the manifest (tools/art-manifest.json) and its status
- *   node tools/build-art.mjs generate <id,id,…> [--n 1] --max-usd 1.00
- *                                                         asks Gemini for candidates of those assets; refuses to start if the
- *                                                         estimated cost is above --max-usd. Candidates go to art-candidates/
- *                                                         (untracked), never over existing files.
+ *   node tools/build-art.mjs generate <id,id,…|pending> --max-usd 14 [--budget-total 14.9] [--concurrency 4]
+ *                                                         asks Gemini for one candidate per asset ("pending" = every asset not
+ *                                                         yet generated). Refuses to start if the estimate is above --max-usd,
+ *                                                         and never starts a request that could take the running total in
+ *                                                         art-candidates/spend.json past --budget-total (the hard cap).
+ *                                                         Candidates go to art-candidates/ (untracked), never over existing files.
  *   node tools/build-art.mjs sheet                        writes art-candidates/contact-sheet.html: today's image beside each candidate
  *   node tools/build-art.mjs approve <id> <candidate-file> converts that candidate to WebP (Chrome, through puppeteer-core) and moves
  *                                                         it to the asset's target path; logs model and prompt in
  *                                                         Assets/Images/ART-ATTRIBUTION.md and marks the asset approved.
+ *   node tools/build-art.mjs approve-latest <id,id,…|candidates>
+ *                                                         the same for the newest candidate of each asset, in one Chrome session
+ *                                                         (after a person has checked the contact sheet).
  *
  * The key comes from the developer's environment (GEMINI_API_KEY) and is never written anywhere. Every request is logged in
- * art-candidates/spend.json with its estimated cost. Model pinned below; prices as of 2026-11 (about US$0.034 per 1K image).
+ * art-candidates/spend.json. Model pinned below; price as documented 2026-11: about US$0.034 per 1K image, counted at US$0.039.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +29,8 @@ const OUT = path.join(ROOT, 'art-candidates');
 const SPEND = path.join(OUT, 'spend.json');
 const ATTRIBUTION = path.join(ROOT, 'Assets/Images/ART-ATTRIBUTION.md');
 const MODEL = process.env.FOD_ART_MODEL || 'gemini-nano-banana-2.1';
-const USD_PER_IMAGE = 0.034;
+// Price accounting: US$0.034 per 1K image as documented, counted at US$0.039 (15% margin) so the real bill stays under the cap.
+const COUNT_USD = 0.039;
 
 // The prompt blocks, word for word from DESIGN_SYSTEM_VISUAL.html (section 8).
 const FAMILY = {
@@ -38,48 +44,62 @@ const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8'))
 const writeJson = (f, v) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(v, null, 2) + '\n'); };
 const manifest = () => readJson(MANIFEST, { assets: [] });
 const promptFor = (a) => [`[SUBJECT] ${a.subject}`, FAMILY[a.family], COMPOSITION(a.ratio), EXCLUSIONS].join('\n');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function generate(ids, n, maxUsd) {
+async function oneRequest(a, key) {
+  const body = { contents: [{ role: 'user', parts: [{ text: promptFor(a) }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: a.ratio, imageSize: '1K' } } };
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(150000),
+      });
+      const json = await res.json().catch(() => ({}));
+      // A rate-limited request is refused before the model runs, so it isn't billed: wait and try again.
+      if (res.status === 429) { await sleep(5000 * attempt); continue; }
+      if (!res.ok) return { billed: res.status >= 500, ok: false, note: `HTTP ${res.status}: ${(json.error && json.error.message || '').slice(0, 200)}` };
+      const part = (json.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData || p.inline_data);
+      const data = part && (part.inlineData || part.inline_data);
+      if (!data || !data.data) return { billed: true, ok: false, usage: json.usageMetadata, note: 'No image in the answer' + (json.promptFeedback?.blockReason ? ` (${json.promptFeedback.blockReason})` : '') };
+      const ext = /jpe?g/.test(data.mimeType || data.mime_type || '') ? 'jpg' : 'png';
+      let file; let k = 1;
+      do { file = path.join(OUT, `${a.id}-${k}.${ext}`); k++; } while (fs.existsSync(file));
+      fs.writeFileSync(file, Buffer.from(data.data, 'base64'));
+      return { billed: true, ok: true, usage: json.usageMetadata, note: path.relative(ROOT, file) };
+    } catch (e) { return { billed: true, ok: false, note: 'Request failed: ' + e.message }; }
+  }
+  return { billed: false, ok: false, note: 'Rate limited four times; not sent' };
+}
+
+async function generate(ids, maxUsd, budgetTotal, concurrency) {
   const key = (process.env.GEMINI_API_KEY || '').trim();
   if (!key) { console.error('GEMINI_API_KEY is not set in this environment.'); process.exit(1); }
   const m = manifest();
-  const list = ids.map((id) => m.assets.find((a) => a.id === id) || (console.error('Not in the manifest:', id), process.exit(1)));
-  const estimate = list.length * n * USD_PER_IMAGE;
+  const list = ids[0] === 'pending' ? m.assets.filter((a) => a.status === 'pending')
+    : ids.map((id) => m.assets.find((a) => a.id === id) || (console.error('Not in the manifest:', id), process.exit(1)));
   const spend = readJson(SPEND, { total_usd: 0, requests: [] });
-  console.log(`${list.length * n} image(s) with ${MODEL}: about US$${estimate.toFixed(2)} (spent so far with this script: US$${spend.total_usd.toFixed(2)}).`);
+  const estimate = list.length * COUNT_USD;
+  console.log(`${list.length} image(s) with ${MODEL}: about US$${estimate.toFixed(2)} (counted at US$${COUNT_USD} each). Spent so far: US$${spend.total_usd.toFixed(2)}. Hard cap on the total: US$${budgetTotal.toFixed(2)}.`);
   if (!(maxUsd >= estimate)) { console.error(`Refusing: the estimate is above --max-usd ${maxUsd}.`); process.exit(1); }
   fs.mkdirSync(OUT, { recursive: true });
-  for (const a of list) {
-    for (let i = 1; i <= n; i++) {
-      const prompt = promptFor(a);
-      const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: a.ratio, imageSize: '1K' } } };
-      let ok = false, note = '';
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body), signal: AbortSignal.timeout(120000),
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) note = `HTTP ${res.status}: ${(json.error && json.error.message || '').slice(0, 200)}`;
-        const part = (json.candidates?.[0]?.content?.parts || []).find((p) => p.inlineData || p.inline_data);
-        const data = part && (part.inlineData || part.inline_data);
-        if (data && data.data) {
-          const ext = /jpe?g/.test(data.mimeType || data.mime_type || '') ? 'jpg' : 'png';
-          let file; let k = i;
-          do { file = path.join(OUT, `${a.id}-${k}.${ext}`); k++; } while (fs.existsSync(file));
-          fs.writeFileSync(file, Buffer.from(data.data, 'base64'));
-          ok = true; note = path.relative(ROOT, file);
-        } else if (!note) note = 'No image in the answer' + (json.promptFeedback?.blockReason ? ` (${json.promptFeedback.blockReason})` : '');
-      } catch (e) { note = 'Request failed: ' + e.message; }
-      // a request that reached the model is counted as spent, whether or not it returned an image
-      spend.total_usd = +(spend.total_usd + USD_PER_IMAGE).toFixed(4);
-      spend.requests.push({ at: new Date().toISOString(), id: a.id, model: MODEL, usd: USD_PER_IMAGE, ok, note });
+  let next = 0, stopped = false, done = 0;
+  async function worker() {
+    while (!stopped && next < list.length) {
+      // The hard cap: never start a request that could take the total past it. The cost is reserved before sending.
+      if (spend.total_usd + COUNT_USD > budgetTotal) { stopped = true; console.log('Stopped: the next request could pass the hard cap.'); return; }
+      const a = list[next++];
+      spend.total_usd = +(spend.total_usd + COUNT_USD).toFixed(4);
+      const r = await oneRequest(a, key);
+      if (!r.billed) spend.total_usd = +(spend.total_usd - COUNT_USD).toFixed(4);
+      spend.requests.push({ at: new Date().toISOString(), id: a.id, model: MODEL, usd: r.billed ? COUNT_USD : 0, ok: r.ok, note: r.note, usage: r.usage || null });
       writeJson(SPEND, spend);
-      console.log(ok ? `  ${a.id}: ${note}` : `  ${a.id}: FAILED ${note}`);
-      if (ok) a.status = a.status === 'approved' ? a.status : 'candidates';
+      if (r.ok && a.status !== 'approved') a.status = 'candidates';
+      writeJson(MANIFEST, m);
+      done++;
+      console.log(`[${done}/${list.length}] total US$${spend.total_usd.toFixed(2)} ${a.id}: ${r.ok ? r.note : 'FAILED ' + r.note}`);
     }
   }
-  writeJson(MANIFEST, m);
-  console.log(`Done. Total with this script: US$${spend.total_usd.toFixed(2)}. Next: node tools/build-art.mjs sheet`);
+  await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
+  console.log(`Done. Total with this script: US$${spend.total_usd.toFixed(2)}.`);
 }
 
 function sheet() {
@@ -101,38 +121,52 @@ figcaption{font-size:12px;color:#b8a89c;margin-top:6px;word-break:break-all}code
   console.log('Wrote', path.relative(ROOT, path.join(OUT, 'contact-sheet.html')));
 }
 
-async function approve(id, file) {
+function latestCandidate(id) {
+  if (!fs.existsSync(OUT)) return null;
+  const files = fs.readdirSync(OUT).filter((f) => f.startsWith(id + '-') && /^\d+\.(png|jpg)$/.test(f.slice(id.length + 1)));
+  files.sort((x, y) => parseInt(x.slice(id.length + 1), 10) - parseInt(y.slice(id.length + 1), 10));
+  return files.length ? files[files.length - 1] : null;
+}
+
+/** pairs: [[id, candidate file], ...]. Converts each to WebP in one Chrome session and moves it into place. */
+async function approveMany(pairs) {
   const m = manifest();
-  const a = m.assets.find((x) => x.id === id);
-  const src = path.join(OUT, path.basename(file || ''));
-  if (!a || !fs.existsSync(src)) { console.error('Usage: approve <id> <candidate file in art-candidates/>'); process.exit(1); }
   const mod = process.env.PUPPETEER_MODULE ? pathToFileURL(process.env.PUPPETEER_MODULE).href : 'puppeteer-core';
   const puppeteer = (await import(mod)).default;
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const page = await browser.newPage();
-  const dataUrl = 'data:image/' + (src.endsWith('.jpg') ? 'jpeg' : 'png') + ';base64,' + fs.readFileSync(src).toString('base64');
-  const webp = await page.evaluate(async (u, size) => {
-    const img = new Image(); img.src = u; await img.decode();
-    const c = document.createElement('canvas'); c.width = size; c.height = Math.round(size * img.naturalHeight / img.naturalWidth);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/webp', 0.86);
-  }, dataUrl, a.width || 768);
-  await browser.close();
-  const target = path.join(ROOT, a.target);
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, Buffer.from(webp.split(',')[1], 'base64'));
-  a.status = 'approved';
-  writeJson(MANIFEST, m);
-  const line = `| ${a.target} | ${MODEL} | ${new Date().toISOString().slice(0, 10)} | ${promptFor(a).replace(/\n/g, ' ').replace(/\|/g, '/')} |\n`;
   if (!fs.existsSync(ATTRIBUTION)) fs.writeFileSync(ATTRIBUTION, '# AI-generated art (Gemini)\n\nEach image was picked by a person from candidates made with tools/build-art.mjs.\n\n| File | Model | Date | Prompt |\n|---|---|---|---|\n');
-  fs.appendFileSync(ATTRIBUTION, line);
-  console.log('Approved', a.target);
+  for (const [id, file] of pairs) {
+    const a = m.assets.find((x) => x.id === id);
+    const src = path.join(OUT, path.basename(file || ''));
+    if (!a || !fs.existsSync(src)) { console.error('Skipped (no asset or candidate):', id, file); continue; }
+    const dataUrl = 'data:image/' + (src.endsWith('.jpg') ? 'jpeg' : 'png') + ';base64,' + fs.readFileSync(src).toString('base64');
+    const webp = await page.evaluate(async (u, size) => {
+      const img = new Image(); img.src = u; await img.decode();
+      const w = Math.min(size, img.naturalWidth); // never upscale
+      const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * img.naturalHeight / img.naturalWidth);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/webp', 0.86);
+    }, dataUrl, a.width || 768);
+    const target = path.join(ROOT, a.target);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, Buffer.from(webp.split(',')[1], 'base64'));
+    a.status = 'approved';
+    fs.appendFileSync(ATTRIBUTION, `| ${a.target} | ${MODEL} | ${new Date().toISOString().slice(0, 10)} | ${promptFor(a).replace(/\n/g, ' ').replace(/\|/g, '/')} |\n`);
+    console.log('Approved', a.target);
+  }
+  writeJson(MANIFEST, m);
+  await browser.close();
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name, d) => { const i = rest.indexOf('--' + name); return i >= 0 ? rest[i + 1] : d; };
-if (cmd === 'plan') manifest().assets.forEach((a) => console.log(`${a.status.padEnd(10)} ${a.id.padEnd(28)} ${a.family} ${a.ratio} ${a.target}`));
-else if (cmd === 'generate') await generate((rest[0] || '').split(',').filter(Boolean), Number(flag('n', 1)), Number(flag('max-usd', 0)));
+if (cmd === 'plan') manifest().assets.forEach((a) => console.log(`${a.status.padEnd(10)} ${a.id.padEnd(34)} ${a.family} ${a.ratio} ${a.target}`));
+else if (cmd === 'generate') await generate((rest[0] || '').split(',').filter(Boolean), Number(flag('max-usd', 0)), Number(flag('budget-total', 14.9)), Number(flag('concurrency', 1)));
 else if (cmd === 'sheet') sheet();
-else if (cmd === 'approve') await approve(rest[0], rest[1]);
-else console.log('Commands: plan · generate <ids> [--n 1] --max-usd <usd> · sheet · approve <id> <file>');
+else if (cmd === 'approve') await approveMany([[rest[0], rest[1]]]);
+else if (cmd === 'approve-latest') {
+  const ids = rest[0] === 'candidates' ? manifest().assets.filter((a) => a.status === 'candidates').map((a) => a.id) : (rest[0] || '').split(',').filter(Boolean);
+  await approveMany(ids.map((id) => [id, latestCandidate(id)]).filter((p) => p[1]));
+}
+else console.log('Commands: plan · generate <ids|pending> --max-usd <usd> [--budget-total 14.9] [--concurrency 4] · sheet · approve <id> <file> · approve-latest <ids|candidates>');

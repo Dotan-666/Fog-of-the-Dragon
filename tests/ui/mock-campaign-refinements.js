@@ -18,7 +18,8 @@
   var pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
   global.__mockInit = (global.__mockInit || []).concat(function (S) {
-    ['schedules', 'campaignHomebrew', 'memories', 'history', 'notifs'].forEach(function (k) { S[k] = S[k] || []; });
+    ['schedules', 'campaignHomebrew', 'memories', 'history', 'notifs', 'memberTimes'].forEach(function (k) { S[k] = S[k] || []; });
+    S.rhythms = S.rhythms || {};
     S.plans = S.plans || {};
     if (!S.plansSet) { S.plans[I.USERS.dm.id] = q.get('dmplan') || 'dungeon-master'; S.plansSet = true; }
     if (q.get('dmplan')) S.plans[I.USERS.dm.id] = q.get('dmplan');
@@ -112,19 +113,133 @@
   }
   function tryAutoPropose(r) {
     if (!r.autoPropose || r.status !== 'consensus') return false;
-    var slot = bestSlot(r);
+    var slot = r.rhythm
+      ? ((r.rhythmInfo && r.rhythmInfo.order) || []).find(function (id) { var sl = r.slots.find(function (x) { return x.id === id; }); return sl && (r.declinedSlots || []).indexOf(id) < 0 && new Date(sl.start) > new Date() && unanimous(r, id); }) || null
+      : bestSlot(r);
     if (!slot) return false;
     var hosts = r.hosts.filter(function (h) { return h.round === r.round && h.share && resps(r).some(function (x) { return x.userId === h.userId && x.canHost; }); });
     var fmt = null, host = null;
-    if (r.format !== 'online' && hosts.length === 1) { fmt = 'in_person'; host = hosts[0].userId; }
+    if (r.rhythm && r.format === 'in_person' && hosts.some(function (h) { return h.userId === r.createdBy; })) { fmt = 'in_person'; host = r.createdBy; }
+    else if (r.format !== 'online' && hosts.length === 1) { fmt = 'in_person'; host = hosts[0].userId; }
     else if (r.format !== 'in_person') fmt = 'online'; // Meeting in the Fog needs no link
     if (!fmt) return false;
     var version = (r.proposal ? r.proposal.version : 0) + 1;
     r.confirmations = r.confirmations.filter(function (x) { return x.round !== r.round; });
     r.proposal = { version: version, slot_id: slot, format: fmt, host_id: host, link: fmt === 'online' ? r.defaultLink || null : null, link_kind: fmt === 'online' ? (r.defaultLink ? 'manual' : 'fog') : null, auto: true };
     r.status = 'awaiting_confirmation';
-    notify(r.campaignId, 'Everyone agrees: please confirm ' + r.title, 'The best time for everyone was proposed automatically. Check it and confirm.', 'meetings/' + r.id);
+    if (r.rhythm) rhythmNotify(r, slot, true);
+    else notify(r.campaignId, 'Everyone agrees: please confirm ' + r.title, 'The best time for everyone was proposed automatically. Check it and confirm.', 'meetings/' + r.id);
     return true;
+  }
+
+  // ---------------------------------------------------------------------------- usual times and the rhythm
+  // (mirrors supabase/migrations/20261204120000_schedule_usual_times.sql; the ranking is FogScheduleModel's, which mirrors SQL)
+  function timesRow(cid, u, create) {
+    var row = S().memberTimes.find(function (t) { return t.c === cid && t.u === u; });
+    if (!row && create) { row = { c: cid, u: u, weekly: {}, busy: [], timeZone: null, setAt: null, nudgedAt: null, ask: null, updatedAt: new Date().toISOString() }; S().memberTimes.push(row); }
+    return row || null;
+  }
+  function timesOut(row) { return row ? { weekly: I.clone(row.weekly), busy: I.clone(row.busy), timeZone: row.timeZone, setAt: row.setAt, isSet: !!row.setAt, ask: row.ask ? I.clone(row.ask) : null, updatedAt: row.updatedAt } : null; }
+  function whenText(start, end, tz) {
+    var d = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' });
+    var t = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    return d.format(new Date(start)).replace(',', '') + ', ' + t.format(new Date(start)) + '–' + t.format(new Date(end)) + (tz === 'UTC' ? ' UTC' : '');
+  }
+  function addBusy(cid, u, from, to, note, source) {
+    var row = timesRow(cid, u, true);
+    to = to && to > from ? to : from;
+    if (row.busy.some(function (b) { return b.from <= from && (b.to || b.from) >= to; })) return false;
+    var yesterday = new Date(Date.now() - DAY).toISOString().slice(0, 10);
+    row.busy = row.busy.filter(function (b) { return (b.to || b.from) >= yesterday; });
+    var e = { from: from, to: to }; if (note) e.note = note; if (source) e.source = source;
+    row.busy.push(e);
+    row.busy.sort(function (a, b) { return a.from < b.from ? -1 : 1; });
+    if (row.busy.length > 60) row.busy = row.busy.slice(-60);
+    row.updatedAt = new Date().toISOString();
+    return true;
+  }
+  function rhythmNotify(r, slotId, auto) {
+    var sl = r.slots.find(function (x) { return x.id === slotId; });
+    var end = r.durationMinutes ? new Date(new Date(sl.start).getTime() + r.durationMinutes * 60000).toISOString() : sl.end;
+    var dmTz = (timesRow(r.campaignId, r.createdBy) || {}).timeZone || 'UTC';
+    r.required.forEach(function (u) {
+      if (!auto && u === I.me) return;
+      var row = timesRow(r.campaignId, u);
+      var w = whenText(sl.start, end, (row && row.timeZone) || dmTz);
+      var asked = !!(row && row.ask && row.ask.request_id === r.id);
+      notify(r.campaignId, 'Please confirm: ' + r.title, !auto ? 'The DM proposed ' + w + '. Confirm or say you can’t.' : asked ? w + ' works for the whole party. Confirm or say you can’t.' : w + ' fits your usual times. Confirm or say you can’t.', 'meetings/' + r.id, null, u);
+    });
+  }
+  function rhythmPlan(cid, force) {
+    var M = global.FogScheduleModel;
+    if (!M) return { status: 'busy' };
+    var c = I.camp(cid);
+    var rh = S().rhythms[cid];
+    var every = rh ? Number(rh.every) || 0 : 0;
+    if (!c || c.status !== 'active' || every <= 0) return { status: 'off' };
+    var now = Date.now();
+    S().schedules.forEach(function (r) { if (r.campaignId === cid && r.rhythm && ['waiting', 'consensus'].indexOf(r.status) >= 0 && !r.slots.some(function (x) { return new Date(x.start) > now; })) r.status = 'expired'; });
+    if (S().meetings.some(function (m) { return m.campaignId === cid && m.status === 'scheduled' && (m.endsAt ? new Date(m.endsAt) : new Date(new Date(m.startsAt).getTime() + 3 * 3600000)) > now; })) return { status: 'upcoming' };
+    if (S().schedules.some(function (r) { return r.campaignId === cid && ['waiting', 'consensus', 'awaiting_confirmation'].indexOf(r.status) >= 0; })) return { status: 'running' };
+    var paused = 0;
+    S().schedules.filter(function (r) { return r.campaignId === cid && r.rhythm; }).forEach(function (r) {
+      var t = new Date(r.createdAt).getTime() + DAY;
+      if (r.status === 'cancelled' && r.cancelledAt) t = Math.max(t, new Date(r.cancelledAt).getTime() + every * 7 * DAY);
+      paused = Math.max(paused, t);
+    });
+    if (!force && paused > now) return { status: 'paused', plan_from: new Date(paused).toISOString() };
+    var members = activeMembers(cid);
+    if (members.length < 2) return { status: 'alone' };
+    var tzRow = timesRow(cid, c.ownerId);
+    var tz = (tzRow && tzRow.timeZone) || ((S().memberTimes.filter(function (t) { return t.c === cid && t.timeZone; }).sort(function (a, b) { return a.updatedAt < b.updatedAt ? 1 : -1; })[0] || {}).timeZone) || 'UTC';
+    var past = S().meetings.filter(function (m) { return m.campaignId === cid && ['scheduled', 'completed'].indexOf(m.status) >= 0 && new Date(m.startsAt) <= now; }).sort(function (a, b) { return a.startsAt < b.startsAt ? 1 : -1; });
+    var len = Number(rh.length) || 240, ahead = Number(rh.ahead) || 14, notice = Number(rh.notice) || 3;
+    var earliest = Math.max(now + notice * DAY, past[0] ? new Date(past[0].startsAt).getTime() + (every * 7 - 2) * DAY : now);
+    if (earliest > now + ahead * DAY) return { status: 'later', plan_from: new Date(earliest - ahead * DAY).toISOString() };
+    var latest = earliest + Math.min(every * 7, 14) * DAY;
+    var counts = {};
+    past.slice(0, 6).forEach(function (m) { var z = M.zoneParts(m.startsAt, tz); var k = z.isoDow + ':' + z.hour; counts[k] = counts[k] || { n: 0, at: m.startsAt, dow: z.isoDow, hour: z.hour }; counts[k].n += 1; });
+    var usual = Object.keys(counts).map(function (k) { return counts[k]; }).sort(function (a, b) { return b.n - a.n || (a.at < b.at ? 1 : -1); })[0];
+    var people = members.map(function (u) { var t = timesRow(cid, u); return { userId: u, weekly: t ? t.weekly : {}, busy: t ? t.busy : [], timeZone: t && t.timeZone ? t.timeZone : tz, isSet: !!(t && t.setAt) }; });
+    var plan = M.pickPlan(M.planCandidates(people, { from: earliest, to: latest, minutes: len, tz: tz, usualDow: usual ? usual.dow : null, usualHour: usual ? usual.hour : null }));
+    if (!plan.chosen.length) return { status: 'nothing' };
+    var slots = plan.chosen.map(function (x, i) { return { id: 's' + (i + 1), start: x.start, end: x.end }; });
+    var first = slots.reduce(function (a, x) { return Math.min(a, new Date(x.start).getTime()); }, Infinity);
+    var due = Math.max(now + 6 * 3600000, Math.min(now + 2 * DAY, first - 12 * 3600000));
+    var title = rh.title || 'Next session';
+    var r = { id: I.uid(), campaignId: cid, createdBy: c.ownerId, title: title, notes: 'Planned automatically from everyone’s usual times.', format: rh.where === 'in_person' ? 'in_person' : 'online', durationMinutes: len, slots: slots, due: plan.mode === 'ask' ? new Date(due).toISOString() : null, status: 'waiting', round: 1, required: members.slice(), proposal: null, meetingId: null, createdAt: new Date().toISOString(), responses: [], hosts: [], confirmations: [], autoPropose: true, defaultLink: rh.where === 'link' ? rh.link : null, declinedSlots: [], remindedAt: null, suggestions: null, answersClosed: false, excludedUsers: [],
+      rhythm: true, rhythmInfo: { kind: plan.mode, order: slots.map(function (x) { return x.id; }), asked: 0, from: new Date(earliest).toISOString(), to: new Date(latest).toISOString() }, dmNotified: plan.mode === 'fits' };
+    S().schedules.push(r);
+    var asked = 0;
+    members.forEach(function (u) {
+      var block = [], fit = [];
+      plan.chosen.forEach(function (x, i) { (x.blockers.indexOf(u) >= 0 ? block : fit).push('s' + (i + 1)); });
+      if (!block.length) {
+        var av = {}; fit.forEach(function (id) { av[id] = 'available'; });
+        r.responses.push({ round: 1, userId: u, availability: av, canHost: rh.where === 'in_person' && u === c.ownerId, hostNote: '', suggestFormat: null, suggestion: '', updatedAt: new Date().toISOString() });
+        return;
+      }
+      var onlyMe = !plan.chosen.some(function (x, i) { return block.indexOf('s' + (i + 1)) >= 0 && x.blockers.length > 1; });
+      var row = timesRow(cid, u, true);
+      row.ask = { request_id: r.id, round: 1, slots: block, fits: fit, only_me: onlyMe, asked_at: new Date().toISOString() };
+      asked += 1;
+      var list = slots.filter(function (x) { return block.indexOf(x.id) >= 0; }).map(function (x) { return whenText(x.start, x.end, row.timeZone || tz); }).join(' or ');
+      if (!row.setAt && !row.nudgedAt) { notify(cid, 'Set your usual times', 'Tell the scheduler once when you can usually play. Nobody else sees them; they only help find times that suit everyone.', 'meetings', null, u); row.nudgedAt = new Date().toISOString(); }
+      notify(cid, 'Could you make one of these? ' + title, onlyMe ? 'Everyone else can do ' + list + '. Could you make one of them?' : list + ' would work for most of the party. Could you make one of them?', 'meetings/' + r.id, null, u);
+    });
+    if (rh.where === 'in_person') r.hosts.push({ round: 1, userId: c.ownerId, location: rh.place || 'The usual place', share: true });
+    r.rhythmInfo.asked = asked;
+    if (plan.mode === 'fits') {
+      r.status = 'consensus'; r.suggestions = suggestions(r);
+      return tryAutoPropose(r) ? { status: 'proposed', request_id: r.id } : { status: 'planned', request_id: r.id };
+    }
+    return { status: 'asked', request_id: r.id, asked: asked };
+  }
+  function rhythmTick(cid, force) {
+    var res = rhythmPlan(cid, force);
+    var rh = S().rhythms[cid];
+    if (res.status !== 'busy' && rh) { rh.status = res.status; rh.plan_from = res.plan_from || null; rh.checked_at = new Date().toISOString(); }
+    return res;
   }
 
   var data = I.data;
@@ -142,6 +257,7 @@
         });
       }
     });
+    rhythmTick(cid, false);
     I.save();
     var out = S().schedules.filter(function (r) { return r.campaignId === cid && (r.status !== 'draft' || I.isOwner(cid)); }).sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; }).map(function (r) {
       var c = I.clone(r);
@@ -217,7 +333,8 @@
     r.confirmations = r.confirmations.filter(function (x) { return x.round !== r.round; });
     r.proposal = { version: version, slot_id: o.slotId, format: o.format, host_id: o.format === 'in_person' ? o.hostId : null, link: link || null, link_kind: o.format === 'online' ? (link ? 'manual' : 'fog') : null };
     r.status = 'awaiting_confirmation';
-    notify(r.campaignId, 'Please confirm: ' + r.title, 'The DM proposed a final time. Check it and confirm.', 'meetings/' + r.id, I.me);
+    if (r.rhythm) rhythmNotify(r, o.slotId, false);
+    else notify(r.campaignId, 'Please confirm: ' + r.title, 'The DM proposed a final time. Check it and confirm.', 'meetings/' + r.id, I.me);
     I.save();
     return I.ok({ data: version });
   };
@@ -263,10 +380,23 @@
   data.declineSchedule = function (id) {
     var r = sch(id);
     if (!r || r.required.indexOf(I.me) < 0 || r.status !== 'awaiting_confirmation') return I.no('There is nothing for you to decline.');
-    r.declinedSlots = (r.declinedSlots || []).concat(r.proposal ? [r.proposal.slot_id] : []);
+    var declined = r.proposal ? r.proposal.slot_id : null;
+    r.declinedSlots = (r.declinedSlots || []).concat(declined ? [declined] : []);
     r.confirmations = r.confirmations.filter(function (x) { return x.round !== r.round; }); r.proposal = null; r.status = 'consensus';
+    if (r.rhythm && declined && activeMembers(r.campaignId).indexOf(I.me) >= 0) {
+      // that day goes into the person's busy dates; the other offered times that day are declined too (never who)
+      var tz = (timesRow(r.campaignId, I.me) || {}).timeZone || 'UTC';
+      var dayOf = function (iso) { return global.FogScheduleModel.zoneParts(iso, tz).key; };
+      var sl = r.slots.find(function (x) { return x.id === declined; });
+      var day = dayOf(sl.start);
+      addBusy(r.campaignId, I.me, day, day, null, 'declined');
+      r.slots.forEach(function (x) { if ((dayOf(x.start) === day || dayOf(x.end) === day) && r.declinedSlots.indexOf(x.id) < 0) r.declinedSlots.push(x.id); });
+    }
     notify(r.campaignId, 'A time was declined: ' + r.title, 'Someone can’t make the proposed time.', 'meetings/' + r.id, null, r.createdBy);
-    tryAutoPropose(r);
+    if (!tryAutoPropose(r) && r.rhythm) {
+      if (r.status === 'consensus') r.status = 'expired';
+      rhythmTick(r.campaignId, true);
+    }
     I.save();
     return I.ok();
   };
@@ -274,7 +404,77 @@
     var r = sch(id);
     if (!r || !I.isOwner(r.campaignId)) return I.no('Only the Dungeon Master can do that.');
     if (['confirmed', 'cancelled'].indexOf(r.status) >= 0) return I.no('This request can’t be cancelled (a confirmed one is a meeting now: cancel the meeting instead).');
-    r.status = 'cancelled'; I.save(); return I.ok();
+    r.status = 'cancelled'; r.cancelledAt = new Date().toISOString(); I.save(); return I.ok();
+  };
+
+  data.getScheduleTimes = function (cid) {
+    if (!I.isMember(cid)) return I.no(DENIED);
+    return I.ok({ times: timesOut(timesRow(cid, I.me)) }); // only your own row (RLS)
+  };
+  data.saveScheduleTimes = function (cid, o) {
+    if (!I.isMember(cid)) return I.no('Only people in this campaign can save usual times here.');
+    var days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], blocks = ['morning', 'afternoon', 'evening', 'night'];
+    var w = o.weekly || {};
+    for (var d in w) {
+      if (days.indexOf(d) < 0 || typeof w[d] !== 'object') return I.no('The weekly grid isn’t valid.');
+      for (var b in w[d]) if (blocks.indexOf(b) < 0 || ['free', 'sometimes', 'no'].indexOf(w[d][b]) < 0) return I.no('The weekly grid isn’t valid.');
+    }
+    var busy = o.busy || [];
+    if (busy.length > 60) return I.no('Keep at most 60 busy dates.');
+    for (var i = 0; i < busy.length; i++) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(busy[i].from) || !/^\d{4}-\d{2}-\d{2}$/.test(busy[i].to || busy[i].from)) return I.no('A busy date isn’t a valid date.');
+      if ((busy[i].to || busy[i].from) < busy[i].from) return I.no('A busy period must end after it starts and last at most a year.');
+    }
+    var row = timesRow(cid, I.me, true);
+    row.weekly = I.clone(w); row.busy = busy.map(function (x) { var e = { from: x.from, to: x.to || x.from }; if (x.note) e.note = String(x.note).slice(0, 80); if (x.source === 'feed' || x.source === 'declined') e.source = x.source; return e; });
+    if (o.timeZone) row.timeZone = o.timeZone;
+    row.setAt = row.updatedAt = new Date().toISOString();
+    I.save();
+    return I.ok({ savedAt: row.setAt });
+  };
+  data.addBusyDates = function (cid, from, to, note) {
+    if (!I.isMember(cid)) return I.no('Only people in this campaign can add busy dates here.');
+    if (!from || (to && to < from)) return I.no('A busy period must end after it starts and last at most a year.');
+    var added = addBusy(cid, I.me, from, to || from, note, 'feed');
+    I.save();
+    return I.ok({ added: added });
+  };
+  data.getScheduleRhythm = function (cid) {
+    if (!I.isMember(cid)) return I.no(DENIED);
+    var rh = S().rhythms[cid];
+    return I.ok({ rhythm: rh ? I.clone(rh) : null });
+  };
+  data.setScheduleRhythm = function (cid, o) {
+    if (!I.isOwner(cid)) return I.no('Only the Dungeon Master can set the rhythm.');
+    if (!I.active(cid)) return I.no('Restore the campaign before scheduling.');
+    var every = Number(o.every), len = Number(o.length || 240), ahead = Number(o.ahead || 14), notice = Number(o.notice || 3), where = o.where || 'fog';
+    if ([0, 1, 2, 4].indexOf(every) < 0) return I.no('Choose every week, every 2 weeks, every 4 weeks, or off.');
+    if (!(len >= 60 && len <= 480 && len % 30 === 0)) return I.no('Choose a session length between 1 and 8 hours.');
+    if ([7, 14, 21].indexOf(ahead) < 0) return I.no('Plan 1, 2 or 3 weeks ahead.');
+    if ([1, 2, 3, 5, 7].indexOf(notice) < 0) return I.no('Choose 1, 2, 3, 5 or 7 days of notice.');
+    if (['fog', 'link', 'in_person'].indexOf(where) < 0) return I.no('Choose where you meet.');
+    if (where === 'link' && !/^https:\/\/\S{4,180}$/.test(o.link || '')) return I.no('The meeting link must start with https://.');
+    S().rhythms[cid] = { every: every, length: len, ahead: ahead, notice: notice, where: where, link: where === 'link' ? o.link : null, place: where === 'in_person' ? String(o.place || '').slice(0, 200) : null, title: String(o.title || 'Next session').slice(0, 120), changed_at: new Date().toISOString(), status: every === 0 ? 'off' : null };
+    var res = every === 0 ? { status: 'off' } : rhythmTick(cid, true);
+    I.save();
+    return I.ok({ result: res });
+  };
+  data.answerScheduleAsk = function (id, slotIds) {
+    var r = sch(id);
+    if (!r || !r.rhythm || r.required.indexOf(I.me) < 0) return I.no('This question isn’t waiting for your answer.');
+    if (['waiting', 'consensus'].indexOf(r.status) < 0 || r.answersClosed || expired(r)) return I.no('This question has closed.');
+    var ids = r.slots.map(function (x) { return x.id; });
+    var av = {};
+    for (var i = 0; i < (slotIds || []).length; i++) { if (ids.indexOf(slotIds[i]) < 0) return I.no('That time isn’t part of this question.'); av[slotIds[i]] = 'available'; }
+    var row = timesRow(r.campaignId, I.me);
+    if (row && row.ask && row.ask.request_id === r.id) (row.ask.fits || []).forEach(function (sid) { if (ids.indexOf(sid) >= 0) av[sid] = 'available'; });
+    var cur = resps(r).find(function (x) { return x.userId === I.me; });
+    r.responses = r.responses.filter(function (x) { return !(x.round === r.round && x.userId === I.me); });
+    r.responses.push({ round: r.round, userId: I.me, availability: av, canHost: (cur && cur.canHost) || (r.format === 'in_person' && I.me === r.createdBy), hostNote: '', suggestFormat: null, suggestion: '', updatedAt: new Date().toISOString() });
+    if (row && row.ask && row.ask.request_id === r.id) { row.ask.answered_at = new Date().toISOString(); row.ask.answer = (slotIds || []).slice(); }
+    if (r.required.every(function (u) { return resps(r).some(function (x) { return x.userId === u; }); })) { finishCollection(r, 'all_answered'); if (r.status === 'consensus') r.suggestions = suggestions(r); }
+    I.save();
+    return I.ok({ status: r.status });
   };
   data.reopenSchedule = function (id) {
     var r = sch(id);
@@ -429,6 +629,19 @@
   };
   Object.defineProperty(global, 'FogPayments', { get: function () { return payments; }, set: function () {}, configurable: true });
 
+  // Scheduler hooks: other people's usual times (what they would save themselves) and the background job (pg_cron).
+  global.__mock.setTimes = function (userKey, o, cid) {
+    var row = timesRow(cid || I.CAMP_A, I.USERS[userKey].id, true);
+    row.weekly = I.clone(o.weekly || {}); row.busy = I.clone(o.busy || []); row.timeZone = o.timeZone || 'UTC'; row.setAt = row.updatedAt = new Date().toISOString();
+    I.save();
+  };
+  global.__mock.runScheduler = function () {
+    var out = {};
+    Object.keys(S().rhythms).forEach(function (cid) { out[cid] = rhythmTick(cid, false).status; });
+    I.save();
+    return out;
+  };
+  global.__mock.notifsFor = function (userKey) { return I.clone(S().notifs.filter(function (n) { return n.user === I.USERS[userKey].id; })); };
   global.__mock.setDmPlan = function (plan) { S().plans[I.USERS.dm.id] = plan; I.save(); };
   global.__mock.markBookPaid = function () { S().bookPaid = { by: I.USERS.p2.id, at: new Date().toISOString() }; I.save(); };
   global.__mock.homebrewStore = global.__mockHomebrewStore;

@@ -27,8 +27,13 @@ let ids = {};
 await run('setup', async () => {
   await go(page, q('dm', '&reset=1&dmplan=fogger-of-the-dragons'), 'combat');
   await page.waitForSelector('[data-cb="new"]', { timeout: 15000 });
-  await tap('[data-cb="new"]'); await tap('[data-cb="addparty"]');
+  await tap('[data-cb="new"]');
+  // the setup checklist: step 1 has one toggle per character, step 2 the monster search
+  while (await has('[data-cb="party-toggle"][aria-pressed="false"]')) await tap('[data-cb="party-toggle"][aria-pressed="false"]');
+  const openAdd = async () => { if (await has('details.cf-addmon:not([open])')) await tap('details.cf-addmon > summary', 200); };
+  await openAdd();
   await page.type('#cb-search', 'goblin warrior'); await sleep(300); await tap('[data-cb="addmonster"]');
+  await openAdd();
   await page.$eval('#cb-search', (e) => { e.value = ''; });
   await page.type('#cb-search', 'red dragon wyrmling'); await sleep(300); await tap('[data-cb="addmonster"]');
   const e0 = await enc();
