@@ -123,9 +123,9 @@
 }
 
 /* Character limit (Free plan: 3). Colors from the theme tokens, so both themes keep their look. */
-.characters-page .characters-usage { margin: 0.5rem 0 0; display: inline-block; padding: 0.15rem 0.7rem; border-radius: 999px; border: 1px solid var(--fod-border); color: var(--fod-text-muted); font-size: 0.8rem; font-weight: 600; }
+.characters-page .characters-usage { margin: 0.5rem 0 0; display: inline-block; padding: 0.15rem 0.7rem; border-radius: var(--fod-radius-xs); border: 1px solid var(--fod-border); color: var(--fod-text-muted); font-size: 0.8rem; font-weight: 600; }
 .characters-page .characters-usage.is-full { color: var(--fod-accent-text); border-color: var(--fod-accent); }
-.characters-page .characters-limit, .characters-page .characters-elsewhere { margin: 0 0 1.25rem; padding: 1rem 1.2rem; border-radius: 12px; border: 1px solid var(--fod-accent); background: var(--fod-surface); color: var(--fod-text); }
+.characters-page .characters-limit, .characters-page .characters-elsewhere { margin: 0 0 1.25rem; padding: 1rem 1.2rem; border-radius: var(--fod-radius-md); border: 1px solid var(--fod-accent); background: var(--fod-surface); color: var(--fod-text); }
 .characters-page .characters-elsewhere { border-color: var(--fod-border); }
 .characters-page .characters-limit h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
 .characters-page .characters-limit p, .characters-page .characters-elsewhere p { margin: 0 0 0.6rem; }
@@ -134,7 +134,7 @@
 
 /* Import modal */
 .fog-modal-overlay { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); }
-.fog-modal { background: var(--fod-surface, #1a1a1a); border: 1px solid var(--fod-border, #333); border-radius: 12px; width: min(480px, 92vw); max-height: 85vh; display: flex; flex-direction: column; color: var(--fod-text, #e5e5e5); }
+.fog-modal { background: var(--fod-surface, #1a1a1a); border: 1px solid var(--fod-border, #333); border-radius: var(--fod-radius-lg); width: min(480px, 92vw); max-height: 85vh; display: flex; flex-direction: column; color: var(--fod-text, #e5e5e5); }
 .fog-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid var(--fod-border, #333); }
 .fog-modal-header h2 { margin: 0; font-size: 1.1rem; }
 .fog-modal-close { background: none; border: none; color: var(--fod-text-muted, #999); font-size: 1.5rem; cursor: pointer; padding: 0 0.25rem; line-height: 1; }
@@ -160,7 +160,7 @@
   padding: 0 0.4rem;
   border: 1px solid var(--fod-border, rgba(138, 28, 38, 0.35));
   border-radius: 4px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.5;
   white-space: nowrap;
   vertical-align: 1px;

@@ -455,7 +455,8 @@
           var t = meetings.find(function (x) { return x.id === f.meetingId.value; });
           if (!t || !t.summary) { showError('Choose a meeting that has a summary first.'); return; }
           err.hidden = true;
-          if (!f.r_happened.value.trim() || global.confirm('Replace "What happened" with the meeting summary?')) f.r_happened.value = t.summary;
+          if (!f.r_happened.value.trim()) f.r_happened.value = t.summary;
+          else UI().confirm({ title: 'Replace "What happened"?', message: 'The text you wrote is replaced with the meeting summary.', confirmLabel: 'Replace' }).then(function (ok) { if (ok) f.r_happened.value = t.summary; });
         }
       });
       f.addEventListener('submit', async function (e) {

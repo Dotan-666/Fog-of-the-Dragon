@@ -38,21 +38,22 @@
     return items.filter(function (i) { return i.at; }).sort(function (a, b) { return new Date(b.at) - new Date(a.at); }).slice(0, 8);
   }
 
+  // The campaign hero is a painted plate (DESIGN_SYSTEM_VISUAL.html: Campaign Overview, Tier 2; 21:9, image scrim, text at the
+  // bottom): the campaign's own cover, else a painted FOD plate. The description reads like the opening line of a book.
+  var DEFAULT_PLATE = '../Assets/Pictures/originals/fod-whispering-fog.webp';
   function heroCard(ctx) {
     var c = ctx.campaign;
     var dm = c.roster.find(function (m) { return m.role === 'owner'; });
     var rows = [
-      ['Status', P().statusLabel(c)],
-      ['Dungeon Master', (dm ? dm.displayName : '—') + (ctx.isDm ? ' (you)' : '')],
       ['Party', c.roster.length + ' of ' + c.requiredPlayers + ' people' + (c.phase === 'recruiting' ? ' joined' : '')],
-      ['Starting level', String(c.startingLevel)],
-      ['Created', P().fmtDate(c.createdAt)],
-      c.startedAt ? ['Started', P().fmtDate(c.startedAt)] : null,
-    ].filter(Boolean);
+      ['Level', String(c.startingLevel)],
+      ['Dungeon Master', (dm ? dm.displayName : '—') + (ctx.isDm ? ' (you)' : '')],
+      c.startedAt ? ['Started', P().fmtDate(c.startedAt)] : ['Created', P().fmtDate(c.createdAt)],
+    ];
     return '<section class="cw-ov-hero' + (c.coverUrl ? ' has-cover' : '') + '" aria-labelledby="ov-about">' +
-      '<div class="cw-ov-hero-art" aria-hidden="true">' + (c.coverUrl ? '<img src="' + esc(c.coverUrl) + '" alt="">' : '') + '</div>' +
+      '<img class="cw-ov-hero-img" src="' + esc(c.coverUrl || DEFAULT_PLATE) + '" alt="" loading="eager">' +
       '<div class="cw-ov-hero-body"><h2 class="cw-visually-hidden" id="ov-about">About this campaign</h2>' +
-      (c.description ? '<p class="cw-ov-lead">' + esc(c.description) + '</p>' : '<p class="cw-ov-lead cw-ov-lead-empty">No description yet.' + (ctx.isDm ? ' <a href="#settings">Add one in Campaign Settings</a>.' : '') + '</p>') +
+      (c.description ? '<p class="cw-ov-lead">“' + esc(c.description) + '”</p>' : '<p class="cw-ov-lead cw-ov-lead-empty">No description yet.' + (ctx.isDm ? ' <a href="#settings">Add one in Campaign Settings</a>.' : '') + '</p>') +
       '<dl class="cw-ov-facts">' + rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></div></section>';
   }
 
@@ -77,7 +78,7 @@
     var body;
     if (state.error) body = '<p class="cw-muted">' + esc(state.error) + '</p>';
     else if (!state.next) {
-      body = '<div class="cw-empty"><p>No meeting is scheduled.</p>' + (ctx.isDm ? '<a class="btn btn-primary btn-sm" href="#meetings">Schedule a meeting</a>' : '<p class="cw-muted">The Dungeon Master hasn\'t scheduled the next one yet.</p>') + '</div>';
+      body = '<div class="cw-empty"><p>No meeting is scheduled.</p>' + (ctx.isDm ? '<a class="btn btn-secondary btn-sm" href="#meetings">Schedule a meeting</a>' : '<p class="cw-muted">The Dungeon Master hasn\'t scheduled the next one yet.</p>') + '</div>';
     } else {
       var m = state.next;
       var d = new Date(m.startsAt);
@@ -89,7 +90,7 @@
         (m.description ? '<p class="cw-muted">' + esc(m.description.length > 180 ? m.description.slice(0, 180) + '…' : m.description) + '</p>' : '') +
         '<a class="btn btn-primary btn-sm" href="#meetings/' + esc(m.id) + '">Open meeting details</a></div></div>';
     }
-    return '<section class="cw-card"><h2 class="cw-card-title">Next meeting</h2>' + body + '</section>';
+    return '<section class="cw-card"><div class="cw-card-head"><h2 class="cw-card-title">Next meeting</h2><a class="cw-link" href="#meetings">Schedule</a></div>' + body + '</section>';
   }
 
   function activityCard(state, ctx) {
@@ -103,7 +104,7 @@
         return '<li>' + (i.link ? '<a class="cw-activity-row" href="' + esc(i.link) + '">' + inner + '</a>' : '<div class="cw-activity-row">' + inner + '</div>') + '</li>';
       }).join('') + '</ul>' : '<p class="cw-muted">Nothing has happened yet. Messages, meetings and new members show up here.</p>';
     }
-    return '<section class="cw-card"><h2 class="cw-card-title">Recent activity</h2>' + body + '</section>';
+    return '<section class="cw-card"><div class="cw-card-head"><h2 class="cw-card-title">Recent activity</h2></div>' + body + '</section>';
   }
 
   function partyCard(ctx) {
@@ -113,34 +114,54 @@
       return '<li class="cw-party-row">' + P().avatarHtml(m, 'cw-avatar') + '<div><strong>' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</strong>' +
         '<span class="cw-muted">' + (m.role === 'owner' ? 'Dungeon Master' : s ? esc(m.characterName + ' · ' + s.short) : 'No character yet') + '</span></div></li>';
     }).join('');
-    return '<section class="cw-card"><h2 class="cw-card-title">Current party</h2><ul class="cw-party">' + rows + '</ul>' +
-      '<a class="cw-link" href="#settings/members">Members</a> · <a class="cw-link" href="#characters">Characters</a></section>';
+    return '<section class="cw-card"><div class="cw-card-head"><h2 class="cw-card-title">Party</h2><a class="cw-link" href="#characters">Open Party</a></div><ul class="cw-party">' + rows + '</ul></section>';
   }
 
+  // Logbook: the DM sees the drafts waiting for review (clips, battles, recaps); players see what has been published.
+  function logbookCard(state, ctx) {
+    var body;
+    if (state.error) body = '<p class="cw-muted">' + esc(state.error) + '</p>';
+    else if (state.loading) body = '<p class="cw-loading" role="status">Loading the Logbook…</p>';
+    else if (ctx.isDm) {
+      body = state.drafts
+        ? '<p class="cw-muted">' + state.drafts + (state.drafts === 1 ? ' draft is' : ' drafts are') + ' waiting for you to review: clips, battles and recaps from your sessions.</p><a class="btn btn-secondary btn-sm" href="#logbook">Review drafts</a>'
+        : '<p class="cw-muted">Nothing is waiting for review. Clips, battles and session recaps appear here as drafts.</p><a class="btn btn-secondary btn-sm" href="#logbook">Open the Logbook</a>';
+    } else {
+      body = state.published
+        ? '<p class="cw-muted">' + state.published + (state.published === 1 ? ' story is' : ' stories are') + ' in the campaign\'s Logbook.</p><a class="btn btn-secondary btn-sm" href="#logbook">Read the Logbook</a>'
+        : '<p class="cw-muted">Nothing has been published yet. The Dungeon Master shares recaps and moments here.</p>';
+    }
+    var badge = ctx.isDm && state.drafts ? '<span class="cw-pill cw-pill-warn">' + state.drafts + (state.drafts === 1 ? ' draft' : ' drafts') + '</span>' : '';
+    return '<section class="cw-card"><div class="cw-card-head"><h2 class="cw-card-title">Logbook</h2>' + badge + '</div>' + body + '</section>';
+  }
 
   async function render(root, ctx) {
     var alive = true;
     root.innerHTML = '<div class="cw-page cw-overview"><h2 class="cw-visually-hidden">Overview</h2><div id="ov-body"></div></div>';
     var body = root.querySelector('#ov-body');
-    var state = { meeting: { next: null, error: null }, activity: { items: [], error: null } };
+    var state = { meeting: { next: null, error: null }, activity: { items: [], error: null }, logbook: { loading: true, drafts: 0, published: 0, error: null } };
     var timer = null;
 
     function draw() {
       if (!alive) return;
       body.innerHTML = setupBanner(ctx) + heroCard(ctx) + (ctx.isDm ? '<div id="ov-session" class="cw-ov-session"></div>' : '') +
-        '<div class="cw-grid cw-ov-grid">' + meetingCard(state.meeting, ctx) + partyCard(ctx) + '</div>' +
-        '<div class="cw-grid">' + activityCard(state.activity, ctx) + '</div>';
+        '<div class="cw-grid cw-ov-grid">' + meetingCard(state.meeting, ctx) + partyCard(ctx) + logbookCard(state.logbook, ctx) + activityCard(state.activity, ctx) + '</div>';
     }
 
     async function load() {
       var campaignId = ctx.id;
-      var results = await Promise.all([D().listMeetings(campaignId), D().listMessages(campaignId)]);
+      var results = await Promise.all([D().listMeetings(campaignId), D().listMessages(campaignId), D().listMemories ? D().listMemories(campaignId) : Promise.resolve(null)]);
       if (!alive) return;
       var meetings = results[0].ok ? results[0].meetings : [];
       var messages = results[1].ok ? results[1].messages.slice(-5) : [];
       state.meeting = results[0].ok ? { next: nextMeeting(meetings, Date.now()), error: null } : { next: null, error: results[0].message };
       var failed = !results[0].ok && !results[1].ok ? results[0].message : null;
       state.activity = failed ? { items: [], error: failed } : { items: buildActivity(ctx.campaign, meetings, messages), error: null };
+      var mem = results[2];
+      var list = mem && mem.ok ? (mem.memories || []) : [];
+      state.logbook = !mem ? { loading: false, drafts: 0, published: 0, error: null } : mem.ok
+        ? { loading: false, drafts: list.filter(function (m) { return m.status === 'draft'; }).length, published: list.filter(function (m) { return m.status === 'published'; }).length, error: null }
+        : { loading: false, drafts: 0, published: 0, error: mem.message };
       draw();
     }
 
@@ -163,7 +184,7 @@
       else say('Invite code: ' + code);
     }
     root.addEventListener('click', onClick);
-    var offs = [ctx.on('meeting', load), ctx.on('message', load), ctx.on('campaign', draw), function () { root.removeEventListener('click', onClick); }];
+    var offs = [ctx.on('meeting', load), ctx.on('message', load), ctx.on('memory', load), ctx.on('campaign', draw), function () { root.removeEventListener('click', onClick); }];
     return function cleanup() {
       alive = false;
       global.clearInterval(timer);

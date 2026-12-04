@@ -57,6 +57,10 @@
       // #marketplace[/<view>[/<id>]]: store, community, item/<sku>, listing/<id>, creator, new, edit/<id>, moderation, library, cart, checkout, order/<id>, orders
       return { name: 'marketplace', params: { view: parts[1] || 'store', id: parts[2] || null } };
     }
+    if (parts[0] === 'foggy' && parts[1]) {
+      // #foggy/<tab>: Foggy opened for a task from another page (adventure, make, images, music, chat)
+      return { name: 'foggy', params: { tab: parts[1] } };
+    }
     if (parts[0] === 'billing' && parts[1] === 'revenue') {
       return { name: 'billing-revenue', params: { revenue: true } };
     }
@@ -161,6 +165,11 @@
   function setActiveNav(route) {
     var config = getRouteConfig(route);
     var navPage = (config && config.nav) || route.name;
+    // The sidebar's Shop group points at two Marketplace views: the free Originals (and the library they go to) and the Store.
+    if (route.name === 'marketplace') {
+      var v = route.params.view || 'store';
+      navPage = /^(originals|original|library)$/.test(v) ? 'marketplace/originals' : /^(store|item)$/.test(v) ? 'marketplace/store' : '';
+    }
     document.querySelectorAll('.fod-dragon-nav[data-page]').forEach(function (el) {
       el.classList.toggle('nav-item-active', el.getAttribute('data-page') === navPage);
     });

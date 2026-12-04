@@ -99,7 +99,11 @@
       else if (a === 'start' && e) opts.onStart(e);
       else if ((a === 'up' || a === 'down') && e) { var i = L.indexOf(e), j = a === 'up' ? i - 1 : i + 1; L.splice(i, 1); L.splice(j, 0, e); changed(); draw(); }
       else if (a === 'dup' && e) { var c = JSON.parse(JSON.stringify(e)); c.id = M().newEncounter().id; c.name = (e.name + ' (copy)').slice(0, 120); L.splice(L.indexOf(e) + 1, 0, c); changed(); draw(); }
-      else if (a === 'remove' && e) { if (!global.confirm('Remove the encounter "' + e.name + '"?')) return; L.splice(L.indexOf(e), 1); changed(); draw(); }
+      else if (a === 'remove' && e) {
+        // The shared app dialog (JS/fod-ui.js); the browser's own box only if that script is missing.
+        var sure = global.FodUI ? global.FodUI.confirm({ title: 'Remove the encounter "' + e.name + '"?', confirmLabel: 'Remove', danger: true }) : Promise.resolve(global.confirm('Remove the encounter "' + e.name + '"?'));
+        sure.then(function (ok) { if (!ok) return; var Ln = list(), k = Ln.indexOf(e); if (k < 0) return; Ln.splice(k, 1); changed(); draw(); });
+      }
       else if (a === 'add-monster' || a === 'drop-monster') {
         var cur = find(b.closest('[data-enc-id]').getAttribute('data-enc-id'));
         if (a === 'add-monster') {

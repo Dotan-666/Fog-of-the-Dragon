@@ -26,6 +26,12 @@
  *              optional: condTimers: { name: rounds left }, deathSaves: { s, f }, stable, dead, concentration (text),
  *                        reactionUsed, legendary: { max, left } }
  * The optional fields are added only when used, so encounters saved before them load unchanged.
+ * Optional encounter fields written by the Combat page: playMode ('table' | 'online'), turn ({ key, acted, attacks, moved,
+ * at, moveDone, dash, mode }: what the current creature used this turn), result ({ outcome, rounds, xp, each, survivors,
+ * items, saved, ... } once the fight ends), outcomeSetAside (outcomeKey of a result the DM set aside).
+ * Turn helpers: cannotAct(c) (Incapacitated, Paralyzed, Petrified, Stunned, Unconscious, stable at 0 HP), skipUnable and
+ * advanceTurn pass those turns with a log line; outcome(enc) → 'victory' | 'defeat' | null; experience(enc, statOf) sums
+ * the XP of the defeated creatures (stat block XP, else the SRD XP-by-CR table).
  *
  * publicView(encounter) is what players receive: monster hit points, AC, notes and hidden combatants are left out.
  */
@@ -489,9 +495,95 @@
 
   function bloodied(c) { return c.hpMax > 0 && c.hp > 0 && c.hp * 2 <= c.hpMax; }
 
+  // ---- who can act, how the fight ends, what it is worth (added for the automatic turn end and victory) ----------------
+
+  /** SRD 5.2.1 conditions that take away a creature's actions (Paralyzed, Petrified, Stunned and Unconscious include Incapacitated). */
+  var NO_ACTIONS = ['Incapacitated', 'Paralyzed', 'Petrified', 'Stunned', 'Unconscious'];
+
+  /**
+   * Why a creature can't take its turn, or null when it can. A dying character (0 HP, not stable) CAN: its turn is the
+   * Death Saving Throw. A stable character at 0 HP is unconscious; a dead one or a defeated monster is out of the order.
+   */
+  function cannotAct(c) {
+    if (!c || c.removed) return 'not in the fight';
+    if (isDefeated(c)) return c.kind === 'pc' ? 'dead' : 'defeated';
+    if (isDying(c)) return null;
+    if (c.kind === 'pc' && c.hpMax > 0 && c.hp === 0) return 'Unconscious';
+    var blocked = (c.conditions || []).filter(function (n) { return NO_ACTIONS.indexOf(n) >= 0; });
+    return blocked.length ? blocked[0] : null;
+  }
+
+  /**
+   * From the current creature on, turns that can't be taken are passed (each one logged), so the order stops on a creature
+   * that can act. At most one lap: when nobody can act, it stops where it began and says so.
+   */
+  function skipUnable(enc) {
+    var skipped = [];
+    if (enc.status !== 'active' || enc.paused) return skipped;
+    var n = turnOrder(enc).length;
+    for (var i = 0; i < n; i++) {
+      var cur = currentCombatant(enc);
+      var why = cannotAct(cur);
+      if (!cur || !why) return skipped;
+      if (i === n - 1) { pushLog(enc, 'Nobody in the order can act right now.'); return skipped; }
+      pushLog(enc, cur.name + ' can\'t act (' + why + '): turn skipped.');
+      skipped.push(cur.name);
+      var r = nextTurn(enc);
+      if (!r.ok) return skipped;
+    }
+    return skipped;
+  }
+
+  /** The next turn, passing the creatures that can't act (Next turn, the automatic end of a turn, Full Auto). */
+  function advanceTurn(enc) {
+    var r = nextTurn(enc);
+    if (!r.ok) return r;
+    var skipped = skipUnable(enc);
+    return { ok: true, combatant: currentCombatant(enc) || r.combatant, skipped: skipped };
+  }
+
+  /**
+   * How the fight stands: 'victory' when every hostile creature (monsters and NPCs, as the target lists count them) is
+   * defeated and at least one character is still standing; 'defeat' when every character is at 0 HP or dead; else null.
+   */
+  function outcome(enc) {
+    if (!enc || enc.status !== 'active') return null;
+    var here = enc.combatants.filter(function (c) { return !c.removed; });
+    var pcs = here.filter(function (c) { return c.kind === 'pc' && c.hpMax > 0; });
+    var foes = here.filter(function (c) { return c.kind !== 'pc'; });
+    var standing = pcs.filter(function (c) { return !c.dead && c.hp > 0; });
+    if (pcs.length && !standing.length) return 'defeat';
+    if (foes.length && standing.length && foes.every(isDefeated)) return 'victory';
+    return null;
+  }
+  /** A fingerprint of who is down, so a result the DM set aside ("Not over yet") doesn't come back until something changes. */
+  function outcomeKey(enc) {
+    return enc.combatants.filter(function (c) { return !c.removed; }).map(function (c) { return c.id + ':' + (isDefeated(c) ? 'd' : c.hp > 0 ? 'u' : '0'); }).sort().join(',');
+  }
+
+  /** Experience Points by Challenge Rating (SRD 5.2.1 "Challenge Rating" table; the same numbers as SRD 5.1). */
+  var XP_BY_CR = { '0': 10, '1/8': 25, '1/4': 50, '1/2': 100, '1': 200, '2': 450, '3': 700, '4': 1100, '5': 1800, '6': 2300, '7': 2900, '8': 3900, '9': 5000, '10': 5900, '11': 7200, '12': 8400, '13': 10000, '14': 11500, '15': 13000, '16': 15000, '17': 18000, '18': 20000, '19': 22000, '20': 25000, '21': 33000, '22': 41000, '23': 50000, '24': 62000, '25': 75000, '26': 90000, '27': 105000, '28': 120000, '29': 135000, '30': 155000 };
+  function xpForCr(cr) { var k = String(cr == null ? '' : cr).trim().replace(/\s+/g, '').replace(/^0\.125$/, '1/8').replace(/^0\.25$/, '1/4').replace(/^0\.5$/, '1/2'); return XP_BY_CR[k] != null ? XP_BY_CR[k] : null; }
+
+  /**
+   * The experience the defeated creatures are worth. statOf(c) → { cr, xp } from the creature's stat block (or null for a
+   * custom creature): the stat block's XP when it has one, else the table for its CR. Shared by the characters still alive.
+   */
+  function experience(enc, statOf) {
+    var lines = enc.combatants.filter(function (c) { return !c.removed && c.kind !== 'pc' && isDefeated(c); }).map(function (c) {
+      var s = statOf ? statOf(c) : null;
+      var xp = s && s.xp != null && isFinite(Number(s.xp)) ? Number(s.xp) : s ? xpForCr(s.cr) : null;
+      return { id: c.id, name: c.name, cr: s && s.cr != null ? String(s.cr) : null, xp: xp, hidden: !!c.hidden };
+    });
+    var total = lines.reduce(function (t, l) { return t + (l.xp || 0); }, 0);
+    var survivors = enc.combatants.filter(function (c) { return !c.removed && c.kind === 'pc' && !c.dead; }).map(function (c) { return c.name; });
+    return { lines: lines, total: total, survivors: survivors, each: survivors.length ? Math.floor(total / survivors.length) : 0 };
+  }
+
   /** What the players see. Monster numbers, notes and hidden combatants never leave the DM's browser. */
   function publicView(enc) {
     var view = { schema: 1, name: enc.name, status: enc.status, paused: !!enc.paused, round: enc.round, turnId: null, nextId: null, combatants: [] };
+    if (enc.playMode) view.playMode = enc.playMode;
     var shown = {};
     var order = turnOrder(enc);
     enc.combatants.forEach(function (c) {
@@ -516,6 +608,14 @@
     var up = nextUp(enc);
     if (up && shown[up.id]) view.nextId = up.id;
     view.order = order.filter(function (c) { return shown[c.id]; }).map(function (c) { return c.id; });
+    // The movement and action already used this turn (the players' map counts the feet left from it).
+    if (enc.turn && view.turnId && enc.turn.key === enc.round + ':' + enc.turnId) view.turn = { key: enc.turn.key, moved: enc.turn.moved || 0, dash: !!enc.turn.dash, acted: !!enc.turn.acted };
+    // The result of a finished fight: the outcome at once; the rewards when the DM saved them (never the hidden creatures' names).
+    if (enc.status === 'ended' && enc.result) {
+      var r = enc.result;
+      view.result = { outcome: r.outcome, rounds: r.rounds, saved: !!r.saved };
+      if (r.saved) { view.result.xp = r.xp || 0; view.result.each = r.each || 0; view.result.survivors = (r.survivors || []).slice(); view.result.items = r.items || ''; }
+    }
     return view;
   }
 
@@ -557,6 +657,14 @@
     useLegendary: useLegendary,
     setConditionTimer: setConditionTimer,
     bloodied: bloodied,
+    NO_ACTIONS: NO_ACTIONS,
+    cannotAct: cannotAct,
+    skipUnable: skipUnable,
+    advanceTurn: advanceTurn,
+    outcome: outcome,
+    outcomeKey: outcomeKey,
+    xpForCr: xpForCr,
+    experience: experience,
     publicView: publicView,
     clone: clone,
   };

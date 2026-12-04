@@ -1020,9 +1020,9 @@ dialog.fod-dialog[open] { animation: dlg-in var(--dur-base) var(--ease-enter); }
 
   <div class="sub"><h3>To replace</h3><p>About 400 committed images carry a visible pollinations.ai watermark, and some are wrong. Monsters appear in Monsters &amp; Spells, Combat and Encounters, so they are replaced first.</p></div>
   <div class="grid g3">
-    <div class="card art-card"><div class="img sq" style="background-image:url('Assets/Images/monsters/aboleth.webp');position:relative"><span class="badge b-danger wm-flag" style="background:rgba(8,5,6,.8)">Watermark · wrong creature</span></div><div class="txt"><b>Monster portraits (331)</b><p>The "Aboleth" shows a lizard-man. Replace with family B plates that follow the SRD description.</p></div></div>
-    <div class="card art-card"><div class="img sq" style="background-image:url('Assets/Images/marketplace/iron-and-echoes.webp');position:relative"><span class="badge b-danger wm-flag" style="background:rgba(8,5,6,.8)">Watermark</span></div><div class="txt"><b>Marketplace seed covers</b><p>Replace with family A covers (4:3), or drop with the paid / community items that are out of scope.</p></div></div>
-    <div class="card art-card"><div class="img sq" style="background-image:url('Assets/Images/decorative/castle-fog.webp');position:relative"><span class="badge b-danger wm-flag" style="background:rgba(8,5,6,.8)">Watermark</span></div><div class="txt"><b>Decorative scenes (10)</b><p>No code reference found; remove or replace (verify database seeds).</p></div></div>
+    <div class="card art-card"><div class="img sq" style="background-image:url('Assets/Images/monsters/ancient-red-dragon.webp');position:relative"><span class="badge b-danger wm-flag" style="background:rgba(8,5,6,.8)">Watermark</span></div><div class="txt"><b>Monster portraits (331)</b><p>Replace with family B plates that follow the SRD description. <b>2026-12-04:</b> 12 replaced with tools/build-art.mjs (Aboleth, Adult Red Dragon, Basilisk, Gelatinous Cube, Goblin Warrior, Kraken, Lich, Mummy, Owlbear, Skeleton, Troll, Wolf); 319 to go, about US$10.8.</p></div></div>
+    <div class="card art-card"><div class="img sq" style="background-image:url('Assets/Images/marketplace/iron-and-echoes.webp');position:relative"><span class="badge b-danger wm-flag" style="background:rgba(8,5,6,.8)">Watermark</span></div><div class="txt"><b>Marketplace seed covers</b><p>Replace with family A covers (4:3), or drop with the paid / community items that are out of scope. Kept for now: seed-manifest.json ties them to database rows, so check the live Marketplace before removing.</p></div></div>
+    <div class="card art-card"><div class="txt"><b>Decorative scenes (10)</b><p>Removed 2026-12-04: no reference in the code, the seeds or the database migrations.</p></div></div>
   </div>
 
   <div class="sub"><h3>Aspect ratios</h3></div>
@@ -1334,10 +1334,10 @@ dialog.fod-dialog[open] { animation: dlg-in var(--dur-base) var(--ease-enter); }
     ['D-2', 'One crimson and one muted text color in both shells', 'Fix main.css overriding the shells with a second red (#b41e2d) and a cool gray (#9ca3af). Slightly shifts today\'s Dark Mode.', 'Yes'],
     ['D-3', 'Shape language', '4px buttons and inputs, 6px cards, 10px dialogs; chamfer only on featured frames. Retire pill buttons and 16–24px cards.', 'Yes'],
     ['D-4', 'Retire per-section accent colors from the chrome', 'Titles, focus rings, tab underlines and card hovers always crimson; gold for ornament and plans.', 'Yes'],
-    ['D-5', 'Motion and decoration cleanup', 'Remove constant animations and the creature layer from the app (section 7 table).', 'Yes'],
-    ['D-6', 'Image pipeline', 'Gemini build-time script with human review; public-domain engravings for ornaments; replace ~400 watermarked images, monsters first (≈ $15–45, paid Gemini plan).', 'Yes'],
+    ['D-5', 'Motion and decoration cleanup', 'Remove constant animations and the creature layer from the app (section 7 table). Done 2026-12-04: the creature layer is gone from the app, auth, About and Contact (the landing intro and one still creature on the 404 stay); ambient fog only on Tier 2 pages.', 'Yes'],
+    ['D-6', 'Image pipeline', 'Gemini build-time script with human review; public-domain engravings for ornaments; replace ~400 watermarked images, monsters first (≈ $15–45, paid Gemini plan). Started 2026-12-04: tools/build-art.mjs and tools/art-manifest.json; 12 monster plates approved (US$0.41).', 'Yes'],
     ['D-7', 'Label contrast over the protected dragon navigation art', 'If below 4.5:1, raise the label color or tint the item background; the animation is untouched.', 'Yes'],
-    ['D-8', 'Auth pages join the shared system', 'Plus Jakarta Sans instead of Inter; shared tokens instead of the violet-tinted palette.', 'Yes'],
+    ['D-8', 'Auth pages join the shared system', 'Plus Jakarta Sans instead of Inter; shared tokens instead of the violet-tinted palette. Done 2026-12-04: Plus Jakarta Sans, 4px controls, no gradient text or glows.', 'Yes'],
     ['D-9', 'Text sizes', 'Public pages 16px body, app shells 14px, minimum 12px anywhere.', 'Yes'],
   ];
   var KEY = 'fod_ds_decisions';

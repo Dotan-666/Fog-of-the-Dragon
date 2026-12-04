@@ -604,7 +604,12 @@
       }
     }
 
-    function onClick(e) {
+    /** Confirmations in the shared app dialog (JS/fod-ui.js); the browser's own box only if that script is missing. Resolves to true or false. */
+    function ask(o) {
+      return global.FodUI ? global.FodUI.confirm(o) : Promise.resolve(global.confirm(o.title));
+    }
+
+    async function onClick(e) {
       if (entry && !conflict) {
         var addTrait = e.target.closest('[data-add-trait]');
         if (addTrait) {
@@ -646,7 +651,8 @@
       if (act === 'reload') { load(); return; }
       if (!entry || conflict) return;
       if (act === 'remove-picture') {
-        if (!entry.data.image || !global.confirm('Remove the picture?')) return;
+        if (!entry.data.image || !(await ask({ title: 'Remove the picture?', confirmLabel: 'Remove', danger: true }))) return;
+        if (!entry || !entry.data.image) return;
         pendingDeletes.push(entry.data.image.path);
         entry.data.image = null;
         pictureUrl = null;
@@ -663,8 +669,10 @@
         rerender('data.' + key + '.' + (list.length - 1) + '.name');
         changed();
       } else if (act === 'remove-item' && list) {
-        var name = list[i] && list[i].name;
-        if (name && !global.confirm('Remove "' + name + '"?')) return;
+        var item = list[i];
+        var name = item && item.name;
+        if (name && !(await ask({ title: 'Remove "' + name + '"?', confirmLabel: 'Remove', danger: true }))) return;
+        if (name) { i = list.indexOf(item); if (i < 0) return; }
         list.splice(i, 1);
         rerender();
         changed();

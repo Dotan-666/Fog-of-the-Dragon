@@ -209,7 +209,7 @@
         var tk = Maps().tokensFromCombat(cb.encounter, { tokens: m.tokens, hidden: hidden[m.id] || [] }, m.grid);
         saveWhole(m, tk.tokens, tk.hidden);
       } else if (a === 'marker' && m) {
-        var label = global.prompt('Marker label (for example: Trap, Door, Exit)');
+        var label = await UI().prompt({ title: 'Add a marker', label: 'Marker label', placeholder: 'For example: Trap, Door, Exit', confirmLabel: 'Add marker' });
         if (!label) return;
         saveWhole(m, m.tokens.concat([{ id: 'mk' + Date.now().toString(36), kind: 'marker', label: label.slice(0, 40), x: Math.floor(m.grid.cols / 2), y: Math.floor(m.grid.rows / 2), color: Maps().COLORS.marker }]), hidden[m.id] || []);
       } else if (a === 'reset' && m) {

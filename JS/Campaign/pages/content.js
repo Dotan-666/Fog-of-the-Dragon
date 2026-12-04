@@ -59,7 +59,7 @@
   async function renderPlayer(host, ctx) {
     var alive = true;
     var readerCleanup = null;
-    host.innerHTML = '<div class="cw-page cw-content"><header class="cw-page-head"><div><h2 class="cw-page-title">Adventures</h2>' +
+    host.innerHTML = '<div class="cw-page cw-content"><header class="cw-page-head"><div><h2 class="cw-page-title">Adventure</h2>' +
       '<p class="cw-page-sub">Scenes, places and clues your Dungeon Master has shared with the party, in Reading mode.</p></div></header><div id="ct-body"></div></div>';
     var body = host.querySelector('#ct-body');
     async function load() {
@@ -84,7 +84,7 @@
     var alive = true;
     var c = ctx.campaign;
     var archived = c.status === 'archived';
-    host.innerHTML = '<div class="cw-page cw-content"><header class="cw-page-head"><div><h2 class="cw-page-title">Adventures</h2>' +
+    host.innerHTML = '<div class="cw-page cw-content"><header class="cw-page-head"><div><h2 class="cw-page-title">Adventure</h2>' +
       '<p class="cw-page-sub">The adventure this campaign runs. Only you can see it; share parts with the players when the story gets there.</p></div><div class="cw-head-actions" id="ct-head"></div></header>' +
       '<details class="cw-card cw-encounters" id="ct-enc-card"><summary><span class="cw-card-title">⚔ Encounters</span> <span class="cw-muted" id="ct-enc-count"></span></summary><div id="ct-enc"></div><p class="cw-muted cw-fine" id="ct-enc-save" aria-live="polite"></p></details>' +
       '<div id="ct-body"></div></div>';

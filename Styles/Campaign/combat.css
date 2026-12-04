@@ -1,7 +1,9 @@
 /*
- * Combat (Campaign SPA, #combat): the simple table layout.
- * One bar (round, whose turn, Undo, Next turn, More), one strip (the turn order), one turn card with three steps
- * (action → target → roll), a creature's tools when its name is opened, and the folded log.
+ * Combat (Campaign SPA, #combat): the "Live table" working surface (Tier 0: dense, no ornament, no ambient motion).
+ * One bar (round, whose turn, every control in sight: Undo, Previous, Pause, Map, End combat, Next turn), the encounter's
+ * settings row, one strip (the turn order, then "Add creature"), one turn card with three steps (action → target → roll),
+ * a creature's tools when its name is opened, the floating map (a side panel from 1280px), the result of a finished fight
+ * and the folded log.
  * Loaded only by the combat route (JS/Campaign/campaign-routes.js). Colours come from the theme variables (--cw-*, --fog-*),
  * so Light and Dark Mode follow theme.css.
  */
@@ -22,33 +24,34 @@
 .cf-x:hover, .cf-x:focus-visible { color: var(--cw-text); border-color: var(--cw-accent); outline: none; }
 
 /* ---- the bar ------------------------------------------------------------------------------------------------------ */
-.cf-bar { display: flex; align-items: center; gap: 1.1rem; padding: 0.85rem 1.1rem; border: 1px solid var(--cw-border); border-radius: var(--cf-radius);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--cw-accent) 16%, var(--cw-surface)) 0%, var(--cw-surface) 55%); }
+.cf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1.1rem; padding: 0.75rem 1rem; border: 1px solid var(--cw-border); border-left: 3px solid var(--cw-accent); border-radius: var(--fod-radius-lg, 10px); background: var(--cw-surface); }
 .cf-bar.is-mine { border-color: color-mix(in srgb, var(--cw-accent) 60%, var(--cw-border)); }
 .cf-bar.is-paused { border-style: dashed; }
 .cf-round { display: grid; justify-items: center; min-width: 3.4rem; padding-right: 1.1rem; border-right: 1px solid var(--cw-border); }
 .cf-round span { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cw-muted); }
-.cf-round strong { font-family: 'Cinzel', Georgia, serif; font-size: 1.9rem; line-height: 1; color: var(--fog-brass, var(--cw-accent-text)); }
-.cf-now { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
-.cf-now-name { font-family: 'Cinzel', Georgia, serif; font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.15; color: var(--cw-text); overflow-wrap: anywhere; }
+.cf-round strong { font-family: var(--fod-font-display); font-size: 1.9rem; line-height: 1; color: var(--fog-brass, var(--cw-accent-text)); }
+.cf-now { flex: 1 1 12rem; min-width: 12rem; display: grid; gap: 0.1rem; }
+.cf-now-name { font-family: var(--fod-font-display); font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.15; color: var(--cw-text); overflow-wrap: break-word; }
 .cf-next { font-size: 0.85rem; color: var(--cw-muted); }
-.cf-bar-tools { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; }
-.cf-bar-tools .cw-nextbtn { min-height: 2.6rem; padding-inline: 1.3rem; font-size: 1rem; }
-.cf-bar .cf-maplink { margin-left: auto; flex: none; }
+.cf-bar-tools { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+.cf-bar-tools .cw-nextbtn { min-height: 2.5rem; padding-inline: 1.2rem; font-size: 0.98rem; }
+.cf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 1rem; margin-top: 0.15rem; font-size: 0.8rem; }
+.cf-meta-link { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--cw-accent-text); font-size: 0.8rem; }
+.cf-meta .cf-ico { width: 0.95em; height: 0.95em; }
 
-.cf-menu { position: relative; }
-.cf-menu > summary { list-style: none; cursor: pointer; }
-.cf-menu > summary::-webkit-details-marker { display: none; }
-.cf-menu > summary::after { content: ''; display: inline-block; width: 0.4em; height: 0.4em; margin-left: 0.45em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-0.15em) rotate(45deg); }
-.cf-menu-pop { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 30; width: min(22rem, 86vw); display: grid; gap: 0.1rem; padding: 0.45rem; border: 1px solid var(--cw-border); border-radius: 12px; background: var(--cw-surface); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.65); }
-.cf-menu-pop > button, .cf-menu-pop > a { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 2.4rem; padding: 0.45rem 0.7rem; border: 0; border-radius: 8px; background: none; color: var(--cw-text); font: inherit; font-size: 0.9rem; text-align: left; text-decoration: none; cursor: pointer; }
-.cf-menu-pop > button:hover:not(:disabled), .cf-menu-pop > a:hover, .cf-menu-pop > button:focus-visible, .cf-menu-pop > a:focus-visible { background: var(--cw-surface-2); outline: none; }
-.cf-menu-pop > button:disabled { opacity: 0.5; cursor: default; }
-.cf-menu-pop > .is-danger { color: var(--cw-warn); border-top: 1px solid var(--cw-border); border-radius: 0 0 8px 8px; margin-top: 0.2rem; }
-.cf-menu-pop kbd { font-size: 0.7rem; padding: 0.05rem 0.35rem; border: 1px solid var(--cw-border); border-radius: 4px; color: var(--cw-muted); }
-.cf-menu-sec { padding: 0.55rem 0.7rem; border-top: 1px solid var(--cw-border); margin-top: 0.2rem; }
-.cf-menu-sec .cf-modes { display: grid; width: 100%; }
-.cf-menu-sec .cf-mode + .cf-mode { border-left: 0; border-top: 1px solid var(--cw-border); }
+/* icons inside buttons (an icon never stands alone on a destructive button: it always has its word) */
+.cf-ico { width: 1.05em; height: 1.05em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cf-ibtn { display: inline-flex; align-items: center; gap: 0.4rem; }
+.cf-ibtn[aria-pressed="true"] { border-color: var(--cw-accent); color: var(--cw-accent-text); background: var(--fod-accent-soft, color-mix(in srgb, var(--cw-accent) 14%, transparent)); }
+
+/* the encounter's settings: where the party plays, who plays the monsters (in sight during the fight, no menu) */
+.cf-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.4rem; padding: 0 0.2rem; }
+.cf-setting { display: inline-flex; align-items: center; gap: 0.6rem; }
+.cf-setting-l { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-muted); }
+.cf-settings .cf-seg-btn { min-height: 2rem; padding: 0.2rem 0.75rem; font-size: 0.82rem; }
+.cf-modes.is-compact { grid-auto-columns: auto; }
+.cf-modes.is-compact .cf-mode.cw-modebtn { flex-direction: row; align-items: center; min-height: 2rem; padding: 0.2rem 0.75rem; font-size: 0.82rem; }
+.cf-modes.is-compact .cf-mode-name { font-weight: 600; }
 
 /* who plays the monsters */
 .cf-modes { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -77,6 +80,8 @@
 .cf-chip.is-mine .cf-chip-name { color: var(--cw-accent-text); }
 .cf-chip-dot { position: absolute; top: 0.45rem; right: 0.45rem; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--fog-arcane, var(--cw-warn)); }
 .cf-chip.is-now .cf-chip-dot, .cf-chip.is-next .cf-chip-dot { top: auto; bottom: 0.45rem; }
+.cf-chip.is-add > button { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; height: 100%; min-height: 2.6rem; border-style: dashed; color: var(--cw-muted); font-size: 0.84rem; font-weight: 600; }
+.cf-chip.is-add > button:hover, .cf-chip.is-add > button[aria-expanded="true"] { color: var(--cw-text); }
 
 .cf-life { display: block; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--cw-border) 80%, transparent); overflow: hidden; }
 .cf-life i { display: block; height: 100%; border-radius: inherit; background: var(--cw-ok); transition: width 0.5s var(--fog-ease, ease); }
@@ -89,12 +94,12 @@
 .cf-turn.is-empty, .cf-turn.is-waiting { box-shadow: none; }
 .cf-turn-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-bottom: 0.85rem; border-bottom: 1px solid var(--cw-border); }
 .cf-who { min-width: 0; }
-.cf-name { margin: 0.1rem 0 0.15rem; font-family: 'Cinzel', Georgia, serif; font-size: clamp(1.25rem, 2.6vw, 1.7rem); line-height: 1.15; color: var(--cw-text); overflow-wrap: anywhere; }
+.cf-name { margin: 0.1rem 0 0.15rem; font-family: var(--fod-font-display); font-size: clamp(1.25rem, 2.6vw, 1.7rem); line-height: 1.15; color: var(--cw-text); overflow-wrap: anywhere; }
 .cf-name-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--cw-accent) 45%, transparent); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 .cf-name-btn:hover, .cf-name-btn:focus-visible { text-decoration-color: var(--cw-accent); outline: none; }
 .cf-vitals { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
 .cf-hp { display: inline-flex; align-items: baseline; gap: 0.3rem; font-variant-numeric: tabular-nums; }
-.cf-hp strong { font-family: 'Cinzel', Georgia, serif; font-size: 1.45rem; line-height: 1; color: var(--cw-text); }
+.cf-hp strong { font-family: var(--fod-font-display); font-size: 1.45rem; line-height: 1; color: var(--cw-text); }
 .cf-hp > span { font-size: 0.82rem; color: var(--cw-muted); }
 .cf-vitals .cw-hpbar { width: 7.5rem; }
 .cf-conds { margin-top: 0.7rem; }
@@ -119,7 +124,7 @@
 .cf-act.is-save { border-left-color: color-mix(in srgb, var(--fog-arcane, var(--cw-warn)) 75%, var(--cw-border)); }
 .cf-act strong { font-size: 0.98rem; }
 .cf-act > span { font-size: 0.78rem; color: var(--cw-muted); }
-.cf-act:hover:not(:disabled), .cf-act:focus-visible { border-color: var(--cw-accent); outline: none; transform: translateY(-1px); }
+.cf-act:hover:not(:disabled), .cf-act:focus-visible { border-color: var(--cw-accent); outline: none; }
 .cf-act.is-on { border-color: var(--cw-accent); background: color-mix(in srgb, var(--cw-accent) 20%, var(--cw-surface-2)); box-shadow: 0 0 0 1px var(--cw-accent) inset; }
 .cf-act.is-spent { opacity: 0.6; }
 .cf-act:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -160,11 +165,11 @@
 .cf-total strong { font-size: 1.1rem; color: var(--cw-text); }
 
 /* the result of the last action */
-.cf-result { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding: 0.75rem 0.95rem; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--fog-brass, var(--cw-accent-text)) 45%, var(--cw-border)); background: color-mix(in srgb, var(--fog-brass, var(--cw-accent-text)) 9%, var(--cw-surface)); animation: cf-in 0.35s var(--fog-ease, ease); }
+.cf-result { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding: 0.75rem 0.95rem; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--fog-brass, var(--cw-accent-text)) 45%, var(--cw-border)); background: color-mix(in srgb, var(--fog-brass, var(--cw-accent-text)) 9%, var(--cw-surface)); animation: cf-in var(--fod-dur-base, 0.22s) var(--fod-ease-enter, ease); }
 .cf-result ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; font-size: 0.92rem; }
 .cf-result li:first-child { font-weight: 600; }
 @keyframes cf-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .cf-result { animation: none; } .cf-act { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cf-result, .cf-final { animation: none; } .cf-act, .cf-life i { transition: none; } }
 
 .cf-turn-foot { display: flex; justify-content: flex-end; margin-top: 1.05rem; padding-top: 0.9rem; border-top: 1px solid var(--cw-border); }
 .cf-end { min-height: 2.6rem; padding-inline: 1.3rem; }
@@ -189,7 +194,7 @@
 /* ---- set up ---------------------------------------------------------------------------------------------------------- */
 .cf-setup { display: grid; gap: 1.1rem; padding: 1.2rem 1.3rem; border: 1px solid var(--cw-border); border-radius: var(--cf-radius); background: var(--cw-surface); }
 .cf-setup-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.8rem 1.5rem; flex-wrap: wrap; padding-bottom: 0.9rem; border-bottom: 1px solid var(--cw-border); }
-.cf-setup-title { margin: 0.15rem 0 0; font-family: 'Cinzel', Georgia, serif; font-size: 1.45rem; color: var(--cw-text); }
+.cf-setup-title { margin: 0.15rem 0 0; font-family: var(--fod-font-display); font-size: 1.45rem; color: var(--cw-text); }
 .cf-flowline { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem; counter-reset: cf; font-size: 0.8rem; color: var(--cw-muted); }
 .cf-flowline li { counter-increment: cf; display: inline-flex; align-items: center; gap: 0.35rem; }
 .cf-flowline li::before { content: counter(cf); display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 1px solid var(--cw-border); font-size: 0.7rem; font-weight: 800; }
@@ -205,6 +210,8 @@
 .cf-srow-who { min-width: 0; }
 .cf-srow-who strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cf-setup-mode .cw-locknote { margin-top: 0.6rem; }
+.cf-setup-modes { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 1rem 2rem; align-items: start; }
+.cf-setup-modes .cf-hint { margin-top: 0.45rem; max-width: 34ch; }
 .cf-setup-go { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.1rem; padding-top: 1rem; border-top: 1px solid var(--cw-border); }
 .cf-start { min-height: 2.9rem; padding-inline: 1.8rem; font-size: 1.05rem; }
 .cf-setup-links { margin-left: auto; display: inline-flex; gap: 1rem; }
@@ -227,9 +234,13 @@
   .cf-round { min-width: 2.8rem; padding-right: 0.7rem; }
   .cf-round strong { font-size: 1.5rem; }
   .cf-bar-tools { width: 100%; justify-content: stretch; }
-  .cf-bar-tools > .btn, .cf-bar-tools > .cf-menu { flex: 1; }
-  .cf-bar-tools .cf-menu > summary { width: 100%; justify-content: center; }
-  .cf-bar-tools .cw-nextbtn { flex: 2; }
+  .cf-bar-tools > .btn { flex: 1 1 auto; justify-content: center; }
+  .cf-bar-tools .cw-nextbtn { flex: 1 1 100%; order: 9; }
+  .cf-settings { gap: 0.5rem 1rem; }
+  .cf-setting { flex-wrap: wrap; width: 100%; }
+  .cf-setting > .cf-seg, .cf-setting > .cf-modes { flex: 1 1 100%; }
+  .cf-setting > .cf-seg .cf-seg-btn { flex: 1 1 0; }
+  .cf-setup-modes { grid-template-columns: 1fr; }
   .cf-turn { padding: 0.95rem 0.9rem 1rem; }
   .cf-step { grid-template-columns: 1.7rem minmax(0, 1fr); gap: 0.65rem; }
   .cf-step-n { width: 1.7rem; height: 1.7rem; font-size: 0.8rem; }
@@ -244,5 +255,80 @@
   .cf-modes { grid-auto-flow: row; width: 100%; }
   .cf-modes .cf-mode + .cf-mode { border-left: 0; border-top: 1px solid var(--cw-border); }
   .cf-setup-links { margin-left: 0; }
-  .cf-menu-pop { position: fixed; left: 0.75rem; right: 0.75rem; top: auto; bottom: 0.75rem; width: auto; max-height: 75vh; overflow-y: auto; }
+}
+
+/* ---- this turn: action used, feet left, the way to the map --------------------------------------------------------- */
+.cf-tracker { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 0.75rem; padding: 0.45rem 0.6rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-md, 6px); background: var(--fod-surface-sunken, var(--cw-surface-2)); }
+.cf-tracker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; font-size: 0.86rem; }
+.cf-tracker-list li { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 1.6rem; color: var(--cw-text); }
+.cf-tracker-list li::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--fod-success, var(--cw-ok)); flex: none; }
+.cf-tracker-list li.is-used { color: var(--cw-muted); }
+.cf-tracker-list li.is-used::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--cw-muted); }
+.cf-tracker-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cf-num { font-variant-numeric: tabular-nums; font-weight: 700; }
+.cf-passed { margin: 0 0 0.85rem; padding: 0.5rem 0.75rem; border-left: 3px solid var(--fod-gold, var(--cw-accent-text)); background: var(--fod-gold-soft, var(--cw-surface-2)); font-size: 0.86rem; }
+.cf-passed ul { margin: 0 0 0.25rem; padding: 0; list-style: none; display: grid; gap: 0.1rem; }
+.cf-passed p { margin: 0; color: var(--cw-muted); }
+.cf-note.is-online { border-left-color: var(--fod-info, var(--cw-accent)); margin-top: 0.75rem; }
+.cf-go.is-quiet { gap: 0.5rem 1rem; }
+.cf-deathask { display: grid; gap: 0.6rem; justify-items: start; margin-top: 0.75rem; }
+
+/* ---- the floating map: a popover over Combat, a side panel from 1280px ---------------------------------------------- */
+.cf-layout { display: grid; gap: var(--cf-gap); align-items: start; }
+.cf-layout > * { min-width: 0; }
+#cb-map:empty { display: none; }
+.cf-mapdock { display: grid; gap: 0.55rem; padding: 0.75rem; border: 1px solid var(--fod-border-strong, var(--cw-border)); border-radius: var(--fod-radius-lg, 10px); background: var(--cw-surface); box-shadow: var(--fod-elev-3, 0 12px 32px rgba(0, 0, 0, 0.55)); }
+.cf-mapdock-head { display: flex; align-items: center; gap: 0.6rem; }
+.cf-mapdock-title { flex: 1; min-width: 0; display: grid; }
+.cf-mapdock-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; }
+.cf-mapdock-link { font-size: 0.8rem; white-space: nowrap; }
+.cf-moveline { margin: 0; font-size: 0.86rem; color: var(--cw-text); }
+.cf-movectrls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.cf-movectrls .cw-select { min-height: 2rem; }
+.cf-mapview.mp-viewport { max-height: none; border-radius: var(--fod-radius-md, 6px); }
+.cf-mapdock .mp-token.is-mine { animation: none; }
+.cf-mapdock .mp-token.is-now { box-shadow: 0 0 0 3px var(--fod-gold, #d4a853); z-index: 3; }
+.cf-reach { position: absolute; pointer-events: none; border: 2px dashed var(--fod-gold, #d4a853); background: var(--fod-gold-soft, rgba(212, 168, 83, 0.14)); border-radius: 2px; }
+.cf-mapdock > .cf-hint { font-size: 0.76rem; }
+
+@media (min-width: 1280px) {
+  .cw-combat.has-map .cf-layout { grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem); }
+  .cw-combat.has-map #cb-map { position: sticky; top: 1rem; }
+  .cw-combat.has-map .cf-mapdock { box-shadow: none; max-height: calc(100vh - 2rem); overflow: auto; }
+}
+/* The page's one-time entrance animation keeps a transform, which would pin a fixed panel to the page instead of the screen. */
+.cw-page.cw-combat.has-map { animation: none; }
+@media (max-width: 1279.98px) {
+  .cw-combat #cb-map .cf-mapdock { position: fixed; right: 1rem; bottom: 1rem; z-index: var(--fod-z-dropdown, 1100); width: min(32rem, calc(100vw - 2rem)); max-height: min(80vh, 46rem); overflow: auto; }
+}
+@media (max-width: 767.98px) {
+  .cw-combat #cb-map .cf-mapdock { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; width: auto; max-height: 78vh; }
+}
+
+/* ---- the end of the fight: the result and its rewards ----------------------------------------------------------------- */
+.cf-final { display: grid; gap: 0.9rem; padding: 1rem 1.15rem; border: 1px solid var(--cw-border); border-left: 3px solid var(--cw-border); border-radius: var(--fod-radius-lg, 10px); background: var(--cw-surface); animation: cf-in var(--fod-dur-slow, 0.32s) var(--fod-ease-enter, ease); }
+.cf-final.is-victory { border-left-color: var(--fod-gold, #d4a853); }
+.cf-final.is-defeat { border-left-color: var(--fod-danger, var(--cw-warn)); }
+.cf-final-head { display: grid; gap: 0.15rem; }
+.cf-final-title { margin: 0; font-family: var(--fod-font-display, var(--fod-font-display)); font-size: 1.5rem; line-height: 1.15; color: var(--cw-text); }
+.cf-final-title.is-victory { color: var(--fod-gold, var(--cw-accent-text)); }
+.cf-final-title.is-defeat { color: var(--fod-danger, var(--cw-warn)); }
+.cf-final-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem 1.5rem; }
+.cf-xp-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.cf-xp-table th, .cf-xp-table td { height: 36px; padding: 0 0.5rem; border-bottom: 1px solid var(--cw-border); text-align: left; }
+.cf-xp-table thead th { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cw-muted); }
+.cf-xp-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
+.cf-xp-table tfoot th, .cf-xp-table tfoot td { border-bottom: 0; font-weight: 700; }
+.cf-xp-field { margin-top: 0.6rem; }
+.cf-final-loot textarea { width: 100%; resize: vertical; }
+.cf-final-loot .cf-subhead label { cursor: pointer; }
+.cf-result-go, .cf-result-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--cw-border); }
+.cf-rewards { margin: 0; display: grid; gap: 0.5rem; }
+.cf-rewards > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.8rem; }
+.cf-rewards dt { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cw-muted); padding-top: 0.15rem; }
+.cf-rewards dd { margin: 0; white-space: pre-line; font-variant-numeric: tabular-nums; }
+@media (max-width: 767.98px) {
+  .cf-final-grid { grid-template-columns: 1fr; }
+  .cf-rewards > div { grid-template-columns: 1fr; gap: 0.1rem; }
+  .cf-tracker { flex-direction: column; align-items: stretch; }
 }

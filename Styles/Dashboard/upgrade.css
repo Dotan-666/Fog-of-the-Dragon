@@ -4,21 +4,26 @@
    restyles them inside .upgrade-page-container, with theme tokens so both themes work.
    ========================================================================== */
 .upgrade-page-container .pricing-section { background: transparent; padding-top: 0.5rem; }
-.upgrade-page-container .pricing-section .section-header { text-align: left; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem 3rem; align-items: end; max-width: none; margin-bottom: 1.75rem;
+/* Commerce layout (DESIGN_SYSTEM_VISUAL.html 9): the H1, its description under it, then the billing period and the plans */
+.upgrade-page-container .pricing-section .section-header { text-align: left; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; justify-items: start; max-width: none; margin: 0 0 1.75rem;
   padding-bottom: 1.25rem; background-image: linear-gradient(to right, var(--fod-accent-hover) 0 56px, transparent 56px), linear-gradient(to right, var(--fod-border), transparent 92%); background-size: 100% 2px, 100% 1px; background-position: left bottom; background-repeat: no-repeat; }
-.upgrade-page-container .section-title { font-family: var(--font-heading, 'Cinzel', serif); font-size: 2.3rem; line-height: 1.1; letter-spacing: 0; margin: 0; text-align: left; color: var(--fod-text); }
+.upgrade-page-container .section-title { font-family: var(--fod-font-display); font-size: 2.3rem; font-weight: 700; line-height: 1.1; letter-spacing: 0; margin: 0; text-align: left; color: var(--fod-text-strong, var(--fod-text)); }
 .upgrade-page-container .section-description { color: var(--fod-text-muted); margin: 0; text-align: left; font-size: 0.95rem; max-width: 60ch; }
-.upgrade-page-container .pricing-tabs { grid-column: 1 / -1; justify-self: start; margin: 0.25rem 0 0; background: var(--fod-surface); border: 1px solid var(--fod-border); }
-.upgrade-page-container .tab-btn { color: var(--fod-text-muted); }
-.upgrade-page-container .tab-btn.active { background: var(--fod-accent); color: #fff; }
+/* Billing period: the Design System segmented control (6, "Tabs and segmented controls"), not a crimson pill */
+.upgrade-page-container .pricing-tabs { grid-column: 1 / -1; justify-self: start; display: inline-flex; gap: 2px; margin: 0.6rem 0 0; padding: 2px; background: transparent; border: 1px solid var(--fod-border-control); border-radius: var(--fod-radius-sm); }
+.upgrade-page-container .tab-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 30px; padding: 0 12px; border-radius: 3px; color: var(--fod-text-muted); font-family: var(--fod-font-ui); font-size: var(--fod-type-small); font-weight: 600; box-shadow: none; }
+.upgrade-page-container .tab-btn:hover { color: var(--fod-text); }
+.upgrade-page-container .tab-btn:focus-visible { outline: 2px solid var(--fod-focus); outline-offset: 1px; }
+.upgrade-page-container .tab-btn.active { background: var(--fod-surface-2); color: var(--fod-text-strong); box-shadow: var(--fod-elev-1); }
 .upgrade-page-container .party-benefit-banner { background: transparent; border: 0; border-bottom: 1px solid var(--fod-border); border-radius: 0; color: var(--fod-text-muted); padding: 1.1rem 0; align-items: center; }
 .upgrade-page-container .party-benefit-banner strong { color: var(--fod-text); }
 .upgrade-page-container .banner-icon { background: none; border: 0; width: auto; height: auto; }
 .upgrade-page-container .banner-icon svg { width: 26px; height: 26px; fill: none; stroke: var(--fod-accent-text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.upgrade-page-container .pricing-card { background: var(--fod-surface); border: 1px solid var(--fod-border); border-radius: 8px; box-shadow: none; }
+.upgrade-page-container .pricing-card { background: var(--fod-surface); border: 1px solid var(--fod-border); border-radius: var(--fod-radius-md); box-shadow: none; }
 .upgrade-page-container .pricing-card:hover { transform: none; border-color: color-mix(in srgb, var(--fod-accent-text) 35%, var(--fod-border)); }
-.upgrade-page-container .featured-card { background: linear-gradient(180deg, color-mix(in srgb, var(--fod-accent) 20%, var(--fod-surface)), var(--fod-surface) 45%); border-color: color-mix(in srgb, var(--fod-accent-text) 55%, transparent); box-shadow: 0 24px 60px -34px color-mix(in srgb, var(--fod-accent) 70%, transparent); }
-.upgrade-page-container .popular-badge { background: var(--fod-accent-hover); color: #fff; letter-spacing: 0; text-transform: none; font-size: 0.78rem; }
+.upgrade-page-container .featured-card { background: linear-gradient(180deg, color-mix(in srgb, var(--fod-accent) 20%, var(--fod-surface)), var(--fod-surface) 45%); border-color: color-mix(in srgb, var(--fod-accent-text) 55%, transparent); box-shadow: var(--fod-elev-2); }
+/* "Most Popular" / "Best Value": a gold badge (the card's own button stays the one crimson fill) */
+.upgrade-page-container .popular-badge { border: 1px solid var(--fod-gold-line); border-radius: var(--fod-radius-xs); background: var(--fod-surface); color: var(--fod-gold); letter-spacing: 0; text-transform: none; font-size: 0.78rem; }
 .upgrade-page-container .plan-name { font-family: var(--font-heading, 'Cinzel', serif); color: var(--fod-text); }
 .upgrade-page-container .plan-desc, .upgrade-page-container .plan-features li, .upgrade-page-container .price-period, .upgrade-page-container .pricing-note { color: var(--fod-text-muted); }
 .upgrade-page-container .plan-features li strong, .upgrade-page-container .price-amount { color: var(--fod-text); }
@@ -27,5 +32,4 @@
 .upgrade-page-container .badge-accent { text-transform: none; letter-spacing: 0; color: var(--cw-warn, #c78a24); }
 .upgrade-page-container .btn-secondary { background: transparent; border-color: var(--fod-border); color: var(--fod-text); }
 .upgrade-page-container .btn-secondary:hover { border-color: var(--fod-accent-text); }
-.upgrade-page-container .save-badge { display: inline-block; margin-left: 0.3rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--fod-accent-hover); color: #fff; font-size: 0.7rem; font-weight: 700; }
-@media (max-width: 900px) { .upgrade-page-container .pricing-section .section-header { grid-template-columns: 1fr; } }
+.upgrade-page-container .save-badge { display: inline-block; margin-left: 0.3rem; padding: 0.1rem 0.5rem; border-radius: var(--fod-radius-xs); background: var(--fod-accent-soft); color: var(--fod-accent-text); font-size: 0.75rem; font-weight: 700; }

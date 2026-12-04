@@ -41,7 +41,7 @@
     var busy = false;
     var panels = {};
     var advReady = scope === 'campaign' || !global.FogAdventureStore; // studio panels list the adventures: mount them once these are known
-    var tab = 'chat';
+    var tab = TABS.some(function (t) { return t[0] === opts.tab && (t[0] !== 'listen' || scope === 'campaign'); }) ? opts.tab : 'chat';
     function env() { return { scope: scope, campaign: campaign, access: acc && acc.ok ? acc.access : null, adventures: function () { return adventures; } }; }
     function openTab(name) {
       tab = name;
@@ -328,6 +328,7 @@
     drawThread();
     drawTargets();
     drawDrafts();
+    if (tab !== 'chat') openTab(tab); // opened for a task from another page
     loadAccess();
     loadDrafts();
     loadAdventures();

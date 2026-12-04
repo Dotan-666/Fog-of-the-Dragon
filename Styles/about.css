@@ -11,9 +11,9 @@
 @keyframes ab-rise { from { opacity: 0; transform: translateY(16px); } }
 .ab-beliefs .lp-questions p { margin-bottom: 0; }
 .ab-list { margin: 0; border-top: 1px solid var(--lp-rule); }
-.ab-list > div { display: grid; grid-template-columns: minmax(9rem, 16rem) 1fr; gap: 0.5rem 2rem; padding: 1.3rem 1rem; border-bottom: 1px solid var(--lp-rule); border-radius: 14px; transition: background-color 0.25s; }
+.ab-list > div { display: grid; grid-template-columns: minmax(9rem, 16rem) 1fr; gap: 0.5rem 2rem; padding: 1.3rem 1rem; border-bottom: 1px solid var(--lp-rule); border-radius: 0; transition: background-color 0.25s; }
 .ab-list > div:hover { background: rgba(139, 21, 35, 0.1); }
-.ab-list dt { font-family: var(--font-heading); font-weight: 700; font-size: 1.2rem; color: var(--lp-bone); }
+.ab-list dt { font-family: var(--fod-font-ui, 'Plus Jakarta Sans', sans-serif); font-weight: 700; font-size: 1.05rem; color: var(--lp-bone); }
 .ab-list > div:nth-child(4) dt { color: var(--lp-arcane); }
 .ab-list > div:nth-child(5) dt { color: var(--lp-brass); }
 .ab-list > div:nth-child(6) dt, .ab-list > div:nth-child(7) dt { color: var(--lp-mist); }

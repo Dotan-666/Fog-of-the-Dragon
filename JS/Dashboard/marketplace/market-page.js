@@ -17,6 +17,8 @@
   function price(c) { return c ? money(c) : 'Free'; }
   function when(iso) { try { return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { return ''; } }
   function levels(l) { return l.levelMin && l.levelMax ? (l.levelMin === l.levelMax ? 'Level ' + l.levelMin : 'Levels ' + l.levelMin + '–' + l.levelMax) : l.levelMin ? 'Level ' + l.levelMin + '+' : l.levelMax ? 'Up to level ' + l.levelMax : ''; }
+  /** Questions in the shared app dialog (JS/fod-ui.js); the browser's own box only if that script is missing. Resolves to true or false. */
+  function ask(o) { return global.FodUI ? global.FodUI.confirm(o) : Promise.resolve(global.confirm(o.message ? o.title + ' ' + o.message : o.title)); }
   function kindLabel(k) { return (Mk().KINDS[k] || { label: k }).label; }
   function size(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((b || 0) / 1024)) + ' KB'; }
   var TABS = [['store', 'Official Store'], ['originals', 'Originals'], ['community', 'Community'], ['library', 'My library'], ['creator', 'Creator'], ['orders', 'Orders']];
@@ -949,7 +951,8 @@
       }
       else if (a === 'add-original') {
         var oid = b.getAttribute('data-id');
-        if (b.getAttribute('data-again') && !global.confirm('You already have this in your Homebrew. Add another copy?')) return;
+        if (b.getAttribute('data-again') && !(await ask({ title: 'You already have this in your Homebrew.', message: 'Add another copy?', confirmLabel: 'Add another copy' }))) return;
+        if (!alive) return;
         b.disabled = true;
         var label = b.textContent; b.textContent = 'Adding…';
         res = await Mk().addOriginal(oid);
@@ -1016,7 +1019,7 @@
       else if (a === 'mod') {
         var decision = b.getAttribute('data-decision');
         var noteText = (root.querySelector('#mk-mod-note') || {}).value || '';
-        if (decision === 'remove' && !global.confirm('Remove this listing? Buyers keep what they have.')) return;
+        if (decision === 'remove' && !(await ask({ title: 'Remove this listing?', message: 'Buyers keep what they have.', confirmLabel: 'Remove listing', danger: true }))) return;
         res = await Mk().moderate(b.getAttribute('data-id'), decision, noteText);
         if (!res.ok) return note(res.message, 'error');
         note(decision === 'approve' ? 'Published.' : decision === 'reject' ? 'Sent back to the creator.' : 'Removed.', 'ok');
@@ -1025,8 +1028,8 @@
       else if (a === 'cfilter') { root.__creatorFilter = b.getAttribute('data-f'); creator(); }
       else if (a === 'submit' || a === 'withdraw' || a === 'remove' || a === 'delete') {
         var lid = b.getAttribute('data-id');
-        if (a === 'remove' && !global.confirm('Remove this listing from the marketplace? People who already have it keep it. This can\'t be undone.')) return;
-        if (a === 'delete' && !global.confirm('Delete this listing for good?')) return;
+        if (a === 'remove' && !(await ask({ title: 'Remove this listing from the marketplace?', message: 'People who already have it keep it. This can\'t be undone.', confirmLabel: 'Remove listing', danger: true }))) return;
+        if (a === 'delete' && !(await ask({ title: 'Delete this listing for good?', confirmLabel: 'Delete listing', danger: true }))) return;
         res = a === 'submit' ? await Mk().submit(lid) : a === 'withdraw' ? await Mk().withdraw(lid) : a === 'remove' ? await Mk().remove(lid, '') : await Mk().deleteDraft(lid);
         if (!res.ok) return note(res.message, 'error');
         note(a === 'submit' ? submittedText() : a === 'withdraw' ? 'Back to draft.' : a === 'remove' ? 'Removed.' : 'Deleted.', 'ok');
@@ -1043,9 +1046,9 @@
         res = await Mk().importContent(b.getAttribute('data-id'), b.getAttribute('data-title'));
         b.disabled = false;
         if (!res.ok) return note(res.message, 'error');
-        if (res.already) { if (global.confirm('This is already in your ' + res.label + '. Open it now?')) nav(res.where); return; }
+        if (res.already) { if (await ask({ title: 'This is already in your ' + res.label + '.', message: 'Open it now?', confirmLabel: 'Open it', cancelLabel: 'Not now' })) nav(res.where); return; }
         note('Added to your ' + res.label + (res.count ? ' (' + res.count + ' entries)' : '') + '.', 'ok');
-        if (global.confirm('Added to your ' + res.label + '. Open it now?')) nav(res.where);
+        if (await ask({ title: 'Added to your ' + res.label + '.', message: 'Open it now?', confirmLabel: 'Open it', cancelLabel: 'Not now' })) nav(res.where);
       }
       else if (a === 'rm-cart') { Cart().remove(b.getAttribute('data-k')); cart(); }
       else if (a === 'qty') { var k = b.getAttribute('data-k'); var cur = Cart().items().filter(function (x) { return Cart().keyOf(x) === k; })[0]; if (cur) Cart().setQuantity(k, cur.quantity + Number(b.getAttribute('data-d'))); cart(); }

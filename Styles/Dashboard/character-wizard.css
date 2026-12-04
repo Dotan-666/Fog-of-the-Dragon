@@ -15,7 +15,7 @@
   margin-left: auto;
   padding: 0.5rem 0.75rem 0.5rem 0.55rem;
   border: 1px solid var(--primary-crimson-border);
-  border-radius: 999px;
+  border-radius: var(--fod-radius-sm);
   background: linear-gradient(135deg, rgba(139, 21, 35, 0.22), var(--fx-bg-42));
   color: var(--text-secondary);
   cursor: pointer;
@@ -38,7 +38,7 @@
   height: 1.9rem;
   border-radius: 50%;
   font-weight: 700;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--fod-font-reading, 'EB Garamond', Georgia, serif);
   color: var(--text-secondary);
   border: 1px solid var(--primary-crimson-border);
   background: var(--fx-bg-41);
@@ -46,7 +46,7 @@
 }
 .character-wizard-page .wizard-mode-text { display: flex; flex-direction: column; line-height: 1.15; }
 .character-wizard-page .wizard-mode-text strong { color: var(--text-primary); font-size: 0.88rem; letter-spacing: 0.02em; }
-.character-wizard-page .wizard-mode-state { font-size: 0.72rem; }
+.character-wizard-page .wizard-mode-state { font-size: 0.75rem; }
 .character-wizard-page .wizard-mode-state::after { content: 'Off — tips hidden'; }
 .character-wizard-page .wizard-mode-switch {
   position: relative;
@@ -135,7 +135,7 @@
   height: 1.3rem;
   border-radius: 50%;
   border: 1px solid var(--fx-border-1);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   flex-shrink: 0;
 }
 
@@ -224,7 +224,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0.1rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--fod-radius-xs);
   border: 1px solid var(--fx-border-1);
   color: var(--text-secondary);
 }
@@ -308,7 +308,7 @@
   padding: 0.05rem 0.4rem;
   border: 1px solid var(--fod-accent, #8b1a2b);
   border-radius: 4px;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -449,7 +449,7 @@
   border-radius: 4px;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   padding: 0.15rem 0.45rem;
   cursor: pointer;
 }
@@ -515,7 +515,7 @@
 }
 
 .character-wizard-page .stepper-cost {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-secondary);
 }
 
@@ -547,7 +547,7 @@
 }
 
 .character-wizard-page .ability-table thead th {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-secondary);
@@ -647,7 +647,7 @@
 
 .character-wizard-page .preview-stats dt {
   color: var(--text-secondary);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .character-wizard-page .preview-stats dd {
@@ -672,7 +672,7 @@
 }
 
 .character-wizard-page .preview-abilities span {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: var(--text-secondary);
 }
 
@@ -749,7 +749,7 @@
   margin: 0.5rem 0 1.25rem;
   padding: 0.9rem 1.1rem;
   border: 1px solid var(--primary-crimson-border);
-  border-radius: 12px;
+  border-radius: var(--fod-radius-md);
   background: linear-gradient(120deg, rgba(139, 21, 35, 0.28), var(--fx-bg-47));
   font-size: 1.05rem;
 }
@@ -794,7 +794,7 @@
 .character-wizard-page .wizard-edition.is-locked p { margin: 0.15rem 0 0; color: var(--text-secondary); }
 .character-wizard-page .wizard-edition.is-locked strong { color: var(--text-primary); }
 .character-wizard-page .wizard-edition-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-secondary);

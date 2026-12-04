@@ -661,11 +661,16 @@
       outlineSoon();
     }
 
-    function confirmDelete(what) {
-      return global.confirm('Delete ' + what + '? This cannot be undone once it is saved.');
+    /** Confirmations in the shared app dialog (JS/fod-ui.js); the browser's own box only if that script is missing. Resolves to true or false. */
+    function ask(o) {
+      return global.FodUI ? global.FodUI.confirm(o) : Promise.resolve(global.confirm(o.message ? o.title + ' ' + o.message : o.title));
     }
 
-    function onClick(e) {
+    function confirmDelete(what) {
+      return ask({ title: 'Delete ' + what + '?', message: 'This cannot be undone once it is saved.', confirmLabel: 'Delete', danger: true });
+    }
+
+    async function onClick(e) {
       var go = e.target.closest('[data-fog-go]');
       if (go && root.contains(go)) {
         e.preventDefault();
@@ -700,7 +705,7 @@
         renderMain(false);
       } else if (act === 'chapter-delete') {
         var cd = chapterById(sel.id);
-        if (!confirmDelete('the chapter "' + cd.title + '" and its ' + cd.sections.length + ' section' + (cd.sections.length === 1 ? '' : 's'))) return;
+        if (!(await confirmDelete('the chapter "' + cd.title + '" and its ' + cd.sections.length + ' section' + (cd.sections.length === 1 ? '' : 's')))) return;
         var idx = chapters.indexOf(cd);
         chapters.splice(idx, 1);
         doc.content.assets.forEach(function (x) { if (x.link && x.link.chapterId === cd.id) x.link = null; }); // the assets stay, unplaced
@@ -720,8 +725,8 @@
         var ref = sectionRef(cid, a.getAttribute('data-sid'));
         if (!ref) return;
         if (act === 'section-delete') {
-          if (!confirmDelete('"' + ref.section.title + '"')) return;
-          ref.chapter.sections.splice(ref.index, 1);
+          if (!(await confirmDelete('"' + ref.section.title + '"'))) return;
+          ref.chapter.sections.splice(ref.chapter.sections.indexOf(ref.section), 1);
           doc.content.assets.forEach(function (x) { if (x.link && x.link.sectionId === ref.section.id) x.link.sectionId = null; });
           changed();
           if (sel.type === 'section') select_({ type: 'chapter', id: ref.chapter.id }, false);
@@ -741,8 +746,8 @@
         if (act === 'img-move') {
           M().move(ih.images, ii, Number(a.getAttribute('data-dir')));
         } else {
-          if (!global.confirm('Remove this image' + (im.caption ? ' ("' + im.caption + '")' : '') + '?')) return;
-          ih.images.splice(ii, 1);
+          if (!(await ask({ title: 'Remove this image' + (im.caption ? ' ("' + im.caption + '")' : '') + '?', confirmLabel: 'Remove', danger: true }))) return;
+          ih.images.splice(ih.images.indexOf(im), 1);
           pendingDeletes.push(im.path);
         }
         changed();
@@ -763,7 +768,7 @@
         renderMain(false);
       } else if (act === 'asset-delete') {
         var ad = assetById(sel.id);
-        if (!ad || !confirmDelete('the ' + M().ASSET_TYPES[ad.type].label.toLowerCase() + ' "' + ad.title + '"')) return;
+        if (!ad || !(await confirmDelete('the ' + M().ASSET_TYPES[ad.type].label.toLowerCase() + ' "' + ad.title + '"'))) return;
         doc.content.assets.splice(doc.content.assets.indexOf(ad), 1);
         ad.images.forEach(function (im) { pendingDeletes.push(im.path); });
         changed();
@@ -881,7 +886,7 @@
     }
 
     async function reload() {
-      if (dirty && !global.confirm('Reload the saved version? Your unsaved text stays in the local backup, and you can restore it afterwards.')) return;
+      if (dirty && !(await ask({ title: 'Reload the saved version?', message: 'Your unsaved text stays in the local backup, and you can restore it afterwards.', confirmLabel: 'Reload' }))) return;
       conflict = false;
       saveError = null;
       dirty = false;

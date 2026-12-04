@@ -195,6 +195,15 @@ modes and Logbook extras.
 
 ## 5. Campaign Management
 
+> **Navigation, built 2026-12-04 (DESIGN_SYSTEM_VISUAL.html):**
+> - **Campaign sidebar:** Campaign (Overview, Schedule, Party, Feed) · Play (Combat, Encounters (DM), Map (DM)) · Story (Logbook) ·
+>   Prepare (Adventure, DM) · Reference (Bestiary). Members, Music, Timeline and Foggy left the sidebar at the owner's request;
+>   their old links open Settings → Members, Overview, Logbook → History and Overview.
+> - **Campaign bar:** shows "Session N live", "Combat · round N" and "Join call · N inside" when they happen. Campaign settings is
+>   an icon button.
+> - **Dashboard sidebar:** Campaigns · Play (Characters) · Create (Adventures, Homebrew, Music) · Reference (Monsters & Spells) ·
+>   Shop (Marketplace, Store) · Account (Profile, Settings, Upgrade). Foggy left the sidebar (journey F).
+
 ### A. Create a campaign
 
 > **Built 2026-12-04:** Create Campaign now asks for four things (name, adventure, party size to start, rules edition) and folds the rest under "More settings"; the stale plan list is gone. After creating, the Overview banner shows the invite code with a Copy button while seats are open. Still as "Today": the adventure is required (A-D1), and there is no checklist or dialog.
@@ -735,9 +744,13 @@ card.
 ### F. Foggie on the Dashboard
 
 > **Built 2026-12-04:** After "Save to Homebrew" or "Save to an adventure", a notice offers **Open**. Deleting a draft uses the in-app dialog.
+>
+> **Owner decision 2026-12-04:** Foggie is no longer a sidebar item: "he'll be with you when you need it". He opens from the page you are
+> working on: Adventures → **Write with Foggy** (`#foggy/adventure`), Homebrew → **Make with Foggy** (`#foggy/make`), Music → **Plan with
+> Foggy** (`#foggy/music`). Each opens Foggy on the matching tab with "← Back to <page>". The `#foggy` route and its saves are unchanged.
 
-**Goal:** start, create, review, edit, save, and use the content in a campaign. **Entry:** Dashboard sidebar → Foggy (PRO
-tag).
+**Goal:** start, create, review, edit, save, and use the content in a campaign. **Entry:** a "… with Foggy" button on Adventures,
+Homebrew or Music (until 2026-12-04: Dashboard sidebar → Foggy).
 
 **Today** (`JS/Dashboard/foggy/foggy-ui.js`, `foggy-studio.js`, `foggy-service.js`; server `foggy-generate`, Gemini)
 
@@ -764,6 +777,9 @@ tag).
 3. One product name everywhere (decision **U-2**). 💡
 
 ### F2. Foggie inside a campaign
+
+> **Owner decision 2026-12-04:** the campaign sidebar has no Foggy item (`#foggy` opens Overview). Foggie stays in context: Logbook
+> "Draft with Foggy+", Combat Foggy Assist / Full Auto, Prepare. Rows 1–5 below describe the page as it was.
 
 **Today** (`JS/Campaign/pages/foggy.js`)
 

@@ -79,8 +79,8 @@
     var groups = (global.FogCampaignNavGroups || []).map(function (g) {
       var items = Object.keys(routes).filter(function (k) {
         var r = routes[k];
-        return r.group === g && (r.access !== 'dm' || ctx.isDm);
-      });
+        return r.group === g && ((r.navAccess || r.access) !== 'dm' || ctx.isDm);
+      }).sort(function (a, b) { return (routes[a].navOrder || 99) - (routes[b].navOrder || 99); });
       if (!items.length) return '';
       var hasActive = items.indexOf(active) >= 0;
       var isCollapsed = collapsed[g] && !hasActive;
@@ -89,6 +89,7 @@
         '<span class="nav-group-title">' + esc(g.toUpperCase()) + '</span>' + chevron + '</button>' +
         '<div class="nav-group-items">' + items.map(function (k) {
         var badge = k === 'feed' && unread > 0 ? '<span class="cw-badge" aria-label="' + unread + ' new messages">' + (unread > 9 ? '9+' : unread) + '</span>' : '';
+        if (k === 'combat' && ctx.__combatLive) badge = '<span class="cw-badge cw-badge-live">Live</span>';
         return navItem(k, routes[k], k === active, badge);
       }).join('') + '</div></div>';
     }).filter(Boolean);
@@ -311,6 +312,58 @@
     } catch (e) {
       console.error('Clip That could not start', e);
     }
+
+    // Campaign bar status (DESIGN_SYSTEM_VISUAL.html, Campaign Overview): the running session, a live fight and the call,
+    // visible from every section. Read-only summaries; each one links to where it is handled.
+    (function liveBar() {
+      var el = $('cw-cbar-live');
+      if (!el) return;
+      var live = { session: null, combat: null, room: null, inside: 0 };
+      var busy = false, again = false;
+      function callStatus() { return ctx.meeting && ctx.meeting.state ? ctx.meeting.state().status : 'idle'; }
+      function draw() {
+        var parts = [];
+        if (live.session) parts.push('<a class="cw-cbar-item is-live" href="#overview"><span class="cw-cbar-dot" aria-hidden="true"></span>Session ' + esc(live.session.number || '') + ' live</a>');
+        if (live.combat) parts.push('<a class="cw-cbar-item" href="#combat">Combat · round ' + esc(live.combat.round || 1) + '</a>');
+        var cs = callStatus();
+        if (cs === 'connected' || cs === 'reconnecting') parts.push('<button type="button" class="cw-cbar-item is-call" data-live="call">In the call' + (cs === 'reconnecting' ? ' · reconnecting' : '') + '</button>');
+        else if (live.room && ctx.meeting) parts.push('<button type="button" class="cw-cbar-item is-call" data-live="join">Join call' + (live.inside ? ' · ' + live.inside + ' inside' : '') + '</button>');
+        el.innerHTML = parts.join('');
+        el.hidden = !parts.length;
+        var badge = !!live.combat;
+        if (ctx.__combatLive !== badge) { ctx.__combatLive = badge; buildNav(ctx, unread); }
+      }
+      async function refresh() {
+        if (busy) { again = true; return; }
+        busy = true;
+        try {
+          var D = global.FogCampaignData;
+          var res = await Promise.all([
+            D.listSessions ? D.listSessions(id) : null,
+            D.getCombat ? D.getCombat(id, ctx.isDm) : null,
+            D.getRooms ? D.getRooms(id) : null,
+          ].map(function (p) { return Promise.resolve(p).catch(function () { return null; }); }));
+          var ss = res[0] && res[0].ok ? res[0].sessions : [];
+          live.session = ss.find(function (x) { return x.status === 'active'; }) || null;
+          var enc = res[1] && res[1].ok ? res[1].encounter : null;
+          live.combat = enc && enc.status === 'active' ? enc : null;
+          live.room = res[2] && res[2].ok ? res[2].open : null;
+          live.inside = res[2] && res[2].ok ? (D.connectedNow ? D.connectedNow(res[2].participants || []) : (res[2].participants || []).filter(function (p) { return p.status === 'joined'; })).length : 0;
+        } catch (e) { /* the strip is a summary; the pages show errors */ }
+        busy = false;
+        draw();
+        if (again) { again = false; refresh(); }
+      }
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-live]');
+        if (!b || !ctx.meeting) return;
+        if (b.getAttribute('data-live') === 'join' && live.room) ctx.meeting.join(live.room.id);
+        if (ctx.meetingUI && ctx.meetingUI.open) ctx.meetingUI.open();
+      });
+      ['session', 'combat', 'meeting-room', 'meeting'].forEach(function (ev) { ctx.on(ev, refresh); });
+      if (ctx.meeting && ctx.meeting.subscribe) ctx.meeting.subscribe(draw);
+      refresh();
+    })();
 
     if (global.FogCampaignReturn) global.FogCampaignRouter.onRendered(function (route) { global.FogCampaignReturn.update(route); });
     global.FogCampaign = ctx;

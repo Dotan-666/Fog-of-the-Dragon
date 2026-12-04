@@ -1,7 +1,8 @@
 # Fog of the Dragon: Design System
 
 > **Status: APPROVED v1.1 (2026-12-03). Implementation started 2026-12-04: see [section 14](#14-migration-plan-phase-2) for what is in the code and what is still to do.**
-> Visual version: [DESIGN_SYSTEM_VISUAL.html](DESIGN_SYSTEM_VISUAL.html) (open it in a browser).
+> Visual version: [DESIGN_SYSTEM_VISUAL.html](DESIGN_SYSTEM_VISUAL.html) (open it in a browser). **Owner decision 2026-12-04: the visual
+> version is the standard. Where this document and DESIGN_SYSTEM_VISUAL.html differ, the visual version wins.**
 > Companion document: [USER_FLOWS.md](USER_FLOWS.md) (navigation and user flows). Approving one does not approve the other.
 
 This document defines what Fog of the Dragon (FOD) looks like, how its components behave, and how its art is made. It is

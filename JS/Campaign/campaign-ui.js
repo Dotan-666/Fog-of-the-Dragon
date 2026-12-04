@@ -3,6 +3,7 @@
  *
  * FogCampaignUI.confirm({ title, message, confirmLabel, danger, requireText }) → Promise<boolean>
  *     requireText: the person must type this text first (used before deleting a whole campaign)
+ * FogCampaignUI.prompt({ title, label, value, placeholder, confirmLabel }) → Promise<string | null>   one line of text (null = cancelled)
  * FogCampaignUI.dialog(html, { label, onClose }) → { el, close() }   the caller binds events inside el
  * FogCampaignUI.notice(text, kind)                                    brief message (kind: 'ok' | 'error'), announced to screen readers
  * FogCampaignUI.reasonDialog({ title, message, extraHtml, confirmLabel }) → Promise<{ reason, form } | null>
@@ -82,6 +83,33 @@
     });
   }
 
+  function promptDialog(o) {
+    return new Promise(function (resolve) {
+      var answer = null;
+      var d = dialog('<form method="dialog" class="cw-dialog-body" novalidate>' +
+        '<h2 class="cw-dialog-title">' + esc(o.title || 'Name it') + '</h2>' +
+        '<label class="cw-field"><span>' + esc(o.label || o.title || 'Text') + '</span><input type="text" class="form-control" data-prompt-text autocomplete="off" maxlength="120" value="' + esc(o.value || '') + '" placeholder="' + esc(o.placeholder || '') + '"></label>' +
+        '<div class="cw-dialog-actions"><button type="button" class="btn btn-secondary btn-sm" data-dialog-close>Cancel</button>' +
+        '<button type="submit" class="btn btn-primary btn-sm" data-prompt-ok disabled>' + esc(o.confirmLabel || 'OK') + '</button></div></form>', {
+        label: o.title,
+        onClose: function () { resolve(answer); },
+      });
+      var input = d.el.querySelector('[data-prompt-text]');
+      var ok = d.el.querySelector('[data-prompt-ok]');
+      function sync() { ok.disabled = !input.value.trim(); }
+      input.addEventListener('input', sync);
+      sync();
+      d.el.querySelector('form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!input.value.trim()) return;
+        answer = input.value.trim();
+        d.close();
+      });
+      input.focus();
+      input.select();
+    });
+  }
+
   function reasonDialog(o) {
     return new Promise(function (resolve) {
       var answer = null;
@@ -138,5 +166,5 @@
     return isNaN(d.getTime()) ? null : d.toISOString();
   }
 
-  global.FogCampaignUI = { confirm: confirmDialog, reasonDialog: reasonDialog, dialog: dialog, notice: notice, countdown: countdown, toLocalInput: toLocalInput, fromLocalInput: fromLocalInput, esc: esc };
+  global.FogCampaignUI = { confirm: confirmDialog, prompt: promptDialog, reasonDialog: reasonDialog, dialog: dialog, notice: notice, countdown: countdown, toLocalInput: toLocalInput, fromLocalInput: fromLocalInput, esc: esc };
 })(window);

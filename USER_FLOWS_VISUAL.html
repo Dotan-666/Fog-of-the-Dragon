@@ -314,7 +314,7 @@ table.t td { padding: 9px 10px; border-bottom: 1px solid var(--fod-border); vert
     build: ['Plan links: campaign-specialist / dashboard-specialist (link targets only; no payment behavior change).'] });
 
   // ===== Campaign Management =====
-  journey({ id: 'A', ex: 'A', built: 'Create Campaign asks for four things (name, adventure, party size to start, rules edition) and folds the rest under “More settings”; the stale plan list is gone. Overview shows the invite code with Copy while seats are open. The adventure is still required (A-D1), and there is no checklist.', group: 'Campaign Management', title: 'Create a campaign', roles: 'DM', goal: 'A DM gets a campaign workspace and invites friends.', entry: 'Dashboard → Campaigns → Create campaign.',
+  journey({ id: 'A', ex: 'A', built: 'Navigation (2026-12-04, DESIGN_SYSTEM_VISUAL): campaign sidebar Campaign (Overview, Schedule, Party, Feed) · Play (Combat, Encounters, Map: DM) · Story (Logbook) · Prepare (Adventure) · Reference (Bestiary); the campaign bar shows Session live, Combat round and Join call. Create Campaign asks for four things (name, adventure, party size to start, rules edition) and folds the rest under “More settings”; the stale plan list is gone. Overview shows the invite code with Copy while seats are open. The adventure is still required (A-D1), and there is no checklist.', group: 'Campaign Management', title: 'Create a campaign', roles: 'DM', goal: 'A DM gets a campaign workspace and invites friends.', entry: 'Dashboard → Campaigns → Create campaign.',
     other: 'Players don’t create campaigns; they join one with a code (journey C2).',
     sections: [
       { t: 'Create from the Dashboard', mode: 'now', role: 'dm', n: [
@@ -882,7 +882,7 @@ table.t td { padding: 9px 10px; border-bottom: 1px solid var(--fod-border); vert
     build: ['campaign-specialist (memories.js, logbook-sessions.js). Clip routing for players: database policy → owner approval.'] });
 
   // ===== Foggie =====
-  journey({ id: 'F', ex: 'F', built: 'After “Save to Homebrew” or “Save to an adventure”, a notice offers Open. Deleting a draft uses the in-app dialog.', group: 'Foggie', title: 'Foggie on the Dashboard', roles: 'Anyone with the plan', goal: 'Start, create, review, edit, save, then use the result in a campaign.', entry: 'Dashboard sidebar → Foggy (PRO tag).',
+  journey({ id: 'F', ex: 'F', built: 'After “Save to Homebrew” or “Save to an adventure”, a notice offers Open. Deleting a draft uses the in-app dialog. Owner decision 2026-12-04: Foggie left the sidebar and opens from the page you work on: Adventures → Write with Foggy, Homebrew → Make with Foggy, Music → Plan with Foggy, each with “← Back to <page>”.', group: 'Foggie', title: 'Foggie on the Dashboard', roles: 'Anyone with the plan', goal: 'Start, create, review, edit, save, then use the result in a campaign.', entry: 'A “… with Foggy” button on Adventures, Homebrew or Music.',
     sections: [
       { t: 'Start and create', mode: 'now', role: 'both', n: [
         ['FG', 's', 'Dashboard → Foggy (PRO)', 'ok', 'any', { code: 'JS/Dashboard/foggy/foggy-ui.js' }],
@@ -919,7 +919,7 @@ table.t td { padding: 9px 10px; border-bottom: 1px solid var(--fod-border); vert
       ['F-3', 'Low', 'Foggy vs Foggie in the interface', '', 'One name (U-2).']],
     build: ['dashboard-specialist (foggy-ui.js, foggy-studio.js). No server change.'] });
 
-  journey({ id: 'F2', ex: 'F', group: 'Foggie', title: 'Foggie inside a campaign', roles: 'DM', goal: 'Use Foggie with the campaign’s context, without leaving it.', entry: 'Campaign sidebar → Foggy (DM only); Foggy features inside other pages.',
+  journey({ id: 'F2', ex: 'F', built: 'Owner decision 2026-12-04: the campaign sidebar has no Foggy item (#foggy opens Overview). Foggie stays in context: Logbook “Draft with Foggy+”, Combat Foggy Assist / Full Auto, Prepare.', group: 'Foggie', title: 'Foggie inside a campaign', roles: 'DM', goal: 'Use Foggie with the campaign’s context, without leaving it.', entry: 'Foggy features inside other campaign pages.',
     other: 'Players have no Foggy item. If they reach it, they read “Campaign Foggy is for the Dungeon Master of this campaign”.',
     sections: [
       { t: 'Today', mode: 'now', role: 'dm', n: [

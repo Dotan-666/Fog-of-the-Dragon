@@ -59,7 +59,7 @@
 .form-card {
   background: var(--fx-bg-50);
   border: 1px solid var(--fx-border-7);
-  border-radius: 16px;
+  border-radius: var(--fod-radius-md);
   backdrop-filter: blur(12px);
   box-shadow: 0 8px 32px var(--fx-shadow-9);
   overflow: hidden;
@@ -208,7 +208,7 @@
 .access-option-content {
   background: var(--fx-bg-53);
   border: 1px solid var(--fx-border-4);
-  border-radius: 12px;
+  border-radius: var(--fod-radius-md);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -226,9 +226,15 @@
 
 .type-radio:checked + .type-option-content,
 .access-radio:checked + .access-option-content {
-  border-color: #e63946;
-  background: rgba(140, 29, 44, 0.12);
-  box-shadow: 0 0 12px var(--fx-shadow-23);
+  /* selected: the border carries the state (no coloured glow, DESIGN_SYSTEM_VISUAL.html 5) */
+  border-color: var(--fod-accent-hover);
+  background: var(--fod-accent-soft);
+}
+
+.type-radio:focus-visible + .type-option-content,
+.access-radio:focus-visible + .access-option-content {
+  outline: 2px solid var(--fod-focus);
+  outline-offset: 2px;
 }
 
 .type-option-header,
@@ -269,7 +275,7 @@
 .upload-dropzone {
   border: 2px dashed var(--fx-border-1);
   background: var(--fx-bg-55);
-  border-radius: 14px;
+  border-radius: var(--fod-radius-md);
   padding: 30px 20px;
   display: flex;
   flex-direction: column;
@@ -361,7 +367,7 @@
   color: var(--fx-text-8);
   border: 1px solid rgba(230, 57, 70, 0.3);
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: var(--fod-radius-xs);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0;
@@ -496,8 +502,8 @@
   font-size: 0.75rem;
   margin-left: auto;
 }
-.badge-tag.badge-tag-selected { background: #6366f1; color: var(--fx-text-23); border-radius: 12px; }
-.badge-tag.badge-tag-soon { background: var(--fx-bg-57); color: var(--fx-text-5); border-radius: 4px; font-family: monospace; }
+.badge-tag.badge-tag-selected { background: var(--fod-accent, #b81d32); color: var(--fx-text-23); border-radius: var(--fod-radius-xs); }
+.badge-tag.badge-tag-soon { background: var(--fx-bg-57); color: var(--fx-text-5); border-radius: 4px; font-family: var(--fod-font-mono); }
 .existing-campaign-options {
   margin-top: 12px;
   padding: 16px;
@@ -536,3 +542,10 @@
 .cc-more > .cc-more-summary:hover .card-title { color: var(--fod-text-strong, #fff); }
 .cc-more > .card-body { padding-top: 0; }
 @media (prefers-reduced-motion: reduce) { .cc-more > .cc-more-summary::before { transition: none; } }
+
+/* Form layout (DESIGN_SYSTEM_VISUAL.html 9, "Form · Tier 0"): the back link on its own line, then the left-aligned H1 with
+   its description, then the form in one column at the form width. */
+.create-campaign-wrapper { max-width: calc(var(--fod-w-form) + 48px); }
+.create-campaign-wrapper .page-header { display: block; }
+.create-campaign-wrapper .page-header .btn-back { display: flex; width: fit-content; margin-bottom: var(--fod-space-3); }
+.create-campaign-wrapper .page-title { text-align: left; }

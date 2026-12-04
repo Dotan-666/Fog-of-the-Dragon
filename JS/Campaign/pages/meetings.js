@@ -34,7 +34,7 @@
     var error = null;
     var schedulerCleanup = null;
 
-    host.innerHTML = '<div class="cw-page cw-meetings"><header class="cw-page-head"><div><h2 class="cw-page-title">Meetings</h2>' +
+    host.innerHTML = '<div class="cw-page cw-meetings"><header class="cw-page-head"><div><h2 class="cw-page-title">Schedule</h2>' +
       '<p class="cw-page-sub">Plan the next session, find a time that works for everyone, and keep a record of every one that happened.</p></div>' +
       (isDm && !archived ? '<button type="button" class="btn btn-primary btn-sm" data-mt="new">Schedule a meeting</button>' : '') + '</header>' +
       '<div class="cw-tabs" role="tablist"><button type="button" role="tab" class="cw-tab" data-mt-tab="upcoming" id="mt-tab-upcoming"></button><button type="button" role="tab" class="cw-tab" data-mt-tab="history" id="mt-tab-history"></button><button type="button" role="tab" class="cw-tab" data-mt-tab="scheduling" id="mt-tab-scheduling">Availability polls <span class="nav-pro-tag">PRO</span></button></div>' +
@@ -132,7 +132,7 @@
       var items = groups[tab];
       if (!items.length) {
         list.innerHTML = tab === 'upcoming'
-          ? '<div class="cw-empty cw-empty-lg"><h3>No upcoming meetings</h3><p>' + (isDm ? (archived ? 'This campaign is archived.' : 'Schedule the next session so the party knows when to meet.') : 'The Dungeon Master hasn\'t scheduled one yet.') + '</p></div>'
+          ? '<div class="cw-empty cw-empty-lg"><h3>No upcoming meetings</h3><p>' + (isDm ? (archived ? 'This campaign is archived.' : 'Schedule the next session so the party knows when to meet.') : 'The Dungeon Master hasn\'t scheduled one yet.') + '</p>' + (isDm && !archived ? '<button type="button" class="btn btn-primary btn-sm" data-mt="new">Schedule a meeting</button>' : '') + '</div>'
           : '<div class="cw-empty cw-empty-lg"><h3>No meeting history yet</h3><p>Completed and cancelled meetings are kept here.</p></div>';
         return;
       }

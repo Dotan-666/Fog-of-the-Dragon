@@ -2,8 +2,17 @@
  * Browser test (Playwright) for Combat at the table, on the campaign harness:
  *   - the plan split: the tracker is free; Foggy Assist needs Adventurer (dungeon-master), Full Auto needs Dungeon Master
  *     (fogger-of-the-dragons); locked modes stay visible with their plan and a link to the plans; no PRO tag on Combat.
- *   - quick hit points, Undo, keyboard shortcuts, death saving throws, massive damage, concentration checks, condition
- *     durations and rules, Reactions, Legendary Action uses, recharges, creatures joining mid-fight, stat blocks.
+ *   - one bar with every control in sight (no "More" menu): Undo, Previous, Pause, Map, End combat, Next turn; the
+ *     Party / Monsters settings row; "Add creature" at the end of the turn order.
+ *   - quick hit points (from a creature's panel), Undo, keyboard shortcuts, death saving throws, massive damage,
+ *     concentration checks, condition durations and rules, Reactions, Legendary Action uses, recharges, creatures joining
+ *     mid-fight, stat blocks.
+ *   - the turn passes by itself (after the action, or the death save) with "Back to X's turn"; creatures that can't act
+ *     are skipped and logged.
+ *   - the automatic end: victory with XP from the monsters' CR and editable loot, "Not over yet", defeat without rewards,
+ *     the players' read-only result.
+ *   - at the table / online, the floating map with the speed limit (DM moves any token, a player only their own on their
+ *     turn when the map allows it).
  *   - the players' view, Encounters → Combat (2024 budgets), the Bestiary route, phone width, Dark and Light.
  *
  * Setup: serve the repository root over HTTP (python -m http.server 8123), then
@@ -45,17 +54,56 @@ const text = (sel) => page.$eval(sel, (e) => e.innerText).catch(() => '');
 const tap = async (sel, ms = 300) => { await page.click(sel); await sleep(ms); };
 const enc = () => page.evaluate((A) => __mock.state().combats[A].state, A);
 const who = async (name) => (await enc()).combatants.find((c) => c.name === name);
+const nameOfTurn = async () => { const e = await enc(); const c = e.combatants.find((x) => x.id === e.turnId); return c ? c.name : null; };
 const setInit = async (id, v) => { await page.fill(`#ini-${id}`, String(v)); await page.dispatchEvent(`#ini-${id}`, 'change'); await sleep(150); };
+const setVal = async (sel, v) => { await page.fill(sel, String(v)); await page.dispatchEvent(sel, 'change'); await sleep(250); };
 const addMonster = async (q, n = 1) => {
   await page.fill('#cb-search', q); await sleep(300);
   if (n > 1) await page.fill('[data-count]', String(n));
   await tap('[data-cb="addmonster"]');
 };
-const quick = async (id, amount, kind = 'qdmg') => { await page.fill(`[data-qhp="${id}"]`, String(amount)); await tap(`[data-cb="${kind}"][data-id="${id}"]`); };
-const logText = async () => (await enc()).log.map((l) => l.text).join(' | '); // the whole log (Basic shows only the last lines)
+/** Opens a creature's panel from the turn order (hit points, conditions, concentration…), unless it is already open. */
+const openPanel = async (id) => { if (!(await has(`.cf-strip [data-cb="inspect"][data-id="${id}"][aria-pressed="true"]`))) await tap(`.cf-strip [data-cb="inspect"][data-id="${id}"]`); };
+const quick = async (id, amount, kind = 'qdmg') => { await openPanel(id); await page.fill(`[data-qhp="${id}"]`, String(amount)); await tap(`#cf-inspect [data-cb="${kind}"][data-id="${id}"]`); };
+const next = async (ms = 350) => tap('.cf-bar [data-cb="next"]', ms);
+/** Picks a target in the turn card (a lone enemy is already picked for you: pressing it again would unpick it). */
+const aim = async (id) => { if (!(await has(`#cf-turn [data-cb="pick-target"][data-target="${id}"][aria-pressed="true"]`))) await tap(`#cf-turn [data-cb="pick-target"][data-target="${id}"]`); };
+const logText = async () => (await enc()).log.map((l) => l.text).join(' | ');
+const confirmIfAsked = async () => { if (await has('dialog[open] [data-confirm-ok]')) { await page.click('dialog[open] [data-confirm-ok]'); await sleep(500); } };
+const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const shot = async (name, w, h) => { await page.setViewportSize({ width: w, height: h }); await page.goto(page.url().replace(/([?&])reset=1&?/, '$1')); // reload at this width (without starting the harness over)
-   await page.waitForSelector('#campaign-content .cw-page', { timeout: 20000 }); await sleep(1200); const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+   await page.waitForSelector('#campaign-content .cw-page', { timeout: 20000 }); await sleep(1200); const over = await overflow();
   if (over > 0) console.log(name, 'overflow by', over, await page.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll('body *')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > W + 1).slice(0, 6).map((e) => e.tagName + '.' + String(e.className).slice(0, 40) + ' → ' + Math.round(e.getBoundingClientRect().right)); })); await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); return over; };
+/** A fresh fight: the party plus monsters, initiative in the given order, where the party plays, then Start. */
+async function freshFight({ plan = 'dungeon-master', monsters = [['goblin warrior', 1]], order = {}, mode = 'table' } = {}) {
+  await go(`dm&reset=1&dmplan=${plan}`);
+  await tap('[data-cb="new"]', 400); await tap('[data-cb="addparty"]', 400);
+  for (const [q, n] of monsters) await addMonster(q, n);
+  const ids = {};
+  (await enc()).combatants.forEach((c) => { ids[c.name] = c.id; });
+  for (const [n, v] of Object.entries(order)) await setInit(ids[n], v);
+  await tap(`[data-cb="playmode"][data-mode="${mode}"]`);
+  await tap('[data-cb="start"]', 600); await confirmIfAsked();
+  return ids;
+}
+/** Shows a 12 × 8 map with a token for every combatant (characters on the left, monsters on the right). */
+const shareMap = (playersMove) => page.evaluate(async ([A, pm]) => {
+  const r = await FogCampaignData.getCombat(A, true); const e = r.encounter;
+  const c = document.createElement('canvas'); c.width = 240; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#3a3026'; g.fillRect(0, 0, 240, 160);
+  const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg'));
+  const up = await FogCampaignData.uploadMapImage(A, new File([blob], 'm.jpg', { type: 'image/jpeg' }));
+  let pc = 0, mo = 0;
+  const tokens = e.combatants.map((x) => ({ id: 't_' + x.id, kind: x.kind, label: x.name, userId: x.userId || null, combatantId: x.id, x: x.kind === 'pc' ? 1 : 10, y: x.kind === 'pc' ? 1 + 2 * pc++ : 3 + 2 * mo++, color: x.kind === 'pc' ? '#2f7fd8' : '#b3261e' }));
+  const s = await FogCampaignData.saveMap(A, { key: 'test', title: 'The flooded crypt', imagePath: up.path, grid: { cols: 12, rows: 8 }, tokens, hidden: [], playersMove: pm }, null);
+  await FogCampaignData.showMap(A, s.id);
+}, [A, playersMove]);
+const tokenAt = (tid) => page.evaluate((id) => { const s = __mock.state(); const m = s.maps[0]; const t = [...m.tokens, ...((s.mapHidden || {})[m.id] || [])].find((x) => x.id === id); return [t.x, t.y]; }, tid);
+async function dragToken(tid, x, y) {
+  const b = await page.$eval('#cf-board', (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+  const t = await (await page.$(`.cf-mapdock [data-token="${tid}"]`)).boundingBox();
+  await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2); await page.mouse.down();
+  await page.mouse.move(b[0] + (x + 0.5) * b[2] / 12, b[1] + (y + 0.5) * b[3] / 8, { steps: 6 }); await page.mouse.up(); await sleep(800);
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 await run('free plan: modes', async () => {
@@ -64,12 +112,13 @@ await run('free plan: modes', async () => {
   check('Sidebar: Combat and Encounters carry no PRO tag (the basic tracker is free)', nav.some(([n, p]) => n === 'Combat' && !p) && nav.some(([n, p]) => n === 'Encounters' && !p), JSON.stringify(nav));
   await tap('[data-cb="new"]');
   const modes = await page.$$eval('[data-cb="mode"]', (l) => l.map((b) => [b.dataset.mode, b.classList.contains('is-locked'), b.getAttribute('aria-pressed'), b.innerText.replace(/\s+/g, ' ')]));
-  check('Free: Manual is on; Foggy Assist and Full Auto are visible, locked and tagged with their plan', JSON.stringify(modes) === JSON.stringify([['manual', false, 'true', 'Manual'], ['assist', true, 'false', 'Foggy Assist ADVENTURER'], ['auto', true, 'false', 'Full Auto DUNGEON MASTER']]) || (modes[0][2] === 'true' && modes[1][1] && modes[2][1] && /Adventurer/i.test(modes[1][3]) && /Dungeon Master/i.test(modes[2][3])), JSON.stringify(modes));
+  check('Free: Manual is on; Foggy Assist and Full Auto are visible, locked and tagged with their plan', modes.length === 3 && modes[0][2] === 'true' && modes[1][1] && modes[2][1] && /Adventurer/i.test(modes[1][3]) && /Dungeon Master/i.test(modes[2][3]), JSON.stringify(modes));
   await tap('[data-cb="mode"][data-mode="auto"]');
   const note = await text('.cw-locknote');
   const href = await page.$eval('.cw-locknote a', (a) => a.getAttribute('href')).catch(() => '');
   check('Free: a locked mode explains the plan it needs and links to the plans (never a dead control)', /Full Auto.*Dungeon Master/.test(note) && /upgrade/.test(href) && (await enc()).autoMode === undefined, note + ' ' + href);
   await tap('[data-cb="lock-close"]');
+  check('Set up: "Where is the party?" offers At the table / Online; without a call it starts At the table', await has('.cf-setup-modes [data-cb="playmode"][data-mode="online"]') && await has('.cf-setup-modes [data-cb="playmode"][data-mode="table"][aria-pressed="true"]'));
 });
 
 let ids = {};
@@ -81,44 +130,62 @@ await run('free plan: a full fight', async () => {
   e0.combatants.forEach((c) => { ids[c.name] = c.id; });
   const order = [['Goblin Warrior 1', 20], ['Brienne Ashford', 17], ['Goblin Warrior 2', 15], ['Tobias Vell', 12], ['Red Dragon Wyrmling', 10]];
   for (const [n, v] of order) await setInit(ids[n], v);
-  await tap('[data-cb="start"]', 500);
-  check('Start: the first goblin acts', (await enc()).turnId === ids['Goblin Warrior 1']);
+  await tap('[data-cb="start"]', 500); await confirmIfAsked();
+  const e1 = await enc();
+  check('Start: the first goblin acts; the party plays at the table (no call connected)', e1.turnId === ids['Goblin Warrior 1'] && e1.playMode === 'table', JSON.stringify([e1.turnId, e1.playMode]));
+
+  // one bar, no menu
+  const bar = await page.$$eval('.cf-bar [data-cb]', (l) => l.map((b) => b.dataset.cb));
+  check('No "More" menu: every control is in the bar (Undo, Previous, Pause, End combat, Next turn)', !(await has('.cf-menu')) && ['undo', 'prev', 'pause', 'end', 'next'].every((k) => bar.includes(k)), JSON.stringify(bar));
+  check('The End combat button is marked destructive, with an icon and a word', /End combat/.test(await text('.cf-bar .btn-danger[data-cb="end"]')) && await has('.cf-bar .btn-danger[data-cb="end"] svg'));
+  check('No shared map: no Map button', !(await has('[data-cb="map-toggle"]')));
+  check('Settings row: where the party plays and who plays the monsters', await has('.cf-settings [data-cb="playmode"]') && await has('.cf-settings [data-cb="mode"]'));
+  check('"Add creature" sits at the end of the turn order', await has('.cf-strip li:last-child [data-cb="add-open"]'));
+  await tap('.cf-bar [data-cb="pause"]');
+  check('Pause: the bar says Paused, Next turn is gone, Resume is offered', (await enc()).paused === true && await has('.cf-bar [data-cb="resume"]') && !(await has('.cf-bar [data-cb="next"]')));
+  await tap('.cf-bar [data-cb="resume"]');
+  check('Resume', (await enc()).paused === false && await has('.cf-bar [data-cb="next"]'));
 
   // quick hit points + undo
   await quick(ids['Goblin Warrior 2'], 4);
-  check('Quick damage on a card: 10 → 6', (await who('Goblin Warrior 2')).hp === 6);
+  check('Quick damage from the creature panel: 10 → 6', (await who('Goblin Warrior 2')).hp === 6);
   await quick(ids['Goblin Warrior 2'], 2, 'qheal');
   check('Quick heal: 6 → 8', (await who('Goblin Warrior 2')).hp === 8);
   await quick(ids['Goblin Warrior 2'], 5, 'qtemp');
-  check('Temporary HP from the card', (await who('Goblin Warrior 2')).tempHp === 5);
-  await tap('[data-cb="undo"]');
+  check('Temporary HP from the panel', (await who('Goblin Warrior 2')).tempHp === 5);
+  await tap('.cf-bar [data-cb="undo"]');
   check('Undo reverts the last change (the temporary HP)', (await who('Goblin Warrior 2')).tempHp === 0 && (await who('Goblin Warrior 2')).hp === 8);
   await page.fill(`[data-qhp="${ids['Goblin Warrior 2']}"]`, '3'); await page.press(`[data-qhp="${ids['Goblin Warrior 2']}"]`, 'Enter'); await sleep(300);
   check('Enter in the quick box deals damage', (await who('Goblin Warrior 2')).hp === 5);
 
-  // keyboard shortcuts
+  // keyboard shortcuts and the Previous button
   await page.click('.cw-page-title'); await page.keyboard.press('n'); await sleep(400);
   check('N moves to the next turn', (await enc()).turnId === ids['Brienne Ashford']);
   await page.keyboard.press('p'); await sleep(400);
   check('P goes back a turn', (await enc()).turnId === ids['Goblin Warrior 1']);
   await page.keyboard.press('u'); await sleep(400);
   check('U undoes (the move back)', (await enc()).turnId === ids['Brienne Ashford']);
+  await tap('.cf-bar [data-cb="prev"]', 400);
+  check('The Previous button goes back a turn', (await enc()).turnId === ids['Goblin Warrior 1']);
+  await tap('.cf-bar [data-cb="undo"]', 400);
 
   // condition with a duration, its rules text
-  await page.selectOption(`[data-cb="addcond"][data-id="${ids['Goblin Warrior 2']}"]`, 'Prone'); await sleep(300);
-  await tap(`.cw-row[data-id="${ids['Goblin Warrior 2']}"] [data-cb="cond-info"][data-name="Prone"]`);
+  await openPanel(ids['Goblin Warrior 2']);
+  await page.selectOption(`#cf-inspect [data-cb="addcond"][data-id="${ids['Goblin Warrior 2']}"]`, 'Prone'); await sleep(300);
+  await tap(`#cf-inspect [data-cb="cond-info"][data-name="Prone"]`);
   const dlg = await text('dialog.cw-dialog');
   check('Condition chip opens its rules text and the duration choices', /Restricted Movement|Prone condition/.test(dlg) && /How long it lasts/.test(dlg), dlg.slice(0, 200));
   await page.click('dialog.cw-dialog [data-dur="1"]'); await sleep(300);
-  check('Duration set: the chip counts the rounds left', (await who('Goblin Warrior 2')).condTimers.Prone === 1 && /Prone\s*1/.test(await text(`.cw-row[data-id="${ids['Goblin Warrior 2']}"] .cw-row-conds`)));
+  check('Duration set: the chip counts the rounds left', (await who('Goblin Warrior 2')).condTimers.Prone === 1 && /Prone\s*1/.test(await text('#cf-inspect .cw-row-conds')));
 
-  // Brienne drops to 0: Unconscious, death saves on her turn
+  // Brienne drops to 0: Unconscious; her turn is the Death Saving Throw, then it passes by itself
   await quick(ids['Brienne Ashford'], 30);
   const b = await who('Brienne Ashford');
   check('A character at 0 HP falls Unconscious and starts Death Saving Throws (still in the order)', b.hp === 0 && b.conditions.includes('Unconscious') && b.deathSaves && !b.dead && (await enc()).turnId === ids['Brienne Ashford']);
-  check('The stage shows the death save box for the dying character on their turn', await has('.cw-stage [data-cb="death-roll"]'));
-  await page.fill('.cw-stage [data-cb="death-d20"]', '12'); await page.dispatchEvent('.cw-stage [data-cb="death-d20"]', 'change'); await sleep(300);
+  check('A dying character\'s turn shows only the death save (no action steps)', await has('#cf-turn [data-cb="death-roll"]') && !(await has('#cf-turn [data-cb="pick-act"]')));
+  await setVal('#cf-turn [data-cb="death-d20"]', 12);
   check('Death save typed from the table: 12 is a success', (await who('Brienne Ashford')).deathSaves.s === 1 && /succeeds on a Death Saving Throw/.test(await logText()), JSON.stringify((await who('Brienne Ashford')).deathSaves));
+  check('After the death save the turn passes by itself (logged, with "Back to Brienne\'s turn")', (await enc()).turnId === ids['Goblin Warrior 2'] && /Brienne Ashford's turn ends \(after the Death Saving Throw\)/.test(await logText()) && /Back to Brienne Ashford's turn/.test(await text('.cf-passed')), await logText());
   await quick(ids['Brienne Ashford'], 3);
   check('Damage at 0 HP is a failed death save', (await who('Brienne Ashford')).deathSaves.f === 1);
   await quick(ids['Brienne Ashford'], 5, 'qheal');
@@ -132,8 +199,8 @@ await run('free plan: a full fight', async () => {
   check('Keep at 0 HP: the flag goes away and Tobias rolls death saves', !(await has('.cw-checks-card')) && !(await who('Tobias Vell')).dead);
 
   // concentration
-  await tap(`[data-cb="select"][data-id="${ids['Goblin Warrior 1']}"]`);
-  await page.fill('.cw-concform input[name="what"]', 'Hold Person'); await page.click('.cw-concform button[type="submit"]'); await sleep(300);
+  await openPanel(ids['Goblin Warrior 1']);
+  await page.fill('#cf-inspect .cw-concform input[name="what"]', 'Hold Person'); await page.click('#cf-inspect .cw-concform button[type="submit"]'); await sleep(300);
   await quick(ids['Goblin Warrior 1'], 4);
   const conc = await text('.cw-checks-card');
   check('Damage to a concentrating creature asks for a DC 10 Constitution save, with a roll button from its stat block', /DC 10/.test(conc) && /Hold Person/.test(conc) && await has('.cw-checks-card [data-cb="check-roll"]'), conc);
@@ -141,34 +208,42 @@ await run('free plan: a full fight', async () => {
   check('Lost: concentration ends and is logged', !(await who('Goblin Warrior 1')).concentration && /loses Concentration on Hold Person/.test(await logText()));
 
   // reaction
-  await page.click(`.cw-row[data-id="${ids['Goblin Warrior 1']}"] .cw-more summary`); await sleep(200);
-  await tap(`.cw-row[data-id="${ids['Goblin Warrior 1']}"] .cw-row-more [data-cb="reaction"]`);
-  check('Reaction marked used shows on the card', (await who('Goblin Warrior 1')).reactionUsed === true && /Reaction used/.test(await text(`.cw-row[data-id="${ids['Goblin Warrior 1']}"]`)));
+  await openPanel(ids['Goblin Warrior 1']);
+  await tap(`#cf-inspect .cw-react-btn[data-id="${ids['Goblin Warrior 1']}"]`);
+  check('Reaction marked used shows in its panel', (await who('Goblin Warrior 1')).reactionUsed === true && /Reaction used/.test(await text('#cf-inspect')));
+  await tap('#cf-inspect [data-cb="inspect-close"]');
 
-  // the Prone with 1 round ends at the end of Goblin 2's turn; reactions come back at the start of a turn
-  for (let i = 0; i < 6 && (await enc()).turnId !== ids['Goblin Warrior 2']; i++) await tap('[data-cb="next"]', 350);
-  check('Goblin 2 still Prone during its turn', (await who('Goblin Warrior 2')).conditions.includes('Prone'));
-  await tap('[data-cb="next"]', 350);
+  // the Prone with 1 round ends at the end of Goblin 2's turn
+  check('Goblin 2 still Prone during its turn', (await enc()).turnId === ids['Goblin Warrior 2'] && (await who('Goblin Warrior 2')).conditions.includes('Prone'));
+  await next();
   check('A 1-round condition ends at the end of that creature\'s turn', !(await who('Goblin Warrior 2')).conditions.includes('Prone') && /Prone condition ends/.test(await logText()));
 
-  // recharge: the wyrmling breathes, the button says Spent, and at the start of its next turn it rolls to recharge
-  for (let i = 0; i < 6 && (await enc()).turnId !== ids['Red Dragon Wyrmling']; i++) await tap('[data-cb="next"]', 350);
-  await tap('.cw-act [data-cb="act"][data-action*="fire-breath"]');
-  await page.check(`[data-cb="target"][value="${ids['Brienne Ashford']}"]`); await sleep(250);
-  await page.fill(`[data-cb="save"][data-target="${ids['Brienne Ashford']}"]`, '5'); await page.dispatchEvent(`[data-cb="save"][data-target="${ids['Brienne Ashford']}"]`, 'change'); await sleep(250);
-  await page.fill('[data-cb="dmgtotal"]', '2'); await page.dispatchEvent('[data-cb="dmgtotal"]', 'change'); await sleep(250);
-  await tap('[data-cb="apply"]', 400);
-  check('A Recharge ability is marked Spent after use', /Spent/.test(await text('.cw-act')) && !!(await enc()).recharge);
-  for (let i = 0; i < 7 && !((await enc()).turnId === ids['Red Dragon Wyrmling'] && (await enc()).round >= 3); i++) await tap('[data-cb="next"]', 350);
+  // recharge: at the table the dice boxes come first; the wyrmling breathes, its turn passes, "Back" brings it back
+  for (let i = 0; i < 6 && (await enc()).turnId !== ids['Red Dragon Wyrmling']; i++) await next();
+  await tap('#cf-turn [data-cb="pick-act"][data-action*="fire-breath"]');
+  await aim(ids['Brienne Ashford']);
+  check('At the table: the dice boxes open first (type the save and the damage rolled)', await has(`#cf-save-${ids['Brienne Ashford']}`) && await has('#cf-dmg') && await has('[data-cb="doit"].btn-secondary'));
+  await setVal(`#cf-save-${ids['Brienne Ashford']}`, 5);
+  await setVal('#cf-dmg', 2);
+  await tap('#cf-turn [data-cb="apply"]', 500);
+  const e2 = await enc();
+  check('The action applied and, with no map, the turn passed by itself', (await who('Brienne Ashford')).hp === 3 && e2.turnId !== ids['Red Dragon Wyrmling'] && /Red Dragon Wyrmling's turn ends\./.test(await logText()) && await has('.cf-passed'), await logText());
+  await tap('.cf-passed [data-cb="undo"]', 400);
+  check('"Back to the wyrmling\'s turn" restores the turn (the damage stays)', (await enc()).turnId === ids['Red Dragon Wyrmling'] && (await who('Brienne Ashford')).hp === 3);
+  check('A Recharge ability is marked Spent after use', /Spent/.test(await text('#cf-turn .cf-act.is-spent')) && !!(await enc()).recharge);
+  await next();
+  for (let i = 0; i < 7 && !((await enc()).turnId === ids['Red Dragon Wyrmling'] && (await enc()).round >= 2); i++) await next();
   check('At the start of its turn the recharge is rolled and logged', /Fire Breath.*(recharges|doesn.t recharge)/.test(await logText()));
 
   // reinforcements and stat blocks
-  await page.click('.cw-addmid > summary'); await sleep(200);
+  await tap('[data-cb="add-open"]');
   await addMonster('goblin warrior');
   const g3 = await who('Goblin Warrior 3');
-  check('A creature added mid-fight rolls initiative and joins the order', g3 && g3.initiative != null && /Goblin Warrior 3 joins the fight/.test(await logText()));
-  await tap(`.cw-row[data-id="${ids['Goblin Warrior 1']}"] [data-cb="statblock"]`);
-  check('A monster\'s name opens its stat block without leaving the fight', /Goblin Warrior/.test(await text('dialog.cw-dialog .cmp-head')) && await has('dialog.cw-dialog a[href^="#bestiary/monster/"]'));
+  check('A creature added mid-fight ("Add creature") rolls initiative and joins the order', g3 && g3.initiative != null && /Goblin Warrior 3 joins the fight/.test(await logText()));
+  await tap('[data-cb="add-close"]');
+  await openPanel(ids['Goblin Warrior 1']);
+  await tap(`#cf-inspect [data-cb="statblock"][data-id="${ids['Goblin Warrior 1']}"]`);
+  check('A monster\'s stat block opens without leaving the fight', /Goblin Warrior/.test(await text('dialog.cw-dialog .cmp-head')) && await has('dialog.cw-dialog a[href^="#bestiary/monster/"]'));
   await page.click('dialog.cw-dialog [data-dialog-close]'); await sleep(200);
   check('Free plan: nothing was played automatically', !/🤖/.test(JSON.stringify((await enc()).log)));
   check('Free (dark) 1440: no sideways scroll', (await shot('table-free-1440-dark', 1440, 900)) <= 0);
@@ -180,9 +255,9 @@ await run('free plan: an encounter saved with Full Auto plays manually', async (
   await page.evaluate(async (A) => { const r = await FogCampaignData.getCombat(A, true); r.encounter.autoMode = 'auto'; await FogCampaignData.saveCombat(A, r.encounter, r.version); }, A);
   await go('dm&dmplan=warlord');
   const logLen = (await enc()).log.length;
-  for (let i = 0; i < 6 && (await enc()).turnId !== ids['Red Dragon Wyrmling']; i++) await tap('[data-cb="next"]', 350);
+  for (let i = 0; i < 6 && (await enc()).turnId !== ids['Red Dragon Wyrmling']; i++) await next();
   await sleep(2500);
-  check('Free: the Full Auto choice is explained and monster turns stay manual', /needs the Dungeon Master plan/.test(await text('.cw-encbanner')) && !(await has('.cw-autorun')) && !(await enc()).log.slice(logLen).some((l) => /🤖/.test(l.text)));
+  check('Free: the Full Auto choice is explained and monster turns stay manual', /needs the Dungeon Master plan/.test(await text('.cw-locknote')) && !(await has('.cw-autorun')) && !(await enc()).log.slice(logLen).some((l) => /🤖/.test(l.text)));
 });
 
 await run('Adventurer plan: Foggy Assist, not Full Auto', async () => {
@@ -194,13 +269,15 @@ await run('Adventurer plan: Foggy Assist, not Full Auto', async () => {
 });
 
 await run('Dungeon Master plan: Full Auto plays a monster turn', async () => {
+  // the party is healed first, so Foggy's attacks can't end the fight by themselves
+  await page.evaluate(async (A) => { const r = await FogCampaignData.getCombat(A, true); r.encounter.combatants.filter((c) => c.kind === 'pc').forEach((c) => FogCombatModel.heal(r.encounter, c.id, c.hpMax)); await FogCampaignData.saveCombat(A, r.encounter, r.version); }, A);
   await go('dm&dmplan=fogger-of-the-dragons');
   const locked = await page.$$eval('[data-cb="mode"].is-locked', (l) => l.length);
   check('Dungeon Master: no mode is locked', locked === 0);
   await tap('[data-cb="mode"][data-mode="auto"]');
-  for (let i = 0; i < 8; i++) { const e = await enc(); const c = e.combatants.find((x) => x.id === e.turnId); if (c && c.kind !== 'pc') break; await tap('[data-cb="next"]', 350); }
+  for (let i = 0; i < 8; i++) { const e = await enc(); const c = e.combatants.find((x) => x.id === e.turnId); if (c && c.kind !== 'pc') break; await next(); }
   await sleep(6000);
-  check('Full Auto: Foggy played the monster\'s turn and it is logged as Foggy', /🤖/.test(JSON.stringify((await enc()).log)) && await has('.cw-log li.is-auto'));
+  check('Full Auto: Foggy played the monster\'s turn and it is logged as Foggy', /🤖/.test(JSON.stringify((await enc()).log)) && await has('.cf-log li.is-auto'));
   check('DM plan (light) 1440 renders without sideways scroll', (await (async () => { await go('dm&dmplan=fogger-of-the-dragons&theme=light'); return shot('table-dm-1440-light', 1440, 900); })()) <= 0);
   check('DM plan (light) 390 renders without sideways scroll', (await shot('table-dm-390-light', 390, 860)) <= 0);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -208,37 +285,41 @@ await run('Dungeon Master plan: Full Auto plays a monster turn', async () => {
 
 await run('legendary actions', async () => {
   await go('dm&dmplan=fogger-of-the-dragons');
-  await tap('[data-cb="mode"][data-mode="manual"]');
-  await page.click('.cw-addmid > summary'); await sleep(200);
+  await tap('.cf-settings [data-cb="mode"][data-mode="manual"]', 600);
+  await tap('[data-cb="add-open"]');
   await addMonster('adult red dragon');
+  await tap('[data-cb="add-close"]');
   const d = await who('Adult Red Dragon');
   check('A legendary monster gets its Legendary Action uses from the stat block (3)', d && d.legendary && d.legendary.max === 3, JSON.stringify(d && d.legendary));
-  await tap(`[data-cb="select"][data-id="${d.id}"]`);
-  check('Its card and actions panel show the uses left', /Legendary[\s\S]*3\/3/.test(await text(`.cw-row[data-id="${d.id}"]`)) && /Legendary[\s\S]*3\/3/.test(await text('.cw-act')) && /3 of 3 uses left/.test(await page.$eval('.cw-act', (e) => e.textContent)));
-  const btn = await page.$('.cw-act .cw-act-group:has(h4:text("Legendary")) [data-cb="act"]');
+  await openPanel(d.id);
+  check('Its panel shows the uses left', /Legendary[\s\S]*3\/3/.test(await text('#cf-inspect')));
+  if ((await enc()).turnId !== d.id) await tap(`#cf-inspect [data-cb="act-as"][data-id="${d.id}"]`, 400);
+  const btn = await page.$('#cf-turn .cf-act:has(.cf-tag:text-matches("Legendary")):not([disabled])');
   if (btn) {
     await btn.click(); await sleep(300);
-    const target = await page.$eval('[data-cb="target"]', (e) => e.value);
-    await page.check(`[data-cb="target"][value="${target}"]`); await sleep(250);
-    if (await has('[data-cb="d20"]')) { await page.fill('[data-cb="d20"]', '15'); await page.dispatchEvent('[data-cb="d20"]', 'change'); await sleep(250); }
-    for (const s of await page.$$('[data-cb="save"]')) { await s.fill('5'); await s.dispatchEvent('change'); await sleep(200); }
-    if (await has('[data-cb="dmgtotal"]')) { await page.fill('[data-cb="dmgtotal"]', '3'); await page.dispatchEvent('[data-cb="dmgtotal"]', 'change'); await sleep(250); }
-    if (await has('[data-cb="hitsel"]')) { const hs = await page.$$('[data-cb="hitsel"]'); for (const h of hs) { await h.selectOption('1'); await sleep(150); } }
-    await tap('[data-cb="apply"]', 400);
+    const target = await page.$eval('#cf-turn [data-cb="pick-target"]', (e) => e.dataset.target);
+    await aim(target);
+    if (!(await has('#cf-turn .cf-table'))) await tap('#cf-turn [data-cb="table"]');
+    if (await has('#cf-d20')) await setVal('#cf-d20', 15);
+    for (const s of await page.$$('#cf-turn [data-cb="save"]')) { await s.fill('5'); await s.dispatchEvent('change'); await sleep(200); }
+    if (await has('#cf-turn [data-cb="hitset"][data-v="1"]')) await tap('#cf-turn [data-cb="hitset"][data-v="1"]');
+    if (await has('#cf-dmg')) await setVal('#cf-dmg', 3);
+    await tap('#cf-turn [data-cb="apply"]', 400);
   } else {
-    await tap('.cw-act-more summary'); await tap('.cw-act [data-cb="use-text"][data-action^="legendary:"]');
+    await page.click('#cf-turn details.cf-more > summary'); await sleep(200);
+    await tap('#cf-turn [data-cb="use-text"][data-action^="legendary:"]');
   }
   check('Using a Legendary Action spends a use and logs it', (await who('Adult Red Dragon')).legendary.left === 2 && /uses a Legendary Action/.test(await logText()), JSON.stringify((await who('Adult Red Dragon')).legendary));
 });
 
 await run('players', async () => {
   // put Brienne at 0 HP for the player view
-  await page.evaluate(async (A) => { const r = await FogCampaignData.getCombat(A, true); const b = r.encounter.combatants.find((c) => c.name === 'Brienne Ashford'); FogCombatModel.damage(r.encounter, b.id, 99); FogCombatModel.toggleCondition(r.encounter, b.id, 'Prone'); await FogCampaignData.saveCombat(A, r.encounter, r.version); }, A);
+  await page.evaluate(async (A) => { const r = await FogCampaignData.getCombat(A, true); const b = r.encounter.combatants.find((c) => c.name === 'Brienne Ashford'); FogCombatModel.damage(r.encounter, b.id, b.hp); FogCombatModel.toggleCondition(r.encounter, b.id, 'Prone'); await FogCampaignData.saveCombat(A, r.encounter, r.version); }, A);
   await go('p1');
-  const mine = await text(`#cb-row-${ids['Brienne Ashford']}`);
-  check('Player: sees their own death saves', /Death saves/.test(mine), mine);
-  check('Player: no DM controls (no quick HP, no modes, no undo)', !(await has('[data-qhp]')) && !(await has('[data-cb="mode"]')) && !(await has('[data-cb="undo"]')));
-  await tap(`#cb-row-${ids['Brienne Ashford']} [data-cb="cond-info"][data-name="Prone"]`);
+  const mine = await text('.cf-turn');
+  check('Player: sees their own character at 0 HP and how the death save works', /Brienne Ashford/.test(mine) && /Death Saving Throw/.test(mine), mine);
+  check('Player: no DM controls (no quick HP, no modes, no undo, no End combat)', !(await has('[data-qhp]')) && !(await has('[data-cb="mode"]')) && !(await has('[data-cb="undo"]')) && !(await has('[data-cb="end"]')));
+  await tap('.cf-turn [data-cb="cond-info"][data-name="Prone"]');
   const dlg = await text('dialog.cw-dialog');
   check('Player: a condition opens its rules text (read only)', /Prone/.test(dlg) && !/How long it lasts/.test(dlg));
   await page.click('dialog.cw-dialog [data-dialog-close]'); await sleep(200);
@@ -246,6 +327,126 @@ await run('players', async () => {
   await go('p1&theme=light');
   check('Player (light) 1440: no sideways scroll', (await shot('table-player-1440-light', 1440, 900)) <= 0);
   await page.setViewportSize({ width: 1440, height: 900 });
+});
+
+// ---- the turn passes by itself, skipped turns, victory and rewards ---------------------------------------------------
+await run('skips, automatic turn end, victory and rewards', async () => {
+  const f = await freshFight({ monsters: [['goblin warrior', 2]], order: { 'Brienne Ashford': 20, 'Goblin Warrior 1': 15, 'Tobias Vell': 12, 'Goblin Warrior 2': 10 } });
+  await openPanel(f['Goblin Warrior 1']);
+  await page.selectOption(`#cf-inspect [data-cb="addcond"][data-id="${f['Goblin Warrior 1']}"]`, 'Stunned'); await sleep(300);
+  await tap('#cf-inspect [data-cb="inspect-close"]');
+  await next(500);
+  check('A Stunned creature is skipped, with a log line', (await enc()).turnId === f['Tobias Vell'] && /Goblin Warrior 1 can't act \(Stunned\): turn skipped\./.test(await logText()), await logText());
+  check('At the table: a character\'s turn is played by the DM from the typed dice', await has('#cf-turn [data-cb="pick-act"]:not([disabled])'));
+  const act = await page.$eval('#cf-turn .cf-act.is-attack:not([disabled])', (b) => b.dataset.action);
+  await tap(`#cf-turn [data-cb="pick-act"][data-action="${act}"]`);
+  await aim(f['Goblin Warrior 2']);
+  await setVal('#cf-d20', 20);
+  await setVal('#cf-dmg', 30);
+  await tap('#cf-turn [data-cb="apply"]', 500);
+  check('Tobias\'s attack drops Goblin 2 and his turn passes by itself (the Stunned goblin is skipped again)', (await who('Goblin Warrior 2')).hp === 0 && /Tobias Vell's turn ends\./.test(await logText()) && (await enc()).status === 'active', await logText());
+  await quick(f['Goblin Warrior 1'], 30);
+  check('Victory: when every foe is down the fight ends by itself and the result opens', (await enc()).status === 'ended' && (await enc()).result.outcome === 'victory' && /Victory/.test(await text('.cf-final-title')));
+  const rows = await page.$$eval('.cf-xp-table tbody tr', (l) => l.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
+  check('XP from the defeated monsters\' CR: 2 × Goblin Warrior (CR 1/4, 50 XP) = 100, 50 each for the 2 characters', rows.length === 2 && rows.every((r) => /1\/4 50$/.test(r)) && (await page.inputValue('#cf-xp')) === '100' && /50 XP each for Brienne Ashford, Tobias Vell/.test(await text('#cf-xp-each')), JSON.stringify(rows));
+  await page.fill('#cf-xp', '120'); await sleep(200);
+  check('Changing the XP updates the share', /60 XP each/.test(await text('#cf-xp-each')));
+  check('No adventure encounter: the loot box starts empty, for the DM to fill in', (await page.inputValue('#cf-items')) === '');
+  await tap('[data-cb="not-over"]', 500);
+  check('"Not over yet" puts the fight back where it stopped', (await enc()).status === 'active' && !(await has('.cf-final')) && /The fight goes on/.test(await logText()));
+  await quick(f['Goblin Warrior 1'], 5, 'qheal');
+  await quick(f['Goblin Warrior 1'], 30);
+  check('Once the fight moved on, the same victory ends it again', (await enc()).status === 'ended' && (await enc()).result.outcome === 'victory');
+  await page.fill('#cf-items', '12 gp and a bone dagger');
+  await tap('[data-cb="result-save"]', 500);
+  check('Save result: the rewards go into the combat log', /Rewards: 100 XP \(50 XP each for Brienne Ashford, Tobias Vell\)\./.test(await logText()) && /Loot: 12 gp and a bone dagger/.test(await logText()), await logText());
+  check('Saved: the summary, then "Back to setup" and a destructive "Clear encounter" with an icon', /100 XP/.test(await text('.cf-rewards')) && await has('.cf-result-tools [data-cb="reopen"]') && await has('.cf-result-tools .btn-danger[data-cb="clear"] svg'));
+  await go('p1');
+  const pv = await text('.cf-final');
+  check('Player: the result is read-only, with the saved rewards', /Victory/.test(pv) && /100 XP/.test(pv) && /12 gp and a bone dagger/.test(pv) && !(await has('#cf-xp')) && !(await has('[data-cb="result-save"]')), pv);
+});
+
+await run('defeat', async () => {
+  const f = await freshFight({ monsters: [['goblin warrior', 1]], order: { 'Goblin Warrior': 20, 'Brienne Ashford': 15, 'Tobias Vell': 10 } });
+  for (const n of ['Brienne Ashford', 'Tobias Vell']) { const c = await who(n); await quick(c.id, c.hp); }
+  check('Defeat: when every character is down the fight ends by itself', (await enc()).status === 'ended' && (await enc()).result.outcome === 'defeat' && /Defeat/.test(await text('.cf-final-title')));
+  check('Defeat shows no rewards (no XP table, no loot box)', !(await has('.cf-xp-table')) && !(await has('#cf-items')) && await has('[data-cb="not-over"]'));
+  await tap('[data-cb="not-over"]', 500);
+  check('"Not over yet" after a defeat: back to the fight', (await enc()).status === 'active');
+  await quick(f['Brienne Ashford'], 1, 'qheal');
+  await quick(f['Brienne Ashford'], 1);
+  check('The defeat comes back once something changed', (await enc()).status === 'ended' && (await enc()).result.outcome === 'defeat');
+  await go('p2');
+  check('Player: sees the defeat, read-only', /Defeat/.test(await text('.cf-final')) && /The party fell/.test(await text('.cf-final')) && !(await has('[data-cb="not-over"]')));
+  check('Result (dark) 390: no sideways scroll', (await shot('table-defeat-player-390', 390, 860)) <= 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+});
+
+// ---- at the table / online ---------------------------------------------------------------------------------------------
+await run('at the table or online', async () => {
+  const f = await freshFight({ monsters: [['goblin warrior', 1]], order: { 'Brienne Ashford': 20, 'Goblin Warrior': 15, 'Tobias Vell': 10 } });
+  await go('p1');
+  check('Table, player: on their turn the screen follows (no action buttons to press)', /Tell the Dungeon Master what you do/.test(await text('.cf-turn')) && !(await has('.cf-turn [data-cb="pick-act"]')) && !(await has('[data-cb="end-my-turn"]')));
+  await go('dm&dmplan=dungeon-master');
+  await tap('.cf-settings [data-cb="playmode"][data-mode="online"]');
+  check('The DM switches to Online during the fight (saved and logged)', (await enc()).playMode === 'online' && /The party plays online/.test(await logText()));
+  check('Online, DM: a note says the player acts from their own screen', /plays this turn from their own screen/.test(await text('#cf-turn')));
+  const act = await page.$eval('#cf-turn .cf-act.is-attack:not([disabled])', (b) => b.dataset.action);
+  await tap(`#cf-turn [data-cb="pick-act"][data-action="${act}"]`);
+  await aim(f['Goblin Warrior']);
+  check('Online, DM: digital dice come first ("Roll & apply"), the dice boxes are one click away', await has('#cf-turn [data-cb="doit"].btn-primary') && !(await has('#cf-d20')));
+  await tap('#cf-turn [data-cb="flow-cancel"]').catch(() => {});
+  await go('p1');
+  check('Online, player: their own actions and "End my turn"', await has('.cf-turn [data-cb="pick-act"]:not([disabled])') && await has('[data-cb="end-my-turn"]'));
+  await tap('[data-cb="end-my-turn"]', 600);
+  await go('dm&dmplan=dungeon-master');
+  await sleep(600);
+  check('"End my turn" is applied by the DM\'s screen', (await enc()).turnId === f['Goblin Warrior'] && /Brienne Ashford's turn ends/.test(await logText()), await logText());
+});
+
+// ---- the floating map and the speed limit ------------------------------------------------------------------------------
+await run('map and movement', async () => {
+  const f = await freshFight({ monsters: [['goblin warrior', 1]], order: { 'Goblin Warrior': 20, 'Brienne Ashford': 15, 'Tobias Vell': 10 }, mode: 'online' });
+  check('No shared map: no Map button', !(await has('[data-cb="map-toggle"]')));
+  await shareMap(true);
+  await go('dm&dmplan=dungeon-master');
+  await tap('.cf-bar [data-cb="map-toggle"]', 500);
+  check('Shared map: the Map button opens the floating map with the feet left', await has('#cf-mapdock') && /Goblin Warrior has 30 ft left of 30 ft/.test(await text('.cf-moveline')), await text('.cf-moveline'));
+  const gid = 't_' + f['Goblin Warrior'];
+  await dragToken(gid, 8, 3);
+  check('DM moves the goblin 2 squares: 10 ft counted', JSON.stringify(await tokenAt(gid)) === '[8,3]' && (await enc()).turn.moved === 10, JSON.stringify([await tokenAt(gid), (await enc()).turn]));
+  await dragToken(gid, 0, 3);
+  check('A longer move is stopped at the speed (30 ft in all)', JSON.stringify(await tokenAt(gid)) === '[4,3]' && (await enc()).turn.moved === 30 && /0 ft left/.test(await text('.cf-moveline')), JSON.stringify([await tokenAt(gid), (await text('.cf-moveline'))]));
+  const bid = 't_' + f['Brienne Ashford'];
+  await dragToken(bid, 2, 1);
+  check('The DM can move any token (not counted against the goblin)', JSON.stringify(await tokenAt(bid)) === '[2,1]' && (await enc()).turn.moved === 30);
+  await tap('[data-cb="pick-act"][data-action*="scimitar"]');
+  await aim(f['Tobias Vell']);
+  await tap('[data-cb="doit"]', 4500);
+  check('Action used and no feet left: the turn passes by itself', (await enc()).turnId === f['Brienne Ashford'], await logText());
+  await page.screenshot({ path: `${SHOTS}/table-map-dm-1440.png` });
+  await go('p2');
+  if (!(await has('#cf-mapdock'))) await tap('.cf-bar [data-cb="map-toggle"]', 500);
+  check('Player, not their turn: the map is visible but no token can be moved', await has('#cf-mapdock') && (await page.$$('.cf-mapdock .mp-token.is-movable')).length === 0);
+  await go('p1');
+  if (!(await has('#cf-mapdock'))) await tap('.cf-bar [data-cb="map-toggle"]', 500);
+  const movable = await page.$$eval('.cf-mapdock .mp-token.is-movable', (l) => l.map((e) => e.dataset.token));
+  check('Player, their turn: only their own token can be moved', JSON.stringify(movable) === JSON.stringify([bid]), JSON.stringify(movable));
+  await dragToken(bid, 11, 1);
+  check('Player: the move stops at their speed (30 ft = 6 squares from where the turn started)', JSON.stringify(await tokenAt(bid)) === '[8,1]' && /0 ft left/.test(await text('.cf-moveline')), JSON.stringify([await tokenAt(bid), await text('.cf-moveline')]));
+  await page.screenshot({ path: `${SHOTS}/table-map-player-1440.png` });
+  check('Map open (player) 390: no sideways scroll', (await (async () => { await page.setViewportSize({ width: 390, height: 860 }); await sleep(500); await page.screenshot({ path: `${SHOTS}/table-map-player-390.png` }); return overflow(); })()) <= 0);
+  await page.setViewportSize({ width: 1440, height: 900 }); await sleep(300);
+  await tap('.cf-mapdock [data-cb="map-toggle"]', 300);
+  check('The map closes with its own toggle', !(await has('#cf-mapdock')));
+  // a map that doesn't let players move
+  await go('dm&dmplan=dungeon-master');
+  await page.evaluate(async (A) => { const r = await FogCampaignData.getMaps(A, true); const m = r.maps[0]; await FogCampaignData.saveMap(A, Object.assign({}, m, { playersMove: false }), m.version || null); }, A).catch(() => {});
+  await go('p1');
+  if (!(await has('#cf-mapdock'))) await tap('.cf-bar [data-cb="map-toggle"]', 500);
+  const stillMovable = (await page.$$('.cf-mapdock .mp-token.is-movable')).length;
+  const pm = await page.evaluate(() => __mock.state().maps[0].playersMove);
+  check('When the map doesn\'t let players move, the player can\'t drag their token', pm === false && stillMovable === 0, JSON.stringify([pm, stillMovable]));
 });
 
 await run('Encounters → Combat (2024 rules)', async () => {

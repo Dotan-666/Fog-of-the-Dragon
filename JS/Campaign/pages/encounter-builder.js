@@ -357,8 +357,9 @@
         if (e.target.closest('[data-eb="to-combat"]')) { addToCombat(ctx); return; }
 
         if (e.target.closest('[data-eb="save-library"]')) {
-          var name = prompt('Name this encounter:');
-          if (name !== null) { saveToLibrary(name || undefined); UI().notice('Encounter saved to library.'); draw(); }
+          UI().prompt({ title: 'Save to the library', label: 'Encounter name', confirmLabel: 'Save' }).then(function (name) {
+            if (name !== null) { saveToLibrary(name || undefined); UI().notice('Encounter saved to library.'); draw(); }
+          });
           return;
         }
 

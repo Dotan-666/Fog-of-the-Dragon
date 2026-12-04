@@ -17,3 +17,6 @@ Thumbs.db
 
 # Paid FOD Originals content and its seed SQL: kept out of the public repo so it can only be read after purchase
 supabase/private/
+
+# Gemini art candidates (tools/build-art.mjs): reviewed by a person, never committed
+art-candidates/

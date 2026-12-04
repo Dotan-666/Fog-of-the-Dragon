@@ -69,7 +69,7 @@
 .character-sheet-page .sheet-chip {
   font-size: 0.8rem;
   padding: 0.2rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--fod-radius-sm);
   border: 1px solid var(--fx-border-10);
   background: var(--fx-bg-1);
 }
@@ -147,7 +147,7 @@
 }
 
 .character-sheet-page .ability-box .ab-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-secondary);
@@ -247,7 +247,7 @@
 }
 
 .character-sheet-page .stat-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-secondary);
@@ -258,7 +258,7 @@
 }
 
 .character-sheet-page .stat-note {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-secondary);
 }
 
@@ -303,7 +303,7 @@
 }
 
 .character-sheet-page .sheet-table thead th {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-secondary);
@@ -324,7 +324,7 @@
   padding: 0.4rem 0.5rem;
   border-radius: 6px;
   border: 1px solid var(--fx-border-4);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-secondary);
 }
 
@@ -353,7 +353,7 @@
   margin-top: 2rem;
   padding-top: 1rem;
   border-top: 1px solid var(--fx-border-9);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted, #6b5a51);
 }
 
@@ -396,7 +396,7 @@
 
 /* Rules edition and the 2014 Race / Subrace labels */
 .character-sheet-page .sheet-chip-key {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-secondary);
