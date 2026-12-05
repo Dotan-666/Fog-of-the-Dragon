@@ -148,7 +148,7 @@ back links (`?from=&label=`, `JS/fog-nav.js`), and only **within one shell**. Th
 | 9 | Anyone | Log in | Email + password, or Google; "Remember me" | Success → `?next=` (checked against an allow-list pattern) or `dashboard.html#campaigns` | ✅ |
 | 10 | ⚙ System | Dashboard or campaign | Opened without a session | → Log in with `next` = the current page. The Dashboard still checks the session itself; the redirect in step 2 only saves a click | ✅ |
 | 11 | ⚙ System | Any signed-in page | Session ends (`SIGNED_OUT`) | → Log in with `reason=expired` and `next` | ✅ |
-| 12 | Anyone | Account menu | Log out | → Log in page with `reason=signed-out` | ✅ |
+| 12 | Anyone | Account menu (Dashboard, campaign workspace, Profile) | Log out | → the public home page (`home.html`) | ✅ |
 
 **Details**
 - *Security:* the redirect reads only whether a token is stored; it grants nothing. Every private page and every query still
@@ -164,9 +164,7 @@ back links (`?from=&label=`, `JS/fog-nav.js`), and only **within one shell**. Th
   work without data; the home page plus the public library gives the same entry without touching the Dashboard's guard.
 - **E1-2 (Low)** Still open: "signed in" is decided from a stored token without checking it (index redirect, home page and the
   old landing page's nav label, which also does not apply the "don't remember me" rule).
-- Log out still goes to the Log in page, not the home page (proposed step 4 below, not built).
-
-**Proposed, not built:** Log out → home page with "You're signed out".
+- Log out goes to the public home page (built 2026-12-05). There is no "You're signed out" line on it.
 
 ### E2. Plans and upgrade
 
@@ -389,7 +387,10 @@ higher, the seat records it automatically and confirms "Recorded level 5". Other
 > endless polls"; no Gemini). Migration `20261204120000_schedule_usual_times.sql` (additive; the owner applies it).
 > - **Your usual times**: each person marks a weekly grid once (morning, afternoon, evening, night: Usually free / Sometimes / No)
 >   plus busy dates, in their own time zone. Only the scheduler sees it: nobody else, not even the DM.
-> - **Rhythm** (DM, off by default): every 1, 2 or 4 weeks, session length, plan ahead, notice, where.
+> - **Scheduling settings** (DM, in **Campaign Settings → Scheduling**; **on by default** since 2026-12-05, migration
+>   `20261205120000`): every 1, 2 or 4 weeks, session length, plan ahead, notice, where. The default is every 2 weeks, 4 hours,
+>   3 weeks ahead, 3 days' notice, Meeting in the Fog. A DM's explicit Off is kept. Players see a read-only summary; the Schedule
+>   page shows the state in words and links the DM to the settings.
 > - **The background step** finds the next time that fits everyone, proposes it and tells **each person individually**
 >   ("… fits your usual times. Confirm or say you can't"). "I can't make it" marks that day busy and the next time is proposed by
 >   itself. When nothing fits, only the people blocking the best 2–3 times are asked, each on their own, with one-tap answers.
@@ -732,7 +733,9 @@ card.
 | 6 | DM | Logbook → Sessions | Session record: linked meeting, encounter results, the published recap; private notes (players never receive them) | **Draft with Foggy+** writes the recap, summary, threads and hooks for review; nothing saved until the DM accepts | ✅ |
 | 7 | DM | Logbook → Recaps | "Write a meeting recap" (can start from the meeting's summary) | A second place to write recaps | 🟡 |
 | 8 | ⚙ System | Plans | Text memories on every plan; pictures, video, Foggy recaps and the book need Adventurer or Dungeon Master | Enforced by the database (migration `20261201130000_logbook_basic_free.sql`, uncommitted; whether it is deployed was not verified) | ✅ |
-| 9 | Anyone | Logbook → Campaign book | Prices shown; checkout stays disabled, with the reason, until the server's per-copy pricing and the print partner are ready | Honest placeholder | ⚪ |
+| 9 | Anyone | Campaign ends (DM archives) → notification + Logbook | **Choose your binding**: a cover (Leather, Cloth, Parchment), then Digital US$9.99 or Printed US$34.99 (digital included); "Everyone without a copy" buys digital copies for the rest at the same price; "Not now" | Each person buys their own copy. Printed stays disabled until a printing partner is connected; the live Lemon Squeezy path is disabled until its checkout and webhook sell bindings. Demo checkout works | 🟡 |
+| 9a | Anyone | Logbook → Campaign book (on the site) | Reads the book: watermarked with their name and the date; no print, save, copy, right-click or drag; hidden on Print Screen, tab switch or focus loss. Screenshots can't be fully blocked, and the page says so | The on-site book is not the digital copy | ✅ |
+| 9b | Buyer | Logbook → Campaign book → Your digital copy | Checked with the server, then a clean print-ready view: cover page, the book, "Digital copy for <name>" on every page → print or save as PDF | Only for people the server records as owning a copy | ✅ |
 | 10 | Player | Logbook | Reads published memories, recaps and history | — | ✅ |
 | 11 | Anyone | Campaign → **Timeline** | Events from the Logbook on a vertical line | Repeats Logbook History and Sessions | 🟡 |
 
@@ -862,6 +865,9 @@ Encounter music autoplay is covered in journey C.
 |---|---|---|
 | Scheduling: availability needed, reminders, everyone answered, please confirm, declined, confirmed, expired, not confirmed in time, cancelled | Database notifications with a link to the right page | ✅ |
 | Campaign book unlocked | Database notification | ✅ |
+| The campaign ended: choose your binding | Database notification (kind Book) once per member, sent when the DM archives the campaign; a gift copy notifies its recipient | ✅ |
+| Colour per kind | Bell items carry a coloured bar and a label: Schedule (gold), Meeting (green), Book (violet), Marketplace (blue), Account (crimson), Campaign (amber), other (grey) | ✅ |
+| Important ones as pop-ups | Unread Schedule, Meeting and Book notifications from the last 7 days pop up once (at most three) when the site opens or when they arrive, with Open | ✅ |
 | Feed unread messages | Sidebar badge (the only badge in the workspace) | ✅ |
 | A notification on a second device | Delivered once, to the first browser that fetches it | 🟡 |
 | Combat started / your turn | None outside the Combat page | 💡 |

@@ -458,6 +458,18 @@ a.cw-activity-row:hover { background: var(--cw-surface-2); }
 .cw-busy-add .cw-field { margin: 0; flex: 0 1 11rem; min-width: 9rem; }
 .cw-rhythm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 1rem; margin-top: 0.6rem; }
 .cw-rhythm-grid .cw-field[hidden] { display: none; }
+/* The DM's link from the Schedule page to Campaign Settings → Scheduling (sits after the pill, at the end of the head) */
+.cw-auto-head .cw-auto-settings { margin-inline-start: auto; font-size: 0.875rem; }
+/* Campaign Settings → Scheduling (pages/settings.js) */
+.cs-sch-state { margin: 0 0 0.9rem; font-size: 0.95rem; color: var(--cw-muted); }
+.cs-sch-state strong { color: var(--cw-text); }
+.cs-sch-state.is-on strong { color: var(--cw-ok); }
+.cs-sch-switch { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0 0 0.4rem; cursor: pointer; }
+.cs-sch-switch input { flex: none; width: 1.1rem; height: 1.1rem; margin: 0.15rem 0 0; accent-color: var(--cw-accent); }
+.cs-sch-switch > span { display: grid; gap: 0.2rem; }
+.cs-sch-switch .cv-note { font-size: 0.8125rem; }
+.cs-sch-actions { margin-top: 0.9rem; }
+#cs-sch-h:focus { outline: none; } /* a landing point for #settings/scheduling (screen readers start here), not a control */
 /* Feed: the scheduler's one-tap hint under the author's own message (only they see it) */
 .cw-msg-hint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem; margin-top: 0.4rem; padding: 0.45rem 0.6rem; border: 1px dashed var(--cw-border); border-radius: var(--fod-radius-sm); background: var(--cw-surface-2); font-size: 0.8125rem; color: var(--cw-text); }
 .cw-msg-hint-text { min-width: 0; overflow-wrap: anywhere; }
@@ -732,33 +744,8 @@ body.bke-open { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .bke-status[data-state="saving"] .bke-status-dot { animation: none; } }
 
-/* printing from the editor: the page alone */
-@media print {
-  body.bke-printing > *:not(.bke-ws) { display: none !important; }
-  body.bke-printing { background: #fff !important; overflow: visible !important; }
-  body.bke-printing .bke-ws { position: static; display: block; background: #fff; }
-  body.bke-printing .bke-top, body.bke-printing .bke-toolbar, body.bke-printing .bke-desk-note { display: none !important; }
-  body.bke-printing .bke-desk { overflow: visible; padding: 0; background: none; }
-  body.bke-printing .bke-sheet { width: auto; }
-  body.bke-printing .cw-book.bke-page { box-shadow: none; padding: 0; min-height: 0; border-radius: 0; }
-  body.bke-printing .bk-title-page { break-after: page; }
-  body.bke-printing .bk-memory, body.bke-printing .bk-quote, body.bke-printing .bk-figure { break-inside: avoid; }
-}
-
 /* ---------- Locks ---------- */
 .cw-lock-card { border-left: 3px solid var(--cw-warn); }
-
-/* ---------- Print: the campaign book alone ---------- */
-@media print {
-  body.cw-print-book .dashboard-header, body.cw-print-book .dashboard-sidebar, body.cw-print-book .cw-campaignbar, body.cw-print-book .cw-page-head,
-  body.cw-print-book .cw-tabs, body.cw-print-book .cw-book-bar, body.cw-print-book .bke-toolbar, body.cw-print-book .cw-notices, body.cw-print-book #mm-lock, body.cw-print-book .sidebar-backdrop { display: none !important; }
-  body.cw-print-book { background: #fff !important; }
-  body.cw-print-book .dashboard-content { margin: 0 !important; padding: 0 !important; }
-  body.cw-print-book .cw-book { box-shadow: none; max-width: none; padding: 0; }
-  body.cw-print-book .bk-chapter, body.cw-print-book .bk-page > h2 { break-after: avoid; }
-  body.cw-print-book .bk-title-page { break-after: page; }
-  body.cw-print-book .bk-memory, body.cw-print-book .bk-quote, body.cw-print-book .bk-figure { break-inside: avoid; }
-}
 
 /* ---------- Responsive additions ---------- */
 @media (max-width: 1000px) {

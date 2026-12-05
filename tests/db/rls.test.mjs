@@ -1492,18 +1492,22 @@ test('marketplace: reports; three open reports send a listing back to review; ow
   assert.ok(!(await as(u.creator, 'delete from public.marketplace_listings where id = $1', [id])).affected, 'a listing others own can’t be deleted');
 });
 
-test('marketplace: demo checkout of a campaign book unlocks it through the same code as the payment webhook', async () => {
+test('marketplace: demo checkout of a campaign book gives the buyer their own copy (binding prices)', async () => {
   const w = await workspace('mkbook');
   await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'dungeon-master')`, [w.dm]);
   await db.query(`update public.app_flags set enabled = true where key = 'demo_payments'`);
   try {
-    const o = (await as(w.p, `select public.create_order($1::jsonb) as o`, [JSON.stringify([{ type: 'campaign_book', ref: w.id }])])).rows[0].o;
-    assert.equal(o.total, 499);
+    const item = (opts) => JSON.stringify([{ type: 'campaign_book', ref: w.id, options: opts }]);
+    const o = (await as(w.p, `select public.create_order($1::jsonb) as o`, [item({ format: 'digital', cover: 'cloth' })])).rows[0].o;
+    assert.equal(o.total, 999, 'digital copy: $9.99');
     await as(w.p, 'select public.pay_order_demo($1, $2)', [o.id, 'success']);
-    const e = (await db.query(`select status, provider from public.campaign_entitlements where campaign_id = $1`, [w.id])).rows[0];
-    assert.deepEqual([e.status, e.provider], ['paid', 'demo']);
-    assert.match((await as(w.dm, `select public.create_order($1::jsonb)`, [JSON.stringify([{ type: 'campaign_book', ref: w.id }])])).error, /already unlocked/);
-    assert.match((await as(w.outsider, `select public.create_order($1::jsonb)`, [JSON.stringify([{ type: 'campaign_book', ref: w.id }])])).error, /Only members/);
+    const k = (await db.query(`select user_id, format, cover, provider from public.campaign_book_copies where campaign_id = $1`, [w.id])).rows;
+    assert.deepEqual(k.map((r) => [r.user_id, r.format, r.cover, r.provider]), [[w.p, 'digital', 'cloth', 'demo']]);
+    assert.match((await as(w.p, `select public.create_order($1::jsonb)`, [item({ format: 'digital' })])).error, /already have this copy/);
+    assert.match((await as(w.p, `select public.create_order($1::jsonb)`, [item({ format: 'printed' })])).error, /printing and shipping partner/);
+    const d = (await as(w.dm, `select public.create_order($1::jsonb) as o`, [item({ format: 'digital' })])).rows[0].o;
+    assert.equal(d.total, 999, 'one purchase doesn’t unlock a copy for the others');
+    assert.match((await as(w.outsider, `select public.create_order($1::jsonb)`, [item({})])).error, /Only members/);
   } finally {
     await db.query(`update public.app_flags set enabled = false where key = 'demo_payments'`);
   }

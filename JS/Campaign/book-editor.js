@@ -3,13 +3,17 @@
  *
  * FogBookEditor.attach(bookEl, campaignId, onReset) → { enterEdit, exitEdit, resetToDefault, hasSaved, destroy }
  *
- * "Edit book" opens a full-screen workspace: a top bar (save status, undo/redo, preview, print, cancel, save), a grouped
+ * "Edit book" opens a full-screen workspace: a top bar (save status, undo/redo, preview, cancel, save), a grouped
  * formatting toolbar, and the book as a page centred on a dark desk. The page is a copy of the book; nothing changes
  * until Save, and Cancel asks before throwing changes away.
  *
  * Where it's kept: in this browser (localStorage, one designed version per campaign), as before. It is stored as
  * { v: 2, html, savedAt, source } where `source` fingerprints the book it was designed from, so the book page can say
  * when memories were added or changed afterwards. Versions saved by the older editor (plain HTML) still load.
+ *
+ * No printing from the site (owner, 2026-12-05): the workspace has no Print button and the page being designed is
+ * watermarked and protected like the book itself (FogBookRender.protect, opts.readerName). Buyers print their own
+ * digital copy, which uses this design.
  */
 (function (global) {
   'use strict';
@@ -177,8 +181,7 @@
         '<p class="bke-status" data-state="clean" role="status" aria-live="polite"><span class="bke-status-dot" aria-hidden="true"></span><span class="bke-status-text">No changes yet</span></p>' +
         '<div class="bke-top-actions">' +
           '<div class="bke-history">' + btn('undo', 'undo', 'Undo (Ctrl+Z)', ' disabled') + btn('redo', 'redo', 'Redo (Ctrl+Y)', ' disabled') + '</div>' +
-          '<button type="button" class="bke-btn bke-btn-text" data-bke="preview" aria-pressed="false" title="See the page exactly as it will be printed">' + icon('eye') + '<span>Preview</span></button>' +
-          '<button type="button" class="bke-btn bke-btn-text" data-bke="print" title="Print or save as PDF">' + icon('print') + '<span>Print</span></button>' +
+          '<button type="button" class="bke-btn bke-btn-text" data-bke="preview" aria-pressed="false" title="See the page as readers will see it">' + icon('eye') + '<span>Preview</span></button>' +
           '<button type="button" class="bke-action bke-action-ghost" data-bke="cancel">Cancel</button>' +
           '<button type="button" class="bke-action bke-action-primary" data-bke="save">Save</button>' +
         '</div>' +
@@ -199,7 +202,7 @@
       '</div>' +
       '<div class="bke-desk">' +
         '<div class="bke-sheet"><article class="cw-book bke-page" aria-label="Book page" spellcheck="true"></article></div>' +
-        '<p class="bke-desk-note">Click any text on the page to edit it. Your design is kept in this browser; printing uses this layout.</p>' +
+        '<p class="bke-desk-note">Click any text on the page to edit it. Your design is kept in this browser.</p>' +
       '</div>' +
     '</div>';
   }
@@ -212,6 +215,8 @@
    *   store         { save(html, source, version) → Promise<{ ok, version, message, conflict }>, remove() → Promise<{ ok, message }> }
    *   uploadImage   (file) → Promise<{ ok, path, message }>   a picture into the campaign's storage (players folder)
    *   resolveImages (paths) → Promise<{ path: signedUrl }>
+   *   readerName    the signed-in person's name, for the watermark on the page being designed
+   *   onBlocked     (what) called when a print / save / copy shortcut was blocked
    */
   function attach(bookEl, campaignId, onReset, opts) {
     if (!bookEl) return null;
@@ -239,6 +244,7 @@
     var typingTimer = null;
     var savedSelection = null;
     var offs = [];
+    var guard = null;
 
     if (saved) bookEl.innerHTML = saved.html;
     drawNote();
@@ -578,18 +584,6 @@
       close();
     }
 
-    function printPage() {
-      closePopovers();
-      var wasPreview = ws.classList.contains('is-preview');
-      if (!wasPreview) setPreview(true);
-      document.body.classList.add('bke-printing');
-      global.print();
-      setTimeout(function () {
-        document.body.classList.remove('bke-printing');
-        if (!wasPreview) setPreview(false);
-      }, 500);
-    }
-
     function enterEdit() {
       if (editing || !canEdit) return;
       editing = true;
@@ -602,10 +596,11 @@
       page = ws.querySelector('.bke-page');
       page.innerHTML = bookEl.innerHTML;
       ws.querySelector('.bke-desk-note').textContent = store
-        ? 'Click any text on the page to edit it. When you save, every player in the campaign sees this design; printing uses this layout.'
-        : 'Click any text on the page to edit it. Your design is kept in this browser; printing uses this layout.';
+        ? 'Click any text on the page to edit it. When you save, every player in the campaign sees this design, and digital copies use it.'
+        : 'Click any text on the page to edit it. Your design is kept in this browser.';
       page.setAttribute('contenteditable', 'true');
       document.body.appendChild(ws);
+      if (global.FogBookRender && global.FogBookRender.protect) guard = global.FogBookRender.protect(ws.querySelector('.bke-sheet'), { name: opts.readerName, editable: true, onBlocked: opts.onBlocked });
       document.body.classList.add('bke-open');
       updateHistoryButtons();
 
@@ -623,7 +618,6 @@
         if (a === 'save') { save().then(function (ok) { if (ok) { notice(store ? 'Book saved for the whole campaign.' : 'Book saved in this browser.'); close(); } }); return; }
         if (a === 'cancel') { cancel(); return; }
         if (a === 'preview') { setPreview(!ws.classList.contains('is-preview')); return; }
-        if (a === 'print') { printPage(); return; }
         if (a === 'image') { insertImage(); return; }
         if (ws.classList.contains('is-preview')) return;
         run(a);
@@ -707,6 +701,7 @@
       flushTyping();
       offs.forEach(function (f) { f(); });
       offs = [];
+      if (guard) { guard.destroy(); guard = null; }
       if (ws && ws.parentNode) ws.parentNode.removeChild(ws);
       ws = null;
       page = null;
@@ -748,5 +743,5 @@
     };
   }
 
-  global.FogBookEditor = { attach: attach };
+  global.FogBookEditor = { attach: attach, sanitize: sanitizeBook };
 })(window);

@@ -7,11 +7,19 @@
  * Recaps are written by the DM (optionally starting from the meeting's own summary). No AI writes or publishes anything.
  * Content: rich text with text boxes, pictures (stored in the private campaign-memories bucket, in the folder of the memory's
  * audience, referenced by path and shown through signed URLs) and YouTube / Vimeo videos (played online, a link in print).
- * The book: unlocked by a purchase or the top plan (checked by the database, see campaign_book()). Prices per copy:
- * digital $19.99, printed $39.99; buying for the whole party at once (a copy for every active member) $14.99 / $34.99 each
- * (BOOK_PRICES). The server sets the real price: checkout opens only once campaign_feature_access reports
- * book_pricing >= 2 (per-copy pricing installed), and printed copies also need book_print_ready (a printing partner).
+ * The book ("choose your binding", owner 2026-12-05; migration 20261205130000_book_binding_prices.sql): each person buys
+ * their own copy, choosing a cover (leather, cloth, parchment) and a format: digital $9.99, or printed $34.99 with the
+ * digital copy included (BINDING_PRICES; one person may also buy a digital copy for everyone who has none, same price each).
+ * The server sets the real price (create_order) and records the copy (campaign_book_copies); checkout opens only once
+ * campaign_feature_access reports book_pricing >= 3, and printed copies also need book_print_ready (a printing partner).
  * Until then the offer shows the prices with the button disabled, and says why, instead of pretending.
+ * When the DM archives the campaign, the server offers the book to every member once (a notification), and the Logbook
+ * shows "Choose your binding" until they buy or choose "Not now" (my_campaign_book / dismiss_campaign_book_offer).
+ * Reading on the site: whoever could read the book before (the DM's top plan, or an earlier campaign-wide purchase), and
+ * anyone with their own copy. That on-site book is watermarked with the reader's name and protected (FogBookRender.protect):
+ * no print, save or copy; it hides when the window loses focus. It can't stop a determined person (screenshots can't be
+ * fully blocked in a browser). The digital copy, a clean print-ready version with the buyer's name in the footer, opens
+ * only after the server confirms that person's copy (openCopy).
  */
 (function (global) {
   'use strict';
@@ -30,15 +38,37 @@
   // database plan ids → the names on the pricing page (dungeon-master = Adventurer, fogger-of-the-dragons = Dungeon Master)
   var PLAN_NAME = { free: 'Free', warlord: 'Free', adventurer: 'Adventurer', 'dungeon-master': 'Adventurer', 'fogger-of-the-dragons': 'Dungeon Master' };
 
-  // The campaign book, per copy (cents). Buying for the whole party at once (a copy for every active member) costs less each.
-  var BOOK_PRICES = { digital: { one: 1999, party: 1499 }, printed: { one: 3999, party: 3499 } };
+  // The campaign book, per copy (cents; display only: the server prices every order in create_order). Printed includes digital.
+  var BINDING_PRICES = { digital: 999, printed: 3499 };
   function money(c) { return '$' + (c / 100).toFixed(2); }
-  function bookQuote(format, party, size) {
-    var p = BOOK_PRICES[format] || BOOK_PRICES.digital;
-    var copies = party && size >= 2 ? size : 1;
-    var unit = copies > 1 ? p.party : p.one;
-    return { copies: copies, unit: unit, total: unit * copies, saved: (p.one - unit) * copies };
+
+  // This person's copy of the book and the end-of-campaign offer (public.my_campaign_book / dismiss_campaign_book_offer).
+  // Asked through FogCampaignData when it has these calls, otherwise straight from the database.
+  function copyFromRow(a) {
+    a = a || {};
+    var list = (a.copies || []).map(function (x) { return { format: x.format, cover: x.cover || 'leather', at: x.at, giftFrom: x.gift_from || null }; });
+    return { hasCopy: !!a.has_copy, legacy: !!a.legacy_purchase, copies: list, cover: list.length ? list[list.length - 1].cover : 'leather',
+      hasPrinted: list.some(function (x) { return x.format === 'printed'; }), name: a.name || '', archived: !!a.archived, dismissed: !!a.dismissed,
+      offerOpen: !!a.offer_open, othersWithoutCopy: Number(a.others_without_copy) || 0 };
   }
+  function bookRpc(fn, args, fallback) {
+    var c = global.FogSupabase && global.FogSupabase.client;
+    if (!c || typeof c.rpc !== 'function') return Promise.resolve({ ok: false, message: 'Not connected to the server.' });
+    return Promise.resolve(c.rpc(fn, args)).then(function (r) {
+      if (!r.error) return { ok: true, data: r.data };
+      var msg = r.error.message || '';
+      return { ok: false, notSetUp: msg.indexOf(fn) >= 0 && /does not exist|Could not find|schema cache/i.test(msg), message: fallback };
+    }, function () { return { ok: false, message: fallback }; });
+  }
+  var Copies = {
+    mine: function (cid) {
+      var p = D().myBookCopy ? D().myBookCopy(cid) : bookRpc('my_campaign_book', { target_campaign: cid }, 'Could not check your copy of the book.');
+      return Promise.resolve(p).then(function (r) { return r.ok ? { ok: true, copy: copyFromRow(r.data) } : r; });
+    },
+    dismiss: function (cid) {
+      return Promise.resolve(D().dismissBookOffer ? D().dismissBookOffer(cid) : bookRpc('dismiss_campaign_book_offer', { target_campaign: cid }, 'Could not save that.'));
+    },
+  };
 
   function esc(s) { return UI().esc(s); }
   function kindLabel(k) { var f = KINDS.find(function (x) { return x[0] === k; }); return f ? f[1] : 'Memory'; }
@@ -59,7 +89,12 @@
     var bookEditorInst = null;
     var confirming = false;
     var watchTimer = null;
-    var offer = { format: 'digital', party: false };   // the book offer's choice (digital | printed; just me | the whole party)
+    var offer = { cover: 'leather', format: 'digital', who: 'me' };   // the binding chosen (cover; digital | printed; me | party)
+    var copy = null;          // this person's copy and offer, as the server reports it (Copies.mine)
+    var demoPay = false;      // the owner switched demo payments on (FogPayments.demo)
+    var chooserOpen = false;  // the binding chooser opened above the book
+    var guard = null;         // protection of the on-site book (FogBookRender.protect)
+    var copyEl = null;        // the digital copy view, while open
     function partySize() { return ctx.campaign.roster.filter(function (m) { return m.status === 'active'; }).length; }
 
     host.innerHTML = '<div class="cw-page cw-memories compendium-page"><header class="cw-page-head"><div><h2 class="cw-page-title">Logbook</h2>' +
@@ -67,7 +102,7 @@
       (isDm ? '<div class="cw-head-actions" id="mm-actions"></div>' : '') + '</header>' +
       '<div class="cw-tabs" role="tablist"><button type="button" role="tab" class="cw-tab" data-mm-tab="archive">Archive</button><button type="button" role="tab" class="cw-tab" data-mm-tab="sessions">Sessions</button><button type="button" role="tab" class="cw-tab" data-mm-tab="recaps">Recaps</button>' +
       '<button type="button" role="tab" class="cw-tab" data-mm-tab="book">Campaign book</button><button type="button" role="tab" class="cw-tab" data-mm-tab="history">History</button></div>' +
-      '<div id="mm-lock"></div><div id="mm-body" role="tabpanel"></div></div>';
+      '<div id="mm-lock"></div><div id="mm-binding"></div><div id="mm-body" role="tabpanel"></div></div>';
     var body = host.querySelector('#mm-body');
 
     function canWrite() { return isDm && !!access && !archived; }
@@ -196,74 +231,141 @@
         (res.history.length ? '<ol class="cw-history">' + res.history.map(function (h) { return '<li class="cw-hist-' + esc(h.kind) + '"><time datetime="' + esc(h.at) + '">' + esc(new Date(h.at).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + '</time><span>' + esc(h.summary) + '</span></li>'; }).join('') + '</ol>' : '<p class="cw-muted">Nothing yet.</p>') + '</div>';
     }
 
-    // Back from the payment page: poll the database for the unlock (never assume it from the redirect).
+    // Back from the payment page: poll the database for this person's copy (never assume it from the redirect).
     function watchCheckout() {
       if (watchTimer) return;
       confirming = true;
       var tries = 0;
       watchTimer = global.setInterval(async function () {
         tries += 1;
-        var r = await D().featureAccess(ctx.id);
+        var r = await Copies.mine(ctx.id);
         if (!alive) { global.clearInterval(watchTimer); return; }
-        if (r.ok && r.access.bookUnlocked) {
+        if (r.ok && r.copy.hasCopy) {
           global.clearInterval(watchTimer); watchTimer = null; confirming = false;
-          access = r.access;
-          UI().notice('Payment confirmed: the book is unlocked for everyone in the campaign.');
+          copy = r.copy;
+          var fa = await D().featureAccess(ctx.id);
+          if (fa.ok) access = fa.access;
+          UI().notice('Payment confirmed: your copy of the book is ready.');
           draw();
         } else if (tries >= 20) {
           global.clearInterval(watchTimer); watchTimer = null; confirming = false;
-          UI().notice('The payment hasn\'t been confirmed yet. It can take a minute: reload this page shortly. If it never unlocks, contact support with your receipt.', 'error');
+          UI().notice('The payment hasn\'t been confirmed yet. It can take a minute: reload this page shortly. If your copy never appears, contact support with your receipt.', 'error');
           if (tab === 'book') draw();
         }
       }, 3000);
-      if (tab === 'book') host.querySelector('[data-mm="buy-book"]') && (host.querySelector('[data-mm="buy-book"]').disabled = true);
+      var bb = host.querySelector('[data-mm="buy-book"]');
+      if (bb) bb.disabled = true;
+    }
+
+    // ---- Choose your binding ------------------------------------------------------------------------------------
+    function readerName() {
+      var meRow = (ctx.campaign.roster || []).find(function (m) { return m.isMe; });
+      var acc = global.FogAccount && global.FogAccount.getAccount && global.FogAccount.getAccount();
+      return (meRow && meRow.displayName) || (acc && acc.profile && acc.profile.displayName) || (copy && copy.name) || 'Reader';
+    }
+    function othersWithout() { return copy ? copy.othersWithoutCopy : Math.max(0, partySize() - 1); }
+    function bindingQuote() {
+      var copies = offer.who === 'party' && offer.format === 'digital' ? othersWithout() + (copy && copy.hasCopy ? 0 : 1) : 1;
+      return { copies: copies, unit: BINDING_PRICES[offer.format], total: BINDING_PRICES[offer.format] * copies };
+    }
+    // Whether checkout can open for the current choice, and the one honest sentence that says why (or why not).
+    function buyState() {
+      var live = !!(global.FogPayments && global.FogPayments.enabled());
+      var q = bindingQuote();
+      var printReady = !!(access && access.bookPrintReady);
+      var reason = null;
+      if (!access || !access.memories) reason = 'The book needs the Logbook\'s full version, which comes with the Adventurer and Dungeon Master plans.';
+      else if (!(access.bookPricing >= 3)) reason = 'Checkout for bound copies isn\'t open on the server yet. Nothing can be bought from this page until it is.';
+      else if (offer.format === 'printed' && !printReady) reason = 'Printed copies aren\'t available yet: no printing and shipping partner is connected. The digital copy can be bought now.';
+      else if (offer.who !== 'party' && offer.format === 'digital' && copy && copy.hasCopy) reason = 'You already have the digital copy: open it from the book.';
+      else if (offer.who !== 'party' && offer.format === 'printed' && copy && copy.hasPrinted) reason = 'You already have a printed copy.';
+      else if (q.copies < 1) reason = 'Everyone in the campaign already has a copy.';
+      else if (!demoPay && live) reason = 'Bound copies can\'t be paid through the payment provider yet: its checkout still sells the older campaign-wide book. Nothing can be bought from this page until it is updated.';
+      else if (!demoPay) reason = 'Payments aren\'t switched on for this site yet, so nothing can be bought, and no purchase is ever recorded from this page.';
+      var can = !reason && !confirming;
+      return { canBuy: can, note: reason || 'Demo payments are on: checkout simulates the payment with a test card (no money moves). Your copy appears here once the server records the payment.' };
+    }
+    function bindingPanel(mode) {
+      var name = ctx.campaign.name;
+      var others = othersWithout();
+      var mine = !!(copy && copy.hasCopy);
+      var printReady = !!(access && access.bookPrintReady);
+      if (offer.format === 'printed') offer.who = 'me';
+      if (others < 1) offer.who = 'me';
+      var q = bindingQuote();
+      var st = buyState();
+      var cov = B().coverOf(offer.cover);
+      var seg = function (k, v, label, price, sub, disabled) {
+        var on = offer[k] === v;
+        return '<button type="button" class="bo-opt' + (on ? ' is-on' : '') + '" data-mm="offer" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + on + '"' + (disabled ? ' disabled' : '') + '>' +
+          '<span class="bo-opt-head"><span>' + label + '</span>' + (price ? '<b>' + price + '</b>' : '') + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
+      };
+      var covers = B().COVERS.map(function (c) {
+        var on = offer.cover === c.id;
+        return '<button type="button" class="bo-cov' + (on ? ' is-on' : '') + '" data-mm="offer" data-k="cover" data-v="' + c.id + '" aria-pressed="' + on + '">' +
+          B().coverHtml(c.id, name, 'sm') + '<span class="bo-cov-name">' + esc(c.name) + '</span><small>' + esc(c.note) + '</small></button>';
+      }).join('');
+      var partyCount = others + (mine ? 0 : 1);
+      var dismiss = copy && copy.offerOpen ? '<button type="button" class="btn btn-secondary btn-sm" data-mm="not-now">Not now</button>'
+        : mode === 'panel' ? '<button type="button" class="btn btn-secondary btn-sm" data-mm="close-binding">Close</button>' : '';
+      var what = cov.name + ' · ' + (offer.format === 'printed' ? 'Printed book, digital copy included' : q.copies > 1 ? q.copies + ' digital copies × ' + money(q.unit) : 'Digital copy');
+      var cta = offer.format === 'printed' ? 'Order the printed book · ' + money(q.total) : q.copies > 1 ? 'Buy ' + q.copies + ' digital copies · ' + money(q.total) : 'Buy the digital copy · ' + money(q.total);
+      return '<section class="cw-card bo-offer" id="bo-offer" aria-labelledby="bo-title">' +
+        '<div class="bo-intro"><div class="bo-intro-text"><p class="bo-eyebrow">' + (archived ? 'The campaign has ended' : 'The campaign book') + '</p>' +
+          '<h3 class="bo-title" id="bo-title">Choose your binding</h3>' +
+          '<p>Every recap, battle, quote, map and moment of <strong>' + esc(name) + '</strong>, bound into one chronicle. Pick a cover, then a digital copy or a printed book. Each person chooses their own.</p></div>' +
+          (dismiss ? '<div class="bo-intro-actions">' + dismiss + '</div>' : '') + '</div>' +
+        '<div class="bo-body"><div class="bo-choose">' +
+          '<fieldset class="bo-step"><legend><span class="bo-step-no">1</span>Cover</legend><div class="bo-covers">' + covers + '</div></fieldset>' +
+          '<fieldset class="bo-step"><legend><span class="bo-step-no">2</span>Format</legend><div class="bo-group">' +
+            seg('format', 'digital', 'Digital', money(BINDING_PRICES.digital), 'A clean copy with your name in the footer. Print it or save it as a PDF.') +
+            seg('format', 'printed', 'Printed', money(BINDING_PRICES.printed), 'A bound book, shipped to you. The digital copy is included.' + (printReady ? '' : ' <em class="bo-flag">Not available yet</em>')) +
+          '</div></fieldset>' +
+          (others >= 1 ? '<fieldset class="bo-step"><legend><span class="bo-step-no">3</span>Who it\'s for</legend><div class="bo-group">' +
+            seg('who', 'me', 'Just me', '', mine ? 'You already have your copy' : 'One copy, for you') +
+            seg('who', 'party', 'Everyone without a copy', '', offer.format === 'printed' ? 'Digital copies only' : partyCount + (partyCount === 1 ? ' digital copy' : ' digital copies') + ', ' + money(BINDING_PRICES.digital) + ' each', offer.format === 'printed') +
+          '</div></fieldset>' : '') +
+        '</div>' +
+        '<aside class="bo-total" aria-label="Your choice"><div class="bo-preview">' + B().coverHtml(offer.cover, name, 'md', 'A chronicle of the campaign') + '</div>' +
+          '<p class="bo-total-label">' + esc(what) + '</p><strong class="bo-total-sum">' + money(q.total) + '</strong>' +
+          (confirming ? '<p class="cw-banner" role="status"><strong>Confirming your payment…</strong> This usually takes a few seconds; your copy appears as soon as the payment provider confirms it.</p>' : '') +
+          '<button type="button" class="btn btn-primary" data-mm="buy-book"' + (st.canBuy ? '' : ' disabled') + '>' + esc(cta) + '</button>' +
+          '<p class="cw-muted cw-fine">' + esc(st.note) + '</p>' +
+          '<p class="cw-muted cw-fine bo-honest">The book on this site is watermarked with the reader\'s name and can\'t be printed, saved or copied here. Screenshots can\'t be fully blocked in a browser. Your digital copy is the clean version to keep.</p>' +
+        '</aside></div></section>';
+    }
+    // Other tabs: a short reminder while the end-of-campaign offer is open.
+    function drawBindingNote() {
+      var el = host.querySelector('#mm-binding');
+      if (!el) return;
+      if (!copy || !copy.offerOpen || tab === 'book') { el.innerHTML = ''; return; }
+      el.innerHTML = '<div class="cw-banner bo-ended" role="status"><p><strong>The campaign has ended.</strong> Bind its chronicle as a book: choose a cover, then a digital copy (' + money(BINDING_PRICES.digital) + ') or a printed one (' + money(BINDING_PRICES.printed) + ', digital included).</p>' +
+        '<div class="bo-ended-actions"><button type="button" class="btn btn-primary btn-sm" data-mm-tab="book">Choose your binding</button><button type="button" class="btn btn-secondary btn-sm" data-mm="not-now">Not now</button></div></div>';
+    }
+    function drawBinding() {
+      var slot = body.querySelector('#mm-binding-slot');
+      if (!slot) return;
+      slot.innerHTML = chooserOpen || (copy && copy.offerOpen) ? bindingPanel('panel') : '';
+      var bar = body.querySelector('[data-mm="open-copy"]');
+      // one crimson button at a time: the copy button steps back while the chooser (with its own Buy button) is open
+      if (bar) { bar.classList.toggle('btn-primary', !slot.innerHTML); bar.classList.toggle('btn-secondary', !!slot.innerHTML); }
+    }
+    var lastBlocked = 0;
+    function onBlocked() {
+      if (Date.now() - lastBlocked < 4000) return;
+      lastBlocked = Date.now();
+      UI().notice('Printing, saving and copying are turned off for the book on the site. ' + (copy && copy.hasCopy ? 'Open your digital copy to print it or save it as a PDF.' : 'The digital copy (' + money(BINDING_PRICES.digital) + ') can be printed or saved as a PDF.'));
     }
 
     // ---- Book ---------------------------------------------------------------------------------------------------
+    function dropGuard() { if (guard) { guard.destroy(); guard = null; } }
     async function drawBook() {
+      dropGuard();
       if (!access.bookUnlocked) {
         // Back from the payment page: start waiting for the server's confirmation before drawing, so the banner is there at once.
         if (location.search.indexOf('checkout=success') >= 0) watchCheckout();
-        var live = global.FogPayments && global.FogPayments.enabled();
-        var demoPay = !live && global.FogPayments && global.FogPayments.demo && (await global.FogPayments.demo()).demoPayments;
         if (!alive || tab !== 'book') return;
-        var party = partySize();
-        if (party < 2) offer.party = false;
-        var q = bookQuote(offer.format, offer.party, party);
-        // The server decides the price (create_order). Checkout opens only when it sells the book per copy at these
-        // prices (access.bookPricing >= 2); printed copies also need a printing and shipping partner, which isn't connected.
-        var serverReady = access.bookPricing >= 2;
-        var printReady = !!access.bookPrintReady;
-        var canBuy = (live || demoPay) && access.memories && serverReady && (offer.format === 'digital' || printReady) && !confirming;
-        var seg = function (name, val, label, sub) {
-          var on = offer[name] === val;
-          return '<button type="button" class="bo-opt' + (on ? ' is-on' : '') + '" data-mm="offer" data-k="' + name + '" data-v="' + val + '" aria-pressed="' + on + '"><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
-        };
-        var table = '<table class="bo-prices"><caption class="cw-visually-hidden">Prices per copy</caption><thead><tr><th scope="col"></th><th scope="col">One copy</th>' + (party >= 2 ? '<th scope="col">The whole party, at once</th>' : '') + '</tr></thead><tbody>' +
-          ['digital', 'printed'].map(function (f) {
-            var p = BOOK_PRICES[f];
-            return '<tr' + (offer.format === f ? ' class="is-on"' : '') + '><th scope="row">' + (f === 'digital' ? 'Digital' : 'Printed') + '</th><td' + (offer.format === f && !offer.party ? ' class="is-on"' : '') + '>' + money(p.one) + '</td>' +
-              (party >= 2 ? '<td' + (offer.format === f && offer.party ? ' class="is-on"' : '') + '>' + money(p.party) + ' <span class="cw-muted">each</span></td>' : '') + '</tr>';
-          }).join('') + '</tbody></table>';
-        body.innerHTML = '<section class="cw-card bo-offer" aria-labelledby="bo-title"><div class="bo-intro"><h3 class="bo-title" id="bo-title">The campaign book</h3>' +
-          '<p>Every recap, battle, quote, map and moment of <strong>' + esc(ctx.campaign.name) + '</strong>, bound into one chronicle: on screen, or printed for the shelf. Clips and battles fill it as you play.</p></div>' +
-          '<div class="bo-body"><div class="bo-choose">' +
-          '<div class="bo-group" role="group" aria-label="Format">' + seg('format', 'digital', 'Digital', 'Read and print at home') + seg('format', 'printed', 'Printed', 'A bound book, delivered') + '</div>' +
-          (party >= 2 ? '<div class="bo-group" role="group" aria-label="Who it is for">' + seg('party', false, 'Just me', '1 copy') + seg('party', true, 'The whole party', party + ' copies, ' + money(BOOK_PRICES[offer.format].party) + ' each') + '</div>' : '') +
-          table + '</div>' +
-          '<div class="bo-total"><span class="bo-total-label">' + esc(q.copies === 1 ? '1 ' + offer.format + ' copy' : q.copies + ' ' + offer.format + ' copies × ' + money(q.unit)) + '</span>' +
-          '<strong class="bo-total-sum">' + money(q.total) + '</strong>' +
-          (q.saved > 0 ? '<span class="bo-save">You save ' + money(q.saved) + ' by buying for everyone at once</span>' : party >= 2 ? '<span class="bo-save is-hint">For the whole party: ' + money(BOOK_PRICES[offer.format].party) + ' a copy</span>' : '') +
-          (confirming ? '<p class="cw-banner" role="status"><strong>Confirming your payment…</strong> This usually takes a few seconds; the book unlocks as soon as the payment provider confirms it.</p>' : '') +
-          '<button type="button" class="btn btn-primary" data-mm="buy-book"' + (canBuy ? '' : ' disabled') + '>' + (offer.format === 'printed' ? 'Order ' : 'Buy ') + (q.copies === 1 ? 'the book' : q.copies + ' copies') + ' · ' + money(q.total) + '</button>' +
-          '<p class="cw-muted cw-fine">' +
-          (!access.memories ? 'The book needs the Logbook\'s full version, which comes with the Adventurer and Dungeon Master plans.'
-            : !serverReady ? 'Checkout for the book isn\'t open yet. Nothing can be bought from this page until it is.'
-            : offer.format === 'printed' && !printReady ? 'Printed copies aren\'t available yet: no printing and shipping partner is connected. The digital book can be bought now.'
-            : demoPay ? 'Demo payments are on: checkout simulates the payment with a test card (no money moves).'
-            : live ? 'You pay on the payment provider\'s secure page (Lemon Squeezy, which also handles sales tax). Nothing unlocks until they confirm the payment to our server.'
-              : 'Payments aren\'t switched on for this site yet, so nothing can be bought, and no purchase is ever recorded from this page.') +
-          ' The digital book is included when the campaign\'s Dungeon Master is on the <em>Dungeon Master</em> plan.</p></div></div></section>';
+        body.innerHTML = '<div id="mm-binding-slot">' + bindingPanel('page') + '</div>';
         return;
       }
       body.innerHTML = '<p class="cw-loading" role="status">Opening the book…</p>';
@@ -278,8 +380,22 @@
       var bookHtml = B().render(res.book, imgUrls);
       var editBtns = isDm && !archived ? '<button type="button" class="btn btn-secondary btn-sm" data-mm="edit-book">Edit book</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-mm="reset-book" style="display:none">Reset to default</button>' : '';
-      body.innerHTML = '<div class="cw-book-bar"><p class="cw-muted">' + (access.bookIncludedByPlan ? 'Included with the Dungeon Master\'s plan.' : 'Unlocked for the whole campaign' + (access.bookPurchasedBy ? ' by ' + esc(access.bookPurchasedBy) : '') + '.') + ' Everyone in the campaign can read it.</p>' +
-        '<div class="cw-book-bar-actions">' + editBtns + '<button type="button" class="btn btn-secondary btn-sm" data-mm="print">Print or save as PDF</button></div></div>' + bookHtml;
+      var mine = !!(copy && copy.hasCopy);
+      var latest = mine && copy.copies.length ? copy.copies[copy.copies.length - 1] : null;
+      var gift = latest && latest.giftFrom ? ', a gift from ' + esc(latest.giftFrom) : '';
+      var readLine = access.bookIncludedByPlan ? 'Included with the Dungeon Master\'s plan: everyone in the campaign can read it here.'
+        : access.bookPurchased ? 'Unlocked for the whole campaign' + (access.bookPurchasedBy ? ' by ' + esc(access.bookPurchasedBy) : '') + ': everyone in the campaign can read it here.'
+          : 'You can read it here because you have a copy.';
+      var copyLine = mine ? ' <strong>Your copy:</strong> ' + esc(B().coverOf(copy.cover).name) + ' binding, ' + (copy.hasPrinted ? 'printed (digital included)' : 'digital') + gift + '.' : '';
+      var more = mine ? (othersWithout() > 0 || (access.bookPrintReady && !copy.hasPrinted) ? '<button type="button" class="btn btn-secondary btn-sm" data-mm="choose-binding" aria-expanded="' + chooserOpen + '">More copies</button>' : '')
+        : '<button type="button" class="btn btn-secondary btn-sm" data-mm="choose-binding" aria-expanded="' + chooserOpen + '">Choose your binding</button>';
+      body.innerHTML = '<div id="mm-binding-slot"></div>' +
+        '<div class="cw-book-bar"><p class="cw-muted">' + readLine + copyLine + '</p>' +
+        '<div class="cw-book-bar-actions">' + editBtns + more + (mine ? '<button type="button" class="btn btn-primary btn-sm" data-mm="open-copy">Your digital copy</button>' : '') + '</div></div>' +
+        '<p class="cw-muted cw-fine bo-guard-note">This copy is for reading here: it carries your name and can\'t be printed, saved or copied. ' + (mine ? 'Your digital copy is the clean version to print or save.' : 'The clean, printable version is the digital copy.') + '</p>' +
+        '<div class="bo-reader" id="mm-reader">' + bookHtml + '</div>';
+      drawBinding();
+      var reader = body.querySelector('#mm-reader');
       if (global.FogBookEditor) {
         var bookArticle = body.querySelector('.cw-book');
         if (bookArticle) {
@@ -294,6 +410,8 @@
             } : null,
             uploadImage: function (file) { return D().uploadMemoryImage(ctx.id, 'players', file); },
             resolveImages: function (paths) { return D().memoryImageUrls(paths); },
+            readerName: readerName(),
+            onBlocked: onBlocked,
           });
           if (!designRes.ok && !designRes.notSetUp) UI().notice(designRes.message, 'error');
           var resetBtn = body.querySelector('[data-mm="reset-book"]');
@@ -305,6 +423,66 @@
           }
         }
       }
+      guard = B().protect(reader, { name: readerName(), onBlocked: onBlocked });
+    }
+
+    // ---- The digital copy (only for people the server says have one) ---------------------------------------------
+    function closeCopy() {
+      if (!copyEl) return;
+      if (copyEl.parentNode) copyEl.parentNode.removeChild(copyEl);
+      copyEl = null;
+      document.body.classList.remove('bo-copy-open');
+      document.removeEventListener('keydown', copyKeys, true);
+      var b = host.querySelector('[data-mm="open-copy"]');
+      if (b) b.focus();
+    }
+    function copyKeys(e) { if (e.key === 'Escape') { e.preventDefault(); closeCopy(); } }
+    async function openCopy(btn) {
+      if (copyEl) return;
+      btn.disabled = true;
+      var fresh = await Copies.mine(ctx.id);   // ask the server again: the copy is never opened on the page's word alone
+      if (!alive) return;
+      if (!fresh.ok || !fresh.copy.hasCopy) { btn.disabled = false; UI().notice(fresh.ok ? 'The server has no copy of the book for you.' : fresh.message, 'error'); return; }
+      copy = fresh.copy;
+      var pair = await Promise.all([D().getBook(ctx.id), D().getBookDesign ? D().getBookDesign(ctx.id) : Promise.resolve({ ok: false })]);
+      if (!alive) return;
+      btn.disabled = false;
+      if (!pair[0].ok) { UI().notice(pair[0].message, 'error'); return; }
+      var book = pair[0].book;
+      var urls = await D().memoryImageUrls(B().imagePaths(book));
+      if (!alive) return;
+      var name = copy.name || readerName();
+      var cov = B().coverOf(copy.cover);
+      var title = (book.campaign && book.campaign.name) || ctx.campaign.name;
+      var el = document.createElement('div');
+      el.className = 'bo-copy';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-labelledby', 'bo-copy-title');
+      el.innerHTML = '<header class="bo-copy-top"><div class="bo-copy-head"><p class="bo-eyebrow">Your digital copy · ' + esc(cov.name) + ' binding</p><h2 id="bo-copy-title">' + esc(title) + '</h2></div>' +
+        '<p class="bo-copy-hint">Print it, or choose “Save as PDF” as the printer. Every page carries your name.</p>' +
+        '<div class="bo-copy-actions"><button type="button" class="btn btn-primary btn-sm" data-bo="print">Print or save as PDF</button><button type="button" class="btn btn-secondary btn-sm" data-bo="close">Close</button></div></header>' +
+        '<div class="bo-copy-desk"><div class="bo-copy-sheet"><section class="bo-copy-cover">' + B().coverHtml(cov.id, title, 'lg', 'A chronicle of the campaign') + '</section>' +
+        B().render(book, urls) + '<p class="bo-copy-end">Digital copy for ' + esc(name) + ' · Fog of the Dragon</p></div></div>' +
+        '<div class="bo-copy-runfoot" aria-hidden="true">Digital copy for ' + esc(name) + '</div>';
+      var article = el.querySelector('.cw-book');
+      var design = pair[1] && pair[1].ok && pair[1].design;
+      if (article && design && design.html && global.FogBookEditor && global.FogBookEditor.sanitize) {
+        article.innerHTML = global.FogBookEditor.sanitize(design.html);
+        var paths = Array.from(article.querySelectorAll('img[data-mem-path]')).map(function (i) { return i.getAttribute('data-mem-path'); });
+        if (paths.length && LE()) D().memoryImageUrls(paths).then(function (u) { if (alive && copyEl === el) LE().refreshImages(article, u); });
+      }
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-bo]');
+        if (!b) return;
+        if (b.getAttribute('data-bo') === 'close') closeCopy();
+        else global.print();
+      });
+      copyEl = el;
+      document.body.appendChild(el);
+      document.body.classList.add('bo-copy-open');
+      document.addEventListener('keydown', copyKeys, true);
+      el.querySelector('[data-bo="close"]').focus();
     }
 
     function draw() {
@@ -313,6 +491,8 @@
       var act = host.querySelector('#mm-actions');
       if (act) act.innerHTML = '<button type="button" class="btn btn-primary btn-sm" data-mm="new"' + (canWrite() ? '' : ' disabled title="The Logbook is locked for this campaign"') + '>New memory</button>';
       drawLock();
+      drawBindingNote();
+      if (tab !== 'book') { dropGuard(); chooserOpen = false; }
       if (loadError) { body.innerHTML = '<div class="cw-card cw-empty"><p>' + esc(loadError) + '</p><button type="button" class="btn btn-secondary btn-sm" data-mm="reload">Try again</button></div>'; return; }
       if (tab !== 'sessions' && sessionsView) { sessionsView.cleanup(); sessionsView = null; }
       if (tab === 'archive') drawArchive(); else if (tab === 'sessions') drawSessions(); else if (tab === 'recaps') drawRecaps(); else if (tab === 'history') drawHistory(); else drawBook();
@@ -510,27 +690,45 @@
         if (!expanded[id]) card.scrollIntoView({ block: 'nearest' });
       }
       else if (a === 'offer') {
-        var k = b.getAttribute('data-k'), v = b.getAttribute('data-v');
-        offer[k] = k === 'party' ? v === 'true' : v;
-        drawBook();
+        offer[b.getAttribute('data-k')] = b.getAttribute('data-v');
+        var focusKey = '[data-mm="offer"][data-k="' + b.getAttribute('data-k') + '"][data-v="' + b.getAttribute('data-v') + '"]';
+        if (access.bookUnlocked) drawBinding(); else body.innerHTML = '<div id="mm-binding-slot">' + bindingPanel('page') + '</div>';
+        var again = body.querySelector(focusKey);
+        if (again) again.focus();
+      }
+      else if (a === 'choose-binding') {
+        chooserOpen = !chooserOpen;
+        b.setAttribute('aria-expanded', String(chooserOpen));
+        if (chooserOpen && copy && copy.hasCopy && othersWithout() > 0) offer.who = 'party';
+        drawBinding();
+        var panel = body.querySelector('#bo-offer');
+        if (panel) panel.scrollIntoView({ block: 'nearest' });
+      }
+      else if (a === 'close-binding') { chooserOpen = false; drawBinding(); var cb = body.querySelector('[data-mm="choose-binding"]'); if (cb) { cb.setAttribute('aria-expanded', 'false'); cb.focus(); } }
+      else if (a === 'not-now') {
+        b.disabled = true;
+        var nn = await Copies.dismiss(ctx.id);
+        if (!alive) return;
+        if (!nn.ok) { b.disabled = false; UI().notice(nn.message, 'error'); return; }
+        if (copy) { copy.offerOpen = false; copy.dismissed = true; }
+        chooserOpen = false;
+        UI().notice('Not now. The binding stays available in Logbook → Campaign book whenever you want it.');
+        drawBindingNote();
+        if (tab === 'book') { if (access.bookUnlocked) drawBinding(); else draw(); }
       }
       else if (a === 'buy-book') {
-        if (!(access && access.bookPricing >= 2)) return; // the server doesn't sell per copy yet (the button is disabled too)
+        if (!buyState().canBuy) return; // the button is disabled too; the reason is shown under it
         b.disabled = true;
-        var bq = bookQuote(offer.format, offer.party, partySize());
-        var label = (offer.format === 'printed' ? 'Printed' : 'Digital') + (bq.copies > 1 ? ', ' + bq.copies + ' copies (the whole party)' : ', 1 copy');
-        if (!global.FogPayments.enabled() && global.FogPayments.demo && (await global.FogPayments.demo()).demoPayments) {
-          var dm = global.FogPayments.buyWithDemoCheckout({ type: 'campaign_book', ref: ctx.id, title: 'Campaign Book (' + label + '): ' + ctx.campaign.name, unitCents: bq.total, kindLabel: label,
-            options: { format: offer.format, party: bq.copies > 1, copies: bq.copies } }, 'dashboard.html');
-          if (!dm.ok) { b.disabled = false; UI().notice(dm.message, 'error'); }
-          return;
-        }
-        var bought = await global.FogPayments.buy('campaign_book_' + offer.format + (bq.copies > 1 ? '_party' : ''), ctx.id);
-        if (!bought.ok) { b.disabled = false; UI().notice(bought.message, 'error'); }
+        var bq = bindingQuote();
+        var label = B().coverOf(offer.cover).name + ', ' + offer.format + (bq.copies > 1 ? ', ' + bq.copies + ' copies' : '');
+        // Only the demo checkout is wired to bindings (buyState refuses otherwise). The server prices the order again.
+        var dm = global.FogPayments.buyWithDemoCheckout({ type: 'campaign_book', ref: ctx.id, title: 'Campaign Book (' + label + '): ' + ctx.campaign.name, unitCents: bq.total, kindLabel: 'Campaign book',
+          options: { format: offer.format, cover: offer.cover, party: offer.who === 'party' && offer.format === 'digital' } }, 'dashboard.html');
+        if (!dm.ok) { b.disabled = false; UI().notice(dm.message, 'error'); }
       }
+      else if (a === 'open-copy') openCopy(b);
       else if (a === 'edit-book') { if (bookEditorInst) bookEditorInst.enterEdit(); }
       else if (a === 'reset-book') { if (bookEditorInst) bookEditorInst.resetToDefault(); }
-      else if (a === 'print') { document.body.classList.add('cw-print-book'); global.print(); setTimeout(function () { document.body.classList.remove('cw-print-book'); }, 500); }
       else if (a === 'edit' && m) editor(m);
       else if (a === 'recap') {
         var mt = meetings.find(function (x) { return x.id === b.getAttribute('data-meeting'); });
@@ -560,11 +758,15 @@
 
     async function load() {
       var res = await Promise.all([D().featureAccess(ctx.id), D().listMemories(ctx.id), D().listMeetings(ctx.id)]);
+      // Your copy and the payment switch: never block the Logbook (without them the offer just can't be bought).
+      var extra = await Promise.all([Copies.mine(ctx.id), global.FogPayments && global.FogPayments.demo ? global.FogPayments.demo() : Promise.resolve({})]);
       if (!alive) return;
       var bad = res.find(function (r) { return !r.ok; });
       if (bad) { loadError = bad.message; draw(); return; }
       loadError = null;
       access = res[0].access; memories = res[1].memories; meetings = res[2].meetings;
+      copy = extra[0].ok ? extra[0].copy : null;
+      demoPay = !!(extra[1] && extra[1].demoPayments);
       urls = await D().memoryImageUrls(allPaths(memories));
       if (!alive) return;
       draw();
@@ -572,7 +774,7 @@
 
     await load();
     var offs = [ctx.on('memory', load)];
-    return function cleanup() { alive = false; if (bookEditorInst) bookEditorInst.destroy(); if (sessionsView) sessionsView.cleanup(); if (watchTimer) global.clearInterval(watchTimer); offs.forEach(function (off) { off(); }); };
+    return function cleanup() { alive = false; closeCopy(); dropGuard(); if (bookEditorInst) bookEditorInst.destroy(); if (sessionsView) sessionsView.cleanup(); if (watchTimer) global.clearInterval(watchTimer); offs.forEach(function (off) { off(); }); };
   }
 
   global.FogCampaignPages = global.FogCampaignPages || {};

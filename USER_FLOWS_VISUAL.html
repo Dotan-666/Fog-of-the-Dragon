@@ -257,7 +257,7 @@ table.t td { padding: 9px 10px; border-bottom: 1px solid var(--fod-border); vert
   function journey(o) { J.push(o); }
 
   // ===== Start =====
-  journey({ id: 'E1', built: 'The entry rules are built (see the Today view). Not built: Log out → home page.', group: 'Start', title: 'Arrive, sign in, sign out', roles: 'Anyone', goal: 'Reach my campaigns, and come back to the same page after signing in.', entry: 'Site root, a shared campaign link, a bookmark.',
+  journey({ id: 'E1', built: 'The entry rules are built (see the Today view), and Log out goes to the public home page (2026-12-05).', group: 'Start', title: 'Arrive, sign in, sign out', roles: 'Anyone', goal: 'Reach my campaigns, and come back to the same page after signing in.', entry: 'Site root, a shared campaign link, a bookmark.',
     sections: [
       { t: 'Arrive (built 2026-12-04)', mode: 'now', role: 'both', n: [
         ['IX', 'd', 'Who opens index.html?', 'ok', 'sys', { auto: 'An inline script in the page head decides before anything draws. ?intro or an anchor link (#pricing) always shows the intro page.', code: 'index.html' }],
@@ -275,9 +275,10 @@ table.t td { padding: 9px 10px; border-bottom: 1px solid var(--fod-border); vert
         ['NS', 'y', 'Opened with no session → Log in with next', 'ok', 'sys', { auto: 'JS/dashboard.js goToLogin(); the campaign shell does the same with ?next=' }],
         ['EX', 'y', 'Session ends → Log in (reason=expired, next)', 'ok', 'sys', {}],
         ['LO', 'a', 'Log out', 'ok', 'any', {}],
-        ['LP', 's', 'Log in page', 'ok', 'any', { res: 'Signing out still lands here; the home page with “You’re signed out” is proposed, not built' }],
+        ['LP', 's', 'Log in page', 'ok', 'any', {}],
+        ['HP', 'o', 'Public home page', 'ok', 'any', { res: 'Log out from the Dashboard, the campaign workspace or Profile lands here (2026-12-05)' }],
         ['BK', 'o', 'After signing in: back to the same page', 'ok', 'any', {}]],
-        e: [['PG', 'NS', 'opened signed out'], ['PG', 'EX', 'session ends'], ['PG', 'LO'], ['NS', 'LP'], ['EX', 'LP'], ['LO', 'LP', 'reason=signed-out'], ['LP', 'BK', 'sign in']] },
+        e: [['PG', 'NS', 'opened signed out'], ['PG', 'EX', 'session ends'], ['PG', 'LO'], ['NS', 'LP'], ['EX', 'LP'], ['LO', 'HP'], ['LP', 'BK', 'sign in']] },
       { t: 'Entry by visitor type (built except the last step)', mode: 'new', role: 'both', n: [
         ['V', 'd', 'Who opens index.html?', 'ok', 'sys', {}],
         ['RD', 'y', 'Stored sign-in → redirect to the Dashboard', 'ok', 'sys', { auto: 'Built on the stored token; the Dashboard checks the session itself (E1-2 remains)' }],
@@ -286,9 +287,9 @@ table.t td { padding: 9px 10px; border-bottom: 1px solid var(--fod-border); vert
         ['SP', 's', 'Protected action → Log in with the destination kept', 'ok', 'any', {}],
         ['LI', 'a', 'Log in → back to the same page', 'ok', 'any', {}],
         ['DB', 'o', 'Dashboard → Campaigns', 'ok', 'any', {}],
-        ['LO', 'a', 'Log out → home page “You’re signed out”', 'rec', 'any', {}]],
+        ['LO', 'a', 'Log out → public home page', 'ok', 'any', {}]],
         e: [['V', 'RD', 'signed in'], ['V', 'FV', 'first visit'], ['V', 'PD', 'returning'], ['PD', 'SP'], ['SP', 'LI'], ['PD', 'LI', 'Log in'], ['LI', 'DB'], ['RD', 'DB'], ['DB', 'LO'], ['LO', 'PD', '', 'b']] }],
-    problems: [['E1-1', 'High', 'Entry rules (built 2026-12-04)', 'First visit → intro; signed in → Dashboard; returning signed out → public home page; protected actions → Log in with the destination. Not built: Log out still goes to Log in.', 'Log out → home page with “You’re signed out”.'],
+    problems: [['E1-1', 'High', 'Entry rules (built 2026-12-04)', 'First visit → intro; signed in → Dashboard; returning signed out → public home page; protected actions → Log in with the destination. Log out goes to the public home page (2026-12-05).', 'Log out → home page with “You’re signed out”.'],
       ['E1-2', 'Low', 'Entry trusts a stored token', 'An expired token sends the visitor to the Dashboard, which then sends them to Log in (one extra hop). The old landing page’s nav label also ignores the “don’t remember me” rule.', 'Check the session before redirecting or relabelling.']],
     build: ['Built: index.html (inline entry script), Pages/home.html + JS/fod-public.js + Styles/home.css, Pages/library.html + JS/library.js + Styles/library.css, the account-menu link in both shells. The JS/dashboard.js guard was not changed.'] });
 
@@ -482,7 +483,7 @@ table.t td { padding: 9px 10px; border-bottom: 1px solid var(--fod-border); vert
     build: ['dashboard-specialist (wizard return), campaign-specialist (auto record).'] });
 
   // ===== Scheduler =====
-  journey({ id: 'D', ex: 'D', built: 'Automatic scheduler (2026-12-04, no polls, no Gemini): each person sets usual weekly times and busy dates once (only the scheduler sees them); with a rhythm switched on, the next time that fits everyone is proposed and each person is told individually; I can’t make it marks the day busy and proposes the next; when nothing fits only the blocking people are asked, each on their own; Feed phrases like “away 20–27 Dec” give the author a one-tap Mark busy. Needs migration 20261204120000.', group: 'Scheduler', title: 'Schedule a session', roles: 'DM, Player', goal: 'The party agrees on a date; everyone knows when, where and how.', entry: 'Campaign → Meetings; Overview “Next meeting” card; notifications.',
+  journey({ id: 'D', ex: 'D', built: 'Automatic scheduler (2026-12-04, no polls, no Gemini): each person sets usual weekly times and busy dates once (only the scheduler sees them); with automatic scheduling on (the default since 2026-12-05; settings in Campaign Settings → Scheduling), the next time that fits everyone is proposed and each person is told individually; I can’t make it marks the day busy and proposes the next; when nothing fits only the blocking people are asked, each on their own; Feed phrases like “away 20–27 Dec” give the author a one-tap Mark busy. Migrations 20261204120000 and 20261205120000 (both applied).', group: 'Scheduler', title: 'Schedule a session', roles: 'DM, Player', goal: 'The party agrees on a date; everyone knows when, where and how.', entry: 'Campaign → Meetings; Overview “Next meeting” card; notifications.',
     sections: [
       { t: 'The DM starts: three ways', mode: 'now', role: 'dm', n: [
         ['MT', 's', 'Meetings: Upcoming · History · Availability polls', 'ok', 'dm', { code: 'JS/Campaign/pages/meetings.js, scheduler-ui.js', p: ['D-3'] }],
@@ -864,7 +865,7 @@ table.t td { padding: 9px 10px; border-bottom: 1px solid var(--fod-border); vert
         ['FOG', 'a', 'Draft with Foggy+ → review before saving', 'ok', 'dm', {}],
         ['REC', 's', 'Recaps: “Write a meeting recap”', 'inc', 'dm', { p: ['L2-2'] }],
         ['PL', 's', 'Players read published memories', 'ok', 'pl', {}],
-        ['BK', 's', 'Campaign book: prices; checkout disabled, says why', 'mock', 'any', {}],
+        ['BK', 's', 'Campaign ends → “Choose your binding”: cover, Digital $9.99 or Printed $34.99 (digital included); on-site book watermarked and protected; digital copy only for buyers', 'inc', 'any', { code: 'JS/Campaign/pages/memories.js', res: 'Printed waits for a printing partner; the live Lemon Squeezy path waits for its checkout and webhook to sell bindings; demo checkout works' }],
         ['TL', 's', 'Timeline (repeats History)', 'inc', 'any', { p: ['L2-4'] }]],
         e: [['LB', 'WR'], ['WR', 'PUB'], ['WR', 'DEL'], ['PUB', 'PL'], ['LB', 'SES'], ['SES', 'FOG'], ['LB', 'REC'], ['LB', 'BK'], ['PL', 'TL', 'also']] },
       { t: 'One review list', mode: 'new', role: 'both', n: [

@@ -294,8 +294,14 @@
   }
   var EVERY_LABEL = { 1: 'Every week', 2: 'Every 2 weeks', 4: 'Every 4 weeks' };
   var WHERE_LABEL = { fog: 'Meeting in the Fog', link: 'Our own link', in_person: 'In person' };
-  function rhythmOn(rh) { return !!rh && Number(rh.every) > 0; }
+  /** The rhythm in effect: nothing stored = the default rhythm, which is on (FogCampaignData.effectiveScheduleRhythm). */
+  function effectiveRhythm(rh) {
+    var D = global.FogCampaignData;
+    return D && typeof D.effectiveScheduleRhythm === 'function' ? D.effectiveScheduleRhythm(rh) : rh;
+  }
+  function rhythmOn(rh) { rh = effectiveRhythm(rh); return !!rh && Number(rh.every) > 0; }
   function rhythmSummary(rh) {
+    rh = effectiveRhythm(rh);
     if (!rhythmOn(rh)) return 'Off';
     return EVERY_LABEL[rh.every] + ' · ' + (Number(rh.length) / 60) + ' h · ' + (WHERE_LABEL[rh.where] || WHERE_LABEL.fog);
   }
@@ -314,7 +320,7 @@
       var end = m.endsAt ? new Date(m.endsAt) : new Date(new Date(m.startsAt).getTime() + 3 * 3600000);
       return m.status === 'scheduled' && end > now;
     }).sort(function (a, b) { return new Date(a.startsAt) - new Date(b.startsAt); })[0] || null;
-    var rh = o.rhythm || null;
+    var rh = effectiveRhythm(o.rhythm || null);
     var ask = null;
     var mine = o.times && o.times.ask;
     if (open && open.rhythm && mine && mine.request_id === open.id && !mine.answered_at && open.required.indexOf(o.meId) >= 0 &&
@@ -344,7 +350,7 @@
       }
       return { kind: 'stuck', request: open, ask: ask, text: 'Nothing fits everyone yet. ' + (o.isDm ? 'You can pick the closest time without someone, or start another round.' : 'The DM decides what happens next.') };
     }
-    if (!rhythmOn(rh)) return { kind: 'off', ask: null, text: o.isDm ? 'Automatic scheduling is off. Set a rhythm and the next session is found from everyone\'s usual times.' : 'Automatic scheduling is off. Your usual times are still useful: the DM can switch it on.' };
+    if (!rhythmOn(rh)) return { kind: 'off', ask: null, text: o.isDm ? 'Automatic scheduling is off. Switch it on in the scheduling settings and the next session is found from everyone\'s usual times.' : 'Automatic scheduling is off. Your usual times are still useful: the DM can switch it on.' };
     if ((rh.status === 'later' || rh.status === 'paused') && rh.plan_from) return { kind: 'later', ask: null, text: 'The scheduler starts looking for the next session on ' + shortDate(dateKey(new Date(rh.plan_from))) + '.' };
     if (rh.status === 'alone') return { kind: 'alone', ask: null, text: 'Automatic scheduling starts once someone else has joined.' };
     return { kind: 'pending', ask: null, text: 'The scheduler is looking for the next session (it checks every few minutes).' };
@@ -502,7 +508,7 @@
     DAYS: DAYS, BLOCKS: BLOCKS, LEVELS: LEVELS, DAY_IDS: DAY_IDS, EVERY_LABEL: EVERY_LABEL, WHERE_LABEL: WHERE_LABEL,
     browserZone: browserZone, dateKey: dateKey, addDaysKey: addDaysKey, zoneParts: zoneParts, zonedTime: zonedTime, cellAt: cellAt,
     personFit: personFit, planCandidates: planCandidates, pickPlan: pickPlan, isBusyOn: isBusyOn,
-    summarizeWeekly: summarizeWeekly, busyLabel: busyLabel, whenLabel: whenLabel, rhythmOn: rhythmOn, rhythmSummary: rhythmSummary,
+    summarizeWeekly: summarizeWeekly, busyLabel: busyLabel, whenLabel: whenLabel, effectiveRhythm: effectiveRhythm, rhythmOn: rhythmOn, rhythmSummary: rhythmSummary,
     autoState: autoState, parseAvailability: parseAvailability,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

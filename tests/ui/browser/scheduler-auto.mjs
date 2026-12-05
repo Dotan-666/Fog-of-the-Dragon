@@ -1,5 +1,6 @@
-/** Browser test (see lib.mjs for setup): the automatic scheduler (usual times, rhythm, personal proposals, asking only
- *  the people who block, Feed suggestions to the author). Prints PASS/FAIL lines and a summary; exits non-zero on any failure. */
+/** Browser test (see lib.mjs for setup): the automatic scheduler (usual times, the scheduling settings in Campaign
+ *  Settings, on by default, personal proposals, asking only the people who block, Feed suggestions to the author).
+ *  Prints PASS/FAIL lines and a summary; exits non-zero on any failure. */
 import { open, go, A, text, SHOTS } from './lib.mjs';
 const results = [];
 const check = (name, cond, extra = '') => { results.push([cond ? 'PASS' : 'FAIL', name, cond ? '' : String(extra).slice(0, 300)]); };
@@ -16,20 +17,45 @@ const stateKind = () => page.$eval('[data-sa-state]', e => e.getAttribute('data-
 const EVENINGS = { mon: { evening: 'free' }, tue: { evening: 'free' }, wed: { evening: 'free' }, thu: { evening: 'free' }, fri: { evening: 'free' }, sat: { evening: 'free' }, sun: { evening: 'free' } };
 const MORNINGS = { mon: { morning: 'free' }, tue: { morning: 'free' }, wed: { morning: 'free' }, thu: { morning: 'free' }, fri: { morning: 'free' }, sat: { morning: 'free' }, sun: { morning: 'free' } };
 const openMeetings = async (as, extra = '') => { await go(page, q(as, extra), 'meetings'); await page.waitForSelector('[data-sa-state]', { timeout: 8000 }); await sleep(300); };
+// The scheduling settings live in Campaign Settings → Scheduling (#settings/scheduling). every 0 = switched off.
+const openScheduling = async (as, extra = '') => { await go(page, q(as, extra), 'settings/scheduling'); await page.waitForSelector('#cs-scheduling .cs-sch-state, #cs-scheduling .cv-note', { timeout: 8000 }); await sleep(300); };
 const saveRhythm = async (every, length = '180') => {
-  if (!(await page.$eval('[data-sa-part="rhythm"]', d => d.open))) await click('[data-sa-part="rhythm"] summary', 200);
-  await page.select('form[data-sa-form="rhythm"] [name=every]', String(every));
-  await page.select('form[data-sa-form="rhythm"] [name=length]', length);
-  await click('form[data-sa-form="rhythm"] [type=submit]', 1000);
+  if (!(await exists('#cs-sch-form'))) await openScheduling('dm');
+  await page.waitForSelector('#cs-sch-form', { timeout: 8000 });
+  const on = await page.$eval('#cs-sch-form [name=on]', e => e.checked);
+  if (on !== (every > 0)) await page.click('#cs-sch-form [name=on]');
+  if (every > 0) await page.select('#cs-sch-form [name=every]', String(every));
+  await page.select('#cs-sch-form [name=length]', length);
+  await click('#cs-sch-form [type=submit]', 1000);
 };
+// Everyone's usual times before anything opens the Schedule page (which runs the scheduler, on by default).
+const setAllTimes = (who, w) => page.evaluate((who, w) => who.forEach(k => __mock.setTimes(k, { weekly: w, timeZone: 'UTC' })), who, w);
 const overflow = () => page.evaluate(() => ({ doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, auto: (() => { const e = document.querySelector('#mt-auto'); return e ? e.scrollWidth - e.clientWidth : 0; })() }));
 
 // ================= Usual times: grid autosave, private =================
 await run('times', async () => {
+  // Default ON (owner, 2026-12-05): nothing stored → every 2 weeks, 4 h, plan 3 weeks ahead, 3 days' notice, Meeting in the Fog
+  await openScheduling('dm', '&reset=1');
+  const def = await page.evaluate(() => { const f = document.querySelector('#cs-sch-form'); return f && [f.on.checked, f.every.value, f.length.value, f.ahead.value, f.notice.value, f.where.value].join(); });
+  check('Settings → Scheduling: on by default with every 2 weeks, 4 h, 3 weeks ahead, 3 days notice, Meeting in the Fog', def === 'true,2,240,21,3,fog' && /On · Every 2 weeks · 4 h · Meeting in the Fog \(the default\)/.test(await text(page, '#cs-scheduling')), def + ' | ' + await text(page, '#cs-scheduling'));
+  check('Settings → Scheduling: #settings/scheduling scrolls to the section and focuses its heading', await page.evaluate(() => document.activeElement && document.activeElement.id === 'cs-sch-h'));
+  check('Never set = on: the background step plans for a campaign with no stored rhythm', (await page.evaluate(() => __mock.runScheduler()))[A] !== 'off' && (await page.evaluate(() => __mock.runScheduler()))[A] !== undefined, JSON.stringify(await page.evaluate(() => __mock.runScheduler())));
+  await page.setViewport({ width: 390, height: 844 });
+  await openScheduling('dm');
+  await page.screenshot({ path: SHOTS + '/auto-settings-dm-390-dark.png', fullPage: true });
+  check('Layout (Settings → Scheduling, 390): no horizontal overflow', (await overflow()).doc <= 0, JSON.stringify(await overflow()));
+  await page.setViewport({ width: 1440, height: 900 });
+  await openScheduling('dm', '&theme=light');
+  await page.screenshot({ path: SHOTS + '/auto-settings-dm-1440-light.png', fullPage: false });
+  await openScheduling('p1');
+  check('Settings → Scheduling (player): what it is set to, read-only (no form)', /On · Every 2 weeks/.test(await text(page, '#cs-scheduling')) && !(await exists('#cs-sch-form')) && /The Dungeon Master sets this/.test(await text(page, '#cs-scheduling')));
   await openMeetings('dm', '&reset=1');
-  check('Auto: the Next session card is on the Schedule page, off by default', /Next session/.test(await autoText()) && /Automatic scheduling off/.test(await autoText()) && (await stateKind()) === 'off');
+  check('Auto: the Next session card is on the Schedule page, on by default', /Next session/.test(await autoText()) && /Every 2 weeks · 4 h · Meeting in the Fog/.test(await text(page, '#mt-auto .cw-pill')) && (await stateKind()) !== 'off', await autoText());
   check('Auto: usual times open by themselves while not set, with the privacy line', await page.$eval('[data-sa-part="times"]', d => d.open) && /Only the scheduler sees these/.test(await autoText()));
-  check('Auto: the grid is 7 days × 4 times of day, and the DM also gets the Rhythm block', (await page.$$('[data-sa="cell"]')).length === 28 && await exists('[data-sa-part="rhythm"]'));
+  check('Auto: the grid is 7 days × 4 times of day; the settings are no longer on the Schedule page, the DM has a link to them', (await page.$$('[data-sa="cell"]')).length === 28 && !(await exists('[data-sa-part="rhythm"]')) && await exists('#mt-auto a[data-sa="settings"]'));
+  await click('#mt-auto a[data-sa="settings"]', 1200);
+  check('Auto: “Scheduling settings” opens Campaign Settings with the Scheduling section focused', /#settings\/scheduling/.test(page.url()) && await page.evaluate(() => document.activeElement && document.activeElement.id === 'cs-sch-h'), page.url());
+  await openMeetings('dm');
   for (const d of ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) await page.click(`[data-sa="cell"][data-day="${d}"][data-block="evening"]`);
   await click('[data-sa="paint"][data-level="sometimes"]', 100);
   await page.click('[data-sa="cell"][data-day="sat"][data-block="afternoon"]');
@@ -50,18 +76,19 @@ await run('times', async () => {
   // privacy: another person sees only their own (empty) grid
   await openMeetings('p1');
   const p1Times = await page.evaluate(async () => (await FogCampaignData.getScheduleTimes(FogCampaign.id)).times);
-  check('Auto (player): sees their own grid only, never the DM’s, and no Rhythm block', !(p1Times && p1Times.isSet) && (await page.$$('[data-sa="cell"].is-free')).length === 0 && !(await exists('[data-sa-part="rhythm"]')), JSON.stringify(p1Times));
-  check('Auto (player): the state says it is off and the DM can switch it on', /the DM can switch it on/.test(await autoText()));
+  check('Auto (player): sees their own grid only, never the DM’s, and no settings link', !(p1Times && p1Times.isSet) && (await page.$$('[data-sa="cell"].is-free')).length === 0 && !(await exists('#mt-auto a[data-sa="settings"]')), JSON.stringify(p1Times));
+  check('Auto (player): the pill says automatic scheduling is on', /Every 2 weeks/.test(await text(page, '#mt-auto .cw-pill')));
 });
 
 // ================= Rhythm on: a time that fits everyone, one notification per person =================
 let firstSlot = null, reqId = null;
 await run('fits', async () => {
-  await page.evaluate(() => { __mock.setTimes('p1', { weekly: { mon: { evening: 'free' }, tue: { evening: 'free' }, wed: { evening: 'free' }, thu: { evening: 'free' }, fri: { evening: 'free' }, sat: { evening: 'free' }, sun: { evening: 'free' } }, timeZone: 'UTC' }); });
-  await page.evaluate(w => __mock.setTimes('p2', { weekly: w, timeZone: 'UTC' }), EVENINGS);
-  await openMeetings('dm');
+  // a fresh campaign; everyone's usual times are set before anything runs the scheduler
+  await openScheduling('dm', '&reset=1');
+  await setAllTimes(['dm', 'p1', 'p2'], EVENINGS);
   const before = (await state()).notifs.length;
   await saveRhythm(1);
+  await openMeetings('dm');
   const s = await state();
   const r = s.schedules.find(x => x.rhythm);
   reqId = r && r.id;
@@ -132,10 +159,10 @@ await run('decline', async () => {
 
 // ================= Nothing fits: ask only the people who block, one nudge for unset times =================
 await run('ask', async () => {
-  await openMeetings('dm', '&reset=1');
+  await openScheduling('dm', '&reset=1');
   await page.evaluate(async w => { await FogCampaignData.saveScheduleTimes(FogCampaign.id, { weekly: w, busy: [], timeZone: 'UTC' }); __mock.setTimes('p1', { weekly: w, timeZone: 'UTC' }); }, EVENINGS);
-  await openMeetings('dm');
   await saveRhythm(2);
+  await openMeetings('dm');
   const s = await state();
   const r = s.schedules.find(x => x.rhythm);
   check('Nothing fits: the plan asks instead of proposing', r && r.status === 'waiting' && r.rhythmInfo.kind === 'ask' && r.rhythmInfo.asked === 1 && r.slots.length <= 3, JSON.stringify(r && [r.status, r.rhythmInfo]));
@@ -163,12 +190,12 @@ await run('ask', async () => {
 
 // ================= Rhythm off; the manual request flow keeps working =================
 await run('off-manual', async () => {
-  await openMeetings('dm', '&reset=1');
+  await openScheduling('dm', '&reset=1');
   await page.evaluate(async w => { await FogCampaignData.saveScheduleTimes(FogCampaign.id, { weekly: w, busy: [], timeZone: 'UTC' }); __mock.setTimes('p1', { weekly: w, timeZone: 'UTC' }); __mock.setTimes('p2', { weekly: w, timeZone: 'UTC' }); }, EVENINGS);
   // a manual request is running: the rhythm waits for it and does not touch it
   const id = await page.evaluate(async () => { const d = n => new Date(Date.now() + n * 86400000).toISOString(); const r = await FogCampaignData.createSchedule(FogCampaign.id, { title: 'Session 12 by hand', format: 'online', slots: [{ id: 's1', start: d(5), end: d(5.1) }, { id: 's2', start: d(6), end: d(6.1) }], due: d(2) }, false); await FogCampaignData.publishSchedule(r.id); return r.id; });
-  await openMeetings('dm');
   await saveRhythm(1);
+  await openMeetings('dm');
   let s = await state();
   check('Manual flow: while a DM request runs, the rhythm waits (no automatic plan)', !s.schedules.some(x => x.rhythm) && s.rhythms[A].status === 'running', JSON.stringify(s.rhythms[A]));
   check('Manual flow: the card points at the running poll', (await stateKind()) === 'poll' && /Session 12 by hand/.test(await autoText()));
@@ -178,11 +205,16 @@ await run('off-manual', async () => {
   check('Manual flow (player): the usual answer form is there', await exists('.cw-answer-form'));
   // rhythm off: nothing happens by itself
   await page.evaluate(async id => FogCampaignData.cancelSchedule(id), id).catch(() => {});
-  await openMeetings('dm');
+  await openScheduling('dm');
   await saveRhythm(0);
   s = await state();
-  check('Rhythm off: the pill says automatic scheduling is off', /Automatic scheduling off/.test(await text(page, '#mt-auto .cw-pill')) && s.rhythms[A].every === 0);
-  check('Rhythm off: the background step plans nothing', (await page.evaluate(() => __mock.runScheduler()))[A] === 'off' && !(await state()).schedules.some(x => x.rhythm));
+  await openScheduling('dm');
+  check('Switched off: Settings keeps the DM’s explicit Off (switch unchecked, “Off”)', !(await page.$eval('#cs-sch-form [name=on]', e => e.checked)) && /Off · nothing is planned by itself/.test(await text(page, '#cs-scheduling')) && s.rhythms[A].every === 0);
+  await openMeetings('dm');
+  check('Rhythm off: the pill says automatic scheduling is off', /Automatic scheduling off/.test(await text(page, '#mt-auto .cw-pill')), await autoText());
+  // like the background job: a campaign switched off is skipped (or answers "off")
+  const job = await page.evaluate(() => __mock.runScheduler());
+  check('Rhythm off: the background step plans nothing', (job[A] === undefined || job[A] === 'off') && !(await state()).schedules.some(x => x.rhythm && x.campaignId === A), JSON.stringify(job));
 });
 
 // ================= Feed: a suggestion to the author only =================

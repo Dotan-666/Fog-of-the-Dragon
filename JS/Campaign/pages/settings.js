@@ -4,6 +4,9 @@
  * Players can read the campaign information and leave the campaign (until it starts).
  * Members (the party, the invite code, removing players, Start Campaign) is a section of this page, drawn by
  * pages/members.js; #members and #settings/members open it.
+ * Scheduling (automatic scheduling: how often, session length, plan ahead, notice, where) is a section too; it is on by
+ * default (migration 20261205120000_schedule_rhythm_default_on.sql) and #settings/scheduling opens it. Each person's
+ * usual times stay on the Schedule page.
  *
  * Changes go through FogCampaignStore (the same code the Dashboard's campaign list uses); the database enforces who
  * may change what, so hiding a button here is a convenience and never the protection.
@@ -70,6 +73,125 @@
       (isDm && c.status === 'active' ? '<button type="button" class="btn btn-secondary btn-sm" data-cs="override-level">Correct the starting level…</button>' : ''), 'cw-lock-card');
   }
 
+  // ---- Scheduling ---------------------------------------------------------------------------------------------------
+  var EVERY = [[1, 'Every week'], [2, 'Every 2 weeks'], [4, 'Every 4 weeks']];
+  var LENGTH = [[120, '2 hours'], [180, '3 hours'], [240, '4 hours'], [300, '5 hours'], [360, '6 hours']];
+  var AHEAD = [[7, '1 week'], [14, '2 weeks'], [21, '3 weeks']];
+  var NOTICE = [[1, '1 day'], [2, '2 days'], [3, '3 days'], [5, '5 days'], [7, '1 week']];
+  var WHERE = [['fog', 'Meeting in the Fog'], ['link', 'Our own link'], ['in_person', 'In person']];
+  var SAVED = {
+    proposed: 'Scheduling saved. A time that fits everyone was proposed; each person was notified.',
+    asked: 'Scheduling saved. Nothing fits everyone, so only the people who could unlock a time were asked.',
+    upcoming: 'Scheduling saved. The next session is already planned; the scheduler plans the one after.',
+    running: 'Scheduling saved. It takes over when the current request is finished.',
+    later: 'Scheduling saved. The scheduler starts looking closer to the next session.',
+    alone: 'Scheduling saved. It starts once someone else has joined.',
+  };
+
+  /**
+   * The Scheduling section: the DM changes the automatic scheduling here; players see what it is set to. Keeps its own
+   * state (like Members) and is re-attached after each redraw of the page. → { el, focus(), destroy() }
+   */
+  function mountScheduling(ctx) {
+    var alive = true;
+    var el = document.createElement('div');
+    el.id = 'cs-scheduling';
+    var st = { loading: true, rhythm: null, error: null, saving: false };
+    var M = function () { return global.FogScheduleModel; };
+    function summary(r) { return M() ? M().rhythmSummary(r) : ''; }
+
+    function sel(name, opts, cur, dis) {
+      return '<select class="form-control" id="cs-sch-' + name + '" name="' + name + '"' + dis + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+    }
+    function stateLine(r) {
+      if (!r) return '';
+      var on = Number(r.every) > 0;
+      return '<p class="cs-sch-state' + (on ? ' is-on' : '') + '" role="status"><strong>' + (on ? 'On' : 'Off') + '</strong> · ' +
+        esc(on ? summary(r) + (r.isDefault ? ' (the default)' : '') : 'nothing is planned by itself. You can still schedule meetings and run polls yourself.') + '</p>';
+    }
+    function bodyHtml() {
+      if (st.loading) return '<p class="cv-note" role="status">Loading the scheduling settings…</p>';
+      if (st.error) return '<p class="cv-note">' + esc(st.error) + '</p>' + (st.notSetUp ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-cs-sch="retry">Try again</button>');
+      var r = st.rhythm;
+      var on = Number(r.every) > 0;
+      if (!ctx.isDm) {
+        return stateLine(r) + '<p class="cv-note">The Dungeon Master sets this. Your usual times on the <a href="' + esc(ctx.refLink ? ctx.refLink('meetings', [], 'Campaign Settings') : '#meetings') + '">Schedule</a> page help the scheduler find a time that suits everyone; only the scheduler sees them.</p>';
+      }
+      var ro = ctx.campaign.status === 'archived';
+      var dis = ro || st.saving ? ' disabled' : '';
+      var where = r.where || 'fog';
+      return stateLine(r) +
+        '<form class="cs-sch-form" id="cs-sch-form" novalidate><fieldset class="cv-fieldset"' + (ro ? ' disabled' : '') + '>' +
+        '<label class="cs-sch-switch"><input type="checkbox" name="on" role="switch"' + (on ? ' checked' : '') + dis + '><span><strong>Plan sessions automatically</strong>' +
+        '<span class="cv-note">The scheduler checks every few minutes. When no session is planned it looks for a time that fits everyone\'s usual times and proposes it, and each person confirms. If nothing fits, it asks only the people who could unlock a time.</span></span></label>' +
+        '<div class="cw-rhythm-grid">' +
+        '<label class="cw-field"><span>How often</span>' + sel('every', EVERY, on ? r.every : (global.FogCampaignData.SCHEDULE_RHYTHM_DEFAULT || {}).every || 2, dis) + '</label>' +
+        '<label class="cw-field"><span>Session length</span>' + sel('length', LENGTH, r.length || 240, dis) + '</label>' +
+        '<label class="cw-field"><span>Plan ahead</span>' + sel('ahead', AHEAD, r.ahead || 21, dis) + '</label>' +
+        '<label class="cw-field"><span>Notice (at least)</span>' + sel('notice', NOTICE, r.notice || 3, dis) + '</label>' +
+        '<label class="cw-field"><span>Where</span>' + sel('where', WHERE, where, dis) + '</label>' +
+        '<label class="cw-field" data-cs-where="link"' + (where === 'link' ? '' : ' hidden') + '><span>Meeting link</span><input class="form-control" name="link" maxlength="190" placeholder="https://" value="' + esc(r.link || '') + '"' + dis + '></label>' +
+        '<label class="cw-field" data-cs-where="in_person"' + (where === 'in_person' ? '' : ' hidden') + '><span>Usual place (shown to the party)</span><input class="form-control" name="place" maxlength="200" placeholder="e.g. Dana\'s flat" value="' + esc(r.place || '') + '"' + dis + '></label>' +
+        '</div></fieldset><p class="cw-form-error" role="alert" hidden></p>' +
+        (ro ? '<p class="cv-note">Restore the campaign to change its scheduling.</p>' : '<div class="cs-sch-actions"><button type="submit" class="btn btn-secondary btn-sm"' + dis + '>' + (st.saving ? 'Saving…' : 'Save scheduling') + '</button></div>') + '</form>';
+    }
+    function draw() {
+      if (!alive) return;
+      var had = el.querySelector('#cs-sch-h');
+      var focused = had && document.activeElement === had;
+      el.innerHTML = card('<span id="cs-sch-h" tabindex="-1">Scheduling</span>', ctx.isDm ? 'Automatic scheduling finds the next session from everyone\'s usual times. It is on unless you switch it off.' : 'How the next session is found.', bodyHtml(), 'cs-scheduling-card');
+      if (focused) el.querySelector('#cs-sch-h').focus({ preventScroll: true });
+    }
+    async function load() {
+      st.loading = true; st.error = null; draw();
+      try { await global.FogCampaignRouter.loadScripts(['Campaign/schedule-model.js']); } catch (e) { /* the summary falls back to plain words */ }
+      var res = await global.FogCampaignData.getScheduleRhythm(ctx.id);
+      if (!alive) return;
+      st.loading = false;
+      if (!res.ok) { st.error = res.message; st.notSetUp = !!res.notSetUp; draw(); return; }
+      st.rhythm = res.rhythm;
+      draw();
+    }
+    el.addEventListener('click', function (e) { if (e.target.closest('[data-cs-sch="retry"]')) load(); });
+    el.addEventListener('change', function (e) {
+      var f = e.target.closest('#cs-sch-form');
+      if (f && e.target.name === 'where') f.querySelectorAll('[data-cs-where]').forEach(function (x) { x.hidden = x.getAttribute('data-cs-where') !== e.target.value; });
+    });
+    el.addEventListener('submit', async function (e) {
+      var f = e.target.closest('#cs-sch-form');
+      if (!f) return;
+      e.preventDefault();
+      if (st.saving) return;
+      var err = f.querySelector('.cw-form-error');
+      err.hidden = true;
+      var on = f.on.checked;
+      var r = { every: on ? Number(f.every.value) : 0, length: Number(f.length.value), ahead: Number(f.ahead.value), notice: Number(f.notice.value), where: f.where.value,
+        link: f.link.value.trim() || null, place: f.place.value.trim() || null, title: (st.rhythm && st.rhythm.title) || 'Next session' };
+      st.saving = true;
+      f.querySelector('[type=submit]').disabled = true;
+      f.querySelector('[type=submit]').textContent = 'Saving…';
+      var res;
+      try { res = await global.FogCampaignData.setScheduleRhythm(ctx.id, r); }
+      catch (x) { res = { ok: false, message: 'The scheduling settings couldn\'t be saved. Check the connection and try again.' }; }
+      st.saving = false;
+      if (!alive) return;
+      if (!res.ok) { f.querySelector('[type=submit]').disabled = false; f.querySelector('[type=submit]').textContent = 'Save scheduling'; err.textContent = res.message; err.hidden = false; return; }
+      var s = res.result && res.result.status;
+      UI().notice(r.every === 0 ? 'Automatic scheduling is off. Nothing is planned by itself; a plan already running stays until you cancel it.' : SAVED[s] || 'Scheduling saved.');
+      load();
+    });
+    load();
+    return {
+      el: el,
+      focus: function () {
+        el.scrollIntoView({ block: 'start' });
+        var h = el.querySelector('#cs-sch-h');
+        if (h) h.focus({ preventScroll: true });
+      },
+      destroy: function () { alive = false; },
+    };
+  }
+
   function adventureCard() {
     return card('Adventure', 'Every campaign runs one of your adventures. It stays in Adventures, private to you; players never see it (only what you share from Campaign Content).',
       '<div id="cs-adventure" class="cv-adventure"><p class="cv-note">Loading your adventures…</p></div>', 'cv-adventure-card');
@@ -115,15 +237,18 @@
       membersHost.id = 'cs-members';
       membersOff = global.FogCampaignPages.members.mountSection(membersHost, ctx);
     }
+    var sched = mountScheduling(ctx);
     function say(t) { message.textContent = t; message.hidden = !t; }
 
     function draw() {
       if (!alive) return;
       var c = ctx.campaign;
       var plan = S().plan();
-      body.innerHTML = lockCard(c, ctx.isDm) + infoCard(c, ctx.isDm) + '<div id="cs-members-slot"></div>' + (ctx.isDm ? settingsCard(c, plan) + adventureCard() + featuresCard(plan) : '') + actionsCard(c, ctx.isDm);
+      body.innerHTML = lockCard(c, ctx.isDm) + infoCard(c, ctx.isDm) + '<div id="cs-members-slot"></div>' + (ctx.isDm ? settingsCard(c, plan) : '') + '<div id="cs-scheduling-slot"></div>' + (ctx.isDm ? adventureCard() + featuresCard(plan) : '') + actionsCard(c, ctx.isDm);
       var slot = body.querySelector('#cs-members-slot');
       if (slot && membersHost) slot.appendChild(membersHost);
+      var sslot = body.querySelector('#cs-scheduling-slot');
+      if (sslot) sslot.replaceWith(sched.el);
       pendingCover = undefined;
       if (ctx.isDm) fillAdventure(c);
     }
@@ -231,7 +356,8 @@
     draw();
     var off = ctx.on('campaign', function () { if (!busy) draw(); });
     if (membersHost && params && params.rest && params.rest[0] === 'members') global.requestAnimationFrame(function () { membersHost.scrollIntoView({ block: 'start' }); });
-    return function cleanup() { alive = false; off(); if (membersOff) membersOff(); };
+    if (params && params.rest && params.rest[0] === 'scheduling') global.requestAnimationFrame(function () { sched.focus(); });
+    return function cleanup() { alive = false; off(); sched.destroy(); if (membersOff) membersOff(); };
   }
 
   global.FogCampaignPages = global.FogCampaignPages || {};

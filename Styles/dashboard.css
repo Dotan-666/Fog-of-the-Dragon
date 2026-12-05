@@ -424,6 +424,26 @@ button {
   color: var(--text-muted);
 }
 
+/* Notification kinds: one colour each (owner, 2026-12-05), for the bell and for the toasts. Tokens from fod-tokens.css,
+   plus a violet for the book, which the palette has no token for (lighter in Dark Mode, darker in Light Mode). */
+.notification-item, .fod-toast { --nk: var(--text-muted, #9a8f86); --nk-book: #b48ce0; }
+:root[data-theme="light"] .notification-item, :root[data-theme="light"] .fod-toast { --nk-book: #6d4a9e; }
+.kind-schedule, .tone-schedule { --nk: var(--fod-gold); }
+.kind-meeting, .tone-meeting { --nk: var(--fod-success); }
+.kind-book, .tone-book { --nk: var(--nk-book); }
+.kind-market, .tone-market { --nk: var(--fod-info); }
+.kind-account, .tone-account { --nk: var(--fod-accent); }
+.kind-campaign, .tone-campaign { --nk: var(--fod-warning); }
+.notification-item { border-left: 3px solid var(--nk); }
+.notification-item-kind {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--nk);
+}
+.notification-item.is-unread .notification-item-btn::before { background-color: var(--nk); box-shadow: none; }
+
 .notification-empty {
   padding: 18px 16px;
   font-size: 0.8rem;

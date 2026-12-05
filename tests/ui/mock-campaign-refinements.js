@@ -5,7 +5,11 @@
  * in tests/db/rls.test.mjs); this file exists so the real interface code can be driven in a browser without a server.
  *
  * ?dmplan=warlord|dungeon-master|fogger-of-the-dragons  sets the campaign DM's plan (default dungeon-master)
- * Test hooks: __mock.markBookPaid() (what a payment webhook would do), __mock.setDmPlan(id).
+ * ?bookpricing=1  the server without the binding prices (20261205130000_book_binding_prices.sql not applied)
+ * ?printready=on  a printing and shipping partner is connected (app_flags 'book_print_partner')
+ * Test hooks: __mock.markBookPaid() (an earlier campaign-wide purchase), __mock.setDmPlan(id),
+ *   __mock.completeBookCheckout('success' | 'decline') (what create_order + pay_order_demo do with the item the Logbook
+ *   sent to the demo checkout), __mock.bookCopies().
  */
 (function (global) {
   'use strict';
@@ -26,6 +30,9 @@
     // the seeded campaign was started a while ago: its history says so (a real start writes this row in the database)
     if (!S.history.some(function (h) { return h.kind === 'started'; })) S.history.push({ id: I.uid(), campaignId: I.CAMP_A, kind: 'started', summary: 'The campaign started. Its adventure, party and starting setup are now locked.', details: {}, at: I.camp(I.CAMP_A).startedAt });
     S.bookPaid = S.bookPaid || null;
+    S.bookCopies = S.bookCopies || [];   // campaign_book_copies: { campaignId, user, format, cover, by, at }
+    S.bookOffers = S.bookOffers || {};   // campaign_book_offers: 'cid:user' → { notifiedAt, dismissedAt }
+    S.bookOrders = S.bookOrders || [];
     S.personal = S.personal || [];
     // the DM's own homebrew library (what Homebrew would hold)
     if (!S.personal.length) {
@@ -50,7 +57,8 @@
   global.FogAccount.getPlan = function () { var id = (I.S && I.S.plans && I.S.plans[I.me]) || 'warlord'; return { id: id, name: PLAN_NAMES[id] || id, activeCampaigns: 1, maxPeople: 5 }; };
   function ownerPlan(cid) { var c = I.camp(cid); return (S().plans[c.ownerId]) || 'warlord'; }
   function hasMemories(cid) { return PLAN_OK.indexOf(ownerPlan(cid)) >= 0; }
-  function bookUnlocked(cid) { return !!S().bookPaid || ownerPlan(cid) === 'fogger-of-the-dragons'; }
+  function copiesOf(cid, u) { return S().bookCopies.filter(function (k) { return k.campaignId === cid && k.user === u; }); }
+  function bookUnlocked(cid) { return !!S().bookPaid || ownerPlan(cid) === 'fogger-of-the-dragons' || copiesOf(cid, I.me).length > 0; }
   function activeMembers(cid) { return S().members.filter(function (m) { return m.c === cid; }).map(function (m) { return m.u; }); }
   function notify(cid, title, body, hash, skip, only) {
     (only ? [only] : activeMembers(cid)).forEach(function (u) { if (u !== skip) S().notifs.push({ id: I.uid(), user: u, title: title, body: body, link: 'campaign.html?c=' + cid + '#' + hash, at: new Date().toISOString(), delivered: false }); });
@@ -170,11 +178,13 @@
       notify(r.campaignId, 'Please confirm: ' + r.title, !auto ? 'The DM proposed ' + w + '. Confirm or say you can’t.' : asked ? w + ' works for the whole party. Confirm or say you can’t.' : w + ' fits your usual times. Confirm or say you can’t.', 'meetings/' + r.id, null, u);
     });
   }
+  // The rhythm in effect: never chosen = the default rhythm, on (20261205120000_schedule_rhythm_default_on.sql).
+  function effectiveRhythm(cid) { return I.real.effectiveScheduleRhythm(S().rhythms[cid] || null); }
   function rhythmPlan(cid, force) {
     var M = global.FogScheduleModel;
     if (!M) return { status: 'busy' };
     var c = I.camp(cid);
-    var rh = S().rhythms[cid];
+    var rh = effectiveRhythm(cid);
     var every = rh ? Number(rh.every) || 0 : 0;
     if (!c || c.status !== 'active' || every <= 0) return { status: 'off' };
     var now = Date.now();
@@ -237,8 +247,8 @@
   }
   function rhythmTick(cid, force) {
     var res = rhythmPlan(cid, force);
-    var rh = S().rhythms[cid];
-    if (res.status !== 'busy' && rh) { rh.status = res.status; rh.plan_from = res.plan_from || null; rh.checked_at = new Date().toISOString(); }
+    // like private.schedule_rhythm_tick: the outcome is recorded even with no stored rhythm (status fields only)
+    if (res.status !== 'busy') { var rh = S().rhythms[cid] = S().rhythms[cid] || {}; rh.status = res.status; rh.plan_from = res.plan_from || null; rh.checked_at = new Date().toISOString(); }
     return res;
   }
 
@@ -442,7 +452,7 @@
   data.getScheduleRhythm = function (cid) {
     if (!I.isMember(cid)) return I.no(DENIED);
     var rh = S().rhythms[cid];
-    return I.ok({ rhythm: rh ? I.clone(rh) : null });
+    return I.ok({ rhythm: I.real.effectiveScheduleRhythm(rh ? I.clone(rh) : null) });
   };
   data.setScheduleRhythm = function (cid, o) {
     if (!I.isOwner(cid)) return I.no('Only the Dungeon Master can set the rhythm.');
@@ -512,8 +522,80 @@
   data.featureAccess = function (cid) {
     if (!I.isMember(cid)) return I.no('Campaign not found.');
     var plan = ownerPlan(cid);
-    return I.ok({ access: { ownerPlan: plan, memories: hasMemories(cid), bookUnlocked: bookUnlocked(cid), bookIncludedByPlan: plan === 'fogger-of-the-dragons', bookPurchased: !!S().bookPaid, bookPurchasedBy: S().bookPaid ? nameOf(S().bookPaid.by) : null } });
+    return I.ok({ access: { ownerPlan: plan, memories: hasMemories(cid), bookUnlocked: bookUnlocked(cid), bookIncludedByPlan: plan === 'fogger-of-the-dragons', bookPurchased: !!S().bookPaid, bookPurchasedBy: S().bookPaid ? nameOf(S().bookPaid.by) : null,
+      bookPricing: q.get('bookpricing') ? Number(q.get('bookpricing')) : 3, bookPrintReady: q.get('printready') === 'on' } });
   };
+  // The binding (same rules as 20261205130000_book_binding_prices.sql: my_campaign_book, dismiss_campaign_book_offer,
+  // the archive trigger, create_order's 'campaign_book' branch and private.grant_campaign_book). Answers in the server's shape.
+  data.myBookCopy = function (cid) {
+    if (!I.isMember(cid)) return I.no('Campaign not found.');
+    var c = I.camp(cid);
+    var mine = copiesOf(cid, I.me);
+    var legacy = !!(S().bookPaid && S().bookPaid.by === I.me);
+    var off = S().bookOffers[cid + ':' + I.me] || {};
+    var has = mine.length > 0 || legacy;
+    return I.ok({ data: {
+      has_copy: has, legacy_purchase: legacy, name: nameOf(I.me), archived: c.status === 'archived', dismissed: !!off.dismissedAt,
+      copies: mine.map(function (k) { return { format: k.format, cover: k.cover, at: k.at, gift_from: k.by !== I.me ? nameOf(k.by) : null }; }),
+      offer_open: c.status === 'archived' && !off.dismissedAt && !has && hasMemories(cid),
+      others_without_copy: activeMembers(cid).filter(function (u) { return u !== I.me && !copiesOf(cid, u).length; }).length,
+    } });
+  };
+  data.dismissBookOffer = function (cid) {
+    if (!I.isMember(cid)) return I.no('Campaign not found.');
+    var key = cid + ':' + I.me;
+    S().bookOffers[key] = Object.assign({}, S().bookOffers[key] || {}, { dismissedAt: (S().bookOffers[key] || {}).dismissedAt || new Date().toISOString() });
+    I.save();
+    return I.ok();
+  };
+  function offerOnArchive(cid) {
+    var hasContent = S().memories.some(function (m) { return m.campaignId === cid && m.status === 'published' && m.visibility === 'players'; }) ||
+      S().meetings.some(function (m) { return m.campaignId === cid && m.status === 'completed'; });
+    if (!hasMemories(cid) || !hasContent) return;
+    activeMembers(cid).forEach(function (u) {
+      var key = cid + ':' + u;
+      if (S().bookOffers[key] || copiesOf(cid, u).length) return;   // once per person per campaign
+      S().bookOffers[key] = { notifiedAt: new Date().toISOString(), dismissedAt: null };
+      notify(cid, 'The campaign has ended: choose your binding', '“' + I.camp(cid).name + '” is complete. Bind its chronicle as a book: pick a cover, then a digital copy ($9.99) or a printed one ($34.99, digital included).', 'logbook/book', null, u);
+    });
+  }
+  var baseArchive = I.store.archive;
+  I.store.archive = function (id) {
+    var was = I.camp(id) && I.camp(id).status;
+    return baseArchive(id).then(function (r) { if (r.ok && was !== 'archived') { offerOnArchive(id); I.save(); } return r; });
+  };
+  global.__mock.completeBookCheckout = function (outcome) {
+    var item = global.__demoCheckout && global.__demoCheckout.item;
+    if (!item || item.type !== 'campaign_book') return { ok: false, message: 'Nothing was sent to the checkout.' };
+    var cid = item.ref, o = item.options || {};
+    if (!I.isMember(cid)) return { ok: false, message: 'Only members of a campaign can buy its book.' };
+    if (!hasMemories(cid)) return { ok: false, message: 'The campaign book needs the Logbook (the DM’s plan must include it).' };
+    var fmt = o.format || 'digital', cover = o.cover || 'leather';
+    if (['digital', 'printed'].indexOf(fmt) < 0 || ['leather', 'cloth', 'parchment'].indexOf(cover) < 0) return { ok: false, message: 'Unknown book format or cover.' };
+    if (fmt === 'printed' && q.get('printready') !== 'on') return { ok: false, message: 'Printed copies aren’t available yet: no printing and shipping partner is connected.' };
+    var recips;
+    if (o.party) {
+      if (fmt !== 'digital') return { ok: false, message: 'Printed copies are ordered one per person.' };
+      recips = activeMembers(cid).filter(function (u) { return !copiesOf(cid, u).length; });
+      if (!recips.length) return { ok: false, message: 'Everyone in the campaign already has a copy.' };
+    } else {
+      if (copiesOf(cid, I.me).some(function (k) { return fmt === 'digital' || k.format === 'printed'; })) return { ok: false, message: 'You already have this copy of the book.' };
+      recips = [I.me];
+    }
+    var unit = fmt === 'printed' ? 3499 : 999;
+    var order = { id: I.uid(), buyer: I.me, campaignId: cid, total: unit * recips.length, unit: unit, quantity: recips.length, options: { format: fmt, cover: cover, party: !!o.party, recipients: recips }, status: 'pending' };
+    S().bookOrders.push(order);
+    if (outcome === 'decline') { order.status = 'declined'; I.save(); return { ok: true, order: I.clone(order) }; }
+    order.status = 'paid';
+    recips.forEach(function (u) {
+      if (copiesOf(cid, u).some(function (k) { return k.format === fmt; })) return;
+      S().bookCopies.push({ campaignId: cid, user: u, format: fmt, cover: cover, by: I.me, at: new Date().toISOString() });
+      if (u !== I.me) notify(cid, nameOf(I.me) + ' gave you the campaign book', 'Your digital copy of “' + I.camp(cid).name + '” is ready in the Logbook.', 'logbook/book', null, u);
+    });
+    I.save();
+    return { ok: true, order: I.clone(order) };
+  };
+  global.__mock.bookCopies = function () { return I.clone(S().bookCopies); };
   data.listMemories = function (cid) {
     if (!I.isMember(cid)) return I.ok({ memories: [] });
     var rows = S().memories.filter(function (m) { return m.campaignId === cid && (I.isOwner(cid) || (m.visibility === 'players' && m.status === 'published')); });
@@ -637,7 +719,8 @@
   };
   global.__mock.runScheduler = function () {
     var out = {};
-    Object.keys(S().rhythms).forEach(function (cid) { out[cid] = rhythmTick(cid, false).status; });
+    // like private.process_all_schedule_requests: every active campaign whose rhythm in effect is on
+    S().campaigns.forEach(function (c) { if (c.status === 'active' && Number(effectiveRhythm(c.id).every) > 0) out[c.id] = rhythmTick(c.id, false).status; });
     I.save();
     return out;
   };

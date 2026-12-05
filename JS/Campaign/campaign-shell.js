@@ -147,12 +147,22 @@
       trigger.setAttribute('aria-expanded', String(!open));
       dd.classList.toggle('is-active', !open);
     });
+    function closeMenu() { trigger.setAttribute('aria-expanded', 'false'); dd.classList.remove('is-active'); }
     document.addEventListener('click', function (e) {
-      if (!dd.contains(e.target) && !trigger.contains(e.target)) { trigger.setAttribute('aria-expanded', 'false'); dd.classList.remove('is-active'); }
+      if (!dd.contains(e.target) && !trigger.contains(e.target)) closeMenu();
     });
+    // Escape (focus back on the trigger), choosing an item and moving to another section close it as well.
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || e.defaultPrevented || !dd.classList.contains('is-active')) return;
+      e.preventDefault();
+      closeMenu();
+      trigger.focus();
+    });
+    dd.addEventListener('click', function (e) { if (e.target.closest('a, button')) closeMenu(); });
+    global.addEventListener('hashchange', closeMenu);
     $('logoutLink').addEventListener('click', function (e) {
       e.preventDefault();
-      global.FogAccount.signOut().then(function () { global.location.replace('Auth/login.html?reason=signed-out'); });
+      global.FogAccount.signOut().then(function () { global.location.replace('home.html'); }); // the public home page (owner, 2026-12-05)
     });
     var side = $('dashboardSidebar');
     var backdrop = $('sidebarBackdrop');
@@ -327,8 +337,10 @@
         if (live.session) parts.push('<a class="cw-cbar-item is-live" href="#overview"><span class="cw-cbar-dot" aria-hidden="true"></span>Session ' + esc(live.session.number || '') + ' live</a>');
         if (live.combat) parts.push('<a class="cw-cbar-item" href="#combat">Combat · round ' + esc(live.combat.round || 1) + '</a>');
         var cs = callStatus();
-        if (cs === 'connected' || cs === 'reconnecting') parts.push('<button type="button" class="cw-cbar-item is-call" data-live="call">In the call' + (cs === 'reconnecting' ? ' · reconnecting' : '') + '</button>');
-        else if (live.room && ctx.meeting) parts.push('<button type="button" class="cw-cbar-item is-call" data-live="join">Join call' + (live.inside ? ' · ' + live.inside + ' inside' : '') + '</button>');
+        // The call chip opens the call panel and, pressed again, minimises it (the call goes on in the dock).
+        var exp = ' aria-haspopup="dialog" aria-controls="mf-panel" aria-expanded="' + !!(ctx.meetingUI && ctx.meetingUI.isOpen && ctx.meetingUI.isOpen()) + '"';
+        if (cs === 'connected' || cs === 'reconnecting') parts.push('<button type="button" class="cw-cbar-item is-call" data-live="call"' + exp + '>In the call' + (cs === 'reconnecting' ? ' · reconnecting' : '') + '</button>');
+        else if (live.room && ctx.meeting) parts.push('<button type="button" class="cw-cbar-item is-call" data-live="join"' + exp + '>Join call' + (live.inside ? ' · ' + live.inside + ' inside' : '') + '</button>');
         el.innerHTML = parts.join('');
         el.hidden = !parts.length;
         var badge = !!live.combat;
@@ -358,10 +370,14 @@
       el.addEventListener('click', function (e) {
         var b = e.target.closest('[data-live]');
         if (!b || !ctx.meeting) return;
+        if (b.getAttribute('data-live') === 'call' && ctx.meetingUI && ctx.meetingUI.toggle) { ctx.meetingUI.toggle(); return; }
         if (b.getAttribute('data-live') === 'join' && live.room) ctx.meeting.join(live.room.id);
         if (ctx.meetingUI && ctx.meetingUI.open) ctx.meetingUI.open();
       });
       ['session', 'combat', 'meeting-room', 'meeting'].forEach(function (ev) { ctx.on(ev, refresh); });
+      ctx.on('meeting-panel', function (open) {
+        el.querySelectorAll('[data-live]').forEach(function (x) { x.setAttribute('aria-expanded', String(!!open)); });
+      });
       if (ctx.meeting && ctx.meeting.subscribe) ctx.meeting.subscribe(draw);
       refresh();
     })();

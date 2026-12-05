@@ -555,9 +555,11 @@
   }
 
   // =================================================================================================================
-  // Automatic scheduling (top of the Schedule page): the state in words, the person's own question or confirmation,
-  // "Your usual times" (only the scheduler sees them) and, for the DM, the rhythm.
-  // Migration 20261204120000_schedule_usual_times.sql does the planning; this only presents it and saves people's input.
+  // Automatic scheduling (top of the Schedule page): the state in words, the person's own question or confirmation and
+  // "Your usual times" (only the scheduler sees them). The DM's scheduling settings (how often, length, plan ahead,
+  // notice, where) live in Campaign Settings → Scheduling (pages/settings.js); here the DM gets a link to them.
+  // Migrations 20261204120000_schedule_usual_times.sql and 20261205120000_schedule_rhythm_default_on.sql do the
+  // planning (on by default); this only presents it and saves people's input.
   // =================================================================================================================
   var LEVEL_OF = { free: 'Usually free', sometimes: 'Sometimes', no: 'No' };
   var LEVEL_SHORT = { free: 'Free', sometimes: 'Some', no: 'No' };
@@ -574,7 +576,7 @@
     var saveTimer = null;
     var saving = false;
     var savedText = '';
-    var open = { times: null, rhythm: false };
+    var open = { times: null };
     var zone = M().browserZone();
     function changed() { if (hooks && typeof hooks.onChanged === 'function') hooks.onChanged(); }
 
@@ -618,28 +620,6 @@
         '<p class="cw-auto-saved" role="status" aria-live="polite">' + esc(savedText) + '</p></div></details>';
     }
 
-    function rhythmHtml() {
-      var r = st.rhythm || {};
-      var every = M().rhythmOn(r) ? Number(r.every) : 0;
-      var sel = function (name, opts, cur) {
-        return '<select class="form-control" name="' + name + '"' + (archived ? ' disabled' : '') + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
-      };
-      var where = r.where || 'fog';
-      return '<details class="cw-auto-part" data-sa-part="rhythm"' + (open.rhythm ? ' open' : '') + '><summary><span class="cw-auto-part-title">Rhythm</span><span class="cw-auto-part-sum">' + esc(M().rhythmSummary(r)) + '</span></summary>' +
-        '<form class="cw-auto-body" data-sa-form="rhythm" novalidate>' +
-        '<p class="cw-muted cw-fine">Off by default. When on, the scheduler checks every few minutes: when no session is planned it looks for a time that fits everyone\'s usual times and proposes it, and each person confirms. If nothing fits, it asks only the people who could unlock a time. Your own requests keep working.</p>' +
-        '<div class="cw-rhythm-grid">' +
-        '<label class="cw-field"><span>How often</span>' + sel('every', [[0, 'Off'], [1, 'Every week'], [2, 'Every 2 weeks'], [4, 'Every 4 weeks']], every) + '</label>' +
-        '<label class="cw-field"><span>Session length</span>' + sel('length', [[120, '2 hours'], [180, '3 hours'], [240, '4 hours'], [300, '5 hours'], [360, '6 hours']], r.length || 240) + '</label>' +
-        '<label class="cw-field"><span>Plan ahead</span>' + sel('ahead', [[7, '1 week'], [14, '2 weeks'], [21, '3 weeks']], r.ahead || 14) + '</label>' +
-        '<label class="cw-field"><span>Notice (at least)</span>' + sel('notice', [[1, '1 day'], [2, '2 days'], [3, '3 days'], [5, '5 days'], [7, '1 week']], r.notice || 3) + '</label>' +
-        '<label class="cw-field"><span>Where</span>' + sel('where', [['fog', 'Meeting in the Fog'], ['link', 'Our own link'], ['in_person', 'In person']], where) + '</label>' +
-        '<label class="cw-field" data-sa-where="link"' + (where === 'link' ? '' : ' hidden') + '><span>Meeting link</span><input class="form-control" name="link" maxlength="190" placeholder="https://" value="' + esc(r.link || '') + '"' + (archived ? ' disabled' : '') + '></label>' +
-        '<label class="cw-field" data-sa-where="in_person"' + (where === 'in_person' ? '' : ' hidden') + '><span>Usual place (shown to the party)</span><input class="form-control" name="place" maxlength="200" placeholder="e.g. Dana\'s flat" value="' + esc(r.place || '') + '"' + (archived ? ' disabled' : '') + '></label>' +
-        '</div><p class="cw-form-error" role="alert" hidden></p>' +
-        (archived ? '' : '<button type="submit" class="btn btn-secondary btn-sm">Save rhythm</button>') + '</form></details>';
-    }
-
     function askHtml(ask) {
       if (!ask || archived) return '';
       var dur = ask.request.durationMinutes;
@@ -668,10 +648,12 @@
       }
       var link = state.request ? ' <button type="button" class="cv-link-btn" data-sa="show" data-id="' + esc(state.request.id) + '">Details</button>'
         : state.meeting ? ' <a class="cv-link-btn" href="#meetings/' + esc(state.meeting.id) + '" data-sa="meeting">Details</a>' : '';
+      var settingsHref = ctx.refLink ? ctx.refLink('settings', ['scheduling'], 'Schedule') : '#settings/scheduling';
       host.innerHTML = '<section class="cw-card cw-auto" aria-labelledby="sa-h"><header class="cw-auto-head"><h3 class="cw-auto-title" id="sa-h">Next session</h3>' +
-        '<span class="cw-pill ' + (on ? 'cw-pill-role' : 'cw-pill-none') + '">' + (on ? esc(M().rhythmSummary(st.rhythm)) : 'Automatic scheduling off') + '</span></header>' +
+        '<span class="cw-pill ' + (on ? 'cw-pill-role' : 'cw-pill-none') + '">' + (on ? esc(M().rhythmSummary(st.rhythm)) : 'Automatic scheduling off') + '</span>' +
+        (isDm ? '<a class="cv-link-btn cw-auto-settings" href="' + esc(settingsHref) + '" data-sa="settings">Scheduling settings</a>' : '') + '</header>' +
         '<p class="cw-auto-state" data-sa-state="' + esc(state.kind) + '">' + esc(state.text) + link + '</p>' + confirm + askHtml(state.ask) +
-        '<div class="cw-auto-parts">' + timesHtml() + (isDm ? rhythmHtml() : '') + '</div></section>';
+        '<div class="cw-auto-parts">' + timesHtml() + '</div></section>';
     }
 
     async function load() {
@@ -771,39 +753,6 @@
         UI().notice('Done: the scheduler is looking for the next best time.');
         load(); changed();
       }
-    });
-
-    host.addEventListener('change', function (e) {
-      var f = e.target.closest('form[data-sa-form="rhythm"]');
-      if (f && e.target.name === 'where') {
-        f.querySelectorAll('[data-sa-where]').forEach(function (x) { x.hidden = x.getAttribute('data-sa-where') !== e.target.value; });
-      }
-    });
-
-    host.addEventListener('submit', async function (e) {
-      var f = e.target.closest('form[data-sa-form="rhythm"]');
-      if (!f) return;
-      e.preventDefault();
-      var err = f.querySelector('.cw-form-error');
-      err.hidden = true;
-      var btn = f.querySelector('[type=submit]');
-      btn.disabled = true;
-      var r = { every: Number(f.every.value), length: Number(f.length.value), ahead: Number(f.ahead.value), notice: Number(f.notice.value), where: f.where.value, link: f.link.value.trim() || null, place: f.place.value.trim() || null, title: (st.rhythm && st.rhythm.title) || 'Next session' };
-      var res = await D().setScheduleRhythm(campaignId, r);
-      btn.disabled = false;
-      if (!alive) return;
-      if (!res.ok) { err.textContent = res.message; err.hidden = false; return; }
-      var s = res.result && res.result.status;
-      UI().notice(r.every === 0 ? 'Automatic scheduling is off. Nothing happens by itself; a plan already running stays until you cancel it.'
-        : s === 'proposed' ? 'Rhythm saved. A time that fits everyone was proposed; each person was notified.'
-        : s === 'asked' ? 'Rhythm saved. Nothing fits everyone, so only the people who could unlock a time were asked.'
-        : s === 'upcoming' ? 'Rhythm saved. The next session is already planned; the scheduler plans the one after.'
-        : s === 'running' ? 'Rhythm saved. It takes over when the current request is finished.'
-        : s === 'later' ? 'Rhythm saved. The scheduler starts looking closer to the next session.'
-        : s === 'alone' ? 'Rhythm saved. It starts once someone else has joined.'
-        : 'Rhythm saved.');
-      open.rhythm = false;
-      load(); changed();
     });
 
     draw();

@@ -106,7 +106,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     e.preventDefault();
     loggingOut = true;
     await window.FogAccount.signOut();
-    window.location.replace("Auth/login.html?reason=signed-out");
+    window.location.replace("home.html"); // the public home page (owner, 2026-12-05)
   });
 
   // ==================== 2c. NOTIFICATIONS PANEL ====================

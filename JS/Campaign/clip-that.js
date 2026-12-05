@@ -2,7 +2,7 @@
  * Clip That: keep a moment of the game in the Logbook with one tap, from any page of the campaign (at the table or in a call).
  *
  *   FogClipThat.mount(ctx)      the dock (bottom right): "Listen" and "Clip that" (also Alt+C)
- *   FogClipThat.clip(source)    make a clip now
+ *   FogClipThat.clip(source, { trigger })   make a clip now (trigger: the button pressed, for focus on Escape)
  *
  * A clip is what was said in the last 30 seconds (when Listen is on: FogSpeechCapture turns speech into text on this device;
  * nothing is recorded or uploaded) or what the person types, plus where the game stood: the session that is running and,
@@ -12,7 +12,11 @@
  *                   card lets them fix the words, say who said it, publish it to the party or delete it.
  *   Players         the database lets only the DM write the Logbook, so a player's clip goes to the campaign Feed (everyone
  *                   sees it); the DM's Logbook picks it up as a draft by itself, the moment it arrives or the next time the
- *                   DM opens the campaign. The DM still decides what is published.
+ *                   DM opens the campaign. The DM still decides what is published. A clip with words heard is sent at
+ *                   once (the card offers Undo); otherwise the card asks for the words.
+ *
+ * Every press answers at once: the card opens straight away ("Clipping…") and then says what happened. It sits above the
+ * Meeting in the Fog panel too (the panel has its own Clip That button; the dock hides while the panel is open).
  *
  * The rest of the automatic Logbook: "End combat" writes the battle as a draft (pages/combat.js), and "End session" calls
  * FogClipThat.draftRecap(ctx, session), which gathers the session's battles, clips and moments into a draft recap.
@@ -67,7 +71,9 @@
 
   var ctx = null, root = null, offs = [];
   var session = null;                 // the session that is running, if any
-  var card = null;                    // the clip being shown { kind, title, text, who, context, memoryId, status, busy, heard }
+  var card = null;                    // the clip being shown { kind, title, text, who, context, memoryId, sentId, status, busy, clipping, dirty, heard }
+  var returnTo = null;                // the button that made the clip (focus goes back to it when the card closes)
+  var returnSel = '';                 // where that button is found again if it was redrawn meanwhile
   var importing = {};                 // feed message ids being imported (DM)
 
   // ---- the session and the fight ------------------------------------------------------------------------------------
@@ -75,6 +81,13 @@
     if (!ctx || !D() || !D().listSessions) return;
     var r = await D().listSessions(ctx.id);
     session = r && r.ok ? (r.sessions || []).find(function (s) { return s.status === 'active'; }) || null : null;
+  }
+  /** Game context for a clip, but never waits long: a slow connection must not delay the clip. */
+  function contextSoon() {
+    return Promise.race([
+      context().catch(function () { return ''; }),
+      new Promise(function (resolve) { setTimeout(function () { resolve(''); }, 2500); }),
+    ]);
   }
   async function context() {
     var parts = [];
@@ -91,14 +104,38 @@
   }
 
   // ---- the dock ---------------------------------------------------------------------------------------------------
+  // The buttons are made once and only their state changes afterwards: the speech recognizer restarts every few
+  // seconds while Listen is on, and rebuilding the buttons then swallowed a click that was halfway through.
   function drawDock() {
     if (!root) return;
     var dock = root.querySelector('.ct-dock');
-    var canListen = S() && S().isAvailable();
-    var on = canListen && S().listening();
-    var wanted = canListen && S().wanted && S().wanted();
-    dock.innerHTML = (canListen ? '<button type="button" class="ct-listen' + (on ? ' is-on' : wanted ? ' is-starting' : '') + '" data-ct="listen" aria-pressed="' + !!wanted + '" title="' + (on ? 'Listening: the last 30 seconds can be clipped. Nothing is recorded or uploaded. Click to stop.' : 'Listen, so a clip can catch the last 30 seconds of what was said (speech to text on this device).') + '">' + MIC + '<span>' + (on ? 'Listening' : wanted ? 'Starting…' : 'Listen') + '</span></button>' : '') +
-      '<button type="button" class="ct-clip" data-ct="clip" title="Clip this moment into the Logbook (Alt+C)" aria-keyshortcuts="Alt+C">' + SCISSORS + '<span>Clip that</span></button>';
+    var canListen = !!(S() && S().isAvailable());
+    if (!dock.querySelector('.ct-clip')) {
+      dock.innerHTML = (canListen ? '<button type="button" class="ct-listen" data-ct="listen">' + MIC + '<span></span></button>' : '') +
+        '<button type="button" class="ct-clip" data-ct="clip" title="Clip this moment into the Logbook (Alt+C)" aria-keyshortcuts="Alt+C">' + SCISSORS + '<span>Clip that</span></button>';
+    }
+    var b = dock.querySelector('.ct-listen');
+    if (!b) return;
+    var on = S().listening();
+    var wanted = !!(S().wanted && S().wanted());
+    b.className = 'ct-listen' + (on ? ' is-on' : wanted ? ' is-starting' : '');
+    b.setAttribute('aria-pressed', String(wanted));
+    b.title = on ? 'Listening: the last 30 seconds can be clipped. Nothing is recorded or uploaded. Click to stop.' : 'Listen, so a clip can catch the last 30 seconds of what was said (speech to text on this device).';
+    b.querySelector('span').textContent = on ? 'Listening' : wanted ? 'Starting…' : 'Listen';
+  }
+  /** A short visible "pressed" on the dock button (the card is the real answer). */
+  function flash() {
+    var b = root && root.querySelector('.ct-clip');
+    if (!b) return;
+    b.classList.remove('is-flash'); void b.offsetWidth; b.classList.add('is-flash');
+    setTimeout(function () { if (b) b.classList.remove('is-flash'); }, 700);
+  }
+  /** Another press while the card holds unsaved words: show the card again instead of throwing the words away. */
+  function nudge() {
+    var el = root.querySelector('.ct-card');
+    el.classList.remove('is-nudge'); void el.offsetWidth; el.classList.add('is-nudge');
+    var f = el.querySelector('textarea') || el.querySelector('button');
+    if (f) f.focus({ preventScroll: true });
   }
 
   // ---- the card ---------------------------------------------------------------------------------------------------
@@ -107,11 +144,22 @@
     if (!card) { el.hidden = true; el.innerHTML = ''; return; }
     var dm = ctx.isDm;
     var who = ctx.campaign.roster.filter(function (m) { return m.status === 'active'; }).map(function (m) { return [m.characterName, m.displayName]; });
-    var status = card.busy ? 'Saving…' : dm ? (card.memoryId ? (card.status === 'published' ? 'Published to the party' : 'Saved as a draft in the Logbook') : 'Not saved') : 'Not sent yet';
+    var status = card.clipping ? 'Clipping…' : card.busy ? (dm ? 'Saving…' : 'Sending…') : dm ? (card.memoryId ? (card.status === 'published' ? 'Published to the party' : 'Saved as a draft in the Logbook') : 'Not saved yet: add the words') : (card.sentId ? 'Sent to the Feed' : 'Not sent yet');
+    var head = '<header class="ct-head"><div><span class="ct-eyebrow">' + SCISSORS + ' Clip</span><span class="ct-status' + (card.memoryId || card.sentId ? ' is-saved' : '') + '" role="status" aria-live="polite">' + esc(status) + '</span></div>' +
+      '<button type="button" class="ct-x" data-ct="close" aria-label="Close the clip">×</button></header>';
     el.hidden = false;
-    el.innerHTML = '<form class="ct-form" novalidate><header class="ct-head"><div><span class="ct-eyebrow">' + SCISSORS + ' Clip</span><span class="ct-status' + (card.memoryId ? ' is-saved' : '') + '" role="status">' + esc(status) + '</span></div>' +
-      '<button type="button" class="ct-x" data-ct="close" aria-label="Close the clip">×</button></header>' +
-      (card.heard === false ? '<p class="ct-hint">' + (S() && S().isAvailable() ? (S().listening() ? 'Nothing was heard in the last 30 seconds.' : 'Turn on <strong>Listen</strong> and a clip catches the last 30 seconds of what was said.') + ' Type it instead:' : 'Type what was said or what happened:') + '</p>' : '') +
+    el.setAttribute('aria-busy', String(!!(card.busy || card.clipping)));
+    if (card.sentId) {
+      // A player's clip that was sent at once: what went to the Feed, with Undo.
+      el.innerHTML = '<div class="ct-form">' + head + '<p class="ct-sent"><strong>' + esc(card.title) + '</strong>' + (card.text ? '<span>' + esc(card.text) + '</span>' : '') + '</p>' +
+        (card.context ? '<p class="ct-context">' + esc(card.context) + '</p>' : '') +
+        '<p class="ct-fine">In the Feed for the party; the DM\'s Logbook picks it up.</p><footer class="ct-actions"><span class="ct-spacer"></span>' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-ct="undo"' + (card.busy ? ' disabled' : '') + '>Undo</button>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-ct="close">Done</button></footer></div>';
+      return;
+    }
+    el.innerHTML = '<form class="ct-form" novalidate>' + head +
+      (card.heard === false && !card.clipping ? '<p class="ct-hint">' + (S() && S().isAvailable() ? (S().listening() ? 'Nothing was heard in the last 30 seconds.' : 'Turn on <strong>Listen</strong> and a clip catches the last 30 seconds of what was said.') + ' Type it instead:' : 'Type what was said or what happened:') + '</p>' : '') +
       '<div class="ct-kinds" role="group" aria-label="What kind of moment">' + KINDS.map(function (k) { return '<button type="button" class="ct-kind' + (card.kind === k[0] ? ' is-on' : '') + '" data-ct-kind="' + k[0] + '" aria-pressed="' + (card.kind === k[0]) + '">' + k[1] + '</button>'; }).join('') + '</div>' +
       '<label class="ct-field"><span>' + (card.kind === 'quote' ? 'What was said' : 'What happened') + '</span><textarea name="text" rows="3" maxlength="1200" placeholder="' + (card.kind === 'quote' ? 'The words, exactly as said' : 'One or two lines') + '">' + esc(card.text) + '</textarea></label>' +
       '<div class="ct-row"><label class="ct-field"><span>Title</span><input name="title" maxlength="150" value="' + (card.titleAuto ? '' : esc(card.title)) + '" placeholder="' + esc(card.titleAuto ? short(card.title, 60) : 'A title') + '"></label>' +
@@ -119,13 +167,13 @@
       (card.context ? '<p class="ct-context">' + esc(card.context) + '</p>' : '') +
       '<footer class="ct-actions">' + (dm
         ? (card.memoryId ? '<button type="button" class="cv-link-btn cv-danger" data-ct="delete">Delete</button>' : '') + '<span class="ct-spacer"></span>' +
-          '<button type="submit" class="btn btn-secondary btn-sm" data-ct-save="draft"' + (card.busy ? ' disabled' : '') + '>Save</button>' +
-          '<button type="submit" class="btn btn-primary btn-sm" data-ct-save="published"' + (card.busy ? ' disabled' : '') + '>' + (card.status === 'published' ? 'Save' : 'Publish to the party') + '</button>'
-        : '<span class="ct-fine">Goes to the Feed; the DM adds it to the Logbook.</span><span class="ct-spacer"></span><button type="submit" class="btn btn-primary btn-sm" data-ct-save="send"' + (card.busy ? ' disabled' : '') + '>Send clip</button>') +
+          '<button type="submit" class="btn btn-secondary btn-sm" data-ct-save="draft"' + (card.busy || card.clipping ? ' disabled' : '') + '>Save</button>' +
+          '<button type="submit" class="btn btn-primary btn-sm" data-ct-save="published"' + (card.busy || card.clipping ? ' disabled' : '') + '>' + (card.status === 'published' ? 'Save' : 'Publish to the party') + '</button>'
+        : '<span class="ct-fine">Goes to the Feed; the DM adds it to the Logbook.</span><span class="ct-spacer"></span><button type="submit" class="btn btn-primary btn-sm" data-ct-save="send"' + (card.busy || card.clipping ? ' disabled' : '') + '>Send clip</button>') +
       '</footer></form>';
   }
   function readForm() {
-    var f = root.querySelector('.ct-form');
+    var f = root.querySelector('form.ct-form');
     if (!f || !card) return;
     var t = f.title.value.trim();
     card.titleAuto = !t;   // an empty title follows the words (shown as the placeholder); a typed one is kept
@@ -134,33 +182,78 @@
     card.title = t || autoTitle(card.text, card.context, card.kind);
   }
 
+  // Saving never leaves the card stuck on "Saving…" (an error or a dropped connection gives the card back).
   async function saveDm(status) {
     readForm();
     if (!card.title) card.title = autoTitle(card.text, card.context, card.kind);
-    card.busy = true; drawCard();
-    var res = await D().saveMemory(ctx.id, { id: card.memoryId || undefined, kind: card.kind, title: card.title, content: contentOf(card), occurredOn: today(), subject: card.who, imagePath: null, visibility: 'players', status: status, sessionId: session ? session.id : undefined });
-    if (!card) return res;
-    card.busy = false;
-    if (!res.ok) { drawCard(); UI().notice(res.message || 'The clip couldn\'t be saved.', 'error'); return res; }
-    card.memoryId = res.memory.id; card.status = status;
+    var c0 = card;
+    c0.busy = true; drawCard();
+    var res;
+    try {
+      res = await D().saveMemory(ctx.id, { id: c0.memoryId || undefined, kind: c0.kind, title: c0.title, content: contentOf(c0), occurredOn: today(), subject: c0.who, imagePath: null, visibility: 'players', status: status, sessionId: session ? session.id : undefined });
+    } catch (err) { res = { ok: false, message: 'The clip couldn\'t be saved. Check the connection and press Save again.' }; }
+    c0.busy = false;
+    if (card !== c0) return res;
+    if (!res || !res.ok) { drawCard(); UI().notice((res && res.message) || 'The clip couldn\'t be saved.', 'error'); return res || { ok: false }; }
+    card.memoryId = res.memory.id; card.status = status; card.dirty = false;
+    return res;
+  }
+  async function sendPlayer() {
+    var c0 = card;
+    if (!c0.title) c0.title = autoTitle(c0.text, c0.context, c0.kind);
+    c0.busy = true; drawCard();
+    var res;
+    try { res = await D().sendMessage(ctx.id, format(c0)); }
+    catch (err) { res = { ok: false, message: 'The clip couldn\'t be sent. Check the connection and try again.' }; }
+    c0.busy = false;
+    if (card !== c0) return res;
+    if (!res || !res.ok) { drawCard(); UI().notice((res && res.message) || 'The clip couldn\'t be sent.', 'error'); return res || { ok: false }; }
+    card.sentId = res.message && res.message.id ? res.message.id : 'sent';
+    card.dirty = false;
     return res;
   }
 
-  async function clip(source) {
-    if (!ctx || !root || ctx.campaign.status === 'archived') return;
-    if (card && card.busy) return;
+  async function clip(source, opts) {
+    if (!ctx || !root) return;
+    if (ctx.campaign.status === 'archived') { UI().notice('This campaign is archived, so nothing new can be clipped.', 'error'); return; }
+    if (card) {
+      readForm();
+      // Words not saved yet (or a save under way) are never thrown away by another press: the card shows itself instead.
+      if (card.busy || card.clipping || card.dirty || (!card.memoryId && !card.sentId && card.text)) { nudge(); return; }
+    }
+    var t = opts && opts.trigger;
+    returnTo = t || (document.activeElement && document.activeElement !== document.body && !root.contains(document.activeElement) ? document.activeElement : null);
+    if (!t && source !== 'keyboard') returnTo = root.querySelector('.ct-clip') || returnTo;
+    returnSel = source === 'meeting' ? '#mf-controls [data-mf="clip-that"]' : source === 'dock' ? '.ct-root .ct-clip' : '';
     var text = S() && S().listening() ? S().recent(30) : '';
-    var ctxText = await context();
     var kind = text ? 'quote' : 'event';
-    card = { kind: kind, title: autoTitle(text, ctxText, kind), titleAuto: true, text: text, who: '', context: ctxText, memoryId: null, status: 'draft', busy: false, heard: !!text, source: source || 'dock' };
+    // The card opens at once, so the press is answered before anything is loaded or saved.
+    var c0 = card = { kind: kind, title: autoTitle(text, '', kind), titleAuto: true, text: text, who: '', context: '', memoryId: null, sentId: null, status: 'draft', busy: false, clipping: true, dirty: false, heard: !!text, source: source || 'dock' };
+    drawCard();
+    flash();
+    var ctxText = await contextSoon();
+    if (card !== c0) return;
+    c0.clipping = false;
+    c0.context = ctxText;
+    if (c0.titleAuto) c0.title = autoTitle(text, ctxText, kind);
     drawCard();
     // The DM's clip is kept at once, so one tap in the middle of the action is enough; the card is only for fixing it.
     if (ctx.isDm && (text || ctxText)) {
       var r = await saveDm('draft');
-      if (r && r.ok) { drawCard(); UI().notice('Clipped to the Logbook (draft).'); }
+      if (r && r.ok && card === c0) { drawCard(); UI().notice('Clipped to the Logbook (draft).'); }
+    } else if (!ctx.isDm && text) {
+      var s = await sendPlayer();
+      if (s && s.ok && card === c0) { drawCard(); UI().notice('Clip sent: it\'s in the Feed, and the DM\'s Logbook picks it up.'); }
     }
+    if (card !== c0) return;
     var first = root.querySelector('.ct-form textarea');
-    if (first && !text) first.focus();
+    if (first && !c0.memoryId && !c0.sentId) first.focus({ preventScroll: true });
+  }
+  function closeCard(focusBack) {
+    card = null; drawCard();
+    var el = returnTo && document.contains(returnTo) ? returnTo : returnSel ? document.querySelector(returnSel) : null;
+    returnTo = null; returnSel = '';
+    if (focusBack && el && el.getClientRects().length) el.focus({ preventScroll: true });
   }
 
   // ---- players' clips, picked up by the DM ------------------------------------------------------------------------
@@ -241,11 +334,21 @@
       if (S().wanted && S().wanted()) S().stop();
       else { var r = S().start(); if (!r.ok) UI().notice(r.message, 'error'); }
       drawDock();
-    } else if (a === 'close') { card = null; drawCard(); }
+    } else if (a === 'close') closeCard(true);
     else if (a === 'delete' && card && card.memoryId) {
       var del = await D().deleteMemory(card.memoryId);
       if (!del.ok) { UI().notice(del.message, 'error'); return; }
-      card = null; drawCard(); UI().notice('Clip deleted.');
+      closeCard(true); UI().notice('Clip deleted.');
+    } else if (a === 'undo' && card && card.sentId && D().deleteMessage) {
+      var c0 = card;
+      c0.busy = true; drawCard();
+      var un = await D().deleteMessage(c0.sentId).catch(function () { return { ok: false, message: 'The clip couldn\'t be removed. Try again.' }; });
+      c0.busy = false;
+      if (card !== c0) return;
+      if (!un.ok) { drawCard(); UI().notice(un.message, 'error'); return; }
+      // Back to the form with the same words, so it can be fixed and sent again (or closed).
+      c0.sentId = null; c0.dirty = true; drawCard();
+      UI().notice('Clip removed from the Feed.');
     }
   }
   async function onSubmit(e) {
@@ -253,25 +356,27 @@
     e.preventDefault();
     var mode = (e.submitter && e.submitter.getAttribute('data-ct-save')) || (ctx.isDm ? 'draft' : 'send');
     readForm();
-    if (!card.text && !card.title) { UI().notice('Write what was said or what happened first.', 'error'); return; }
+    if (!card.text && card.titleAuto) { UI().notice('Write what was said or what happened first.', 'error'); var ta = root.querySelector('.ct-form textarea'); if (ta) ta.focus(); return; }
+    if (card.busy || card.clipping) return;
     if (ctx.isDm) {
       var r = await saveDm(mode === 'published' ? 'published' : 'draft');
-      if (r && r.ok) { UI().notice(mode === 'published' ? 'Published to the party\'s Logbook.' : 'Clip saved in the Logbook.'); card = null; drawCard(); }
+      if (r && r.ok) { UI().notice(mode === 'published' ? 'Published to the party\'s Logbook.' : 'Clip saved in the Logbook.'); closeCard(true); }
       return;
     }
-    if (!card.title) card.title = autoTitle(card.text, card.context, card.kind);
-    card.busy = true; drawCard();
-    var s = await D().sendMessage(ctx.id, format(card));
-    if (!card) return;
-    card.busy = false;
-    if (!s.ok) { drawCard(); UI().notice(s.message || 'The clip couldn\'t be sent.', 'error'); return; }
-    card = null; drawCard();
-    UI().notice('Clip sent: it\'s in the Feed, and the DM\'s Logbook picks it up.');
+    var s = await sendPlayer();
+    if (s && s.ok) { closeCard(true); UI().notice('Clip sent: it\'s in the Feed, and the DM\'s Logbook picks it up.'); }
   }
+  // Alt+C anywhere (Option+C on a Mac types a letter, so e.code is checked too); Escape closes the card when focus is in
+  // it. Listened for in the capture phase, so the card (the top layer) answers Escape before the call panel below it.
   function onKey(e) {
-    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyC' || (e.key || '').toLowerCase() === 'c')) { e.preventDefault(); clip('keyboard'); return; }
-    if (e.key === 'Escape' && card && root.contains(document.activeElement)) { card = null; drawCard(); }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyC' || (e.key || '').toLowerCase() === 'c')) { e.preventDefault(); if (!e.repeat) clip('keyboard'); return; }
+    if (e.key !== 'Escape' || !card || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+    // The card is the top layer: Escape closes it unless someone is typing in another field of the page.
+    var a = document.activeElement;
+    if (!root.contains(a) && a && a.matches && a.matches('input, textarea, select, [contenteditable="true"]')) return;
+    e.preventDefault(); closeCard(true);
   }
+  function onInput(e) { if (card && e.target.closest('.ct-form')) card.dirty = true; }
 
   function mount(c) {
     if (root) destroy();
@@ -283,9 +388,12 @@
     document.body.appendChild(root);
     root.addEventListener('click', onClick);
     root.addEventListener('submit', onSubmit);
-    document.addEventListener('keydown', onKey);
+    root.addEventListener('input', onInput);
+    document.addEventListener('keydown', onKey, true);
     if (S() && S().onChange) offs.push(S().onChange(drawDock));
     offs.push(ctx.on('session', refreshSession));
+    // Archived while the page is open: nothing new can be clipped, so the dock goes (as it does on the next load).
+    offs.push(ctx.on('campaign', function (cc) { if (cc && cc.status === 'archived') destroy(); }));
     if (ctx.isDm) offs.push(ctx.on('message', function (m) { importClip(m, null).then(function (ok) { if (ok) UI().notice('A clip from the players was added to the Logbook (draft).'); }); }));
     drawDock();
     refreshSession().then(function () { if (ctx && ctx.isDm) catchUp(); });
@@ -293,9 +401,9 @@
   function destroy() {
     offs.forEach(function (off) { try { off(); } catch (e) { /* already gone */ } });
     offs = [];
-    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('keydown', onKey, true);
     if (root) root.remove();
-    root = null; card = null; ctx = null; session = null;
+    root = null; card = null; ctx = null; session = null; returnTo = null;
   }
 
   global.FogClipThat = { mount: mount, clip: clip, destroy: destroy, draftRecap: draftRecap, parse: parse, format: format, PREFIX: PREFIX };

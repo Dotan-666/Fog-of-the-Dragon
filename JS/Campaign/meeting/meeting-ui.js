@@ -1,11 +1,15 @@
 /**
  * Meeting in the Fog — the call interface, mounted once by the campaign shell (so it stays while sections change).
  *
- *   FogMeetingUI.mount(ctx, session) → { open(), minimize(), destroy() }
+ *   FogMeetingUI.mount(ctx, session) → { open(), minimize(), toggle(), isOpen(), destroy() }
  *
  * A panel (video tiles, names, microphone / camera / connection state, controls, participant list, device choice) that
  * can be minimised to a small dock. Tiles show the real camera picture or a placeholder; nothing is simulated. The DM
  * also gets "Close the room for everyone" and "Share my music".
+ *
+ * Everything that opens here closes the same ways (owner, 2026-12-05): its own button again, a click outside, Escape
+ * (one layer at a time, focus back on what opened it), choosing an item, and moving to another section. Closing the
+ * panel only minimises it: the call goes on in the dock.
  */
 (function (global) {
   'use strict';
@@ -30,6 +34,8 @@
     var showPeople = false;
     var showDevices = false;
     var tiles = Object.create(null);
+    var returnFocus = null;   // what opened the panel, to give focus back on Escape
+    var justOpened = false;   // the click that opened the panel is still being dispatched (not an "outside" click)
 
     var wrap = document.createElement('div');
     wrap.className = 'mf-root';
@@ -108,13 +114,13 @@
       $('#mf-controls').innerHTML =
         '<button type="button" class="mf-btn' + (st.mic ? '' : ' is-off') + '" data-mf="mic" aria-pressed="' + st.mic + '"' + (live ? '' : ' disabled') + '>' + (st.mic ? I.mic : I.micOff) + '<span>' + (st.mic ? 'Mute' : 'Unmute') + '</span></button>' +
         '<button type="button" class="mf-btn' + (st.cam ? '' : ' is-off') + '" data-mf="cam" aria-pressed="' + st.cam + '"' + (live ? '' : ' disabled') + '>' + (st.cam ? I.cam : I.camOff) + '<span>' + (st.cam ? 'Stop video' : 'Start video') + '</span></button>' +
-        '<button type="button" class="mf-btn" data-mf="devices" aria-expanded="' + showDevices + '"' + (live ? '' : ' disabled') + '>' + I.gear + '<span>Devices</span></button>' +
-        '<button type="button" class="mf-btn" data-mf="people" aria-expanded="' + showPeople + '">' + I.people + '<span>People</span></button>' +
+        '<button type="button" class="mf-btn" data-mf="devices" aria-controls="mf-devices" aria-expanded="' + showDevices + '"' + (live ? '' : ' disabled') + '>' + I.gear + '<span>Devices</span></button>' +
+        '<button type="button" class="mf-btn" data-mf="people" aria-controls="mf-people" aria-expanded="' + showPeople + '">' + I.people + '<span>People</span></button>' +
         (ctx.isDm ? '<label class="mf-switch"><input type="checkbox" data-mf="share-music"' + (st.audioShare ? ' checked' : '') + (live ? '' : ' disabled') + '> Share my music</label>'
           : '<label class="mf-switch"><input type="checkbox" data-mf="hear-music"' + (st.hearMusic ? ' checked' : '') + '> Hear the DM\'s music</label>') +
         (st.musicBlocked && st.hearMusic && !ctx.isDm ? '<button type="button" class="mf-btn" data-mf="start-music"><span>▶ Start the music</span></button>' : '') +
         (st.musicVolume !== null && st.musicVolume !== undefined ? '<label class="mf-switch mf-vol"><span>Music</span><input type="range" min="0" max="100" step="5" value="' + st.musicVolume + '" data-mf="music-volume" aria-label="My music volume"></label>' : '') +
-        '<button type="button" class="mf-btn" data-mf="clip-that" title="Clip this moment into the Logbook (Alt+C)"' + (live ? '' : ' disabled') + '><span>Clip That</span></button>' +
+        '<button type="button" class="mf-btn" data-mf="clip-that" title="Clip this moment into the Logbook (Alt+C)" aria-keyshortcuts="Alt+C"><span>Clip That</span></button>' +
         '<span class="mf-spacer"></span>' +
         (ctx.isDm && st.room ? '<button type="button" class="mf-btn is-danger-outline" data-mf="close-room"' + (live ? '' : ' disabled') + '><span>Close room</span></button>' : '') +
         (live || st.status === 'joining' ? '<button type="button" class="mf-btn is-danger" data-mf="leave">' + I.leave + '<span>Leave</span></button>'
@@ -160,27 +166,65 @@
       drawDock(st);
     }
 
+    // ---- opening and closing ----------------------------------------------------------------------------------------
+    function focusable(el) { return el && el !== document.body && document.contains(el) && typeof el.focus === 'function' && !el.disabled && el.getClientRects().length > 0; }
+    function setPanel(open) {
+      if (open === panelOpen) return;
+      if (open) {
+        returnFocus = document.activeElement;
+        justOpened = true;
+        setTimeout(function () { justOpened = false; }, 0);
+      } else {
+        showDevices = false; showPeople = false;
+      }
+      panelOpen = open;
+      draw(session.state());
+      if (open) { var mn = $('#mf-panel .mf-head [data-mf="minimize"]'); if (mn) mn.focus({ preventScroll: true }); }
+      if (ctx.emit) ctx.emit('meeting-panel', open);
+    }
+    /** After Escape: back to what opened the panel, or the dock / campaign bar button that opens it again. */
+    function restoreFocus() {
+      var el = focusable(returnFocus) && !wrap.contains(returnFocus) ? returnFocus : $('#mf-dock [data-mf="open"]');
+      if (!focusable(el)) el = document.querySelector('#cw-cbar-live [data-live]');
+      returnFocus = null;
+      if (focusable(el)) el.focus({ preventScroll: true });
+    }
+    function closePopovers(focusWhich) {
+      if (!showDevices && !showPeople) return false;
+      showDevices = false; showPeople = false;
+      draw(session.state());
+      if (focusWhich) { var t = $('#mf-controls [data-mf="' + focusWhich + '"]'); if (t) t.focus({ preventScroll: true }); }
+      return true;
+    }
+
     async function onClick(e) {
+      // A click anywhere in the panel outside the Devices strip / People list (and their buttons) closes them.
+      var redraw = false;
+      if (showDevices && !e.target.closest('#mf-devices, [data-mf="devices"]')) { showDevices = false; redraw = true; }
+      if (showPeople && !e.target.closest('#mf-people, [data-mf="people"]')) { showPeople = false; redraw = true; }
       var b = e.target.closest('[data-mf]');
-      if (!b || b.tagName === 'INPUT') return;
+      if (!b || b.tagName === 'INPUT') { if (redraw) draw(session.state()); return; }
       var a = b.getAttribute('data-mf');
       var st = session.state();
-      if (a === 'minimize') { panelOpen = false; if (st.status !== 'connected' && st.status !== 'reconnecting' && st.status !== 'joining') session.dismissNotice(); }
-      else if (a === 'open') panelOpen = true;
+      if (a === 'minimize') { if (st.status !== 'connected' && st.status !== 'reconnecting' && st.status !== 'joining') session.dismissNotice(); setPanel(false); return; }
+      else if (a === 'open') { setPanel(true); return; }
       else if (a === 'mic') await session.toggleMic();
       else if (a === 'cam') await session.toggleCam();
       else if (a === 'people') showPeople = !showPeople;
       else if (a === 'devices') { showDevices = !showDevices; if (showDevices) session.refreshDevices(); }
-      else if (a === 'leave') { panelOpen = false; await session.leave(); }
+      else if (a === 'leave') { setPanel(false); await session.leave(); }
       else if (a === 'rejoin' && st.room) session.join(st.room.id);
-      else if (a === 'clip-that' && global.FogClipThat) global.FogClipThat.clip('meeting');
+      else if (a === 'clip-that') {
+        if (global.FogClipThat) global.FogClipThat.clip('meeting', { trigger: b });
+        else if (global.FogCampaignUI) global.FogCampaignUI.notice('Clip That is still loading. Try again in a moment.', 'error');
+      }
       else if (a === 'start-music') await session.startMusic();
       else if (a === 'close-room') {
         var ok = global.FogCampaignUI && global.FogCampaignUI.confirm ? await global.FogCampaignUI.confirm({ title: 'Close the room for everyone?', message: 'Everyone is disconnected. You can open a new room later.', confirmLabel: 'Close room', danger: true }) : global.confirm('Close the room for everyone?');
         if (!ok) return;
         var r = await global.FogCampaignData.closeRoom(st.room.id);
         if (!r.ok) { if (global.FogCampaignUI) global.FogCampaignUI.notice(r.message, 'error'); return; }
-        panelOpen = false;
+        setPanel(false);
         await session.leave();
         ctx.emit('meeting-room', null);
       }
@@ -188,26 +232,50 @@
     }
     function onChange(e) {
       var t = e.target;
-      if (t.matches('[data-mf-device]')) session.setDevice(t.getAttribute('data-mf-device'), t.value);
+      if (t.matches('[data-mf-device]')) { session.setDevice(t.getAttribute('data-mf-device'), t.value); closePopovers('devices'); } // choosing an item closes the strip
       else if (t.matches('[data-mf="share-music"]')) session.setAudioShare(t.checked);
       else if (t.matches('[data-mf="hear-music"]')) session.setHearMusic(t.checked);
       else if (t.matches('[data-mf="music-volume"]')) session.setMusicVolume(t.value);
     }
-    function onKey(e) { if (e.key === 'Escape' && panelOpen) { panelOpen = false; draw(session.state()); } }
+    // Escape closes one layer at a time: the Devices strip / People list first, then the panel (the call goes on).
+    // A layer above (the clip card, a confirmation dialog) handles its own Escape first.
+    function onKey(e) {
+      if (e.key !== 'Escape' || e.defaultPrevented || !panelOpen || document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      if (closePopovers(showDevices ? 'devices' : 'people')) return;
+      setPanel(false);
+      restoreFocus();
+    }
+    // A click outside the panel minimises it. Other floating parts of the call (the dock, the meeting tools, the clip
+    // card, notices, dialogs) and the buttons that open the panel don't count as outside. Listened for in the capture
+    // phase, so a page that stops a click from bubbling can't keep the panel open (and the opening click, which arrives
+    // here before the panel is open, is never mistaken for an outside one).
+    var KEEP = '.ct-root, .cw-notices, dialog, .mp-bar, .mp-panel, #cw-cbar-live, [data-fog]';
+    function onDocClick(e) {
+      if (!panelOpen || justOpened) return;
+      var t = e.target;
+      if (!t || !t.closest || !document.contains(t) || wrap.contains(t) || t.closest(KEEP)) return;
+      setPanel(false);
+    }
+    function onRoute() { if (panelOpen) setPanel(false); }
 
     wrap.addEventListener('click', onClick);
     wrap.addEventListener('change', onChange);
     document.addEventListener('keydown', onKey);
+    document.addEventListener('click', onDocClick, true);
+    global.addEventListener('hashchange', onRoute);
     var unsub = session.subscribe(function (st) {
-      if (st.status === 'joining') panelOpen = true;
+      if (st.status === 'joining' && !panelOpen) { returnFocus = document.activeElement; panelOpen = true; if (ctx.emit) ctx.emit('meeting-panel', true); }
       draw(st);
     });
     draw(session.state());
 
     return {
-      open: function () { panelOpen = true; draw(session.state()); },
-      minimize: function () { panelOpen = false; draw(session.state()); },
-      destroy: function () { unsub(); document.removeEventListener('keydown', onKey); wrap.remove(); },
+      open: function () { setPanel(true); },
+      minimize: function () { setPanel(false); },
+      toggle: function () { setPanel(!panelOpen); },
+      isOpen: function () { return panelOpen; },
+      destroy: function () { unsub(); document.removeEventListener('keydown', onKey); document.removeEventListener('click', onDocClick, true); global.removeEventListener('hashchange', onRoute); wrap.remove(); },
     };
   }
 

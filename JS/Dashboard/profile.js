@@ -82,7 +82,7 @@
     root.querySelector('[data-action="logout"]').addEventListener('click', async (e) => {
       e.currentTarget.disabled = true;
       await account.signOut();
-      global.location.replace('Auth/login.html?reason=signed-out');
+      global.location.replace('home.html'); // the public home page (owner, 2026-12-05)
     });
 
     render();

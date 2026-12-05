@@ -230,7 +230,10 @@ await run('music', async () => {
 // ================= Scheduler =================
 const answerAll = async (value) => { for (const r of await page.$$(`.cw-answer-row input[value="${value}"]`)) await r.evaluate(e => { e.checked = true; e.dispatchEvent(new Event('change', { bubbles: true })); }); };
 await run('scheduler', async () => {
-  await go(page, q('dm', '&reset=1'), 'meetings');
+  // Automatic scheduling is on by default (2026-12-05): switch it off first so the DM's own polls start empty.
+  await go(page, q('dm', '&reset=1'), 'settings');
+  await page.evaluate((cid) => window.FogCampaignData.setScheduleRhythm(cid, { every: 0 }), A);
+  await go(page, q('dm'), 'meetings');
   await click('[data-mt-tab="scheduling"]');
   check('Scheduler: empty state for the DM with the ask button', /No availability requests/.test(await body()) && await exists('[data-sc="new"]'));
   await click('[data-sc="new"]');

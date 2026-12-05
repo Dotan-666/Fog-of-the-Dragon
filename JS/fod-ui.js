@@ -95,7 +95,7 @@
     opts = opts || {};
     var kind = ICONS[opts.kind] ? opts.kind : 'success';
     var el = document.createElement('div');
-    el.className = 'fod-toast is-' + kind;
+    el.className = 'fod-toast is-' + kind + (opts.tone && /^[a-z]+$/.test(opts.tone) ? ' tone-' + opts.tone : '');
     el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
     var action = '';
     if (opts.actionLabel && opts.href) action = '<a class="fod-toast-action" href="' + esc(opts.href) + '">' + esc(opts.actionLabel) + '</a>';

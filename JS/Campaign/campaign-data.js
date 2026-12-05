@@ -461,13 +461,28 @@
     if (res.error) return timesFail(res.error, 'Could not add the busy dates.');
     return { ok: true, added: res.data !== false };
   }
-  /** The DM's rhythm (null = off). Every member can read it, with the scheduler's last outcome. */
+  /**
+   * Automatic scheduling is ON by default (owner, 2026-12-05; migration 20261205120000_schedule_rhythm_default_on.sql):
+   * a campaign whose DM never chose a rhythm (nothing stored, or only the scheduler's status fields) follows these
+   * defaults, exactly like private.schedule_rhythm_effective in the database. A DM's explicit "Off" (every: 0) stays off.
+   */
+  var SCHEDULE_RHYTHM_DEFAULT = { every: 2, length: 240, ahead: 21, notice: 3, where: 'fog', title: 'Next session' };
+  /** stored rhythm (or null) → the rhythm in effect, with isDefault: true when the DM never chose one. */
+  function effectiveScheduleRhythm(stored) {
+    var rh = stored && typeof stored === 'object' ? stored : null;
+    if (rh && typeof rh.every === 'number' && isFinite(rh.every)) return Object.assign({}, rh, { isDefault: false });
+    var out = Object.assign({}, SCHEDULE_RHYTHM_DEFAULT, rh || {});
+    out.every = SCHEDULE_RHYTHM_DEFAULT.every;
+    out.isDefault = true;
+    return out;
+  }
+  /** The rhythm in effect (see above), with the scheduler's last outcome. Every member can read it. */
   async function getScheduleRhythm(campaignId) {
     var nr = notReady();
     if (nr) return nr;
     var res = await sb().from('campaigns').select('schedule_rhythm').eq('id', campaignId).maybeSingle();
     if (res.error) return timesFail(res.error, 'Could not load the rhythm.');
-    return { ok: true, rhythm: res.data ? res.data.schedule_rhythm || null : null };
+    return { ok: true, rhythm: effectiveScheduleRhythm(res.data ? res.data.schedule_rhythm : null) };
   }
   /** r: { every: 0 | 1 | 2 | 4, length (minutes), ahead (days), notice (days), where: 'fog' | 'link' | 'in_person', link, place, title } */
   async function setScheduleRhythm(campaignId, r) {
@@ -964,7 +979,7 @@
     declineSchedule: declineSchedule, reopenSchedule: reopenSchedule, setScheduleAutomation: setScheduleAutomation, confirmSchedule: confirmSchedule, proposeSchedule: proposeSchedule, proposeScheduleOption: proposeScheduleOption,
     submitAvailability: submitAvailability,
     getScheduleTimes: getScheduleTimes, saveScheduleTimes: saveScheduleTimes, addBusyDates: addBusyDates,
-    getScheduleRhythm: getScheduleRhythm, setScheduleRhythm: setScheduleRhythm, answerScheduleAsk: answerScheduleAsk,
+    getScheduleRhythm: getScheduleRhythm, setScheduleRhythm: setScheduleRhythm, effectiveScheduleRhythm: effectiveScheduleRhythm, SCHEDULE_RHYTHM_DEFAULT: SCHEDULE_RHYTHM_DEFAULT, answerScheduleAsk: answerScheduleAsk,
     listCampaignHomebrew: listCampaignHomebrew, shareHomebrew: shareHomebrew, unshareHomebrew: unshareHomebrew,
     featureAccess: featureAccess, listMemories: listMemories, saveMemory: saveMemory, deleteMemory: deleteMemory,
     uploadMemoryImage: uploadMemoryImage, removeMemoryImage: removeMemoryImage, memoryImageUrls: memoryImageUrls,

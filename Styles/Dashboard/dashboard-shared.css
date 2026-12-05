@@ -525,6 +525,9 @@
 .fod-toast.is-leaving { opacity: 0; transition: opacity var(--fod-dur-fast) var(--fod-ease-exit); }
 .fod-toast-icon { flex: none; width: 16px; height: 16px; color: var(--fod-success); }
 .fod-toast.is-info .fod-toast-icon { color: var(--fod-info); }
+/* A notification toast takes its kind's colour (the --nk values are set in Styles/dashboard.css). */
+.fod-toast[class*="tone-"] { border-left-color: var(--nk); }
+.fod-toast[class*="tone-"] .fod-toast-icon { color: var(--nk); }
 .fod-toast.is-error .fod-toast-icon { color: var(--fod-danger); }
 .fod-toast-text { flex: 1; min-width: 0; }
 .fod-toast-action { flex: none; padding: 4px 8px; border: 0; border-radius: var(--fod-radius-sm); background: none; color: var(--fod-accent-text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }

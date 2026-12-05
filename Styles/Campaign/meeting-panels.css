@@ -35,11 +35,13 @@
   background: var(--fod-surface, #12141a);
   border-left: 1px solid var(--fod-border, rgba(138, 28, 38, 0.3));
   box-shadow: -8px 0 40px rgba(0, 0, 0, 0.45);
-  transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  right: 0; transform: translateX(100%); visibility: hidden;
+  /* closed: slides out, then is hidden (not focusable, never left on screen) */
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.35s;
 }
 .mp-panel[data-side="right"] { right: 0; transform: translateX(100%); border-left: 1px solid var(--fod-border); border-right: none; }
 .mp-panel[data-side="left"]  { left: 0; right: auto; transform: translateX(-100%); border-right: 1px solid var(--fod-border); border-left: none; box-shadow: 8px 0 40px rgba(0, 0, 0, 0.45); }
-.mp-panel.is-open { transform: translateX(0); }
+.mp-panel.is-open { transform: translateX(0); visibility: visible; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
 
 .mp-panel-head {
   display: flex; align-items: center; justify-content: space-between;
@@ -49,7 +51,7 @@
 .mp-panel-head h3 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--fod-text, #f3f4f6); }
 .mp-panel-close {
   background: none; border: none; color: var(--fod-text-muted, #9ca3af);
-  font-size: 1.4rem; cursor: pointer; padding: 4px 8px; border-radius: 8px;
+  font-size: 1.4rem; cursor: pointer; padding: 4px 8px; border-radius: var(--fod-radius-sm);
   transition: background 0.15s ease;
 }
 .mp-panel-close:hover { background: rgba(255, 255, 255, 0.08); color: var(--fod-text); }
@@ -67,7 +69,7 @@
 .mp-init-list { list-style: none; padding: 0; margin: 8px 0; }
 .mp-init-item {
   display: flex; align-items: center; gap: 10px; padding: 8px 12px;
-  border-radius: 10px; margin-bottom: 4px; font-size: 0.88rem;
+  border-radius: var(--fod-radius-sm); margin-bottom: 4px; font-size: 0.88rem;
   background: color-mix(in srgb, var(--fod-surface-2, #1a1d26) 60%, transparent);
   border: 1px solid transparent; transition: border-color 0.2s ease;
 }
@@ -90,7 +92,7 @@
   display: flex; align-items: center; justify-content: space-between;
   width: 100%; padding: 10px 14px; margin-bottom: 4px;
   background: color-mix(in srgb, var(--fod-surface-2) 50%, transparent);
-  border: 1px solid var(--fod-border); border-radius: 10px;
+  border: 1px solid var(--fod-border); border-radius: var(--fod-radius-sm);
   color: var(--fod-text); cursor: pointer; font-family: inherit; font-size: 0.88rem;
   transition: border-color 0.2s ease, background 0.15s ease;
 }
@@ -107,12 +109,16 @@
   .mp-has-panels #campaign-content { transition: margin 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
 }
 
-/* ---- Mobile: panels go full width ---- */
-@media (max-width: 600px) {
+/* ---- Mobile (the width where the call's dock spans the screen): panels go full width ---- */
+@media (max-width: 720px) {
   .mp-panel { width: 100vw; max-width: 100vw; }
-  .mp-bar { bottom: 12px; padding: 4px 6px; gap: 2px; }
-  .mp-bar-btn { padding: 6px 10px; font-size: 0.75rem; }
-  .mp-bar-btn svg { width: 18px; height: 18px; }
+  .mp-panel-body { padding-bottom: calc(16px + 8.5rem); } /* the call's dock and Clip That sit over the bottom */
+  /* Bottom left, on the row above the call's dock (which spans the width), beside Clip That on the right; icons only
+     (the name stays the button's accessible name and title). */
+  .mp-bar { left: 0.75rem; transform: none; bottom: calc(0.75rem + 4.2rem); padding: 3px 4px; gap: 2px; }
+  .mp-bar-btn { padding: 8px 9px; font-size: 0.75rem; }
+  .mp-bar-btn svg { width: 20px; height: 20px; }
+  .mp-bar-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,6 +4,8 @@
  * When a meeting is connected the DM (and players where applicable) can open Combat, Music,
  * Bestiary and Map panels without leaving the current campaign page. At most two panels may be
  * open simultaneously (one per side); opening a third closes the oldest.
+ * A panel closes with its tool button again, its × button, a click outside it, Escape (the last one opened first; focus
+ * goes back to its tool button) and moving to another section (owner, 2026-12-05: they must never stay stuck open).
  *
  *   FogMeetingPanels.init(ctx)          wire up once the meeting session exists
  *   FogMeetingPanels.toggle(panelKey)   open or close a panel
@@ -49,7 +51,7 @@
       return PANELS[k].access === 'all' || (ctx && ctx.isDm);
     }).map(function (k) {
       var p = PANELS[k];
-      return '<button type="button" class="mp-bar-btn" data-mp="' + k + '" aria-pressed="false" title="' + esc(p.label) + '">' + p.icon + '<span>' + esc(p.label) + '</span></button>';
+      return '<button type="button" class="mp-bar-btn" data-mp="' + k + '" aria-pressed="false" aria-controls="mp-panel-' + k + '" title="' + esc(p.label) + '">' + p.icon + '<span>' + esc(p.label) + '</span></button>';
     }).join('');
     barEl.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-mp]');
@@ -66,9 +68,11 @@
     if (panelEls[key]) return panelEls[key];
     var el = document.createElement('aside');
     el.className = 'mp-panel';
+    el.id = 'mp-panel-' + key;
     el.setAttribute('data-mp-panel', key);
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', PANELS[key].label);
+    el.setAttribute('data-side', 'right');
     el.innerHTML =
       '<header class="mp-panel-head">' +
         '<h3>' + esc(PANELS[key].label) + '</h3>' +
@@ -271,11 +275,10 @@
       el.classList.add('is-open');
       el.setAttribute('data-side', sides[i] || 'right');
     });
+    // A closed panel keeps its side, so it slides out the way it came. (Removing the side used to drop it at its
+    // static place in the middle of the page, where it stayed visible: the panels that "wouldn't close".)
     ORDER.forEach(function (k) {
-      if (openPanels.indexOf(k) < 0 && panelEls[k]) {
-        panelEls[k].classList.remove('is-open');
-        panelEls[k].removeAttribute('data-side');
-      }
+      if (openPanels.indexOf(k) < 0 && panelEls[k]) panelEls[k].classList.remove('is-open');
     });
     document.documentElement.classList.toggle('mp-has-panels', openPanels.length > 0);
     updateBar();
@@ -317,20 +320,40 @@
     }
   }
 
+  // Escape closes the panel opened last. A layer above it (the call panel, the clip card, a dialog) goes first.
+  function onKey(e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || !openPanels.length || document.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    var key = openPanels[openPanels.length - 1];
+    close(key);
+    var btn = barEl && barEl.querySelector('[data-mp="' + key + '"]');
+    if (btn) btn.focus({ preventScroll: true });
+  }
+  // A click outside the open panels closes them. The tool bar (which toggles them), the call, the clip card, notices and
+  // dialogs don't count as outside. Capture phase: a page that stops the click from bubbling can't keep a panel open.
+  var KEEP = '.mp-panel, .mp-bar, .mf-root, .ct-root, .cw-notices, dialog';
+  function onDocClick(e) {
+    if (!openPanels.length) return;
+    var t = e.target;
+    if (!t || !t.closest || !document.contains(t) || t.closest(KEEP)) return;
+    closeAll();
+  }
+  function onRoute() { closeAll(); }
+
   function init(c) {
     ctx = c;
     if (!ctx.meeting) return;
     unsub = ctx.meeting.subscribe(onMeetingChange);
     onMeetingChange();
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && openPanels.length) {
-        close(openPanels[openPanels.length - 1]);
-        e.stopPropagation();
-      }
-    });
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('click', onDocClick, true);
+    global.addEventListener('hashchange', onRoute);
   }
 
   function destroy() {
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('click', onDocClick, true);
+    global.removeEventListener('hashchange', onRoute);
     closeAll();
     removeBar();
     Object.keys(panelEls).forEach(function (k) { panelEls[k].remove(); });
