@@ -305,6 +305,9 @@
     if (!rhythmOn(rh)) return 'Off';
     return EVERY_LABEL[rh.every] + ' · ' + (Number(rh.length) / 60) + ' h · ' + (WHERE_LABEL[rh.where] || WHERE_LABEL.fog);
   }
+  /** "Plan the next session as soon as one is booked" (rhythm.early; off unless the DM switched it on). */
+  function rhythmEarly(rh) { rh = effectiveRhythm(rh); return rhythmOn(rh) && rh.early === true; }
+  var EARLY_NOTE = 'plans the next session early';
 
   /**
    * The current state of automatic scheduling, in words (outcomes only: never who can't make a time).
@@ -328,7 +331,17 @@
         !open.responses.some(function (x) { return x.userId === o.meId; })) {
       ask = { request: open, slots: open.slots.filter(function (s) { return (mine.slots || []).indexOf(s.id) >= 0; }), onlyMe: !!mine.only_me };
     }
-    if (upcoming) return { kind: 'upcoming', meeting: upcoming, text: 'Next session: ' + whenLabel(upcoming.startsAt) + '. Confirmed.', ask: ask };
+    var booked = upcoming ? 'Next session: ' + whenLabel(upcoming.startsAt) + '. Confirmed.' : '';
+    var early = rhythmEarly(rh);
+    if (upcoming && !(early && open)) {
+      // Planning early: the session after the booked one is planned once it is inside the plan-ahead window.
+      var after = !early ? '' : (rh.status === 'later' || rh.status === 'paused') && rh.plan_from
+        ? ' The scheduler starts planning the session after it on ' + shortDate(dateKey(new Date(rh.plan_from))) + '.'
+        : ' The scheduler ' + EARLY_NOTE + '.';
+      return { kind: 'upcoming', meeting: upcoming, text: booked + after, ask: ask };
+    }
+    // With a session booked (planning early), what is running is about the session after it.
+    var lead = function (t) { return upcoming ? booked + ' The session after it: ' + t.charAt(0).toLowerCase() + t.slice(1) : t; };
     if (open) {
       if (open.status === 'awaiting_confirmation' && open.proposal) {
         var slot = open.slots.find(function (s) { return s.id === open.proposal.slot_id; });
@@ -338,17 +351,17 @@
         var mineDone = open.confirmations.some(function (c) { return c.userId === o.meId && c.version === open.proposal.version; });
         return {
           kind: 'proposed', request: open, ask: ask, needsMyConfirmation: open.required.indexOf(o.meId) >= 0 && !mineDone,
-          text: 'Next session: proposed for ' + (slot ? whenLabel(slot.start, end) : 'a time') + ', waiting for ' + left + ' confirmation' + (left === 1 ? '' : 's') + '.',
+          text: (upcoming ? booked + ' The session after it: ' : 'Next session: ') + 'proposed for ' + (slot ? whenLabel(slot.start, end) : 'a time') + ', waiting for ' + left + ' confirmation' + (left === 1 ? '' : 's') + '.',
         };
       }
-      if (!open.rhythm) return { kind: 'poll', request: open, ask: ask, text: 'An availability poll is running: ' + open.title + '.' };
+      if (!open.rhythm) return { kind: 'poll', request: open, ask: ask, text: (upcoming ? booked + ' ' : '') + 'An availability poll is running: ' + open.title + '.' };
       var info = open.rhythmInfo || {};
       if (open.status === 'waiting' && info.kind === 'ask') {
         var n = Number(info.asked) || 0;
         var range = info.from && info.to ? ' between ' + dayMonth(new Date(info.from)) + ' and ' + dayMonth(new Date(info.to)) : '';
-        return { kind: 'asking', request: open, ask: ask, text: 'Nothing fits everyone' + range + ', so the scheduler asked the ' + (n === 1 ? 'person' : n + ' people') + ' who could unlock a time.' };
+        return { kind: 'asking', request: open, ask: ask, text: lead('Nothing fits everyone' + range + ', so the scheduler asked the ' + (n === 1 ? 'person' : n + ' people') + ' who could unlock a time.') };
       }
-      return { kind: 'stuck', request: open, ask: ask, text: 'Nothing fits everyone yet. ' + (o.isDm ? 'You can pick the closest time without someone, or start another round.' : 'The DM decides what happens next.') };
+      return { kind: 'stuck', request: open, ask: ask, text: lead('Nothing fits everyone yet. ' + (o.isDm ? 'You can pick the closest time without someone, or start another round.' : 'The DM decides what happens next.')) };
     }
     if (!rhythmOn(rh)) return { kind: 'off', ask: null, text: o.isDm ? 'Automatic scheduling is off. Switch it on in the scheduling settings and the next session is found from everyone\'s usual times.' : 'Automatic scheduling is off. Your usual times are still useful: the DM can switch it on.' };
     if ((rh.status === 'later' || rh.status === 'paused') && rh.plan_from) return { kind: 'later', ask: null, text: 'The scheduler starts looking for the next session on ' + shortDate(dateKey(new Date(rh.plan_from))) + '.' };
@@ -509,6 +522,6 @@
     browserZone: browserZone, dateKey: dateKey, addDaysKey: addDaysKey, zoneParts: zoneParts, zonedTime: zonedTime, cellAt: cellAt,
     personFit: personFit, planCandidates: planCandidates, pickPlan: pickPlan, isBusyOn: isBusyOn,
     summarizeWeekly: summarizeWeekly, busyLabel: busyLabel, whenLabel: whenLabel, effectiveRhythm: effectiveRhythm, rhythmOn: rhythmOn, rhythmSummary: rhythmSummary,
-    autoState: autoState, parseAvailability: parseAvailability,
+    rhythmEarly: rhythmEarly, EARLY_NOTE: EARLY_NOTE, autoState: autoState, parseAvailability: parseAvailability,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

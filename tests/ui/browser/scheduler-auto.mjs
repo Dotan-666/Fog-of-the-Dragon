@@ -18,7 +18,7 @@ const EVENINGS = { mon: { evening: 'free' }, tue: { evening: 'free' }, wed: { ev
 const MORNINGS = { mon: { morning: 'free' }, tue: { morning: 'free' }, wed: { morning: 'free' }, thu: { morning: 'free' }, fri: { morning: 'free' }, sat: { morning: 'free' }, sun: { morning: 'free' } };
 const openMeetings = async (as, extra = '') => { await go(page, q(as, extra), 'meetings'); await page.waitForSelector('[data-sa-state]', { timeout: 8000 }); await sleep(300); };
 // The scheduling settings live in Campaign Settings → Scheduling (#settings/scheduling). every 0 = switched off.
-const openScheduling = async (as, extra = '') => { await go(page, q(as, extra), 'settings/scheduling'); await page.waitForSelector('#cs-scheduling .cs-sch-state, #cs-scheduling .cv-note', { timeout: 8000 }); await sleep(300); };
+const openScheduling = async (as, extra = '') => { await go(page, q(as, extra), 'settings/scheduling'); await page.waitForSelector('#cs-scheduling .cs-sch-state, #cs-scheduling [data-cs-sch="retry"]', { timeout: 8000 }); await sleep(300); };
 const saveRhythm = async (every, length = '180') => {
   if (!(await exists('#cs-sch-form'))) await openScheduling('dm');
   await page.waitForSelector('#cs-sch-form', { timeout: 8000 });
@@ -215,6 +215,87 @@ await run('off-manual', async () => {
   // like the background job: a campaign switched off is skipped (or answers "off")
   const job = await page.evaluate(() => __mock.runScheduler());
   check('Rhythm off: the background step plans nothing', (job[A] === undefined || job[A] === 'off') && !(await state()).schedules.some(x => x.rhythm && x.campaignId === A), JSON.stringify(job));
+});
+
+// ================= Plan the next session as soon as one is booked (rhythm.early, 20261205150000) =================
+const shoot = async (name, w, open) => {
+  for (const [theme, extra] of [['dark', ''], ['light', '&theme=light']]) {
+    await page.setViewport(w === 390 ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+    await open(extra);
+    await page.screenshot({ path: `${SHOTS}/early-${name}-${w}-${theme}.png`, fullPage: true });
+    check(`Layout (${name} ${w} ${theme}): no horizontal overflow`, (await overflow()).doc <= 0, JSON.stringify(await overflow()));
+  }
+  await page.setViewport({ width: 1440, height: 900 });
+};
+await run('early', async () => {
+  await openScheduling('dm', '&reset=1');
+  await setAllTimes(['dm', 'p1', 'p2'], EVENINGS);
+  check('Early: the switch is in Settings → Scheduling, off by default, with its explanation', await exists('#cs-sch-form [name=early]') && !(await page.$eval('#cs-sch-form [name=early]', e => e.checked)) &&
+    /Plan the next session as soon as one is booked/.test(await text(page, '#cs-scheduling')) && /plan-ahead window/.test(await text(page, '#cs-scheduling')) && !/plans the next session early/.test(await text(page, '.cs-sch-state')), await text(page, '#cs-scheduling'));
+  // one session booked 5 days ahead (before anything runs the scheduler)
+  const booked = await page.evaluate(async () => { const s = new Date(Date.now() + 5 * 86400000); s.setUTCHours(19, 0, 0, 0); const r = await FogCampaignData.createMeeting(FogCampaign.id, { title: 'Session 7', startsAt: s.toISOString(), endsAt: new Date(s.getTime() + 4 * 3600000).toISOString() }); return r.meeting; });
+  await saveRhythm(2, '240');
+  let s = await state();
+  check('Early off (default): a booked session ahead blocks planning, as before', !s.schedules.some(x => x.rhythm && x.campaignId === A) && s.rhythms[A].status === 'upcoming' && s.rhythms[A].early === false, JSON.stringify(s.rhythms[A]));
+  await openMeetings('dm');
+  check('Early off: the Schedule page says the next session is confirmed, nothing about planning early', (await stateKind()) === 'upcoming' && !/early|after it/.test(await text(page, '[data-sa-state]')), await text(page, '[data-sa-state]'));
+  // switch it on
+  await openScheduling('dm');
+  await page.click('#cs-sch-form [name=early]');
+  await click('#cs-sch-form [type=submit]', 1000);
+  s = await state();
+  const r = s.schedules.find(x => x.rhythm && x.campaignId === A);
+  const from = r && new Date(r.rhythmInfo.from).getTime();
+  check('Early on: saved as early = true', s.rhythms[A].early === true, JSON.stringify(s.rhythms[A]));
+  check('Early on: the session after the booked one is planned straight away', r && ['awaiting_confirmation', 'consensus', 'waiting'].includes(r.status), JSON.stringify(r && [r.status, r.rhythmInfo]));
+  check('Early on: it starts at the booked session + every × 7 − 2 days; every offered time is after the booked one', r && Math.abs(from - (new Date(booked.startsAt).getTime() + 12 * 86400000)) < 1000 && r.slots.every(x => new Date(x.start) > new Date(booked.startsAt)), JSON.stringify(r && [r.rhythmInfo.from, booked.startsAt]));
+  await openScheduling('dm');
+  check('Early on (DM): the switch stays on and the summary mentions it', await page.$eval('#cs-sch-form [name=early]', e => e.checked) && /On · Every 2 weeks · 4 h · Meeting in the Fog · plans the next session early/.test(await text(page, '.cs-sch-state')), await text(page, '.cs-sch-state'));
+  await shoot('settings-dm', 1440, extra => openScheduling('dm', extra));
+  await shoot('settings-dm', 390, extra => openScheduling('dm', extra));
+  await openScheduling('p1');
+  check('Early on (player): the read-only summary mentions it, no switch', /plans the next session early/.test(await text(page, '.cs-sch-state')) && !(await exists('[name=early]')), await text(page, '#cs-scheduling'));
+  await shoot('settings-p1', 1440, extra => openScheduling('p1', extra));
+  await shoot('settings-p1', 390, extra => openScheduling('p1', extra));
+  // the Schedule page: the booked session, then the plan for the one after it, with Confirm
+  await openMeetings('p1');
+  const t1 = await text(page, '[data-sa-state]');
+  check('Early on (Schedule page): the booked session is confirmed and the session after it is proposed', (await stateKind()) === 'proposed' && /^Next session: .+\. Confirmed\. The session after it: proposed for /.test(t1), t1);
+  check('Early on (Schedule page): the player can confirm the session after it from the card', await exists('[data-sa="confirm"].btn-primary'));
+  const job1 = await page.evaluate(() => __mock.runScheduler());
+  check('Early on: never two requests at once (the next step says running)', job1[A] === 'running' && (await state()).schedules.filter(x => x.rhythm && x.campaignId === A).length === 1, JSON.stringify([job1, (await state()).schedules.filter(x => x.rhythm && x.campaignId === A).map(x => x.status)]));
+  await shoot('schedule-p1', 1440, extra => openMeetings('p1', extra));
+  await shoot('schedule-p1', 390, extra => openMeetings('p1', extra));
+  // everyone confirms: two sessions booked → no further plan (no loop)
+  for (const who of ['p1', 'p2', 'dm']) { await openMeetings(who); if (await exists('[data-sa="confirm"]')) await click('[data-sa="confirm"]', 800); }
+  s = await state();
+  check('Early on: everyone confirms → the session after it is booked too', s.meetings.filter(m => m.campaignId === A && m.status === 'scheduled').length === 2 && s.schedules.find(x => x.id === r.id).status === 'confirmed', JSON.stringify(s.schedules.find(x => x.id === r.id).status));
+  const job2 = await page.evaluate(() => __mock.runScheduler());
+  check('Early on: with two sessions booked, nothing more is planned (no loop)', job2[A] === 'upcoming' && (await state()).schedules.filter(x => x.rhythm && x.campaignId === A).length === 1, JSON.stringify([job2, (await state()).schedules.filter(x => x.rhythm && x.campaignId === A).map(x => x.status)]));
+  await openMeetings('p1');
+  const t2 = await text(page, '[data-sa-state]');
+  check('Early on (Schedule page): the next session is confirmed and the line says the scheduler plans early', (await stateKind()) === 'upcoming' && /Confirmed\. The scheduler plans the next session early\./.test(t2), t2);
+  // the first booked session has been played: the next plan waits until the one after the new booking is within reach
+  await openScheduling('dm');
+  const moved = await page.evaluate(async id => { const p = new Date(Date.now() - 2 * 86400000); return FogCampaignData.updateMeeting(id, { title: 'Session 7', startsAt: p.toISOString(), endsAt: new Date(p.getTime() + 4 * 3600000).toISOString() }); }, booked.id);
+  check('Early (setup): the first booked session is moved into the past by the DM', moved && moved.ok, JSON.stringify(moved));
+  await openScheduling('dm');
+  await click('#cs-sch-form [type=submit]', 1000);
+  s = await state();
+  const second = s.meetings.filter(m => m.campaignId === A && m.status === 'scheduled').sort((a, b) => a.startsAt < b.startsAt ? 1 : -1)[0];
+  check('No loop: after booking, the next earliest time moves past the new session (later, plan_from = it + 12 days − plan ahead)', s.rhythms[A].status === 'later' && Math.abs(new Date(s.rhythms[A].plan_from) - (new Date(second.startsAt).getTime() + (12 - 21) * 86400000)) < 1000 && s.schedules.filter(x => x.rhythm && x.campaignId === A).length === 1, JSON.stringify([s.rhythms[A], second.startsAt]));
+  await openMeetings('dm');
+  const t3 = await text(page, '[data-sa-state]');
+  check('Early on (Schedule page): the line says when planning the session after it starts', (await stateKind()) === 'upcoming' && /The scheduler starts planning the session after it on \w{3} \d{1,2} \w{3}\./.test(t3), t3);
+  // switched back off: as before
+  await openScheduling('dm');
+  await page.click('#cs-sch-form [name=early]');
+  await click('#cs-sch-form [type=submit]', 1000);
+  check('Early switched off: saved false; a booked session blocks planning again', (await state()).rhythms[A].early === false && (await state()).rhythms[A].status === 'upcoming', JSON.stringify((await state()).rhythms[A]));
+  // validation and permissions in the harness data layer
+  check('Early: only true or false is accepted', /either on or off/.test((await page.evaluate(async () => FogCampaignData.setScheduleRhythm(FogCampaign.id, { every: 2, length: 240, ahead: 21, notice: 3, where: 'fog', early: 'yes' }))).message || ''));
+  await openScheduling('p1');
+  check('Early: a player cannot set it', /Only the Dungeon Master/.test((await page.evaluate(async () => FogCampaignData.setScheduleRhythm(FogCampaign.id, { every: 2, length: 240, ahead: 21, notice: 3, where: 'fog', early: true }))).message || '') && (await state()).rhythms[A].early === false);
 });
 
 // ================= Feed: a suggestion to the author only =================

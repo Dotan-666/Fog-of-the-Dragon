@@ -189,7 +189,10 @@
     if (!c || c.status !== 'active' || every <= 0) return { status: 'off' };
     var now = Date.now();
     S().schedules.forEach(function (r) { if (r.campaignId === cid && r.rhythm && ['waiting', 'consensus'].indexOf(r.status) >= 0 && !r.slots.some(function (x) { return new Date(x.start) > now; })) r.status = 'expired'; });
-    if (S().meetings.some(function (m) { return m.campaignId === cid && m.status === 'scheduled' && (m.endsAt ? new Date(m.endsAt) : new Date(new Date(m.startsAt).getTime() + 3 * 3600000)) > now; })) return { status: 'upcoming' };
+    // planning early (20261205150000_schedule_plan_early.sql): one booked session doesn't block planning the one after it
+    var early = rh.early === true;
+    var booked = S().meetings.filter(function (m) { return m.campaignId === cid && m.status === 'scheduled' && (m.endsAt ? new Date(m.endsAt) : new Date(new Date(m.startsAt).getTime() + 3 * 3600000)) > now; }).length;
+    if (booked > (early ? 1 : 0)) return { status: 'upcoming' };
     if (S().schedules.some(function (r) { return r.campaignId === cid && ['waiting', 'consensus', 'awaiting_confirmation'].indexOf(r.status) >= 0; })) return { status: 'running' };
     var paused = 0;
     S().schedules.filter(function (r) { return r.campaignId === cid && r.rhythm; }).forEach(function (r) {
@@ -203,8 +206,10 @@
     var tzRow = timesRow(cid, c.ownerId);
     var tz = (tzRow && tzRow.timeZone) || ((S().memberTimes.filter(function (t) { return t.c === cid && t.timeZone; }).sort(function (a, b) { return a.updatedAt < b.updatedAt ? 1 : -1; })[0] || {}).timeZone) || 'UTC';
     var past = S().meetings.filter(function (m) { return m.campaignId === cid && ['scheduled', 'completed'].indexOf(m.status) >= 0 && new Date(m.startsAt) <= now; }).sort(function (a, b) { return a.startsAt < b.startsAt ? 1 : -1; });
+    // planning early, the booked session counts too (the earliest time is always after it)
+    var last = early ? S().meetings.filter(function (m) { return m.campaignId === cid && ['scheduled', 'completed'].indexOf(m.status) >= 0; }).sort(function (a, b) { return a.startsAt < b.startsAt ? 1 : -1; })[0] : past[0];
     var len = Number(rh.length) || 240, ahead = Number(rh.ahead) || 14, notice = Number(rh.notice) || 3;
-    var earliest = Math.max(now + notice * DAY, past[0] ? new Date(past[0].startsAt).getTime() + (every * 7 - 2) * DAY : now);
+    var earliest = Math.max(now + notice * DAY, last ? new Date(last.startsAt).getTime() + (every * 7 - 2) * DAY : now);
     if (earliest > now + ahead * DAY) return { status: 'later', plan_from: new Date(earliest - ahead * DAY).toISOString() };
     var latest = earliest + Math.min(every * 7, 14) * DAY;
     var counts = {};
@@ -464,7 +469,8 @@
     if ([1, 2, 3, 5, 7].indexOf(notice) < 0) return I.no('Choose 1, 2, 3, 5 or 7 days of notice.');
     if (['fog', 'link', 'in_person'].indexOf(where) < 0) return I.no('Choose where you meet.');
     if (where === 'link' && !/^https:\/\/\S{4,180}$/.test(o.link || '')) return I.no('The meeting link must start with https://.');
-    S().rhythms[cid] = { every: every, length: len, ahead: ahead, notice: notice, where: where, link: where === 'link' ? o.link : null, place: where === 'in_person' ? String(o.place || '').slice(0, 200) : null, title: String(o.title || 'Next session').slice(0, 120), changed_at: new Date().toISOString(), status: every === 0 ? 'off' : null };
+    if (o.early != null && typeof o.early !== 'boolean') return I.no('Planning the next session early is either on or off.');
+    S().rhythms[cid] = { every: every, length: len, ahead: ahead, notice: notice, where: where, link: where === 'link' ? o.link : null, place: where === 'in_person' ? String(o.place || '').slice(0, 200) : null, title: String(o.title || 'Next session').slice(0, 120), early: o.early === true, changed_at: new Date().toISOString(), status: every === 0 ? 'off' : null };
     var res = every === 0 ? { status: 'off' } : rhythmTick(cid, true);
     I.save();
     return I.ok({ result: res });

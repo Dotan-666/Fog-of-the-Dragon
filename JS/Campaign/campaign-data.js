@@ -465,8 +465,10 @@
    * Automatic scheduling is ON by default (owner, 2026-12-05; migration 20261205120000_schedule_rhythm_default_on.sql):
    * a campaign whose DM never chose a rhythm (nothing stored, or only the scheduler's status fields) follows these
    * defaults, exactly like private.schedule_rhythm_effective in the database. A DM's explicit "Off" (every: 0) stays off.
+   * early (migration 20261205150000_schedule_plan_early.sql): plan the next session as soon as one is booked. Absent =
+   * off, so the default and every rhythm saved before it keep waiting until the booked session has been played.
    */
-  var SCHEDULE_RHYTHM_DEFAULT = { every: 2, length: 240, ahead: 21, notice: 3, where: 'fog', title: 'Next session' };
+  var SCHEDULE_RHYTHM_DEFAULT = { every: 2, length: 240, ahead: 21, notice: 3, where: 'fog', title: 'Next session', early: false };
   /** stored rhythm (or null) → the rhythm in effect, with isDefault: true when the DM never chose one. */
   function effectiveScheduleRhythm(stored) {
     var rh = stored && typeof stored === 'object' ? stored : null;
@@ -484,7 +486,7 @@
     if (res.error) return timesFail(res.error, 'Could not load the rhythm.');
     return { ok: true, rhythm: effectiveScheduleRhythm(res.data ? res.data.schedule_rhythm : null) };
   }
-  /** r: { every: 0 | 1 | 2 | 4, length (minutes), ahead (days), notice (days), where: 'fog' | 'link' | 'in_person', link, place, title } */
+  /** r: { every: 0 | 1 | 2 | 4, length (minutes), ahead (days), notice (days), where: 'fog' | 'link' | 'in_person', link, place, title, early (boolean) } */
   async function setScheduleRhythm(campaignId, r) {
     var nr = notReady();
     if (nr) return nr;

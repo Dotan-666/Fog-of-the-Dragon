@@ -391,6 +391,9 @@ higher, the seat records it automatically and confirms "Recorded level 5". Other
 >   `20261205120000`): every 1, 2 or 4 weeks, session length, plan ahead, notice, where. The default is every 2 weeks, 4 hours,
 >   3 weeks ahead, 3 days' notice, Meeting in the Fog. A DM's explicit Off is kept. Players see a read-only summary; the Schedule
 >   page shows the state in words and links the DM to the settings.
+> - **Plan the next session as soon as one is booked** (DM switch, off by default; migration `20261205150000`): the next
+>   plan starts once the session after the booked one is inside the plan-ahead window, at most one session beyond the next.
+>   Never two plans at once.
 > - **The background step** finds the next time that fits everyone, proposes it and tells **each person individually**
 >   ("… fits your usual times. Confirm or say you can't"). "I can't make it" marks that day busy and the next time is proposed by
 >   itself. When nothing fits, only the people blocking the best 2–3 times are asked, each on their own, with one-tap answers.

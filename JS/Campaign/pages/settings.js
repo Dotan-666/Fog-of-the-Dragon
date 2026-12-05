@@ -107,7 +107,7 @@
       if (!r) return '';
       var on = Number(r.every) > 0;
       return '<p class="cs-sch-state' + (on ? ' is-on' : '') + '" role="status"><strong>' + (on ? 'On' : 'Off') + '</strong> · ' +
-        esc(on ? summary(r) + (r.isDefault ? ' (the default)' : '') : 'nothing is planned by itself. You can still schedule meetings and run polls yourself.') + '</p>';
+        esc(on ? summary(r) + (r.isDefault ? ' (the default)' : '') + (r.early === true ? ' · ' + ((M() && M().EARLY_NOTE) || 'plans the next session early') : '') : 'nothing is planned by itself. You can still schedule meetings and run polls yourself.') + '</p>';
     }
     function bodyHtml() {
       if (st.loading) return '<p class="cv-note" role="status">Loading the scheduling settings…</p>';
@@ -132,7 +132,10 @@
         '<label class="cw-field"><span>Where</span>' + sel('where', WHERE, where, dis) + '</label>' +
         '<label class="cw-field" data-cs-where="link"' + (where === 'link' ? '' : ' hidden') + '><span>Meeting link</span><input class="form-control" name="link" maxlength="190" placeholder="https://" value="' + esc(r.link || '') + '"' + dis + '></label>' +
         '<label class="cw-field" data-cs-where="in_person"' + (where === 'in_person' ? '' : ' hidden') + '><span>Usual place (shown to the party)</span><input class="form-control" name="place" maxlength="200" placeholder="e.g. Dana\'s flat" value="' + esc(r.place || '') + '"' + dis + '></label>' +
-        '</div></fieldset><p class="cw-form-error" role="alert" hidden></p>' +
+        '</div>' +
+        '<label class="cs-sch-switch"><input type="checkbox" name="early" role="switch"' + (r.early === true ? ' checked' : '') + dis + '><span><strong>Plan the next session as soon as one is booked</strong>' +
+        '<span class="cv-note">Don\'t wait until the booked session has been played: the scheduler starts finding the one after it once that time is within the plan-ahead window.</span></span></label>' +
+        '</fieldset><p class="cw-form-error" role="alert" hidden></p>' +
         (ro ? '<p class="cv-note">Restore the campaign to change its scheduling.</p>' : '<div class="cs-sch-actions"><button type="submit" class="btn btn-secondary btn-sm"' + dis + '>' + (st.saving ? 'Saving…' : 'Save scheduling') + '</button></div>') + '</form>';
     }
     function draw() {
@@ -166,7 +169,7 @@
       err.hidden = true;
       var on = f.on.checked;
       var r = { every: on ? Number(f.every.value) : 0, length: Number(f.length.value), ahead: Number(f.ahead.value), notice: Number(f.notice.value), where: f.where.value,
-        link: f.link.value.trim() || null, place: f.place.value.trim() || null, title: (st.rhythm && st.rhythm.title) || 'Next session' };
+        link: f.link.value.trim() || null, place: f.place.value.trim() || null, title: (st.rhythm && st.rhythm.title) || 'Next session', early: f.early.checked };
       st.saving = true;
       f.querySelector('[type=submit]').disabled = true;
       f.querySelector('[type=submit]').textContent = 'Saving…';
@@ -354,7 +357,13 @@
     });
 
     draw();
-    var off = ctx.on('campaign', function () { if (!busy) draw(); });
+    // A campaign update redraws the page; keep focus where it was inside the Scheduling section (it is re-attached, not rebuilt).
+    var off = ctx.on('campaign', function () {
+      if (busy) return;
+      var active = document.activeElement;
+      draw();
+      if (active && sched.el.contains(active) && document.activeElement !== active) active.focus({ preventScroll: true });
+    });
     if (membersHost && params && params.rest && params.rest[0] === 'members') global.requestAnimationFrame(function () { membersHost.scrollIntoView({ block: 'start' }); });
     if (params && params.rest && params.rest[0] === 'scheduling') global.requestAnimationFrame(function () { sched.focus(); });
     return function cleanup() { alive = false; off(); sched.destroy(); if (membersOff) membersOff(); };

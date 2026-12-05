@@ -182,7 +182,7 @@
         drawSave();
         var res = await D().saveCombat(ctx.id, M().clone(enc), version);
         if (!alive) { saving = false; return; }
-        if (res.ok) { version = res.version; saveState = { status: 'saved' }; }
+        if (res.ok) { version = res.version; saveState = { status: 'saved' }; ctx.emit('combat-changed', { source: 'page' }); } // the meeting drawer follows
         else { saveState = res.conflict ? { status: 'conflict', message: res.message } : { status: 'error', message: res.message }; dirty = false; }
       } while (dirty);
       saving = false;
@@ -2453,6 +2453,7 @@
     }
     await loadPlan();
     await load();
+    if (isDm) checkOutcome(); // a fight won or lost outside this page (the meeting drawer) ends here, as it would have
     loadRequests();
 
     var offs = [];
@@ -2467,6 +2468,9 @@
     diceWatch.observe(host.querySelector('#cb-dice'), { childList: true, subtree: true, characterData: true });
     offs.push(function () { diceWatch.disconnect(); });
     if (!isDm) offs.push(ctx.on('combat', load));
+    // The DM changed the encounter from the Meeting in the Fog drawer (Next turn, damage, healing): show it, and end the
+    // fight by itself if that change won or lost it (as any change made here does).
+    if (isDm) offs.push(ctx.on('combat-changed', function (d) { if (d && d.source === 'panel' && !saving) load().then(checkOutcome); }));
     offs.push(ctx.on('combat-request', function () { loadRequests(); }));
     var mapTimer = null;
     offs.push(ctx.on('map', function () { clearTimeout(mapTimer); mapTimer = setTimeout(loadMaps, 150); }));
