@@ -18,12 +18,15 @@ function initNotifications() {
 
   // Each kind of notification has its own colour and label (owner, 2026-12-05). The important kinds (meetings and the
   // scheduler, the campaign book) also pop up as a toast: once each, when the site opens or when they arrive.
+  // The server sends every scheduling message as "schedule"; its titles are fixed, so they split it further (owner,
+  // 2026-12-06: more colours): an answer the reader owes, a confirmed meeting, and a request that fell through.
   const KINDS = {
-    schedule: "Schedule", meeting: "Meeting", book: "Book", market: "Marketplace",
-    account: "Account", campaign: "Campaign", settings: "Settings", info: "Notice",
+    answer: "Your answer", schedule: "Schedule", confirmed: "Confirmed", problem: "Schedule change",
+    meeting: "Meeting", book: "Book", market: "Marketplace", character: "Character", account: "Account",
+    campaign: "Campaign", archive: "Archive", settings: "Settings", info: "Notice",
   };
-  const IMPORTANT = ["schedule", "meeting", "book"];
-  function kindOf(n) {
+  const IMPORTANT = ["answer", "schedule", "confirmed", "problem", "meeting", "book"];
+  function baseKind(n) {
     const k = String(n.kind || "info").toLowerCase();
     if (k === "meetings" || k === "meeting" || k === "call") return "meeting";
     if (k === "marketplace" || k === "store") return "market";
@@ -31,6 +34,17 @@ function initNotifications() {
     // Campaign notifications saved before the kind was kept: tell meetings and scheduling apart by their words.
     if (k === "campaign" && /meeting|session|time works|availability|schedul|confirm/i.test(`${n.title} ${n.message}`)) return "schedule";
     return KINDS[k] ? k : "info";
+  }
+  function kindOf(n) {
+    const k = baseKind(n);
+    const title = String(n.title || "");
+    if (k === "schedule") {
+      if (/^meeting confirmed/i.test(title)) return "confirmed";
+      if (/^(please confirm|could you make|availability needed|reminder|set your usual)/i.test(title)) return "answer";
+      if (/^(a time was declined|not this time|no answers|not confirmed in time|scheduling cancelled)/i.test(title)) return "problem";
+    }
+    if (k === "campaign" && /^(campaign (archived|restored|deleted)|your campaigns were deleted)/i.test(title)) return "archive";
+    return k;
   }
 
   function render() {
@@ -111,7 +125,10 @@ function initNotifications() {
     const fresh = store.list().filter((n) => !n.read && IMPORTANT.includes(kindOf(n)) && !seen.includes(n.id) && new Date(n.createdAt).getTime() > weekAgo).slice(0, 3);
     if (!fresh.length) return;
     fresh.reverse().forEach((n) => {
-      window.FodUI.toast(`${KINDS[kindOf(n)]}: ${n.title}${n.message ? ` — ${n.message}` : ""}`, {
+      // The kind's label leads the toast, unless the title already says it ("Meeting confirmed: …").
+      const label = KINDS[kindOf(n)];
+      const lead = String(n.title || "").toLowerCase().includes(label.toLowerCase()) ? "" : `${label}: `;
+      window.FodUI.toast(`${lead}${n.title}${n.message ? ` — ${n.message}` : ""}`, {
         kind: "info", tone: kindOf(n), duration: 12000,
         actionLabel: n.link ? "Open" : null,
         onAction: () => { store.markRead(n.id); openLink(n.link); },

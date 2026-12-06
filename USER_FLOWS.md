@@ -869,8 +869,8 @@ Encounter music autoplay is covered in journey C.
 | Scheduling: availability needed, reminders, everyone answered, please confirm, declined, confirmed, expired, not confirmed in time, cancelled | Database notifications with a link to the right page | ✅ |
 | Campaign book unlocked | Database notification | ✅ |
 | The campaign ended: choose your binding | Database notification (kind Book) once per member, sent when the DM archives the campaign; a gift copy notifies its recipient | ✅ |
-| Colour per kind | Bell items carry a coloured bar and a label: Schedule (gold), Meeting (green), Book (violet), Marketplace (blue), Account (crimson), Campaign (amber), other (grey) | ✅ |
-| Important ones as pop-ups | Unread Schedule, Meeting and Book notifications from the last 7 days pop up once (at most three) when the site opens or when they arrive, with Open | ✅ |
+| Colour per kind | Bell items carry a coloured bar and a label. Scheduling splits by what the message asks: Your answer (orange: please confirm, availability, reminders), Schedule (gold), Confirmed (green), Schedule change (red: declined, cancelled, expired). Then Meeting (cyan), Book (violet), Marketplace (blue), Character (olive), Account (pink), Campaign (indigo), Archive (slate: archived, restored, deleted), Settings and other (grey). Lighter in Dark Mode, darker in Light Mode | ✅ |
+| Important ones as pop-ups | Unread scheduling (all four colours), Meeting and Book notifications from the last 7 days pop up once (at most three) when the site opens or when they arrive, with Open | ✅ |
 | Feed unread messages | Sidebar badge (the only badge in the workspace) | ✅ |
 | A notification on a second device | Delivered once, to the first browser that fetches it | 🟡 |
 | Combat started / your turn | None outside the Combat page | 💡 |

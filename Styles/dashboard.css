@@ -424,16 +424,29 @@ button {
   color: var(--text-muted);
 }
 
-/* Notification kinds: one colour each (owner, 2026-12-05), for the bell and for the toasts. Tokens from fod-tokens.css,
-   plus a violet for the book, which the palette has no token for (lighter in Dark Mode, darker in Light Mode). */
-.notification-item, .fod-toast { --nk: var(--text-muted, #9a8f86); --nk-book: #b48ce0; }
-:root[data-theme="light"] .notification-item, :root[data-theme="light"] .fod-toast { --nk-book: #6d4a9e; }
+/* Notification kinds: one colour each (owner, 2026-12-05; more of them 2026-12-06), for the bell and for the toasts.
+   Spread around the colour wheel so neighbours differ; gold, green and blue come from fod-tokens.css, the rest are local
+   (lighter in Dark Mode, darker in Light Mode, so the labels stay readable on both). */
+.notification-item, .fod-toast {
+  --nk: var(--text-muted, #9a8f86);
+  --nk-answer: #f0883e; --nk-problem: #e8615a; --nk-account: #e27bb0; --nk-book: #b48ce0;
+  --nk-campaign: #8e95f2; --nk-meeting: #45c4d6; --nk-character: #b5c24a; --nk-archive: #9aa6b8;
+}
+:root[data-theme="light"] .notification-item, :root[data-theme="light"] .fod-toast {
+  --nk-answer: #a84f0c; --nk-problem: #b3261e; --nk-account: #a3336d; --nk-book: #6d4a9e;
+  --nk-campaign: #3e47b0; --nk-meeting: #0b6e7f; --nk-character: #5c6a0e; --nk-archive: #56627a;
+}
+.kind-answer, .tone-answer { --nk: var(--nk-answer); }
 .kind-schedule, .tone-schedule { --nk: var(--fod-gold); }
-.kind-meeting, .tone-meeting { --nk: var(--fod-success); }
+.kind-confirmed, .tone-confirmed { --nk: var(--fod-success); }
+.kind-problem, .tone-problem { --nk: var(--nk-problem); }
+.kind-meeting, .tone-meeting { --nk: var(--nk-meeting); }
 .kind-book, .tone-book { --nk: var(--nk-book); }
 .kind-market, .tone-market { --nk: var(--fod-info); }
-.kind-account, .tone-account { --nk: var(--fod-accent); }
-.kind-campaign, .tone-campaign { --nk: var(--fod-warning); }
+.kind-character, .tone-character { --nk: var(--nk-character); }
+.kind-account, .tone-account { --nk: var(--nk-account); }
+.kind-campaign, .tone-campaign { --nk: var(--nk-campaign); }
+.kind-archive, .tone-archive { --nk: var(--nk-archive); }
 .notification-item { border-left: 3px solid var(--nk); }
 .notification-item-kind {
   font-size: 0.75rem;
