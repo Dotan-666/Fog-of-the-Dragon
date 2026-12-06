@@ -236,6 +236,14 @@
     function inCall() { try { return !!(ctx.meeting && ctx.meeting.inCall && ctx.meeting.inCall()); } catch (e) { return false; } }
     function defaultPlayMode() { return inCall() ? 'online' : 'table'; }
     function playMode() { return enc && enc.playMode || (isDm ? defaultPlayMode() : 'online'); }
+    /**
+     * Online, a player's character is played from that player's own screen (owner, 2026-12-06: "don't let DM/players play
+     * other's turns"). The DM rules on what they send (Player actions waiting), adjusts hit points and conditions, and can
+     * skip a stalled turn, but doesn't play it. At the table the DM still types in what the players rolled.
+     */
+    function playerRuns(c) { return !!(isDm && c && c.kind === 'pc' && c.userId && playMode() === 'online'); }
+    /** A player: their own character, on its turn, in a running online fight (the only time they act from here). */
+    function myTurnNow(c) { return !!(!isDm && c && enc && enc.status === 'active' && !enc.paused && enc.turnId === c.id && c.userId === ctx.me.id && playMode() === 'online'); }
     function playSeg() {
       var pm = playMode();
       return '<div class="cf-seg cf-playseg" role="group" aria-label="Where is the party?">' + ['table', 'online'].map(function (k) {
@@ -720,7 +728,7 @@
       if (!enc) return null;
       if (!isDm) return enc.combatants.find(function (c) { return c.userId === ctx.me.id; }) || null;
       var o = actorId && M().find(enc, actorId);
-      if (o && !o.removed && !M().isDefeated(o)) return o;
+      if (o && !o.removed && !M().isDefeated(o) && !playerRuns(o)) return o;
       actorId = null;
       return M().currentCombatant(enc);
     }
@@ -886,11 +894,19 @@
       else if (sp) parts.push('<li>Speed <span class="cf-num">' + sp.ft + '</span> ft' + (sp.why ? ' · ' + esc(sp.why) : '') + (hasMap() ? ' <span class="cw-muted">(no token on the map)</span>' : '') + '</li>');
       var tools = '';
       if (isDm || mine) tools += mapBtn();
-      if (isDm && !archived && left != null && left > 0 && !info.moveDone) tools += '<button type="button" class="btn btn-secondary btn-sm" data-cb="move-done" title="No more movement this turn">Done moving</button>';
+      if (isDm && !archived && !playerRuns(c) && left != null && left > 0 && !info.moveDone) tools += '<button type="button" class="btn btn-secondary btn-sm" data-cb="move-done" title="No more movement this turn">Done moving</button>';
       return '<div class="cf-tracker"><ul class="cf-tracker-list" aria-label="This turn">' + parts.join('') + '</ul>' + (tools ? '<div class="cf-tracker-tools">' + tools + '</div>' : '') + '</div>';
     }
     /** A player's own requests, newest first (the automatic ones — end of turn, death save, Dash — aren't listed). */
     function myRequests(id) { return requests.filter(function (r) { return r.attackerId === id && !(r.action && SPECIAL[r.action.kind]); }).slice(-3).reverse(); }
+    /** DM, online, a player's turn: a calm waiting state instead of the steps; what they send is the DM's to rule on. */
+    function waitingHtml(c, dying) {
+      var waiting = requests.filter(function (r) { return r.status === 'pending' && r.attackerId === c.id && !(r.action && SPECIAL[r.action.kind]); }).length;
+      return '<div class="cf-note is-online cf-waiting" role="status"><p class="cf-waiting-t">' + esc(c.name) + (dying ? ' is rolling their Death Saving Throw from their own screen…' : ' is playing their turn from their own screen…') + '</p>' +
+        '<p class="cf-waiting-sub">' + (waiting ? '<a href="#cb-requests" data-cb="goto-req">' + plural(waiting, 'action') + ' waiting for your ruling</a> under "Player actions waiting".'
+          : dying ? 'The roll comes to your screen by itself. The death save boxes above stay yours to adjust.'
+          : 'What they send appears under "Player actions waiting", for you to apply or reject. Hit points and conditions stay yours to adjust.') + '</p></div>';
+    }
     /** The turn card: who acts, what the turn has used, then the three steps. */
     function turnCard(c) {
       if (!c) return '<section class="cf-turn is-empty"><p class="cf-hint">Everyone in the order is defeated or removed. Add a creature ("Add creature", after the turn order) or end the combat.</p></section>';
@@ -898,9 +914,10 @@
       var myTurn = enc.status === 'active' && enc.turnId === c.id && !enc.paused;
       var offTurn = isDm && enc.turnId !== c.id;
       var online = playMode() === 'online';
-      var canAct = isDm ? !archived && !enc.paused : mine && myTurn && online;
+      var theirs = playerRuns(c); // online, a player's character: its player plays the turn
+      var canAct = isDm ? !archived && !enc.paused && !theirs : mine && myTurn && online;
       var dyingNow = enc.turnId === c.id && M().isDying(c);
-      if (flow && flow.attackerId !== c.id) flow = null;
+      if (flow && (flow.attackerId !== c.id || theirs)) flow = null;
       var f = flow;
       var entry = isDm ? monsterEntry(c) : null;
       var exact = isDm || c.kind === 'pc';
@@ -918,8 +935,10 @@
       var body, note = '';
       if (dyingNow) {
         // A dying character's whole turn is the Death Saving Throw (the DM's box is in the head); then the turn passes.
-        body = isDm ? '' : online ? '<div class="cf-deathask"><p class="cf-note is-soon">You\'re dying. Roll your Death Saving Throw: a d20, 10 or higher succeeds; a 1 counts twice, a 20 brings you back with 1 Hit Point.</p><button type="button" class="btn btn-primary" data-cb="my-death-roll">Roll death save</button></div>'
+        body = isDm ? (theirs ? waitingHtml(c, true) : '') : online ? '<div class="cf-deathask"><p class="cf-note is-soon">You\'re dying. Roll your Death Saving Throw: a d20, 10 or higher succeeds; a 1 counts twice, a 20 brings you back with 1 Hit Point.</p><button type="button" class="btn btn-primary" data-cb="my-death-roll">Roll death save</button></div>'
           : '<p class="cf-note is-soon">You\'re dying. Roll a d20 for your Death Saving Throw and tell the Dungeon Master (10 or higher succeeds).</p>';
+      } else if (theirs) {
+        body = waitingHtml(c, false);
       } else if (mine && !online) {
         body = '<p class="cf-note is-soon">It\'s your turn. Tell the Dungeon Master what you do and roll your own dice: the DM enters the results here.</p>';
       } else if (f && f.mode === 'manual') {
@@ -931,7 +950,6 @@
           step(1, 'Choose an action', actionsBlock(c, f, canAct), chosen ? 'done' : 'now') +
           step(2, chosen && isMulti(f) ? 'Choose the targets' : 'Choose a target', chosen ? targetsBlock(c, f) : '', !chosen ? 'later' : aimed ? 'done' : 'now') +
           step(3, aimed ? (isDm ? 'Do it' : 'Roll it') : 'Do it', aimed ? resolveBlock(c, f) : '', aimed ? 'now' : 'later') + '</div>';
-        if (isDm && online && !offTurn && c.kind === 'pc' && c.userId) note = '<p class="cf-note is-online">' + esc(c.name) + ' plays this turn from their own screen. What they send appears under "Player actions waiting"; you can also play it for them here.</p>';
       }
       var foot = '';
       var info = !offTurn ? turnInfo() : null;
@@ -939,6 +957,8 @@
         var cur = M().currentCombatant(enc);
         var ready = (lastResult && lastResult.key === turnKey()) || (info && (info.acted || info.deathSave));
         foot = offTurn ? '<button type="button" class="btn btn-secondary" data-cb="act-done">Back to ' + esc(cur ? cur.name : 'the current') + '\'s turn</button>'
+          // The player plays it; a stalled turn (the player is away or stuck) can still be passed on, after a confirmation.
+          : theirs ? '<button type="button" class="btn btn-secondary cf-end" data-cb="skip" title="Pass the turn on without waiting for ' + esc(c.name) + ' (asks first)" aria-haspopup="dialog">Skip ' + esc(c.name) + '\'s turn</button>'
           : '<button type="button" class="btn ' + (ready ? 'btn-primary' : 'btn-secondary') + ' cf-end" data-cb="next" title="End this turn (N)">End ' + esc(c.name) + '\'s turn →</button>';
       } else if (mine && myTurn && online && !dyingNow) {
         foot = '<button type="button" class="btn btn-secondary cf-end" data-cb="end-my-turn" title="Tell the Dungeon Master you\'re done">End my turn</button>';
@@ -1021,7 +1041,8 @@
     /** Step 1: an action. The target picked before stays when it still fits; a lone enemy is picked for you. */
     function pickAction(actionId) {
       var actor = actorNow();
-      var act = actor ? actionsOf(actor).find(function (x) { return x.id === actionId; }) : null;
+      if (!actor || (isDm ? playerRuns(actor) : !myTurnNow(actor))) return; // nobody plays someone else's turn
+      var act = actionsOf(actor).find(function (x) { return x.id === actionId; });
       if (!act) return;
       if (flow && flow.attackerId === actor.id && flow.mode === 'attack' && flow.actionId === act.id) { flow = null; draw(); return; }
       var keep = flow && flow.attackerId === actor.id ? flow.targets.filter(function (id) { return validTarget(actor, id); }) : [];
@@ -1049,6 +1070,7 @@
     async function doIt() {
       var f = flow;
       if (!f || !f.action || !f.targets.length || busy) return;
+      if (!mayPlay(f.attackerId)) { flow = null; draw(); return; }
       var fa = f.action;
       busy = true; draw();
       try {
@@ -1129,6 +1151,8 @@
         var attacker = nameOf(r.attackerId);
         return '<li class="cw-request" data-req="' + esc(r.id) + '"><p><strong>' + esc(attacker) + '</strong> uses <strong>' + esc(a.name || 'an attack') + '</strong> on ' + esc(r.targetIds.map(nameOf).join(', ')) + '</p>' +
           '<p class="cw-muted">' + (a.attackTotal != null ? 'Attack ' + a.attackTotal + (a.d20 ? ' (d20 ' + esc(String(a.d20)) + ' ' + signed(a.bonus || 0) + ')' : '') + (a.crit ? ', critical hit' : '') + '. ' : '') + (a.damage != null ? 'Damage ' + a.damage + (a.damageType ? ' ' + esc(a.damageType) : '') + (a.damageText ? ' (' + esc(a.damageText) + ')' : '') + '. ' : '') + (a.note ? esc(a.note) : '') + '</p>' +
+          // Sent on the player's own turn (the server checks), but that turn is over now: still the DM's ruling, flagged.
+          (enc && enc.status === 'active' && enc.turnId !== r.attackerId ? '<p class="cw-muted cw-fine">Sent during ' + esc(attacker) + '\'s turn, which has ended: apply it only if it still fits.</p>' : '') +
           r.targetIds.map(function (id) {
             var t = enc && enc.combatants.find(function (x) { return x.id === id; });
             var hit = a.attackTotal == null ? true : a.crit ? true : t && t.ac != null ? a.attackTotal >= t.ac : true;
@@ -1162,7 +1186,7 @@
         (free.length && !ro ? '<select class="cw-select cw-cond-add" data-cb="addcond" data-id="' + esc(c.id) + '" aria-label="Add a condition to ' + esc(c.name) + '"><option value="">+ Condition…</option>' + free.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
         statusTags(c, active && !ro && !defeated) + (enc.turnId === c.id ? '' : deathBox(c)) + (ro ? '' : concentrationForm(c)) + '</div>' +
         (ro ? '' : '<div class="cf-inspect-tools"><label class="cf-field is-inline"><span>Initiative</span><input id="ini-' + esc(c.id) + '" class="cw-num" type="number" inputmode="numeric" data-cb="init" data-id="' + esc(c.id) + '" value="' + (c.initiative == null ? '' : c.initiative) + '" placeholder="—"></label>' +
-          (active && !defeated && enc.turnId !== c.id ? '<button type="button" class="btn btn-secondary btn-sm" data-cb="act-as" data-id="' + esc(c.id) + '" title="Use a Reaction or a Legendary Action now">Act now</button>' : '') +
+          (active && !defeated && enc.turnId !== c.id && !playerRuns(c) ? '<button type="button" class="btn btn-secondary btn-sm" data-cb="act-as" data-id="' + esc(c.id) + '" title="Use a Reaction or a Legendary Action now">Act now</button>' : '') +
           '<button type="button" class="cw-mini-btn" data-cb="hide" data-id="' + esc(c.id) + '">' + (c.hidden ? 'Reveal to players' : 'Hide from players') + '</button>' +
           '<button type="button" class="cw-mini-btn is-dmg" data-cb="remove" data-id="' + esc(c.id) + '">Remove from combat</button></div>') + '</section>';
     }
@@ -1357,7 +1381,9 @@
         (enc.paused ? '<button type="button" class="btn btn-secondary btn-sm cf-ibtn" data-cb="resume">' + ICON_PLAY + 'Resume</button>' : '') +
         mapBtn() +
         '<button type="button" class="btn btn-danger btn-sm cf-ibtn" data-cb="end" title="End the fight and review the result">' + ICON_END + 'End combat</button>' +
-        (enc.paused ? '' : '<button type="button" class="btn btn-primary cw-nextbtn" data-cb="next" title="End this turn and move to the next creature (N)" aria-keyshortcuts="N">Next turn →</button>') + '</div>';
+        // Online, on a player's turn, the player ends it ("End my turn"); the DM can only skip it, after a confirmation.
+        (enc.paused ? '' : cur && playerRuns(cur) ? '<button type="button" class="btn btn-secondary cw-nextbtn" data-cb="skip" title="Pass the turn on without waiting for ' + esc(cur.name) + ' (asks first) (N)" aria-keyshortcuts="N" aria-haspopup="dialog">Skip ' + esc(cur.name) + '\'s turn</button>'
+          : '<button type="button" class="btn btn-primary cw-nextbtn" data-cb="next" title="End this turn and move to the next creature (N)" aria-keyshortcuts="N">Next turn →</button>') + '</div>';
       return '<section class="cf-bar' + (enc.paused ? ' is-paused' : '') + '" role="status" aria-label="Current turn">' +
         '<div class="cf-round"><span>Round</span><strong>' + enc.round + '</strong></div>' +
         '<div class="cf-now"><span class="cf-eyebrow">' + esc(enc.name) + (enc.paused ? ' · <span class="cw-warn-text">Paused</span>' : '') + '</span>' +
@@ -1511,8 +1537,9 @@
       var online = playMode() === 'online';
       if (cur && curTok && mover && info && !archived) {
         if (isDm && sp && sp.modes.length > 1) ctrls += '<label class="cf-field is-inline"><span>Moves by</span><select class="cw-select" data-cb="speed-mode" aria-label="How ' + esc(cur.name) + ' moves">' + sp.modes.map(function (x) { return '<option value="' + esc(x.mode) + '"' + (x.mode === sp.mode ? ' selected' : '') + '>' + esc(x.mode) + ' ' + x.ft + ' ft</option>'; }).join('') + '</select></label>';
-        if (sp && !info.dash && !info.acted && (isDm || (online && myTurn))) ctrls += '<button type="button" class="btn btn-secondary btn-sm" data-cb="dash" title="The Dash action: extra movement equal to the Speed this turn (it uses the Action)">Dash</button>';
-        if (isDm && left != null && left > 0 && !info.moveDone) ctrls += '<button type="button" class="btn btn-secondary btn-sm" data-cb="move-done">Done moving</button>';
+        var ruled = playerRuns(cur); // online, a player's turn: Dash and Done moving are the player's to choose
+        if (sp && !info.dash && !info.acted && ((isDm && !ruled) || (online && myTurn))) ctrls += '<button type="button" class="btn btn-secondary btn-sm" data-cb="dash" title="The Dash action: extra movement equal to the Speed this turn (it uses the Action)">Dash</button>';
+        if (isDm && !ruled && left != null && left > 0 && !info.moveDone) ctrls += '<button type="button" class="btn btn-secondary btn-sm" data-cb="move-done">Done moving</button>';
       }
       // The DM: which map (when there are several), whether the players see it, and tokens for creatures that have none.
       var pick = isDm && maps.list.length > 1 ? '<select class="cw-select cf-mappick" data-cb="map-pick" aria-label="Which map">' + maps.list.map(function (x) {
@@ -1795,6 +1822,7 @@
     function applyFlow(endTurn) {
       var f = flow, a = f.action;
       var attacker = M().find(enc, f.attackerId);
+      if (!mayPlay(f.attackerId)) { flow = null; draw(); return; }
       if (!attacker || !f.targets.length) { UI().notice('Choose a target first.', 'error'); return; }
       var lastRef = enc.log[enc.log.length - 1];
       mutate(function () {
@@ -1850,6 +1878,7 @@
     }
     function applyManual(endTurn) {
       var f = flow, m = f.manual;
+      if (!mayPlay(f.attackerId)) { flow = null; draw(); return; }
       var attacker = M().find(enc, f.attackerId);
       var action = f.actionId ? actionsOf(attacker).find(function (x) { return x.id === f.actionId; }) : null;
       var name = action ? action.name : (m.name.trim() || 'an action');
@@ -1873,6 +1902,7 @@
       var f = flow;
       var me = M().find ? enc.combatants.find(function (c) { return c.id === f.attackerId; }) : null;
       if (!me || !f.targets.length) { UI().notice('Choose a target first.', 'error'); return; }
+      if (!myTurnNow(me)) { flow = null; UI().notice('Wait for your turn.', 'error'); draw(); return; } // the server refuses it too
       var a = f.action;
       var payload;
       if (manual) {
@@ -2028,16 +2058,40 @@
         return { ok: true };
       });
     }
-    function nextTurnNow() {
+    function nextTurnNow(skipped) {
       if (!isDm || archived || !enc || enc.status !== 'active') return;
       flow = null; advice = null; actorId = null;
       mutate(function () {
+        if (skipped) M().log(enc, 'The Dungeon Master skips ' + skipped.name + '\'s turn.');
         var r = M().advanceTurn(enc);
         if (!r.ok) return r;
         M().log(enc, 'Turn: ' + r.combatant.name + '.');
         turnStarted();
         return r;
       }, 'the move to the next turn');
+    }
+
+    /**
+     * Next turn (the bar, the turn card, N). Online, on a player's turn, the DM doesn't end it for them: it can only be
+     * skipped, after a confirmation, so a fight doesn't stall when a player is away (switching the Party to "At the table"
+     * is the other way: then the DM types in that player's rolls).
+     */
+    var skipAsking = false;
+    async function endOrSkipTurn() {
+      if (!isDm || archived || !enc || enc.status !== 'active' || enc.paused || skipAsking) return;
+      var cur = M().currentCombatant(enc);
+      if (!cur || !playerRuns(cur)) { nextTurnNow(); return; }
+      skipAsking = true;
+      var ok = await UI().confirm({ title: 'Skip ' + cur.name + '\'s turn?', message: cur.name + ' plays this turn from their own screen. Skip it only when the player is away or stuck: the turn passes to the next creature. Anything they already sent stays under "Player actions waiting".', confirmLabel: 'Skip the turn' });
+      skipAsking = false;
+      if (!ok || !alive || !enc || enc.status !== 'active' || enc.turnId !== cur.id) return;
+      nextTurnNow(cur);
+    }
+    /** Who may play this creature's action here: the DM any creature except, online, a player's character; a player only their own, on their turn. */
+    function mayPlay(id) {
+      var c = enc && M().find(enc, id);
+      if (!c) return false;
+      return isDm ? !playerRuns(c) : myTurnNow(c);
     }
 
     host.addEventListener('click', async function (e) {
@@ -2066,14 +2120,14 @@
       if (a === 'add-close') { addOpen = false; draw(); return; }
       if (a === 'add-open') { addOpen = !addOpen; draw(); if (!addOpen) return; var am = host.querySelector('#cf-addmid'); if (am && am.scrollIntoView) am.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); var sr = host.querySelector('#cb-search'); if (sr) sr.focus(); return; }
       if (a === 'map-toggle') { setMapOpen(!mapOpen); return; }
-      if (a === 'act-as' && isDm) { actorId = id; flow = null; advice = null; inspectId = null; draw(); var tc = host.querySelector('#cf-turn'); if (tc && tc.scrollIntoView) tc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+      if (a === 'act-as' && isDm && !playerRuns(M().find(enc, id))) { actorId = id; flow = null; advice = null; inspectId = null; draw(); var tc = host.querySelector('#cf-turn'); if (tc && tc.scrollIntoView) tc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
       if (a === 'act-done') { actorId = null; flow = null; draw(); return; }
-      if (a === 'manual') { var c1 = enc.combatants.find(function (x) { return x.id === id; }); if (c1) { startFlow(c1, null, []); draw(); } return; }
+      if (a === 'manual') { var c1 = enc.combatants.find(function (x) { return x.id === id; }); if (c1 && mayPlay(c1.id)) { startFlow(c1, null, []); draw(); } return; }
       if (a === 'flow-cancel') { flow = null; draw(); return; }
       if (a === 'dismiss-advice') { advice = null; draw(); return; }
       if (a === 'ask-foggy') {
         var c2 = enc.combatants.find(function (x) { return x.id === id; });
-        if (c2) await askFoggy(c2);
+        if (c2 && isDm && !playerRuns(c2)) await askFoggy(c2);
         return;
       }
       if (a === 'auto-stop') { if (autoRun) { autoRun.stop = true; autoRun.status = 'Stopping…'; } draw(); return; }
@@ -2087,6 +2141,7 @@
       }
       if (a === 'use-advice' && advice && advice.action) {
         var c3 = enc.combatants.find(function (x) { return x.id === id; });
+        if (!c3 || !mayPlay(c3.id)) return;
         var act3 = actionsOf(c3).find(function (x) { return x.name === advice.action; });
         if (act3) { startFlow(c3, act3.type === 'text' ? null : act3, advice.targetIds.slice()); if (act3.type === 'text') flow.actionId = act3.id; advice = null; draw(); }
         return;
@@ -2143,10 +2198,10 @@
         if (!enc || !PLAY_NAME[pm] || enc.playMode === pm) { if (enc && !enc.playMode) mutate(function () { enc.playMode = pm; return { ok: true }; }, 'where the party plays'); return; }
         mutate(function () { enc.playMode = pm; if (enc.status === 'active') M().log(enc, 'The party plays ' + (pm === 'online' ? 'online' : 'at the table') + '.'); return { ok: true }; }, 'where the party plays');
       }
-      else if (a === 'move-done') { if (enc && enc.status === 'active') { turnState().moveDone = true; persist(); draw(); checkAutoPass(); } }
+      else if (a === 'move-done') { if (enc && enc.status === 'active' && !playerRuns(M().currentCombatant(enc))) { turnState().moveDone = true; persist(); draw(); checkAutoPass(); } }
       else if (a === 'dash') {
         var dc = M().currentCombatant(enc);
-        if (!dc) return;
+        if (!dc || playerRuns(dc)) return; // online, the player takes the Dash from their own screen
         mutate(function () { var st = turnState(); if (st.dash) return { ok: false, message: dc.name + ' already took the Dash action.' }; st.dash = true; st.acted = true; M().log(enc, dc.name + ' takes the Dash action.'); return { ok: true }; }, dc.name + '\'s Dash', { pass: true });
       }
       else if (a === 'result-save') saveResult();
@@ -2338,7 +2393,7 @@
           return st;
         }, 'the start of combat');
       }
-      else if (a === 'next') nextTurnNow();
+      else if (a === 'next' || a === 'skip') endOrSkipTurn();
       else if (a === 'prev') { flow = null; actorId = null; mutate(function () { return M().previousTurn(enc); }, 'the move back a turn', { noSkip: true }); }
       else if (a === 'pause') mutate(function () { return M().pause(enc); });
       else if (a === 'resume') mutate(function () { return M().resume(enc); });
@@ -2486,7 +2541,7 @@
       if (t && (t.closest && t.closest('input, textarea, select, [contenteditable="true"], dialog'))) return;
       if (document.querySelector('dialog[open]')) return;
       var k = (e.key || '').toLowerCase();
-      if (k === 'n' && enc.status === 'active' && !enc.paused) { e.preventDefault(); nextTurnNow(); }
+      if (k === 'n' && enc.status === 'active' && !enc.paused) { e.preventDefault(); endOrSkipTurn(); }
       else if (k === 'u') { e.preventDefault(); undo(); }
     };
     document.addEventListener('keydown', onKey);

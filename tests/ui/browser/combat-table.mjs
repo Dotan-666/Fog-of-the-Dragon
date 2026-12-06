@@ -17,7 +17,10 @@
  *     Initiative with who is missing, Map; states in words; the summary line; one Start that explains what blocks it).
  *   - the Map button: the DM with any map (not shown: "Show to players", "Add tokens", free placement in setup), a player
  *     only with a shown map; in setup, in the bar and the turn card during the fight, never on the result.
- *   - the players' view, Encounters → Combat (2024 budgets), the Bestiary route, phone width, Dark and Light.
+ *   - online, nobody plays someone else's turn: the DM waits on a player's turn ("Skip <Name>'s turn", confirmed; no
+ *     "Act now" for player characters), players act only on their own turn; the Meeting in the Fog Combat drawer too.
+ *   - the players' view, Encounters → Combat (2024 budgets, every monster's stat block), the Bestiary route, phone width,
+ *     Dark and Light.
  *
  * Setup: serve the repository root over HTTP (python -m http.server 8123), then
  *   node tests/ui/browser/combat-table.mjs [screenshotDir]
@@ -392,18 +395,113 @@ await run('at the table or online', async () => {
   await go('dm&dmplan=dungeon-master');
   await tap('.cf-settings [data-cb="playmode"][data-mode="online"]');
   check('The DM switches to Online during the fight (saved and logged)', (await enc()).playMode === 'online' && /The party plays online/.test(await logText()));
-  check('Online, DM: a note says the player acts from their own screen', /plays this turn from their own screen/.test(await text('#cf-turn')));
-  const act = await page.$eval('#cf-turn .cf-act.is-attack:not([disabled])', (b) => b.dataset.action);
-  await tap(`#cf-turn [data-cb="pick-act"][data-action="${act}"]`);
-  await aim(f['Goblin Warrior']);
-  check('Online, DM: digital dice come first ("Roll & apply"), the dice boxes are one click away', await has('#cf-turn [data-cb="doit"].btn-primary') && !(await has('#cf-d20')));
-  await tap('#cf-turn [data-cb="flow-cancel"]').catch(() => {});
+  // Online, a player's turn is played from that player's screen (owner, 2026-12-06: "don't let DM/players play other's turns").
+  const turnTxt = await text('#cf-turn');
+  check('Online, DM, a player\'s turn: a waiting state names the player, no action / target / roll steps', /Brienne Ashford is playing their turn from their own screen/.test(turnTxt) && !(await has('#cf-turn [data-cb="pick-act"]')) && !(await has('#cf-turn .cf-steps')) && !(await has('#cf-turn [data-cb="manual"]')), turnTxt);
+  check('...and no "play it for them" note any more', !/play it for them/.test(turnTxt));
+  check('...the turn card offers "Skip Brienne Ashford\'s turn" (secondary), not "End"', /Skip Brienne Ashford's turn/.test(await text('#cf-turn [data-cb="skip"]')) && await has('#cf-turn [data-cb="skip"].btn-secondary') && !(await has('#cf-turn [data-cb="next"]')));
+  check('...the bar too: "Skip Brienne Ashford\'s turn" instead of "Next turn"', /Skip Brienne Ashford's turn/.test(await text('.cf-bar [data-cb="skip"]')) && !(await has('.cf-bar [data-cb="next"]')));
+  await openPanel(f['Brienne Ashford']);
+  check('...the DM keeps quick hit points and conditions for the player\'s character', await has(`#cf-inspect [data-cb="qdmg"][data-id="${f['Brienne Ashford']}"]`) && await has(`#cf-inspect [data-cb="addcond"][data-id="${f['Brienne Ashford']}"]`));
+  await openPanel(f['Tobias Vell']);
+  check('"Act now" is hidden for another player\'s character', !(await has(`#cf-inspect [data-cb="act-as"][data-id="${f['Tobias Vell']}"]`)) && await has(`#cf-inspect [data-cb="qdmg"][data-id="${f['Tobias Vell']}"]`));
+  await openPanel(f['Goblin Warrior']);
+  check('"Act now" stays for a monster', await has(`#cf-inspect [data-cb="act-as"][data-id="${f['Goblin Warrior']}"]`));
+  await tap('#cf-inspect [data-cb="inspect-close"]');
+  await page.screenshot({ path: `${SHOTS}/turns-dm-player-turn-1440-dark.png`, fullPage: true });
+  check('DM on a player\'s turn 390: no sideways scroll', (await shot('turns-dm-player-turn-390-dark', 390, 860)) <= 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go('p2');
+  await page.waitForSelector('.cf-turn.is-waiting', { timeout: 8000 }).catch(() => {});
+  check('Online, another player while it isn\'t their turn: no actions, no "End my turn"', !(await has('[data-cb="pick-act"]')) && !(await has('[data-cb="end-my-turn"]')) && !(await has('[data-cb="my-death-roll"]')) && /Your character/i.test(await text('.cf-turn')));
+  await page.screenshot({ path: `${SHOTS}/turns-player-other-turn-1440-dark.png`, fullPage: true });
+  check('Player, someone else\'s turn 390: no sideways scroll', (await shot('turns-player-other-turn-390-dark', 390, 860)) <= 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await go('p1');
+  await page.waitForSelector('[data-cb="end-my-turn"]', { timeout: 8000 }).catch(() => {}); // the turn card can draw a moment after the page
   check('Online, player: their own actions and "End my turn"', await has('.cf-turn [data-cb="pick-act"]:not([disabled])') && await has('[data-cb="end-my-turn"]'));
+  await page.screenshot({ path: `${SHOTS}/turns-player-own-turn-1440-dark.png`, fullPage: true });
+  check('Player, own turn 390: no sideways scroll', (await shot('turns-player-own-turn-390-dark', 390, 860)) <= 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go('p1');
   await tap('[data-cb="end-my-turn"]', 600);
   await go('dm&dmplan=dungeon-master');
   await sleep(600);
   check('"End my turn" is applied by the DM\'s screen', (await enc()).turnId === f['Goblin Warrior'] && /Brienne Ashford's turn ends/.test(await logText()), await logText());
+  // A monster's turn: the DM plays it as before.
+  check('Online, DM, a monster\'s turn: the action steps and "Next turn" are back', await has('#cf-turn [data-cb="pick-act"]:not([disabled])') && await has('.cf-bar [data-cb="next"].btn-primary') && !(await has('[data-cb="skip"]')));
+  const act = await page.$eval('#cf-turn .cf-act.is-attack:not([disabled])', (b) => b.dataset.action);
+  await tap(`#cf-turn [data-cb="pick-act"][data-action="${act}"]`);
+  await aim(f['Brienne Ashford']);
+  check('Online, DM: digital dice come first ("Roll & apply"), the dice boxes are one click away', await has('#cf-turn [data-cb="doit"].btn-primary') && !(await has('#cf-d20')));
+  await page.screenshot({ path: `${SHOTS}/turns-dm-monster-turn-1440-dark.png`, fullPage: true });
+  await tap('#cf-turn [data-cb="flow-cancel"]').catch(() => {});
+  check('DM on a monster\'s turn 390: no sideways scroll', (await shot('turns-dm-monster-turn-390-dark', 390, 860)) <= 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go('dm&dmplan=dungeon-master');
+  await next(500);
+  check('Next turn: Tobias Vell (another player) is up', (await enc()).turnId === f['Tobias Vell']);
+  // Skipping a stalled player's turn asks first; N asks too.
+  await page.mouse.click(5, 5).catch(() => {});
+  await page.keyboard.press('n'); await sleep(400);
+  check('N on a player\'s turn asks "Skip Tobias Vell\'s turn?" instead of ending it', /Skip Tobias Vell's turn\?/.test(await text('dialog[open]')) && (await enc()).turnId === f['Tobias Vell'], await text('dialog[open]'));
+  await page.keyboard.press('Escape'); await sleep(400);
+  check('Cancel (Escape) keeps the turn', !(await has('dialog[open]')) && (await enc()).turnId === f['Tobias Vell']);
+  await tap('#cf-turn [data-cb="skip"]', 400);
+  check('"Skip" asks first', /Skip Tobias Vell's turn\?/.test(await text('dialog[open]')));
+  await confirmIfAsked();
+  check('Confirmed: the turn passes on and the log says the DM skipped it', (await enc()).turnId === f['Brienne Ashford'] && /The Dungeon Master skips Tobias Vell's turn/.test(await logText()), await logText());
+  // Light theme: the DM on a player's turn, and that player on their own turn.
+  await go('dm&dmplan=dungeon-master&theme=light');
+  await page.screenshot({ path: `${SHOTS}/turns-dm-player-turn-1440-light.png`, fullPage: true });
+  check('DM on a player\'s turn (light) 390: no sideways scroll', (await shot('turns-dm-player-turn-390-light', 390, 860)) <= 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go('p1&theme=light');
+  await page.screenshot({ path: `${SHOTS}/turns-player-own-turn-1440-light.png`, fullPage: true });
+  check('Player, own turn (light) 390: no sideways scroll', (await shot('turns-player-own-turn-390-light', 390, 860)) <= 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go('p2&theme=light');
+  await page.screenshot({ path: `${SHOTS}/turns-player-other-turn-1440-light.png`, fullPage: true });
+  check('Player, someone else\'s turn (light) 390: no sideways scroll', (await shot('turns-player-other-turn-390-light', 390, 860)) <= 0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Table mode is unchanged: the DM types in what the player rolled.
+  await go('dm&dmplan=dungeon-master');
+  await tap('.cf-settings [data-cb="playmode"][data-mode="table"]');
+  check('At the table, a player\'s turn shows the action steps to the DM again, with "Next turn"', await has('#cf-turn [data-cb="pick-act"]:not([disabled])') && await has('.cf-bar [data-cb="next"]') && !(await has('[data-cb="skip"]')));
+  await tap('.cf-settings [data-cb="playmode"][data-mode="online"]');
+});
+
+// ---- Meeting in the Fog: the Combat drawer follows the same rule ---------------------------------------------------------
+await run('meeting combat drawer (online turns)', async () => {
+  // Brienne's turn, online (left so by the block above).
+  await go('dm&media=test&dmplan=dungeon-master', 'feed');
+  await page.waitForSelector('[data-fog="start"]:not([disabled])', { timeout: 8000 });
+  await page.click('[data-fog="start"]');
+  await page.waitForFunction(() => window.FogCampaign.meeting.state().status === 'connected', { timeout: 8000 });
+  await sleep(400);
+  await page.evaluate(() => { location.hash = '#combat'; }); await sleep(1200);
+  if (await has('[data-mf="minimize"]')) { await page.click('[data-mf="minimize"]').catch(() => {}); await sleep(200); }
+  await page.click('.mp-bar-btn[data-mp="combat"]'); await sleep(1200);
+  const b = await enc();
+  const cur = b.combatants.find((c) => c.id === b.turnId);
+  check('Drawer: on a player\'s online turn the DM sees "Skip <Name>\'s turn" (no "Next turn") and the waiting line', cur && cur.kind === 'pc' && new RegExp(`Skip ${cur.name}'s turn`).test(await text('#mp-panel-combat [data-mpc="next"]')) && /is playing their turn from their own screen/.test(await text('#mp-panel-combat')), JSON.stringify([cur && cur.name, await text('#mp-panel-combat .mp-cb-foot')]));
+  check('Drawer: quick damage and healing stay', await has('#mp-panel-combat [data-mpc="dmg"]') && await has('#mp-panel-combat [data-mpc="heal"]'));
+  await page.screenshot({ path: `${SHOTS}/turns-drawer-player-turn-1440-dark.png` });
+  await page.setViewportSize({ width: 390, height: 860 }); await sleep(500);
+  await page.screenshot({ path: `${SHOTS}/turns-drawer-player-turn-390-dark.png` });
+  await page.setViewportSize({ width: 1440, height: 900 }); await sleep(300);
+  await page.click('#mp-panel-combat [data-mpc="next"]'); await sleep(400);
+  check('Drawer: Skip asks first', new RegExp(`Skip ${cur.name}'s turn\\?`).test(await text('dialog[open]')));
+  await page.keyboard.press('Escape'); await sleep(300);
+  check('Drawer: cancel keeps the turn', (await enc()).turnId === cur.id);
+  await page.click('#mp-panel-combat [data-mpc="next"]'); await sleep(400);
+  await confirmIfAsked(); await sleep(600);
+  const a = await enc();
+  check('Drawer: confirmed, the turn passes on and the log says so', a.turnId !== cur.id && new RegExp(`The Dungeon Master skips ${cur.name}'s turn`).test(a.log.map((l) => l.text).join(' | ')));
+  const now = a.combatants.find((c) => c.id === a.turnId);
+  check('Drawer: on a monster\'s turn it is "Next turn" again', now.kind !== 'pc' ? /Next turn/.test(await text('#mp-panel-combat [data-mpc="next"]')) : true, now.name);
+  await page.screenshot({ path: `${SHOTS}/turns-drawer-monster-turn-1440-dark.png` });
+  await page.evaluate(() => window.FogCampaign.meeting.leave && window.FogCampaign.meeting.leave()).catch(() => {});
 });
 
 // ---- the setup checklist, the empty page and the Map button --------------------------------------------------------------
@@ -530,6 +628,34 @@ await run('Encounters → Combat (2024 rules)', async () => {
   await page.waitForSelector('.eb-monster-row', { timeout: 15000 });
   const tiers = await page.$$eval('.eb-budget-tier', (l) => l.map((x) => x.innerText));
   check('Encounters: a 2024 campaign shows the Low / Moderate / High budgets and says which rules it uses', tiers.length === 3 && /^Low/.test(tiers[0]) && /High/.test(tiers[2]) && /2024 rules/.test(await text('.eb-rules')), JSON.stringify(tiers));
+  await tap('.eb-monster-row');
+  // Every monster's stat block, from the catalog and from the encounter (owner, 2026-12-06).
+  check('Encounter Builder: every catalog monster has its own "Stats" button beside the row (not inside it)', (await page.$$('.eb-monster-item')).length > 0 && (await page.$$('.eb-monster-item > .eb-row-stats')).length === (await page.$$('.eb-monster-item')).length && !(await has('.eb-monster-row .eb-row-stats')));
+  check('Encounter Builder: the encounter\'s monsters have "Stats" too', await has('.eb-built-row [data-eb-stats]'));
+  const firstStats = await page.$eval('.eb-monster-item .eb-row-stats', (b) => b.dataset.ebStats);
+  const firstName = await page.$eval('.eb-monster-item .eb-row-name', (b) => b.textContent);
+  await page.focus('.eb-monster-item .eb-row-stats');
+  await page.keyboard.press('Enter'); await sleep(500);
+  check('Encounter Builder: Enter on "Stats" opens that monster\'s full stat block', (await text('dialog[open] .cmp-head h2')) === firstName && await has('dialog[open] .compendium-page .cmp-abilities'), await text('dialog[open] .cmp-head h2'));
+  check('Encounter Builder: the stat block is styled (its stylesheet is loaded) and focus is in the dialog', await has('link[href$="Dashboard/compendium.css"]') && await page.evaluate(() => !!document.activeElement.closest('dialog[open]')));
+  await page.screenshot({ path: `${SHOTS}/eb-statblock-1440-dark.png` });
+  await page.keyboard.press('Escape'); await sleep(300);
+  check('Encounter Builder: Escape closes it and focus returns to "Stats"', !(await has('dialog[open]')) && await page.evaluate((id) => document.activeElement && document.activeElement.getAttribute('data-eb-stats') === id, firstStats));
+  await tap('.eb-built-row [data-eb-stats]', 500);
+  check('Encounter Builder: "Stats" in the encounter opens the stat block; Close closes it', await has('dialog[open] .cmp-head') && await (async () => { await tap('dialog[open] [data-dialog-close]'); return !(await has('dialog[open]')); })());
+  for (const [theme, w, h] of [['dark', 390, 860], ['light', 1440, 900], ['light', 390, 860]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await go(`dm&dmplan=warlord${theme === 'light' ? '&theme=light' : ''}`, 'encounterBuilder');
+    await page.waitForSelector('.eb-row-stats', { timeout: 15000 });
+    await tap('.eb-monster-item .eb-row-stats', 600);
+    check(`Encounter Builder stat block (${theme}) ${w}: opens without sideways scroll`, await has('dialog[open] .cmp-head') && (await overflow()) <= 0);
+    await page.screenshot({ path: `${SHOTS}/eb-statblock-${w}-${theme}.png` });
+    await page.keyboard.press('Escape'); await sleep(200);
+    if (w === 390) await page.screenshot({ path: `${SHOTS}/eb-list-${w}-${theme}.png`, fullPage: true });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go('dm&dmplan=warlord', 'encounterBuilder');
+  await page.waitForSelector('.eb-monster-row', { timeout: 15000 });
   await tap('.eb-monster-row');
   await tap('[data-eb="to-combat"]', 1500);
   check('Encounters: Add to Combat works from this page and links to Combat', await has('.eb-sent a[href="#combat"]'), await text('.eb-encounter'));

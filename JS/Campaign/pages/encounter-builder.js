@@ -9,6 +9,7 @@
  *     multiplied by the number of monsters (×1, ×1.5, ×2, ×2.5, ×3, ×4; one step higher for fewer than 3 characters,
  *     one step lower for 6 or more). Below Easy it is "Trivial".
  * The page always says which rules it used. FogEncounterBudget.evaluate() is pure (unit tested).
+ * Every monster (in the catalog and in the encounter) has "Stats": its full stat block in a dialog (FogCompendiumRender).
  */
 (function (global) {
   'use strict';
@@ -208,6 +209,40 @@
       });
     }
 
+    // ---- a monster's full stat block, in a dialog (the renderer Monsters & Spells and Combat use) ----
+    function entryOf(m) { return m ? monsters.find(function (x) { return x.id === m.id; }) || null : null; }
+    function hasStats(m) { return !!entryOf(m); }
+    function statsBtn(m, cls) {
+      return '<button type="button" class="' + cls + '" data-eb-stats="' + esc(m.id) + '" aria-haspopup="dialog" aria-label="Stat block: ' + esc(m.name) + '" title="See ' + esc(m.name) + '\'s stat block">Stats</button>';
+    }
+    // The stat block's styles (Styles/Dashboard/compendium.css, scoped to .compendium-page) aren't part of this route:
+    // added the first time a stat block opens, removed when the page closes.
+    var addedStyle = null, styleReady = null;
+    function ensureStatStyle() {
+      if (styleReady) return styleReady;
+      if (document.querySelector('link[href$="Dashboard/compendium.css"]')) return (styleReady = Promise.resolve());
+      addedStyle = document.createElement('link');
+      addedStyle.rel = 'stylesheet';
+      addedStyle.href = '../Styles/Dashboard/compendium.css';
+      addedStyle.setAttribute('data-eb-style', '');
+      styleReady = new Promise(function (done) { addedStyle.onload = done; addedStyle.onerror = done; setTimeout(done, 1500); }); // never blocks for long
+      document.head.appendChild(addedStyle);
+      return styleReady;
+    }
+    async function showStats(id, opener) {
+      var entry = entryOf({ id: id });
+      if (!entry || !global.FogCompendiumRender) { UI().notice('This stat block couldn\'t be shown.', 'error'); return; }
+      await ensureStatStyle();
+      if (!alive || document.querySelector('dialog.cw-dialog[aria-label$=" stat block"]')) return;
+      var d = UI().dialog('<div class="cw-dialog-body compendium-page cw-statblock">' + global.FogCompendiumRender.monster(entry) +
+        '<div class="cw-dialog-actions"><a class="btn btn-secondary btn-sm" href="#bestiary/monster/' + encodeURIComponent(entry.key) + '">Open in the Bestiary</a><button type="button" class="btn btn-primary btn-sm" data-dialog-close>Close</button></div></div>',
+        { label: entry.name + ' stat block', onClose: function () { if (opener && document.contains(opener)) opener.focus(); } });
+      d.el.classList.add('cw-dialog-wide');
+      d.el.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) d.close(); });
+      var close = d.el.querySelector('[data-dialog-close]');
+      if (close) close.focus();
+    }
+
     function addMonster(m) {
       var existing = built.find(function (b) { return b.monster.id === m.id; });
       if (existing) { existing.count++; } else { built.push({ monster: m, count: 1 }); }
@@ -261,6 +296,7 @@
                 (b.monster.imageUrl ? '<img class="eb-built-img" src="' + esc(b.monster.imageUrl) + '" alt="" loading="lazy">' : '<span class="eb-built-ph"></span>') +
                 '<div class="eb-built-info"><strong>' + esc(b.monster.name) + '</strong><span class="cw-muted">CR ' + esc(b.monster.cr) + ' &middot; ' + (b.monster.xp || 0) + ' XP</span></div>' +
                 '<span class="eb-built-count">&times;' + b.count + '</span>' +
+                (hasStats(b.monster) ? statsBtn(b.monster, 'btn btn-secondary btn-sm eb-stats') : '') +
                 '<button type="button" class="btn btn-secondary btn-sm" data-eb-add="' + esc(b.monster.id) + '">+</button>' +
                 '<button type="button" class="btn btn-secondary btn-sm" data-eb-remove="' + esc(b.monster.id) + '">&minus;</button>' +
                 '</div>';
@@ -305,13 +341,14 @@
         '</div>' +
         '<div class="eb-list">' +
         (suggestions.length === 0 ? '<p class="cw-muted">No monsters match your filters within budget.</p>' : suggestions.map(function (m) {
-          return '<button type="button" class="eb-monster-row" data-eb-pick="' + esc(m.id) + '">' +
+          // The row adds the monster; "Stats" beside it opens its stat block (two buttons, never one inside the other).
+          return '<div class="eb-monster-item"><button type="button" class="eb-monster-row" data-eb-pick="' + esc(m.id) + '" aria-label="Add ' + esc(m.name) + ' (CR ' + esc(m.cr) + ', ' + (m.xp || 0) + ' XP)">' +
             (m.imageUrl ? '<img class="eb-row-img" src="' + esc(m.imageUrl) + '" alt="" loading="lazy">' : '<span class="eb-row-ph"></span>') +
             '<span class="eb-row-name">' + esc(m.name) + '</span>' +
             '<span class="eb-row-meta">' + esc(m.size + ' ' + m.type) + '</span>' +
             '<span class="eb-row-cr">CR ' + esc(m.cr) + '</span>' +
             '<span class="eb-row-xp">' + (m.xp || 0) + ' XP</span>' +
-            '</button>';
+            '</button>' + statsBtn(m, 'eb-row-stats') + '</div>';
         }).join('')) +
         '</div></section></div>';
 
@@ -337,6 +374,8 @@
       if (crMaxEl) crMaxEl.addEventListener('change', function () { filterCrMax = this.value; draw(); });
 
       page.addEventListener('click', function (e) {
+        var st = e.target.closest('[data-eb-stats]');
+        if (st) { showStats(st.dataset.ebStats, st); return; }
         var pick = e.target.closest('[data-eb-pick]');
         if (pick) {
           var m = monsters.find(function (x) { return x.id === pick.dataset.ebPick; });
@@ -409,7 +448,7 @@
     }
 
     draw();
-    return function () { alive = false; };
+    return function () { alive = false; if (addedStyle) { addedStyle.remove(); addedStyle = null; styleReady = null; } };
   }
 
   global.FogCampaignPages = global.FogCampaignPages || {};

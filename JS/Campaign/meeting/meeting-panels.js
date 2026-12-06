@@ -140,7 +140,8 @@
 
   // ---------------------------------------------------------------------------------------------------------------------
   // Combat: the campaign's current encounter, through the same session, model and data calls as the Combat page.
-  // DM: the full encounter (round, turn, order, HP, conditions), Next turn and quick damage / heal. Players: the public view
+  // DM: the full encounter (round, turn, order, HP, conditions), Next turn (online, on a player's turn: "Skip <Name>'s
+  // turn", confirmed) and quick damage / heal. Players: the public view
   // the Combat page shows them (no monster numbers, no hidden creatures), read-only.
   // Live: Realtime ('combat') and the Combat page in this tab ('combat-changed'); the drawer tells the page when it saved.
   // ---------------------------------------------------------------------------------------------------------------------
@@ -217,6 +218,10 @@
       return list.length ? '<span class="mp-chips">' + list.map(function (n) { return '<span class="mp-chip">' + esc(n) + '</span>'; }).join('') + '</span>' : '';
     }
     function isDown(c) { return isDm ? M.isDefeated(c) : !!c.defeated; }
+    // Online (the Combat page's rule), a player's character is played from that player's own screen: the DM doesn't end
+    // the turn for them, only skips a stalled one, after a confirmation. Quick damage and healing stay (DM adjustments).
+    function playMode() { return enc.playMode || (ctx.meeting && ctx.meeting.inCall && ctx.meeting.inCall() ? 'online' : 'table'); }
+    function playerRuns(c) { return !!(isDm && c && c.kind === 'pc' && c.userId && playMode() === 'online'); }
 
     function row(c, curId, nextId) {
       var exact = isDm || c.kind === 'pc';
@@ -288,6 +293,7 @@
         if (checks.length) html += '<div class="mp-callout"><p>Waiting on the Combat page:</p><ul>' + checks.join('') + '</ul></div>';
         var autoTurn = cur && cur.kind !== 'pc' && enc.autoMode === 'auto' && autoAllowed;
         if (autoTurn) html += '<p class="mp-hint">Full Auto plays this monster\'s turn on the Combat page.</p>';
+        if (playerRuns(cur) && !enc.paused) html += '<p class="mp-hint mp-cb-waiting" role="status">' + esc(cur.name) + ' is playing their turn from their own screen…</p>';
       } else {
         var me = enc.combatants.find(function (c) { return c.userId === ctx.me.id; });
         if (me && me.id === curId) html += '<p class="mp-callout is-alert" role="status">It\'s your turn. Act from the Combat page.</p>';
@@ -308,7 +314,10 @@
         }
       }
 
-      html += '<div class="mp-cb-foot">' + (isDm && !archived && !enc.paused ? '<button type="button" class="btn btn-primary btn-sm" data-mpc="next"' + (busy ? ' disabled' : '') + ' aria-keyshortcuts="N">Next turn →</button>' : '') +
+      var skip = playerRuns(cur);
+      html += '<div class="mp-cb-foot">' + (isDm && !archived && !enc.paused ? (skip
+        ? '<button type="button" class="btn btn-secondary btn-sm" data-mpc="next"' + (busy ? ' disabled' : '') + ' aria-haspopup="dialog" title="Pass the turn on without waiting for ' + esc(cur.name) + ' (asks first)">Skip ' + esc(cur.name) + '\'s turn</button>'
+        : '<button type="button" class="btn btn-primary btn-sm" data-mpc="next"' + (busy ? ' disabled' : '') + ' aria-keyshortcuts="N">Next turn →</button>') : '') +
         openBtn('Open full Combat') + '</div>' + saveLine();
       root.innerHTML = html;
       var hp = root.querySelector('[data-mpc-hp]');
@@ -340,9 +349,13 @@
     function actionsOf(c) { try { return global.FogCombatActions ? global.FogCombatActions.forCombatant(c, ctx) : []; } catch (e) { return []; } }
     /** Next turn, as the Combat page's Next turn does it: creatures that can't act are passed (logged), the turn is logged,
      *  and a monster starting its turn rolls its recharges (unless Full Auto plays it, which rolls them itself). */
-    function nextTurn() {
+    function nextTurn(skipped) {
       change(function (e) {
         if (e.status !== 'active' || e.paused) return { ok: false, message: 'The fight isn\'t running.' };
+        if (skipped) {
+          if (e.turnId !== skipped.id) return { ok: false, message: 'The turn already moved on.' };
+          M.log(e, 'The Dungeon Master skips ' + skipped.name + '\'s turn.');
+        }
         var r = M.advanceTurn(e);
         if (!r.ok) return r;
         M.log(e, 'Turn: ' + r.combatant.name + '.');
@@ -352,6 +365,18 @@
         selId = null;
         return r;
       });
+    }
+    /** Next turn; on a player's online turn, "Skip <Name>'s turn" with a confirmation (the same rule as the Combat page). */
+    var asking = false;
+    async function askNext() {
+      if (!enc || asking) return;
+      var cur = M.currentCombatant(enc);
+      if (!playerRuns(cur)) { nextTurn(); return; }
+      var UI = global.FogCampaignUI;
+      asking = true;
+      var ok = UI && UI.confirm ? await UI.confirm({ title: 'Skip ' + cur.name + '\'s turn?', message: cur.name + ' plays this turn from their own screen. Skip it only when the player is away or stuck: the turn passes to the next creature.', confirmLabel: 'Skip the turn' }) : false;
+      asking = false;
+      if (ok && alive) nextTurn(cur);
     }
     function hitPoints(kind) {
       var input = root.querySelector('[data-mpc-hp]');
@@ -371,7 +396,7 @@
       if (a === 'open') openFull('combat');
       else if (a === 'reload') { loaded = false; draw(); load(); }
       else if (a === 'select') { var id = b.getAttribute('data-id'); selId = selId === id ? null : id; save = { status: 'idle', message: '' }; draw(); var hp = root.querySelector('[data-mpc-hp]'); if (hp && selId) hp.focus({ preventScroll: true }); }
-      else if (a === 'next') nextTurn();
+      else if (a === 'next') askNext();
       else if (a === 'dmg' || a === 'heal') hitPoints(a);
     });
     root.addEventListener('keydown', function (e) {
