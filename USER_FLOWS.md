@@ -208,6 +208,8 @@ modes and Logbook extras.
 
 > **Built 2026-12-04:** Create Campaign now asks for four things (name, adventure, party size to start, rules edition) and folds the rest under "More settings"; the stale plan list is gone. After creating, the Overview banner shows the invite code with a Copy button while seats are open. Still as "Today": the adventure is required (A-D1), and there is no checklist or dialog.
 
+> **Built 2026-12-06:** Create Campaign asks only for the name, party size and an optional cover; the rest starts with defaults (an empty draft adventure named after the campaign, starting level 1, private, 2024 rules, homebrew) and the DM lands in **Campaign Settings**, where a one-time note links to the invite code and every other field can be changed.
+
 **Goal:** a DM gets a campaign workspace and invites friends. **Entry:** Dashboard → Campaigns → Create campaign.
 
 **Today** (`Pages/Dashboard/create-campaign.html`, `JS/Dashboard/create-campaign.js`)
@@ -296,7 +298,7 @@ making `adventure_id` optional at creation needs a database change and owner app
 
 | # | Who | Where | Step | Result → next | Status |
 |---|---|---|---|---|---|
-| 1 | DM | Campaign → Settings (bar button, hidden route) | Edits name, description, cover, visibility, people needed, the adventure, plan features | Saved through `FogCampaignStore`; the database enforces permissions | ✅ |
+| 1 | DM | Campaign → Settings (bar button, hidden route) | Edits name, description, cover, people needed, the adventure, rules edition, content source, plan features. There is no visibility setting: every campaign is private and players join with the invite code (owner, 2026-12-06) | Saved through `FogCampaignStore`; the database enforces permissions | ✅ |
 | 2 | DM | Dashboard card menu | **Archive** | Immediate; no confirmation, no Undo | 🟡 |
 | 3 | DM | Dashboard card menu / Settings | **Delete** | Native browser `confirm()` | 🟡 |
 | 4 | Anyone | Archived campaign | Opens it | Read-only banner; DM: restore in Settings | ✅ |
@@ -397,6 +399,7 @@ higher, the seat records it automatically and confirms "Recorded level 5". Other
 > - **The background step** finds the next time that fits everyone, proposes it and tells **each person individually**
 >   ("… fits your usual times. Confirm or say you can't"). "I can't make it" marks that day busy and the next time is proposed by
 >   itself. When nothing fits, only the people blocking the best 2–3 times are asked, each on their own, with one-tap answers.
+>   Since 2026-12-06 (migration `20261206120000`) each question is about **one time** ("Could you make it?": Yes, I can / No, I can't); a "no" brings the next best time about an hour later, a "yes" or the last "no" ends it.
 > - **Feed hints**: phrase matching in the browser ("away 20–27 Dec", "can't make Friday") offers the author alone a one-tap
 >   "Mark those days busy?"; nothing changes by itself.
 > - The DM's own requests ("Find a time") work as before.

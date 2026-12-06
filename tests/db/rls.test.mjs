@@ -2064,3 +2064,85 @@ test('Map images: members read the campaign’s maps folder, only the DM uploads
   assert.equal((await as(w.outsider, `select count(*)::int as n from storage.objects where name = $1`, [name])).rows[0].n, 0);
   assert.match((await as(w.dm, `insert into storage.objects (bucket_id, name) values ('campaign-memories', $1)`, [`${w.id}/maps/../x.jpg`])).error, /row-level security/);
 });
+
+test('Scheduler: a member is asked about one time at a time; "no" waits an hour for the next; "yes" or the last "no" is final', async () => {
+  const grid = (v) => JSON.stringify(Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, { morning: v, afternoon: v, evening: v, night: v }])));
+  const setUp = async (tag) => {
+    const w = await workspace(tag);
+    assert.ok(!(await as(w.dm, 'select public.save_schedule_times($1, $2::jsonb, $3::jsonb, $4)', [w.id, grid('free'), '[]', 'UTC'])).error);
+    assert.ok(!(await as(w.p, 'select public.save_schedule_times($1, $2::jsonb, $3::jsonb, $4)', [w.id, grid('no'), '[]', 'UTC'])).error);
+    assert.ok(!(await as(w.dm, 'select public.set_schedule_rhythm($1, $2::jsonb)', [w.id, JSON.stringify({ every: 1, length: 240, ahead: 14, notice: 3, where: 'fog' })])).error);
+    await db.query('select private.schedule_rhythm_tick($1, true)', [w.id]);
+    return w;
+  };
+  const ask = async (w) => (await db.query('select ask from public.campaign_member_times where campaign_id = $1 and user_id = $2', [w.id, w.p])).rows[0].ask;
+  const asks = async (w) => (await db.query(`select title, body from public.campaign_notifications where campaign_id = $1 and user_id = $2 and title like 'Could you make%' order by created_at, title`, [w.id, w.p])).rows;
+  const answer = (w, rid, slots) => as(w.p, 'select public.answer_schedule_ask($1, $2) as s', [rid, slots]);
+  const responded = async (w, rid) => (await db.query('select availability from public.campaign_schedule_responses where request_id = $1 and user_id = $2', [rid, w.p])).rows[0] || null;
+  const due = (w) => db.query(`update public.campaign_member_times set ask = jsonb_set(ask, '{next_at}', to_jsonb(now() - interval '1 minute')) where campaign_id = $1 and user_id = $2`, [w.id, w.p]);
+
+  // "No", then "yes" to the next time.
+  const w = await setUp('ask1');
+  let a = await ask(w);
+  const rid = a.request_id;
+  assert.equal(a.slots.length, 1, 'one time per question');
+  assert.ok(a.queue.length >= 1, 'the other times wait in the queue');
+  const all = [a.slots[0], ...a.queue];
+  let n = await asks(w);
+  assert.equal(n.length, 1, 'one message');
+  assert.match(n[0].title, /^Could you make it\? /);
+  assert.match(n[0].body, /works for everyone else\. Could you make it\?$/);
+  assert.equal((await answer(w, rid, [])).error, undefined);
+  a = await ask(w);
+  assert.deepEqual(a.slots, [], 'waiting for the next question');
+  assert.deepEqual(a.declined, [all[0]]);
+  assert.ok(a.next_at && !a.answered_at, 'the next question is due later; not answered yet');
+  assert.equal(await responded(w, rid), null, 'nothing recorded while times are left');
+  await answer(w, rid, []);
+  assert.deepEqual((await ask(w)).declined, [all[0]], 'a second "no" while waiting changes nothing');
+  assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 0, 'not before the hour has passed');
+  await due(w);
+  assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 1);
+  a = await ask(w);
+  assert.deepEqual(a.slots, [all[1]], 'the next best time');
+  assert.equal(a.next_at, undefined);
+  n = await asks(w);
+  assert.equal(n.length, 2, 'a second message, an hour later');
+  assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 0, 'asked once');
+  assert.equal((await answer(w, rid, [all[1]])).error, undefined);
+  a = await ask(w);
+  assert.ok(a.answered_at && a.queue.length === 0, '"yes" is final');
+  assert.deepEqual(Object.keys((await responded(w, rid)).availability), [all[1]]);
+  await due(w);
+  assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 0, 'nothing more after "yes"');
+  assert.equal((await asks(w)).length, 2);
+
+  // "No" to every time: the last "no" is final; a time already past is skipped.
+  const v = await setUp('ask2');
+  let b = await ask(v);
+  const rid2 = b.request_id;
+  const left = b.queue.length;
+  for (let i = 0; i < left; i += 1) {
+    await answer(v, rid2, []);
+    await due(v);
+    assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 1);
+  }
+  await answer(v, rid2, []);
+  b = await ask(v);
+  assert.ok(b.answered_at, 'the last "no" is final');
+  assert.deepEqual((await responded(v, rid2)).availability, {}, 'no time recorded as possible');
+
+  // Closed or archived: no more questions. Old-style asks (no queue) answer several times at once, as before.
+  const u = await setUp('ask3');
+  const c = await ask(u);
+  await answer(u, c.request_id, []);
+  await db.query(`update public.campaign_schedule_requests set status = 'cancelled' where id = $1`, [c.request_id]);
+  await due(u);
+  assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 0, 'a cancelled plan asks nothing more');
+  await db.query(`update public.campaign_schedule_requests set status = 'waiting' where id = $1`, [c.request_id]);
+  const ids = [c.slots[0] || c.declined[0], ...c.queue];
+  await db.query(`update public.campaign_member_times set ask = jsonb_build_object('request_id', $3::text, 'round', 1, 'slots', $4::jsonb, 'fits', '[]'::jsonb, 'only_me', true, 'asked_at', now()) where campaign_id = $1 and user_id = $2`, [u.id, u.p, c.request_id, JSON.stringify(ids)]);
+  assert.equal((await answer(u, c.request_id, ids.slice(0, 2))).error, undefined);
+  assert.equal(Object.keys((await responded(u, c.request_id)).availability).length, 2, 'old-style asks answer several times at once');
+  assert.match((await as(u.p, 'select private.schedule_ask_next()')).error, /permission denied/, 'the background step is not callable by people');
+});

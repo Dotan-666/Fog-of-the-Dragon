@@ -14,241 +14,58 @@
       <span>Back to Campaigns</span>
     </a>
     <h1 class="page-title">Create campaign</h1>
-    <p class="page-subtitle">Name it, pick the adventure, and invite your players. The rest can wait.</p>
+    <p class="page-subtitle">A name and a party size are enough to begin. The rest can wait.</p>
   </header>
 
   <!-- Main Content Area / Form Shell -->
   <main class="create-campaign-main">
     <form class="create-campaign-form" onsubmit="event.preventDefault();">
 
-      <!-- The essentials: enough to create the campaign and invite the party -->
+      <!-- Only what a campaign needs to exist; everything else starts from defaults and is changed in Campaign Settings -->
       <section class="form-card">
-        <div class="card-header">
-          <div class="card-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-            </svg>
-          </div>
-          <div>
-            <h2 class="card-title">Your campaign</h2>
-            <p class="card-desc">Only these are needed now. Everything can be changed later in Campaign Settings.</p>
-          </div>
-        </div>
-
         <div class="card-body">
           <!-- Campaign Name -->
           <div class="form-group">
             <label for="campaign-name" class="form-label">
               Campaign name <span class="form-req">(required)</span>
             </label>
-            <input type="text" id="campaign-name" class="form-control" placeholder="The Ashen Crown" required autocomplete="off">
-          </div>
-
-          <!-- Adventure (required): the written adventure this campaign runs -->
-          <div class="form-group campaign-adventure-group">
-            <label for="campaign-adventure" class="form-label">
-              Adventure <span class="form-req">(required)</span>
-            </label>
-            <p class="campaign-adventure-help">Every campaign runs one of your adventures from Adventures. Only you can read it; players never see it.</p>
-            <div class="campaign-adventure-row">
-              <select id="campaign-adventure" class="form-control" required disabled>
-                <option value="">Loading your adventures…</option>
-              </select>
-              <button type="button" class="btn btn-secondary" id="campaign-adventure-new-toggle" aria-expanded="false" aria-controls="campaign-adventure-new">+ New adventure</button>
-            </div>
-            <div class="campaign-adventure-new" id="campaign-adventure-new" hidden>
-              <label for="campaign-adventure-new-title" class="form-label">Title of the new adventure</label>
-              <div class="campaign-adventure-row">
-                <input type="text" id="campaign-adventure-new-title" class="form-control" maxlength="100" placeholder="e.g. The Sunken Bell of Arnholt" autocomplete="off">
-                <button type="button" class="btn btn-primary" id="campaign-adventure-new-create">Create adventure</button>
-              </div>
-              <p class="campaign-adventure-help">It starts as an empty draft in Adventures. Write it whenever you like; it's private to you.</p>
-            </div>
-            <p class="campaign-adventure-message" id="campaign-adventure-message" role="status" hidden></p>
+            <input type="text" id="campaign-name" class="form-control" placeholder="The Ashen Crown" required maxlength="80" autocomplete="off">
           </div>
 
           <!-- How many people the party needs before the campaign can start (the plan sets the maximum) -->
-          <div class="form-row">
-            <div class="form-group col-half">
-              <label for="required-players" class="form-label">Party size to start</label>
-              <input type="number" id="required-players" class="form-control" min="1" max="5" value="4" aria-describedby="required-players-help">
-              <p class="tier-note" id="required-players-help">Counts everyone, including you. <span id="required-players-limit"></span></p>
+          <div class="form-group cc-party">
+            <label for="required-players" class="form-label">
+              Party size <span class="form-req">(required)</span>
+            </label>
+            <input type="number" id="required-players" class="form-control" min="1" max="5" value="4" required inputmode="numeric" aria-describedby="required-players-help">
+            <p class="tier-note" id="required-players-help">Counts everyone, including you. <span id="required-players-limit"></span></p>
+          </div>
+
+          <!-- Cover image (optional): click, drop or press Enter/Space on the dropzone -->
+          <div class="form-group">
+            <span class="form-label" id="cover-image-label">Cover image <span class="form-req">(optional)</span></span>
+            <div class="image-upload-area">
+              <input type="file" id="cover-image-upload" class="file-input-hidden" accept="image/*" disabled>
+              <div class="upload-dropzone" aria-labelledby="cover-image-label" aria-describedby="cover-image-hint">
+                <div class="upload-icon-wrapper">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                </div>
+                <div class="upload-text-content">
+                  <span class="upload-title">Choose cover artwork</span>
+                  <span class="upload-subtitle">Drag and drop artwork here or click to browse</span>
+                  <span class="upload-hint" id="cover-image-hint">PNG, JPG, or WEBP up to 5MB (16:9 recommended)</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- Rules edition (D&D 5e 2024 or 2014). 2014 is enabled by create-campaign.js once FogEditions marks it available. -->
-          <div class="form-group">
-            <label for="rules-edition" class="form-label">Rules edition</label>
-            <select id="rules-edition" class="form-control">
-              <option value="5e-2024" selected>D&amp;D 5e (2024 rules)</option>
-              <option value="5e-2014" disabled>D&amp;D 5e (2014 rules): coming soon</option>
-            </select>
-            <span class="type-desc">Characters must be built with the same edition to join. You can change it until the first character joins.</span>
-          </div>
+          <p class="cc-defaults-note">Everything else starts with sensible defaults, including an empty draft adventure named after the campaign. Change any of it in the campaign's Settings right after.</p>
         </div>
       </section>
-
-      <!-- Everything else is optional and closed until wanted -->
-      <details class="form-card cc-more">
-        <summary class="cc-more-summary">
-          <span class="card-title">More settings</span>
-          <span class="card-desc">Description, content source, starting level, privacy and cover image. All optional.</span>
-        </summary>
-        <div class="card-body">
-          <!-- Short Description -->
-          <div class="form-group">
-            <label for="campaign-description" class="form-label">Short description</label>
-            <textarea id="campaign-description" class="form-control form-textarea" rows="3" placeholder="Describe the world, story, or premise of your campaign..."></textarea>
-          </div>
-
-          <!-- Content Source Selection (Homebrew vs Existing Campaign) -->
-          <div class="form-group">
-            <label class="form-label">Content source</label>
-            <div class="type-selector-grid">
-              <label class="type-option-card">
-                <input type="radio" name="campaignSource" value="homebrew" checked class="type-radio">
-                <div class="type-option-content">
-                  <div class="type-option-header">
-                    <span class="type-title">Homebrew Campaign</span>
-                  </div>
-                  <span class="type-desc">Custom lore, original modules, and custom worldbuilding created by you.</span>
-                </div>
-              </label>
-
-              <label class="type-option-card">
-                <input type="radio" name="campaignSource" value="existing" class="type-radio">
-                <div class="type-option-content">
-                  <div class="type-option-header">
-                    <span class="type-title">Existing Campaign</span>
-                  </div>
-                  <span class="type-desc">Select a pre-made adventure or published setting module.</span>
-                </div>
-              </label>
-            </div>
-
-            <!-- Options for Existing Campaign -->
-            <div class="existing-campaign-options">
-              <p class="existing-campaign-intro">Find a published adventure in the Community Marketplace, add it to your Adventures from My library, then choose it under Adventure below.</p>
-              <div class="existing-campaign-actions">
-                <a class="btn btn-primary" href="#marketplace/community" data-existing="community">🛒 Browse the Marketplace</a>
-                <a class="btn btn-secondary" href="#marketplace/library" data-existing="library">📚 My library</a>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group col-half">
-              <label for="starting-level" class="form-label">Starting level</label>
-              <input type="number" id="starting-level" class="form-control" min="1" max="20" placeholder="1" value="1">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <span class="form-label">Who can join</span>
-          <div class="access-options-grid">
-            <!-- Public Option -->
-            <label class="access-option-card">
-              <input type="radio" name="privacyMode" value="public" class="access-radio">
-              <div class="access-option-content">
-                <div class="access-header">
-                  <svg class="access-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="2" y1="12" x2="22" y2="12"></line>
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                  </svg>
-                  <span class="access-title">Public Campaign</span>
-                </div>
-                <span class="access-desc">Marked as open to new players. There is no public campaign list yet, so players still join with the invite code.</span>
-              </div>
-            </label>
-
-            <!-- Private Option -->
-            <label class="access-option-card">
-              <input type="radio" name="privacyMode" value="private" checked class="access-radio">
-              <div class="access-option-content">
-                <div class="access-header">
-                  <svg class="access-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                  </svg>
-                  <span class="access-title">Private Campaign</span>
-                </div>
-                <span class="access-desc">Invite-only. Players join with the invite code you share.</span>
-              </div>
-            </label>
-          </div>
-
-          <!-- Code Preview Display Box -->
-          <div class="code-preview-box" style="margin-top: 16px;">
-            <div class="code-info">
-              <span class="code-label">Invite Code</span>
-              <span class="code-value-placeholder">Generated automatically upon campaign creation</span>
-            </div>
-            <span class="badge-tag">Private</span>
-          </div>
-          </div>
-
-          <div class="form-group">
-            <span class="form-label">Cover image</span>
-          <div class="image-upload-area">
-            <input type="file" id="cover-image-upload" class="file-input-hidden" accept="image/*" disabled>
-            <div class="upload-dropzone">
-              <div class="upload-icon-wrapper">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="17 8 12 3 7 8"></polyline>
-                  <line x1="12" y1="3" x2="12" y2="15"></line>
-                </svg>
-              </div>
-              <div class="upload-text-content">
-                <span class="upload-title">Choose Cover Artwork</span>
-                <span class="upload-subtitle">Drag and drop artwork here or click to browse</span>
-                <span class="upload-hint">PNG, JPG, or WEBP up to 5MB (16:9 recommended)</span>
-              </div>
-            </div>
-          </div>
-          </div>
-
-          <!-- Game System Selection -->
-          <div class="form-group">
-            <label class="form-label">Game system</label>
-            <div class="type-selector-grid">
-              <!-- D&D Selected by Default -->
-              <label class="type-option-card selected">
-                <input type="radio" name="gameSystem" value="dnd5e" checked class="type-radio">
-                <div class="type-option-content">
-                  <div class="type-option-header">
-                    <svg class="type-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                      <polyline points="2 17 12 22 22 17"></polyline>
-                      <polyline points="2 12 12 17 22 12"></polyline>
-                    </svg>
-                    <span class="type-title">D&D 5e</span>
-                    <span class="badge-tag badge-tag-selected">Selected</span>
-                  </div>
-                  <span class="type-desc">Dungeons & Dragons 5th Edition ruleset.</span>
-                </div>
-              </label>
-
-              <!-- Pathfinder / Other (Disabled) -->
-              <label class="type-option-card disabled" style="opacity: 0.55; cursor: not-allowed;">
-                <input type="radio" name="gameSystem" value="other" disabled class="type-radio">
-                <div class="type-option-content">
-                  <div class="type-option-header">
-                    <svg class="type-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
-                    </svg>
-                    <span class="type-title">Pathfinder / Other</span>
-                    <span class="badge-tag badge-tag-soon">Coming Soon</span>
-                  </div>
-                  <span class="type-desc">Additional TTRPG rulesets will be supported soon.</span>
-                </div>
-              </label>
-            </div>
-          </div>
-        </div>
-      </details>
 
       <!-- FORM ACTIONS FOOTER -->
       <div class="form-actions-footer">

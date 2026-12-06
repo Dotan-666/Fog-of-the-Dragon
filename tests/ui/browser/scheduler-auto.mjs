@@ -157,17 +157,38 @@ await run('decline', async () => {
   check('Rhythm: with a session coming up, the scheduler does not plan another one', (await page.evaluate(() => __mock.runScheduler()))[A] === 'upcoming');
 });
 
-// ================= Nothing fits: ask only the people who block, one nudge for unset times =================
-await run('ask', async () => {
+// ================= Nothing fits: ask only the people who block, ONE time at a time (20261206120000) =================
+const askOf = async (u = 'u-p2') => ((await state()).memberTimes.find(t => t.u === u) || {}).ask || null;
+const askNotifs = async (u = 'u-p2') => (await state()).notifs.filter(n => n.user === u && /^Could you make/.test(n.title));
+const focusedIs = sel => page.evaluate(sel => !!document.activeElement && document.activeElement.matches(sel), sel);
+// The DM and p1 are free every evening; p2 has no usual times, so p2 alone blocks every offered time.
+const planAsk = async () => {
   await openScheduling('dm', '&reset=1');
   await page.evaluate(async w => { await FogCampaignData.saveScheduleTimes(FogCampaign.id, { weekly: w, busy: [], timeZone: 'UTC' }); __mock.setTimes('p1', { weekly: w, timeZone: 'UTC' }); }, EVENINGS);
   await saveRhythm(2);
+  await page.waitForFunction(() => __mock.state().schedules.some(x => x.rhythm), { timeout: 8000 });
+  return (await state()).schedules.find(x => x.rhythm);
+};
+const shootAsk = async (name) => {
+  for (const [w, h] of [[1440, 900], [390, 844]]) for (const [theme, extra] of [['dark', ''], ['light', '&theme=light']]) {
+    await page.setViewport({ width: w, height: h });
+    await openMeetings('p2', extra);
+    await page.screenshot({ path: `${SHOTS}/ask-${name}-${w}-${theme}.png`, fullPage: w === 390 });
+    check(`Layout (${name} ${w} ${theme}): no horizontal overflow`, (await overflow()).doc <= 0 && (await overflow()).auto <= 0, JSON.stringify(await overflow()));
+  }
+  await page.setViewport({ width: 1440, height: 900 });
+};
+
+await run('ask', async () => {
+  const r = await planAsk();
   await openMeetings('dm');
   const s = await state();
-  const r = s.schedules.find(x => x.rhythm);
   check('Nothing fits: the plan asks instead of proposing', r && r.status === 'waiting' && r.rhythmInfo.kind === 'ask' && r.rhythmInfo.asked === 1 && r.slots.length <= 3, JSON.stringify(r && [r.status, r.rhythmInfo]));
-  const asks = s.notifs.filter(n => /Could you make one of these/.test(n.title));
-  check('Nothing fits: only the blocking person is asked, individually', asks.length === 1 && asks[0].user === 'u-p2' && /Everyone else can do/.test(asks[0].body), JSON.stringify(asks.map(n => [n.user, n.body])));
+  const asks = s.notifs.filter(n => /^Could you make/.test(n.title));
+  check('Nothing fits: only the blocking person is asked, individually, about ONE time', asks.length === 1 && asks[0].user === 'u-p2' && asks[0].title === 'Could you make it? Next session' &&
+    /^\w{3} \d{1,2} \w{3}, \d\d:\d\d–\d\d:\d\d UTC works for everyone else\. Could you make it\?$/.test(asks[0].body), JSON.stringify(asks.map(n => [n.user, n.title, n.body])));
+  const a = await askOf();
+  check('Nothing fits: the ask holds one time now and the rest in the queue, best first', a && a.slots.length === 1 && a.slots[0] === r.slots[0].id && JSON.stringify(a.queue) === JSON.stringify(r.slots.slice(1).map(x => x.id)) && Array.isArray(a.declined) && a.only_me === true, JSON.stringify(a));
   check('Nothing fits: someone with no usual times gets one nudge to set them', s.notifs.filter(n => n.user === 'u-p2' && /Set your usual times/.test(n.title)).length === 1);
   check('Nothing fits: the others did not have to answer anything', r.responses.length === 2 && r.responses.every(x => x.userId !== 'u-p2'));
   check('Nothing fits (DM): the state explains who was asked, in numbers only', (await stateKind()) === 'asking' && /asked the person who could unlock a time/.test(await autoText()) && !/Sam Okafor/.test(await autoText()), await autoText());
@@ -175,17 +196,96 @@ await run('ask', async () => {
   await openMeetings('p1');
   check('Nothing fits (other player): nothing to answer', !(await exists('[data-sa="ask"]')));
   await openMeetings('p2');
-  const btns = await page.$$('[data-sa="ask"]');
-  check('Nothing fits (asked player): one-tap answers for each time, plus None of these', btns.length === r.slots.length && await exists('[data-sa="ask-none"]') && /Everyone else can/.test(await autoText()), await autoText());
-  await page.screenshot({ path: SHOTS + '/auto-p2-ask-1440-dark.png', fullPage: true });
+  const q = await text(page, '.cw-auto-ask');
+  check('One time (asked player): “Could you make <time>?” and “Everyone else can.”', /^Could you make \w{3} \d{1,2} \w{3}, [^?]+\? Everyone else can\./.test(q), q);
+  check('One time: exactly two buttons, “Yes, I can” (primary) and “No, I can’t” (secondary); no list of times, no “None of these”',
+    (await page.$$('.cw-auto-ask button')).length === 2 && (await text(page, '[data-sa="ask"].btn-primary')) === 'Yes, I can' && (await text(page, '[data-sa="ask-none"].btn-secondary')) === "No, I can't", q);
+  check('One time: a labelled group for screen readers (role=group, labelled by the question, described by who it suits)', await page.$eval('.cw-auto-ask', e => e.getAttribute('role') === 'group' && /Could you make/.test(document.getElementById(e.getAttribute('aria-labelledby')).textContent) && /Everyone else can/.test(document.getElementById(e.getAttribute('aria-describedby')).textContent)));
+  await shootAsk('question');
+  // "Yes" is final: recorded, proposed, never asked about the others
+  await openMeetings('p2');
   const before = (await state()).notifs.length;
   await click('[data-sa="ask"]', 1200);
   const s2 = await state();
   const r2 = s2.schedules.find(x => x.id === r.id);
-  check('Asked player answers: the time is proposed for everyone', r2.status === 'awaiting_confirmation' && r2.proposal && r2.proposal.slot_id === r.slots[0].id, JSON.stringify([r2.status, r2.proposal]));
+  check('Yes: the time is proposed for everyone', r2.status === 'awaiting_confirmation' && r2.proposal && r2.proposal.slot_id === r.slots[0].id, JSON.stringify([r2.status, r2.proposal]));
   const fresh = s2.notifs.slice(before);
-  check('Asked player answers: one personal notification each; the asked person hears it works for the whole party', ['u-dm', 'u-p1', 'u-p2'].every(u => fresh.filter(n => n.user === u && /Please confirm/.test(n.title)).length === 1) && /works for the whole party/.test(fresh.find(n => n.user === 'u-p2').body), JSON.stringify(fresh.map(n => [n.user, n.body])));
-  check('Asked player: the ask is marked answered in their own row', !!s2.memberTimes.find(t => t.u === 'u-p2').ask.answered_at);
+  check('Yes: one personal notification each; the asked person hears it works for the whole party', ['u-dm', 'u-p1', 'u-p2'].every(u => fresh.filter(n => n.user === u && /Please confirm/.test(n.title)).length === 1) && /works for the whole party/.test(fresh.find(n => n.user === 'u-p2').body), JSON.stringify(fresh.map(n => [n.user, n.body])));
+  const a2 = s2.memberTimes.find(t => t.u === 'u-p2').ask;
+  check('Yes: the ask is answered and the queue is emptied', !!a2.answered_at && JSON.stringify(a2.answer) === JSON.stringify([r.slots[0].id]) && a2.queue.length === 0 && !a2.next_at, JSON.stringify(a2));
+  check('Yes: the question is gone and the focus stays on the card (the state line), not the page', !(await exists('.cw-auto-ask')) && await focusedIs('#mt-auto .cw-auto-state'), await page.evaluate(() => document.activeElement && document.activeElement.outerHTML.slice(0, 80)));
+  await page.evaluate(() => __mock.passTime(2 * 3600000));
+  const job = await page.evaluate(() => __mock.runScheduler());
+  check('Yes stops asking: the background job asks nothing more, even hours later', job.askedNext === 0 && (await askNotifs()).length === 1, JSON.stringify([job, (await askNotifs()).map(n => n.body)]));
+});
+
+await run('ask-no', async () => {
+  const r = await planAsk();
+  await openMeetings('p2');
+  const first = await askOf();
+  // keyboard: Tab to "No, I can't" and press Enter
+  await page.focus('[data-sa="ask"]');
+  await page.keyboard.press('Tab');
+  check('Keyboard: Tab moves from “Yes, I can” to “No, I can’t”', await focusedIs('[data-sa="ask-none"]'));
+  await page.keyboard.press('Enter');
+  await sleep(1200);
+  const a = await askOf();
+  const r1 = (await state()).schedules.find(x => x.id === r.id);
+  const wait = a && a.next_at ? new Date(a.next_at) - Date.now() : 0;
+  check('No (times left): nothing is recorded yet; slots empty, the time declined, next_at about an hour later, not answered',
+    a.slots.length === 0 && a.declined.includes(first.slots[0]) && !a.answered_at && wait > 55 * 60000 && wait <= 60 * 60000 && !r1.responses.some(x => x.userId === 'u-p2') && r1.status === 'waiting', JSON.stringify([a, r1.status]));
+  const line = await text(page, '[data-sa-wait]');
+  check('Waiting: a quiet line with the local time of the next question, and no buttons', /^Thanks\. The scheduler will ask about another time around .+\.$/.test(line) && !(await exists('#mt-auto .cw-auto-ask')) && !(await exists('[data-sa="ask"], [data-sa="ask-none"]')), line);
+  check('Waiting: the focus moved to the waiting line (not lost to the page)', await focusedIs('[data-sa-wait]'));
+  await shootAsk('waiting');
+  await openMeetings('dm');
+  check('Waiting (DM): still “asking”, the waiting member is not counted as answered', (await stateKind()) === 'asking' && /asked the person who could unlock a time/.test(await autoText()), await autoText());
+  // the background job before the hour has passed: nothing
+  const early = await page.evaluate(() => __mock.runScheduler());
+  check('Before the hour: the background job does not ask yet', early.askedNext === 0 && (await askOf()).slots.length === 0 && (await askNotifs()).length === 1, JSON.stringify(early));
+  // an hour later: the next question
+  await page.evaluate(() => __mock.passTime(3600000));
+  const job = await page.evaluate(() => __mock.runScheduler());
+  const a2 = await askOf();
+  const n2 = await askNotifs();
+  check('After the hour: the next question, about the next time in the queue, alone', job.askedNext === 1 && a2.slots.length === 1 && a2.slots[0] === first.queue[0] && JSON.stringify(a2.queue) === JSON.stringify(first.queue.slice(1)) && !a2.next_at && !a2.answered_at, JSON.stringify([job, a2]));
+  check('After the hour: a second notification with the same title; the wording matches who the time suits', n2.length === 2 && n2[1].title === 'Could you make it? Next session' &&
+    (a2.only_me ? /works for everyone else\. Could you make it\?$/ : /is the next best time for the party\. Could you make it\?$/).test(n2[1].body), JSON.stringify(n2.map(n => n.body)));
+  await openMeetings('p2');
+  const q2 = await text(page, '.cw-auto-ask');
+  const slot2 = (await state()).schedules.find(x => x.id === r.id).slots.find(x => x.id === a2.slots[0]);
+  check('Next question (UI): asks about the new time with Yes / No again', !(await exists('[data-sa-wait]')) && (await page.$eval('[data-sa="ask"]', b => b.getAttribute('data-slot'))) === slot2.id && /^Could you make /.test(q2) && (await page.$$('.cw-auto-ask button')).length === 2, q2);
+  await shootAsk('next');
+  // "no" to every remaining time; the last "no" is final
+  let guard = 0;
+  while ((await askOf()).queue.length && guard++ < 5) {
+    await openMeetings('p2'); await click('[data-sa="ask-none"]', 1000);
+    await page.evaluate(() => __mock.passTime(3600000)); await page.evaluate(() => __mock.runScheduler());
+  }
+  await openMeetings('p2');
+  check('Last time: its “No” is marked as the last one', await exists('[data-sa="ask-none"][data-last="1"]'));
+  await click('[data-sa="ask-none"]', 1200);
+  const s3 = await state();
+  const a3 = s3.memberTimes.find(t => t.u === 'u-p2').ask;
+  const r3 = s3.schedules.find(x => x.id === r.id);
+  const resp = r3.responses.find(x => x.userId === 'u-p2');
+  check('Final no: answered, queue empty, the response holds only their usual-time fits (none here)', !!a3.answered_at && a3.queue.length === 0 && !a3.next_at && resp && Object.keys(resp.availability).length === 0, JSON.stringify([a3, resp]));
+  check('Final no: no question and no waiting line; the request moves on without them', !(await exists('#mt-auto .cw-auto-ask')) && !(await exists('[data-sa-wait]')) && r3.status !== 'waiting', JSON.stringify([r3.status, await autoText()]));
+  await page.evaluate(() => __mock.passTime(3600000));
+  check('Final no: nothing more is asked', (await page.evaluate(() => __mock.runScheduler())).askedNext === 0 && (await askNotifs()).length === r.slots.length, JSON.stringify((await askNotifs()).map(n => n.body)));
+});
+
+await run('ask-old', async () => {
+  // An ask made before 20261206120000 (no queue): several times at once, as before
+  const r = await planAsk();
+  await page.evaluate(() => __mock.oldStyleAsk('p2'));
+  await openMeetings('p2');
+  check('Old-style ask: still one button per time, plus None of these', (await page.$$('[data-sa="ask"]')).length === r.slots.length && await exists('[data-sa="ask-none"]') && /Could you make one of these\?/.test(await autoText()) && /Everyone else can/.test(await autoText()), await autoText());
+  await page.screenshot({ path: SHOTS + '/ask-old-1440-dark.png', fullPage: false });
+  await click('[data-sa="ask-none"]', 1200);
+  const s2 = await state();
+  const a = s2.memberTimes.find(t => t.u === 'u-p2').ask;
+  check('Old-style ask: “None of these” is final at once (no waiting, no queue added)', !!a.answered_at && !('queue' in a) && !a.next_at && s2.schedules.find(x => x.id === r.id).responses.some(x => x.userId === 'u-p2') && !(await exists('[data-sa-wait]')), JSON.stringify(a));
 });
 
 // ================= Rhythm off; the manual request flow keeps working =================

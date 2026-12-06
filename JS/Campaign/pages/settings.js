@@ -1,6 +1,9 @@
 /**
  * Campaign Settings: campaign information for everyone; for the Dungeon Master also name, description, cover image,
- * visibility, people needed, the adventure the campaign runs, plan features, archive/restore and delete.
+ * visibility, people needed, starting level, rules edition, content source, the adventure the campaign runs, plan
+ * features, archive/restore and delete. Creating a campaign asks only for the name, party size and cover (owner,
+ * 2026-12-06); everything else starts with defaults and is changed here. The Dashboard opens this page right after
+ * creating one, with sessionStorage 'fod_campaign_created' = the campaign id: a one-time welcome note for the DM.
  * Players can read the campaign information and leave the campaign (until it starts).
  * Members (the party, the invite code, removing players, Start Campaign) is a section of this page, drawn by
  * pages/members.js; #members and #settings/members open it.
@@ -18,6 +21,7 @@
   var UI = function () { return global.FogCampaignUI; };
   var S = function () { return global.FogCampaignStore; };
   var SOURCE_NAMES = { homebrew: 'Homebrew campaign', existing: 'Existing (published) adventure' };
+  var CREATED_KEY = 'fod_campaign_created';
 
   function esc(s) { return UI().esc(s); }
 
@@ -34,7 +38,7 @@
       row('Status', esc(P().statusLabel(c))) + row('Dungeon Master', esc(dm ? dm.displayName : '—') + (isDm ? ' (you)' : '')) +
       row('Game system', 'D&amp;D 5e') + row('Rules edition', esc(global.FogEditions ? global.FogEditions.label(c.rulesEdition) : 'D&D 5e (2024 rules)')) + row('Content source', esc(SOURCE_NAMES[c.source] || c.source)) +
       row('Starting level', String(c.startingLevel)) + row('People needed to start', c.requiredPlayers + ' (including the DM)') +
-      row('Visibility', c.privacy === 'public' ? 'Open to new players (join by code)' : 'Private — invite code only') +
+      row('Who can join', 'Invited players only (invite code)') +
       row('Created', esc(P().fmtDateTime(c.createdAt))) + (c.startedAt ? row('Started', esc(P().fmtDateTime(c.startedAt))) : '') + (c.archivedAt ? row('Archived', esc(P().fmtDateTime(c.archivedAt))) : '') +
       '</dl>' + (c.description ? '<h3 class="cv-subheading">Description</h3><p class="cv-description">' + esc(c.description) + '</p>' : ''));
   }
@@ -45,20 +49,31 @@
     var locked = c.phase === 'started';
     var disLock = ro || locked ? ' disabled' : '';
     var maxPeople = Number.isFinite(plan.maxPeople) ? ' max="' + plan.maxPeople + '"' : '';
-    var radio = function (value, label, desc) {
-      return '<label class="access-option-card"><input type="radio" name="cvPrivacy" value="' + value + '" class="access-radio"' + (c.privacy === value ? ' checked' : '') + dis + '><div class="access-option-content"><div class="access-header"><span class="access-title">' + label + '</span></div><span class="access-desc">' + desc + '</span></div></label>';
-    };
     var cover = c.coverUrl ? '<img class="cover-preview" src="' + esc(c.coverUrl) + '" alt="Current cover">' : '<p class="cv-note">No cover image.</p>';
-    return card('Edit campaign', ro ? 'This campaign is archived. Restore it to change its settings.' : 'Change these any time.',
+    // Content source: the same two choices the create form used to offer (content_source: homebrew | existing).
+    var source = function (value, label, desc) {
+      return '<label class="access-option-card"><input type="radio" name="csSource" value="' + value + '" class="access-radio"' + ((c.source === 'existing' ? 'existing' : 'homebrew') === value ? ' checked' : '') + disLock + '><div class="access-option-content"><div class="access-header"><span class="access-title">' + label + '</span></div><span class="access-desc">' + desc + '</span></div></label>';
+    };
+    // Rules edition: changeable until a character is in the campaign (the database refuses it after that).
+    var E = global.FogEditions;
+    var hasCharacters = c.roster.some(function (m) { return m.character; });
+    var disEd = ro || hasCharacters ? ' disabled' : '';
+    var editions = E ? E.list() : [{ id: '5e-2024', label: 'D&D 5e (2024 rules)', available: true }];
+    var edNote = hasCharacters ? 'Locked: characters have joined, and each character is built for one edition.' : 'Characters must use the same edition to join. It can\'t change once a character has joined.';
+    return card('Edit campaign', ro ? 'This campaign is archived. Restore it to change its settings.' : locked ? 'Name, description, visibility and cover can change any time. The starting setup is locked since the start.' : 'A new campaign starts with defaults. Change any of these until the campaign starts.',
       '<form class="cv-settings-form" id="cs-form" novalidate><fieldset' + dis + ' class="cv-fieldset">' +
       '<div class="form-group"><label for="cs-name" class="form-label">Campaign name <span class="required-star">*</span></label><input type="text" id="cs-name" class="form-control" value="' + esc(c.name) + '" maxlength="80" required></div>' +
       '<div class="form-group"><label for="cs-description" class="form-label">Short description</label><textarea id="cs-description" class="form-control form-textarea" rows="3" maxlength="2000">' + esc(c.description) + '</textarea></div>' +
       '<div class="form-row"><div class="form-group col-half"><label for="cs-level" class="form-label">Starting level</label><input type="number" id="cs-level" class="form-control" min="1" max="20" value="' + c.startingLevel + '" required' + disLock + '>' + (locked ? '<span class="cv-note">Locked since the start.</span>' : '') + '</div>' +
       '<div class="form-group col-half"><label for="cs-players" class="form-label">People needed to start (incl. DM)</label><input type="number" id="cs-players" class="form-control" min="' + Math.max(1, c.roster.length) + '"' + maxPeople + ' value="' + c.requiredPlayers + '" required' + disLock + '>' +
       '<span class="cv-note">' + esc(plan.name) + ' plan: up to ' + (Number.isFinite(plan.maxPeople) ? plan.maxPeople : 'unlimited') + ' people.</span></div></div>' +
-      '<div class="form-group"><span class="form-label">Visibility</span><div class="access-options-grid">' +
-      radio('public', 'Open campaign', 'Marked as open to new players. Players still join with the invite code (there is no public list yet).') +
-      radio('private', 'Private campaign', 'Invite-only. Players join with the invite code you share.') + '</div></div>' +
+      '<div class="form-row"><div class="form-group col-half"><label for="cs-edition" class="form-label">Rules edition</label><select id="cs-edition" class="form-control" aria-describedby="cs-edition-note"' + disEd + '>' +
+      editions.map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === c.rulesEdition ? ' selected' : '') + (e.available || e.id === c.rulesEdition ? '' : ' disabled') + '>' + esc(e.label) + (e.available ? '' : ' (coming soon)') + '</option>'; }).join('') +
+      '</select><span class="cv-note" id="cs-edition-note">' + edNote + '</span></div></div>' +
+      '<div class="form-group"><span class="form-label" id="cs-source-l">Content source</span><div class="access-options-grid" role="radiogroup" aria-labelledby="cs-source-l">' +
+      source('homebrew', 'Homebrew campaign', 'Your own story and world, written in Adventures.') +
+      source('existing', 'Existing (published) adventure', 'A published adventure from the Marketplace, added to your Adventures from My library.') + '</div>' +
+      (locked ? '<span class="cv-note">Locked since the start.</span>' : '') + '</div>' +
       '<div class="form-group"><span class="form-label">Cover image</span><div class="cv-cover" id="cs-cover">' + cover + '</div><div class="cv-cover-actions"><label class="btn btn-secondary btn-sm">Change cover<input type="file" id="cs-cover-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden' + dis + '></label>' +
       (c.coverUrl ? '<button type="button" class="cv-link-btn" data-cs="remove-cover"' + dis + '>Remove cover</button>' : '') + '</div></div></fieldset>' +
       (ro ? '' : '<div class="form-actions-footer"><button type="submit" class="btn btn-primary">Save settings</button></div>') + '</form>');
@@ -224,13 +239,34 @@
       '<button type="button" class="btn btn-danger-outline" data-cs="delete">Delete campaign</button></div>');
   }
 
+  /** True once, right after the Dashboard created this campaign and opened its settings (DM only). Clears the key. */
+  function justCreated(ctx) {
+    if (!ctx.isDm) return false;
+    try {
+      if (global.sessionStorage.getItem(CREATED_KEY) !== ctx.id) return false;
+      global.sessionStorage.removeItem(CREATED_KEY);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function welcomeHtml(c) {
+    var invite = c.phase === 'recruiting' && c.status === 'active' && c.inviteCode;
+    return '<section class="cs-welcome" id="cs-welcome" tabindex="-1" aria-labelledby="cs-welcome-h"><div class="cs-welcome-text">' +
+      '<h3 class="cs-welcome-title" id="cs-welcome-h">Your campaign is created</h3>' +
+      '<p>Everything below starts with defaults. Change what you like, then invite your players.</p>' +
+      (invite ? '<div class="cs-welcome-actions"><span class="cv-note">Invite code <strong>' + esc(c.inviteCode) + '</strong></span><button type="button" class="btn btn-secondary btn-sm" data-cs="welcome-invite">Invite players</button></div>' : '') +
+      '</div><button type="button" class="cw-icon-btn" data-cs="welcome-close" aria-label="Dismiss this note">&#10005;</button></section>';
+  }
+
   function render(host, ctx, params) {
     var alive = true;
     var busy = false;
     var pendingCover; // undefined = unchanged, null = removed, string = new data URL
-    host.innerHTML = '<div class="cw-page cw-settings"><header class="cw-page-head"><div><h2 class="cw-page-title">Campaign Settings</h2>' +
+    var welcome = justCreated(ctx);
+    host.innerHTML = '<div class="cw-page cw-settings"><header class="cw-page-head"><div><h2 class="cw-page-title" tabindex="-1">Campaign Settings</h2>' +
       '<p class="cw-page-sub">' + (ctx.isDm ? 'Manage this campaign. Only you, its Dungeon Master, can change these.' : 'Information about this campaign.') + '</p></div></header>' +
-      '<div class="create-campaign-wrapper campaign-view-page cw-legacy"><p class="create-campaign-message" id="cs-message" role="status" hidden></p><div id="cs-body"></div></div></div>';
+      '<div class="create-campaign-wrapper campaign-view-page cw-legacy">' + (welcome ? welcomeHtml(ctx.campaign) : '') +
+      '<p class="create-campaign-message" id="cs-message" role="status" hidden></p><div id="cs-body"></div></div></div>';
     var body = host.querySelector('#cs-body');
     var message = host.querySelector('#cs-message');
     // Members keeps its own state and redraws itself; it is re-attached after each redraw of this page.
@@ -270,7 +306,8 @@
         return;
       }
       el.innerHTML = (linked
-        ? '<p class="cv-adventure-linked"><strong>' + esc(linked.title) + '</strong> <span class="cv-note">' + linked.chapterCount + ' chapters · ' + linked.sectionCount + ' sections</span> <a href="#content">Open Adventures</a> · <a href="' + esc(ctx.dashboardUrl('#adventures/' + linked.id)) + '">Open in editor</a></p>'
+        ? '<p class="cv-adventure-linked"><strong>' + esc(linked.title) + '</strong> <span class="cv-note">' + linked.chapterCount + ' chapters · ' + linked.sectionCount + ' sections</span> <a href="#content">Open Adventures</a> · <a href="' + esc(ctx.dashboardUrl('#adventures/' + linked.id)) + '">Open in editor</a></p>' +
+          (!linked.chapterCount && !linked.sectionCount ? '<p class="cv-note">This adventure is still empty. Write it in the editor, or switch to another of your adventures below.</p>' : '')
         : '<p class="cv-banner"><strong>Choose an adventure.</strong> ' + (c.adventureId ? 'The adventure this campaign used no longer exists.' : 'This campaign has no adventure yet.') + ' It can\'t start until it has one.</p>') +
         (ro ? '' : (choices.length
           ? '<div class="cv-adventure-pick"><select class="form-control" id="cs-adventure-select" aria-label="Adventure">' + (linked ? '' : '<option value="">Choose an adventure…</option>') + choices.map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === c.adventureId ? ' selected' : '') + '>' + esc(a.title) + '</option>'; }).join('') + '</select> <button type="button" class="btn btn-secondary btn-sm" data-cs="set-adventure">' + (linked ? 'Switch adventure' : 'Use this adventure') + '</button></div>'
@@ -327,6 +364,15 @@
         if (!okL) return;
         var r = await S().removeMember(c.id, ctx.me.id);
         if (!r.ok) say(r.message); else global.location.href = ctx.dashboardUrl('#campaigns');
+      } else if (a === 'welcome-close') {
+        var note = host.querySelector('#cs-welcome');
+        if (note) note.remove();
+        host.querySelector('.cw-page-title').focus({ preventScroll: true });
+      } else if (a === 'welcome-invite') {
+        var copy = membersHost && membersHost.querySelector('[data-mb="copy"]');
+        var target = copy ? copy.closest('section') || copy : membersHost;
+        if (target) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        if (copy) copy.focus({ preventScroll: true });
       } else if (a === 'remove-cover') {
         pendingCover = null;
         host.querySelector('#cs-cover').innerHTML = '<p class="cv-note">Cover will be removed when you save.</p>';
@@ -350,8 +396,11 @@
       var patch = {
         name: f.querySelector('#cs-name').value, description: f.querySelector('#cs-description').value,
         startingLevel: f.querySelector('#cs-level').value, requiredPlayers: f.querySelector('#cs-players').value,
-        privacy: f.querySelector('[name="cvPrivacy"]:checked').value,
       };
+      var srcPick = f.querySelector('[name="csSource"]:checked');
+      if (srcPick) patch.source = srcPick.value;
+      var ed = f.querySelector('#cs-edition');
+      if (ed && !ed.disabled) patch.rulesEdition = ed.value;
       if (pendingCover !== undefined) patch.coverDataUrl = pendingCover;
       run(function () { return S().update(ctx.id, patch); }, 'Settings saved.');
     });
@@ -366,6 +415,7 @@
     });
     if (membersHost && params && params.rest && params.rest[0] === 'members') global.requestAnimationFrame(function () { membersHost.scrollIntoView({ block: 'start' }); });
     if (params && params.rest && params.rest[0] === 'scheduling') global.requestAnimationFrame(function () { sched.focus(); });
+    else if (welcome) global.requestAnimationFrame(function () { var n = host.querySelector('#cs-welcome'); if (n) n.focus({ preventScroll: true }); });
     return function cleanup() { alive = false; off(); sched.destroy(); if (membersOff) membersOff(); };
   }
 

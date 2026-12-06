@@ -313,6 +313,8 @@
    * The current state of automatic scheduling, in words (outcomes only: never who can't make a time).
    * o: { rhythm, schedules (as listSchedules returns them), meetings (listMeetings), meId, isDm, times (my own row), now }
    * → { kind, text, request?, meeting?, ask?, needsMyConfirmation? }
+   * ask: { request, slots, onlyMe, one, last? } (one = one time at a time; last = no other time left to ask about),
+   *   or { request, slots: [], one: true, waiting: true, nextAt } between a "no" and the next question.
    */
   function autoState(o) {
     var now = o.now ? new Date(o.now) : new Date();
@@ -329,7 +331,12 @@
     if (open && open.rhythm && mine && mine.request_id === open.id && !mine.answered_at && open.required.indexOf(o.meId) >= 0 &&
         ['waiting', 'consensus'].indexOf(open.status) >= 0 && !open.answersClosed && !(open.due && new Date(open.due) < now) &&
         !open.responses.some(function (x) { return x.userId === o.meId; })) {
-      ask = { request: open, slots: open.slots.filter(function (s) { return (mine.slots || []).indexOf(s.id) >= 0; }), onlyMe: !!mine.only_me };
+      // One time at a time (20261206120000): asks with a "queue" ask about one time; after a "no" they wait (slots [],
+      // next_at) for the next question. Waiting is not answered. Asks without a queue are the older several-times kind.
+      var one = Object.prototype.hasOwnProperty.call(mine, 'queue');
+      var slots = open.slots.filter(function (s) { return (mine.slots || []).indexOf(s.id) >= 0; });
+      if (!one || slots.length) ask = { request: open, slots: one ? slots.slice(0, 1) : slots, onlyMe: !!mine.only_me, one: one, last: one && !(mine.queue || []).length };
+      else if (mine.next_at) ask = { request: open, slots: [], onlyMe: false, one: true, waiting: true, nextAt: mine.next_at };
     }
     var booked = upcoming ? 'Next session: ' + whenLabel(upcoming.startsAt) + '. Confirmed.' : '';
     var early = rhythmEarly(rh);

@@ -8,6 +8,8 @@
  * ?bookpricing=1  the server without the binding prices (20261205130000_book_binding_prices.sql not applied)
  * ?printready=on  a printing and shipping partner is connected (app_flags 'book_print_partner')
  * Test hooks: __mock.markBookPaid() (an earlier campaign-wide purchase), __mock.setDmPlan(id),
+ *   __mock.runScheduler() (the background job, also the next one-time questions), __mock.passTime(ms) (moves pending
+ *   "next question" times earlier), __mock.oldStyleAsk(userKey) (turns an ask into the pre-20261206120000 shape),
  *   __mock.completeBookCheckout('success' | 'decline') (what create_order + pay_order_demo do with the item the Logbook
  *   sent to the demo checkout), __mock.bookCopies().
  */
@@ -234,13 +236,17 @@
         r.responses.push({ round: 1, userId: u, availability: av, canHost: rh.where === 'in_person' && u === c.ownerId, hostNote: '', suggestFormat: null, suggestion: '', updatedAt: new Date().toISOString() });
         return;
       }
-      var onlyMe = !plan.chosen.some(function (x, i) { return block.indexOf('s' + (i + 1)) >= 0 && x.blockers.length > 1; });
+      // One time at a time (20261206120000_schedule_one_time_ask.sql): the best time they block now; the rest wait in
+      // the queue (best first) and come one by one, an hour after each "no". alone = the times only this person blocks.
+      var alone = plan.chosen.map(function (x, i) { return block.indexOf('s' + (i + 1)) >= 0 && x.blockers.length === 1 ? 's' + (i + 1) : null; }).filter(Boolean);
+      var onlyMe = alone.indexOf(block[0]) >= 0;
       var row = timesRow(cid, u, true);
-      row.ask = { request_id: r.id, round: 1, slots: block, fits: fit, only_me: onlyMe, asked_at: new Date().toISOString() };
+      row.ask = { request_id: r.id, round: 1, slots: [block[0]], queue: block.slice(1), declined: [], alone: alone, fits: fit, only_me: onlyMe, asked_at: new Date().toISOString() };
       asked += 1;
-      var list = slots.filter(function (x) { return block.indexOf(x.id) >= 0; }).map(function (x) { return whenText(x.start, x.end, row.timeZone || tz); }).join(' or ');
+      var s1 = slots.find(function (x) { return x.id === block[0]; });
+      var when = whenText(s1.start, s1.end, row.timeZone || tz);
       if (!row.setAt && !row.nudgedAt) { notify(cid, 'Set your usual times', 'Tell the scheduler once when you can usually play. Nobody else sees them; they only help find times that suit everyone.', 'meetings', null, u); row.nudgedAt = new Date().toISOString(); }
-      notify(cid, 'Could you make one of these? ' + title, onlyMe ? 'Everyone else can do ' + list + '. Could you make one of them?' : list + ' would work for most of the party. Could you make one of them?', 'meetings/' + r.id, null, u);
+      notify(cid, 'Could you make it? ' + title, when + (onlyMe ? ' works for everyone else.' : ' works for most of the party.') + ' Could you make it?', 'meetings/' + r.id, null, u);
     });
     if (rh.where === 'in_person') r.hosts.push({ round: 1, userId: c.ownerId, location: rh.place || 'The usual place', share: true });
     r.rhythmInfo.asked = asked;
@@ -483,15 +489,64 @@
     var av = {};
     for (var i = 0; i < (slotIds || []).length; i++) { if (ids.indexOf(slotIds[i]) < 0) return I.no('That time isn’t part of this question.'); av[slotIds[i]] = 'available'; }
     var row = timesRow(r.campaignId, I.me);
-    if (row && row.ask && row.ask.request_id === r.id) (row.ask.fits || []).forEach(function (sid) { if (ids.indexOf(sid) >= 0) av[sid] = 'available'; });
-    var cur = resps(r).find(function (x) { return x.userId === I.me; });
-    r.responses = r.responses.filter(function (x) { return !(x.round === r.round && x.userId === I.me); });
-    r.responses.push({ round: r.round, userId: I.me, availability: av, canHost: (cur && cur.canHost) || (r.format === 'in_person' && I.me === r.createdBy), hostNote: '', suggestFormat: null, suggestion: '', updatedAt: new Date().toISOString() });
-    if (row && row.ask && row.ask.request_id === r.id) { row.ask.answered_at = new Date().toISOString(); row.ask.answer = (slotIds || []).slice(); }
-    if (r.required.every(function (u) { return resps(r).some(function (x) { return x.userId === u; }); })) { finishCollection(r, 'all_answered'); if (r.status === 'consensus') r.suggestions = suggestions(r); }
+    var mine = !!(row && row.ask && row.ask.request_id === r.id);
+    // One time at a time (20261206120000): "no" while times are left records nothing yet; the next question comes an
+    // hour later (askNext, the background job). Asked again while waiting: nothing changes.
+    if (mine && 'queue' in row.ask && !row.ask.answered_at && !(slotIds || []).length && (row.ask.queue || []).length) {
+      if ((row.ask.slots || []).length) {
+        row.ask.declined = (row.ask.declined || []).concat(row.ask.slots);
+        row.ask.slots = [];
+        row.ask.next_at = new Date(Date.now() + 3600000).toISOString();
+        I.save();
+      }
+      return I.ok({ status: r.status });
+    }
+    if (mine) (row.ask.fits || []).forEach(function (sid) { if (ids.indexOf(sid) >= 0) av[sid] = 'available'; });
+    recordAnswer(r, I.me, av);
+    if (mine) {
+      delete row.ask.next_at;
+      row.ask.answered_at = new Date().toISOString(); row.ask.answer = (slotIds || []).slice();
+      if ('queue' in row.ask) row.ask.queue = [];
+    }
+    afterAnswer(r);
     I.save();
     return I.ok({ status: r.status });
   };
+  function recordAnswer(r, u, av) {
+    var cur = resps(r).find(function (x) { return x.userId === u; });
+    r.responses = r.responses.filter(function (x) { return !(x.round === r.round && x.userId === u); });
+    r.responses.push({ round: r.round, userId: u, availability: av, canHost: (cur && cur.canHost) || (r.format === 'in_person' && u === r.createdBy), hostNote: '', suggestFormat: null, suggestion: '', updatedAt: new Date().toISOString() });
+  }
+  function afterAnswer(r) {
+    if (r.required.every(function (u) { return resps(r).some(function (x) { return x.userId === u; }); })) { finishCollection(r, 'all_answered'); if (r.status === 'consensus') r.suggestions = suggestions(r); }
+  }
+  // private.schedule_ask_next (20261206120000): for everyone who said "no" and whose next_at has passed, ask the next
+  // time still ahead (alone again), or make the "no" final when none is left. Run by the background job.
+  function askNext() {
+    var n = 0;
+    S().memberTimes.forEach(function (row) {
+      var a = row.ask;
+      if (!a || !('queue' in a) || !a.next_at || a.answered_at || new Date(a.next_at) > new Date()) return;
+      var r = sch(a.request_id);
+      if (!r || !r.rhythm || r.status !== 'waiting' || r.answersClosed || expired(r) || r.required.indexOf(row.u) < 0 || !I.active(r.campaignId)) return;
+      var q = (a.queue || []).slice(), next = null;
+      while (q.length) { var id = q.shift(); var sl = r.slots.find(function (x) { return x.id === id; }); if (sl && new Date(sl.start) > new Date()) { next = sl; break; } }
+      if (!next) {
+        var av = {}; (a.fits || []).forEach(function (sid) { if (r.slots.some(function (x) { return x.id === sid; })) av[sid] = 'available'; });
+        if (!resps(r).some(function (x) { return x.userId === row.u; })) recordAnswer(r, row.u, av);
+        delete a.next_at; a.queue = []; a.answered_at = new Date().toISOString(); a.answer = [];
+        afterAnswer(r);
+        return;
+      }
+      var onlyMe = (a.alone || []).indexOf(next.id) >= 0;
+      delete a.next_at;
+      a.slots = [next.id]; a.queue = q; a.only_me = onlyMe; a.asked_at = new Date().toISOString();
+      var tz = row.timeZone || (timesRow(r.campaignId, r.createdBy) || {}).timeZone || 'UTC';
+      notify(r.campaignId, 'Could you make it? ' + r.title, whenText(next.start, next.end, tz) + (onlyMe ? ' works for everyone else.' : ' is the next best time for the party.') + ' Could you make it?', 'meetings/' + r.id, null, row.u);
+      n += 1;
+    });
+    return n;
+  }
   data.reopenSchedule = function (id) {
     var r = sch(id);
     if (!r || !I.isOwner(r.campaignId)) return I.no('Only the Dungeon Master can do that.');
@@ -717,6 +772,27 @@
   };
   Object.defineProperty(global, 'FogPayments', { get: function () { return payments; }, set: function () {}, configurable: true });
 
+  // Campaign Settings (2026-12-06): the content source and the rules edition are edited there too, with the rules of
+  // FogCampaignStore.update and the database (the edition is locked once a character has joined; the source once started).
+  var baseUpdate = I.store.update;
+  I.store.update = function (id, patch) {
+    var c = I.camp(id);
+    var E = global.FogEditions;
+    var ed = c && patch.rulesEdition !== undefined && E ? E.normalize(patch.rulesEdition) : null;
+    if (c && I.isOwner(id)) {
+      if (ed && ed !== (c.rulesEdition || '5e-2024') && S().members.some(function (m) { return m.c === id && m.char; })) return I.no('The rules edition can’t change after characters have joined the campaign.');
+      if (patch.source && c.phase === 'started' && (patch.source === 'existing' ? 'existing' : 'homebrew') !== c.source) return I.no('The starting setup is locked once the campaign has started.');
+    }
+    return baseUpdate(id, patch).then(function (res) {
+      if (res.ok && c) {
+        if (patch.source) c.source = patch.source === 'existing' ? 'existing' : 'homebrew';
+        if (ed) c.rulesEdition = ed;
+        I.save();
+      }
+      return res;
+    });
+  };
+
   // Scheduler hooks: other people's usual times (what they would save themselves) and the background job (pg_cron).
   global.__mock.setTimes = function (userKey, o, cid) {
     var row = timesRow(cid || I.CAMP_A, I.USERS[userKey].id, true);
@@ -727,8 +803,24 @@
     var out = {};
     // like private.process_all_schedule_requests: every active campaign whose rhythm in effect is on
     S().campaigns.forEach(function (c) { if (c.status === 'active' && Number(effectiveRhythm(c.id).every) > 0) out[c.id] = rhythmTick(c.id, false).status; });
+    out.askedNext = askNext(); // the next one-time questions (20261206120000)
     I.save();
     return out;
+  };
+  // The mock has no clock of its own: passTime(ms) moves every pending "next question" time (ask.next_at) ms earlier,
+  // as if that much time had passed. Then runScheduler() asks the next question once it is due.
+  global.__mock.passTime = function (ms) {
+    S().memberTimes.forEach(function (row) { if (row.ask && row.ask.next_at) row.ask.next_at = new Date(new Date(row.ask.next_at).getTime() - ms).toISOString(); });
+    I.save();
+  };
+  // An ask in the pre-20261206120000 shape (several times at once, no queue), made from someone's current one-time ask.
+  global.__mock.oldStyleAsk = function (userKey, cid) {
+    var row = timesRow(cid || I.CAMP_A, I.USERS[userKey].id);
+    if (!row || !row.ask) return false;
+    var a = row.ask;
+    row.ask = { request_id: a.request_id, round: a.round, slots: (a.slots || []).concat(a.queue || []), fits: a.fits || [], only_me: !!a.only_me, asked_at: a.asked_at };
+    I.save();
+    return true;
   };
   global.__mock.notifsFor = function (userKey) { return I.clone(S().notifs.filter(function (n) { return n.user === I.USERS[userKey].id; })); };
   global.__mock.setDmPlan = function (plan) { S().plans[I.USERS.dm.id] = plan; I.save(); };

@@ -577,6 +577,7 @@
     var saving = false;
     var savedText = '';
     var open = { times: null };
+    var refocus = false;
     var zone = M().browserZone();
     function changed() { if (hooks && typeof hooks.onChanged === 'function') hooks.onChanged(); }
 
@@ -620,10 +621,30 @@
         '<p class="cw-auto-saved" role="status" aria-live="polite">' + esc(savedText) + '</p></div></details>';
     }
 
+    /** "around 20:15" today, "around Sat 13 Dec, 09:00" on another day; "shortly" once that time has passed. */
+    function nextAtText(iso) {
+      var t = new Date(iso);
+      if (!(t > new Date())) return 'shortly';
+      var hm = t.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+      return 'around ' + (M().dateKey(t) === M().dateKey(new Date()) ? hm : M().whenLabel(t.toISOString()));
+    }
+
     function askHtml(ask) {
       if (!ask || archived) return '';
       var dur = ask.request.durationMinutes;
       var label = function (s) { return M().whenLabel(s.start, dur ? new Date(new Date(s.start).getTime() + dur * 60000).toISOString() : s.end); };
+      // One time at a time (20261206120000): after a "no", a quiet line until the next question (about an hour later).
+      if (ask.waiting) {
+        return '<p class="cw-auto-wait" data-sa-wait tabindex="-1">Thanks. The scheduler will ask about another time ' + esc(nextAtText(ask.nextAt)) + '.</p>';
+      }
+      if (ask.one) {
+        var s1 = ask.slots[0];
+        var rid = esc(ask.request.id);
+        return '<div class="cw-auto-ask is-one" role="group" aria-labelledby="sa-ask-h" aria-describedby="sa-ask-d"><p><strong id="sa-ask-h">Could you make ' + esc(label(s1)) + '?</strong> ' +
+          '<span id="sa-ask-d">' + (ask.onlyMe ? 'Everyone else can.' : 'It works for most of the party.') + '</span></p><div class="cw-auto-ask-opts">' +
+          '<button type="button" class="btn btn-primary btn-sm" data-sa="ask" data-one="1" data-id="' + rid + '" data-slot="' + esc(s1.id) + '">Yes, I can</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask-none" data-one="1"' + (ask.last ? ' data-last="1"' : '') + ' data-id="' + rid + '">No, I can\'t</button></div></div>';
+      }
       return '<div class="cw-auto-ask" role="group" aria-labelledby="sa-ask-h"><p id="sa-ask-h"><strong>Could you make one of these?</strong> ' +
         (ask.onlyMe ? 'Everyone else can.' : 'They work for most of the party.') + '</p><div class="cw-auto-ask-opts">' +
         ask.slots.map(function (s) { return '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask" data-id="' + esc(ask.request.id) + '" data-slot="' + esc(s.id) + '">' + esc(label(s)) + ' works</button>'; }).join('') +
@@ -649,11 +670,20 @@
       var link = state.request ? ' <button type="button" class="cv-link-btn" data-sa="show" data-id="' + esc(state.request.id) + '">Details</button>'
         : state.meeting ? ' <a class="cv-link-btn" href="#meetings/' + esc(state.meeting.id) + '" data-sa="meeting">Details</a>' : '';
       var settingsHref = ctx.refLink ? ctx.refLink('settings', ['scheduling'], 'Schedule') : '#settings/scheduling';
+      var act = document.activeElement;
+      var keepFocus = !!act && host.contains(act) && act.matches('[data-sa-wait], .cw-auto-state');
       host.innerHTML = '<section class="cw-card cw-auto" aria-labelledby="sa-h"><header class="cw-auto-head"><h3 class="cw-auto-title" id="sa-h">Next session</h3>' +
         '<span class="cw-pill ' + (on ? 'cw-pill-role' : 'cw-pill-none') + '">' + (on ? esc(M().rhythmSummary(st.rhythm)) : 'Automatic scheduling off') + '</span>' +
         (isDm ? '<a class="cv-link-btn cw-auto-settings" href="' + esc(settingsHref) + '" data-sa="settings">Scheduling settings</a>' : '') + '</header>' +
-        '<p class="cw-auto-state" data-sa-state="' + esc(state.kind) + '">' + esc(state.text) + link + '</p>' + confirm + askHtml(state.ask) +
+        '<p class="cw-auto-state" data-sa-state="' + esc(state.kind) + '" tabindex="-1">' + esc(state.text) + link + '</p>' + confirm + askHtml(state.ask) +
         '<div class="cw-auto-parts">' + timesHtml() + '</div></section>';
+      // After answering a question the card is redrawn: keep the focus in place (the waiting line, or the state line),
+      // also through later refreshes of the card.
+      if (refocus || keepFocus) {
+        refocus = false;
+        var f = host.querySelector('[data-sa-wait]') || host.querySelector('.cw-auto-state');
+        if (f) f.focus({ preventScroll: true });
+      }
     }
 
     async function load() {
@@ -736,10 +766,17 @@
       } else if (a === 'show') {
         if (hooks && hooks.onShow) hooks.onShow(b.getAttribute('data-id'));
       } else if (a === 'ask' || a === 'ask-none') {
-        b.disabled = true;
+        var group = b.closest('.cw-auto-ask');
+        var btns = group ? Array.prototype.slice.call(group.querySelectorAll('button')) : [b];
+        btns.forEach(function (x) { x.disabled = true; });
         var res = await D().answerScheduleAsk(b.getAttribute('data-id'), a === 'ask' ? [b.getAttribute('data-slot')] : []);
-        if (!res.ok) { b.disabled = false; UI().notice(res.message, 'error'); return; }
-        UI().notice(a === 'ask' ? 'Thanks: the scheduler will use it.' : 'Thanks: the scheduler knows these don\'t work for you.');
+        if (!res.ok) { btns.forEach(function (x) { x.disabled = false; }); b.focus(); UI().notice(res.message, 'error'); return; }
+        var one = b.getAttribute('data-one') === '1';
+        UI().notice(a === 'ask' ? 'Thanks: the scheduler will use it.'
+          : !one ? 'Thanks: the scheduler knows these don\'t work for you.'
+          : b.getAttribute('data-last') === '1' ? 'Thanks: the scheduler knows this time doesn\'t work for you.'
+          : 'Thanks. The scheduler will ask about another time in about an hour.');
+        refocus = true; // the question is replaced by the answer: focus stays on that spot instead of falling to the page
         load(); changed();
       } else if (a === 'confirm') {
         var rc = await D().confirmSchedule(b.getAttribute('data-id'), Number(b.getAttribute('data-version')), b.getAttribute('data-slot'));
