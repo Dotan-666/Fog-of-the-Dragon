@@ -314,3 +314,13 @@
 .contact-body .form-control-dark:focus { border-color: #d4a853; outline: 2px solid #d4a853; outline-offset: 1px; box-shadow: none; }
 .contact-body .btn { border-radius: 4px; }
 .contact-body .info-icon { border-radius: 50%; }
+
+/* Hero painting (Tier 3, DESIGN_SYSTEM.md §10.2): a messenger riding toward a lit castle at dawn, behind a dark scrim, so
+   the heading always sits on a dark, quiet part of the picture in both themes. Plate: Assets/Pictures/plates/contact-hero.webp */
+.contact-hero-section { position: relative; isolation: isolate; overflow: hidden; padding: clamp(48px, 8vw, 96px) 24px;
+  border: 1px solid rgba(212, 168, 83, 0.3); border-radius: 6px; background: #0d0809; }
+.contact-hero-section::before { content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgba(10, 6, 7, 0.62) 0%, rgba(10, 6, 7, 0.78) 55%, rgba(10, 6, 7, 0.92) 100%),
+    url('../Assets/Pictures/plates/contact-hero.webp') center 45% / cover no-repeat; }
+.contact-hero-section .hero-title { color: #f8f1ea; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); }
+.contact-hero-section .hero-subtitle { color: rgba(248, 241, 234, 0.82); }

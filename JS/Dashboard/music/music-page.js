@@ -93,6 +93,9 @@
     return global.FogAudioCatalog ? global.FogAudioCatalog.categories() : [];
   }
 
+  /** A painted vignette for a whole-panel empty state (JS/fod-plates.js); nothing when the plates aren't loaded. */
+  function emptyArt(topic) { return global.FodPlates ? global.FodPlates.emptyArt(topic) : ''; }
+
   function init(container) {
     var root = container.querySelector('#music-root');
     var $ = function (sel) { return root.querySelector(sel); };
@@ -214,7 +217,7 @@
         (filter.mood && C ? ' · ' + C.moodLabel(filter.mood) : '') + (filter.scene && C ? ' · ' + C.sceneLabel(filter.scene) : '') + (filter.intensity && C ? ' · ' + C.intensityLabel(Number(filter.intensity)) + ' intensity' : '');
       $('#music-clear-filters').hidden = !(filter.mood || filter.scene || filter.intensity || filter.category || filter.q);
       $('#music-list').innerHTML = list.length ? list.map(function (it) { return row(it); }).join('') :
-        '<div class="music-empty">Nothing matches. Try another word or category' + (filter.kind === 'fav' ? ', or add favorites with ☆' : '') + '.</div>';
+        '<div class="music-empty">' + emptyArt('lantern') + 'Nothing matches. Try another word or category' + (filter.kind === 'fav' ? ', or add favorites with ☆' : '') + '.</div>';
     }
 
     function renderBoard() {
@@ -268,7 +271,7 @@
       var main = $('#music-pl-main');
       var p = sel && Store().getPlaylist(sel);
       if (!p) {
-        main.innerHTML = '<div class="music-empty">Create a playlist for a scene, like "Tavern night" or "Dragon fight", and add music, ambience and sound effects to it.</div>';
+        main.innerHTML = '<div class="music-empty">' + emptyArt('lute') + 'Create a playlist for a scene, like "Tavern night" or "Dragon fight", and add music, ambience and sound effects to it.</div>';
         return;
       }
       var pr = Store().prefs();
@@ -312,7 +315,7 @@
           '<label>Tags <input type="text" class="form-control-dark" data-music-up-tags="' + esc(u.id) + '" value="' + esc((u.tags || []).join(', ')) + '" placeholder="comma, separated"></label>' +
           '<button type="button" class="btn btn-outline-crimson btn-sm" data-music-act="delete-upload" data-id="' + esc(u.id) + '">Delete file</button></div></details>';
         return row(it, edit);
-      }).join('') : '<div class="music-empty">No uploads yet. Your files are stored only in this browser and appear in the Library under "My uploads".</div>';
+      }).join('') : '<div class="music-empty">' + emptyArt('lute') + 'No uploads yet. Your files are stored only in this browser and appear in the Library under "My uploads".</div>';
     }
 
     function renderHistory() {

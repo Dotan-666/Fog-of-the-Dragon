@@ -27,6 +27,12 @@
  *   keywords: [..], note } ] — a cue sheet (made with Foggy or by hand); refs point at the licensed music catalog only.
  * Book layout (content.book): { pageSize: letter|a4, appendix: bool, includeHandouts: bool } — settings for a FUTURE
  *   printable book. There is no PDF export of adventures yet; nothing reads these settings to print.
+ * Foggie's work (content.foggie, only present when Foggie helped; JS/Dashboard/foggy/foggie-adventures.js):
+ *   { threadId, status: building|paused|done, next, plan: { title, pitch, levelMin, levelMax, genre, theme,
+ *       chapters: [ { title, summary, dmNotes, sections: [ { kind, title, summary } ], chapterId } ] },
+ *     history: [ { at, label, chapter } ], cast: { status: pending|approved|skipped, assetIds, uses: { assetId: [plan chapter
+ *     indexes] } } | null } — the approved plan and how far the chapter-by-chapter writing got (so it can
+ *   be resumed), and the last few chapter versions Foggie's approved changes replaced (so earlier text stays recoverable).
  */
 (function (global) {
   'use strict';
@@ -293,13 +299,63 @@
       };
     });
   }
+  var FOGGIE_STATUSES = ['building', 'paused', 'done'];
+  var FOGGIE_LIMITS = { planChapters: 20, planSections: 12, history: 5 };
+  var FOGGIE_CAST_STATUSES = ['pending', 'approved', 'skipped'];
+  /** Foggie's plan, progress and replaced chapter versions (see the header); null when there is nothing to keep. */
+  function normalizeFoggie(f) {
+    if (!f || typeof f !== 'object') return null;
+    var p = f.plan && typeof f.plan === 'object' ? f.plan : {};
+    var chapters = (Array.isArray(p.chapters) ? p.chapters : []).slice(0, FOGGIE_LIMITS.planChapters).map(function (c) {
+      c = c && typeof c === 'object' ? c : {};
+      return {
+        title: line(c.title, LIMITS.chapterTitle).trim() || 'Untitled chapter',
+        summary: text(c.summary, 3000),
+        dmNotes: text(c.dmNotes, 4000),
+        sections: (Array.isArray(c.sections) ? c.sections : []).slice(0, FOGGIE_LIMITS.planSections).map(function (s) {
+          s = s && typeof s === 'object' ? s : {};
+          return { kind: line(s.kind, 20) || 'scene', title: line(s.title, LIMITS.sectionTitle) || 'Section', summary: text(s.summary, 2000) };
+        }),
+        chapterId: /^[\w-]{1,64}$/.test(String(c.chapterId || '')) ? c.chapterId : '',
+      };
+    });
+    var history = (Array.isArray(f.history) ? f.history : []).filter(function (h) { return h && typeof h === 'object' && h.chapter; }).slice(-FOGGIE_LIMITS.history).map(function (h) {
+      return { at: typeof h.at === 'string' && !isNaN(Date.parse(h.at)) ? h.at : null, label: line(h.label, 200), chapter: normalizeChapter(h.chapter) };
+    });
+    if (!chapters.length && !history.length) return null;
+    // cast: the "characters and places" step between the plan and the chapters. The characters and places themselves are
+    // ordinary assets (content.assets, types npc and location); this only records the step and which plan chapters use each.
+    var cast = null;
+    if (f.cast && typeof f.cast === 'object' && FOGGIE_CAST_STATUSES.indexOf(f.cast.status) >= 0) {
+      var ids = (Array.isArray(f.cast.assetIds) ? f.cast.assetIds : []).filter(function (x) { return /^[\w-]{1,64}$/.test(String(x)); }).slice(0, 40);
+      var uses = {};
+      ids.forEach(function (x) {
+        var u = f.cast.uses && Array.isArray(f.cast.uses[x]) ? f.cast.uses[x] : [];
+        uses[x] = u.map(function (n) { return Math.round(Number(n)); }).filter(function (n) { return n >= 0 && n < FOGGIE_LIMITS.planChapters; }).slice(0, FOGGIE_LIMITS.planChapters);
+      });
+      cast = { status: f.cast.status, assetIds: ids, uses: uses };
+    }
+    var next = Math.round(Number(f.next));
+    var lmin = level(p.levelMin), lmax = level(p.levelMax);
+    return {
+      threadId: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(f.threadId || '')) ? f.threadId : null,
+      status: FOGGIE_STATUSES.indexOf(f.status) >= 0 ? f.status : 'done',
+      next: Number.isFinite(next) ? Math.max(0, Math.min(chapters.length, next)) : 0,
+      plan: { title: line(p.title, LIMITS.title), pitch: text(p.pitch, LIMITS.description), levelMin: lmin, levelMax: lmax, genre: line(p.genre, LIMITS.genre), theme: line(p.theme, LIMITS.theme), chapters: chapters },
+      history: history,
+      cast: cast,
+    };
+  }
   function normalizeContent(content) {
     var chapters = (Array.isArray(content.chapters) ? content.chapters : []).slice(0, LIMITS.chapters).map(normalizeChapter);
     var seen = {};
     var assets = (Array.isArray(content.assets) ? content.assets : []).slice(0, LIMITS.assets).map(function (x) { return normalizeAsset(x, chapters); })
       .filter(function (x) { if (seen[x.id]) return false; seen[x.id] = true; return true; });
     // edition: the D&D 5e rules edition the adventure is written for ('5e-2024' default, or '5e-2014').
-    return { schema: 1, edition: content.edition === '5e-2014' ? '5e-2014' : '5e-2024', chapters: chapters, assets: assets, book: normalizeBook(content.book), musicCues: normalizeCues(content.musicCues), encounters: normalizeEncounters(content.encounters, chapters, assets) };
+    var out = { schema: 1, edition: content.edition === '5e-2014' ? '5e-2014' : '5e-2024', chapters: chapters, assets: assets, book: normalizeBook(content.book), musicCues: normalizeCues(content.musicCues), encounters: normalizeEncounters(content.encounters, chapters, assets) };
+    var foggie = normalizeFoggie(content.foggie);
+    if (foggie) out.foggie = foggie; // only on adventures Foggie worked on
+    return out;
   }
   /** Cleans any adventure-shaped object into the model (lengths, kinds, ids, levels). */
   function normalize(a) {
@@ -371,6 +427,7 @@
     copy.createdAt = copy.updatedAt = null;
     copy.status = 'draft';
     copy.title = line((titlePrefix || 'Copy of ') + copy.title, LIMITS.title);
+    delete copy.content.foggie; // Foggie's plan and earlier versions point at the original's chapters and conversation
     var ids = {};
     copy.content.chapters.forEach(function (c) {
       var oldC = c.id;
@@ -415,6 +472,9 @@
     newEncounter: newEncounter,
     ENCOUNTER_MODES: ENCOUNTER_MODES,
     normalize: normalize,
+    normalizeChapter: normalizeChapter,
+    normalizeFoggie: normalizeFoggie,
+    FOGGIE_LIMITS: FOGGIE_LIMITS,
     validate: validate,
     stats: stats,
     duplicate: duplicate,

@@ -67,7 +67,7 @@
       if (!alive) return;
       if (readerCleanup) { readerCleanup(); readerCleanup = null; }
       if (!res.ok) { body.innerHTML = '<div class="cw-empty"><p>' + esc(res.message) + '</p></div>'; return; }
-      if (!res.reveals.length) { body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg"><h3>Nothing shared yet</h3><p>When your Dungeon Master reveals a scene, place or handout, it appears here.</p></div>'; return; }
+      if (!res.reveals.length) { body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>Nothing shared yet</h3><p>When your Dungeon Master reveals a scene, place or handout, it appears here.</p></div>'; return; }
       try {
         readerCleanup = await mountReader(body, { id: 'shared-' + ctx.id, adventure: sharedBook(ctx, res.reveals), playersOnly: true }, ctx);
       } catch (e) { body.innerHTML = '<div class="cw-empty"><p>' + esc(e.message) + '</p></div>'; }
@@ -90,7 +90,7 @@
     var body = host.querySelector('#ct-body');
 
     if (!c.adventureId) {
-      body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg"><h3>No adventure chosen</h3><p>Every campaign runs one of your adventures. Choose one in Campaign Settings, or write one in Adventures.</p>' +
+      body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>No adventure chosen</h3><p>Every campaign runs one of your adventures. Choose one in Campaign Settings, or write one in Adventures.</p>' +
         '<a class="btn btn-primary" href="#settings">Choose an adventure</a> <a class="btn btn-secondary" href="' + esc(ctx.dashboardUrl('#adventures')) + '">Open Adventures</a></div>';
       return null;
     }
@@ -100,7 +100,7 @@
     if (!alive) return null;
     var advRes = results[0];
     if (!advRes.ok) {
-      body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg"><h3>The adventure could not be opened</h3><p>' + esc(advRes.message) + '</p><a class="btn btn-secondary" href="#settings">Campaign Settings</a></div>';
+      body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>The adventure could not be opened</h3><p>' + esc(advRes.message) + '</p><a class="btn btn-secondary" href="#settings">Campaign Settings</a></div>';
       return null;
     }
     var adv = advRes.adventure;
@@ -190,7 +190,7 @@
       host.querySelector('#ct-head').hidden = mode === 'reading';
       if (readerCleanup) { readerCleanup(); readerCleanup = null; }
       if (mode === 'reading') {
-        if (!chapters.length) { body.innerHTML = modeBar() + '<div class="cw-card cw-empty cw-empty-lg"><h3>This adventure has no chapters yet</h3><p>Write some in the editor.</p><a class="btn btn-primary" href="' + esc(ctx.dashboardUrl('#adventures/' + adv.id)) + '">Edit adventure</a></div>'; return; }
+        if (!chapters.length) { body.innerHTML = modeBar() + '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>This adventure has no chapters yet</h3><p>Write some in the editor.</p><a class="btn btn-primary" href="' + esc(ctx.dashboardUrl('#adventures/' + adv.id)) + '">Edit adventure</a></div>'; return; }
         body.innerHTML = modeBar() + '<div id="ct-reader"></div>';
         var token = ++readerToken;
         mountReader(body.querySelector('#ct-reader'), { id: adv.id, adventure: adv, onStartCombat: function (encId) {

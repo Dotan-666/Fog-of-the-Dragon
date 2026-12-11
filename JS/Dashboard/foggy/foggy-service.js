@@ -182,7 +182,7 @@
   /** Logbook drafts from a session (campaign DM): session = { title, number, notes, details, results } */
   function sessionRecap(o) { return invoke('foggy-assistant', { action: 'recap', scope: 'campaign', campaignId: o.campaignId, payload: { session: o.session } }); }
   function generateImage(o) { return invoke('foggy-image', { kind: o.kind, title: o.title, prompt: o.prompt, scope: o.scope, campaignId: o.campaignId || null, grid: o.grid || null, style: o.style || '' }); }
-  function listen(o) { return invoke('foggy-listen', { campaignId: o.campaignId, audio: o.audio, cues: o.cues, recent: o.recent || [] }); }
+  function listen(o) { return invoke('foggy-listen', { campaignId: o.campaignId, audio: o.audio, cues: o.cues, recent: o.recent || [], names: o.names || [] }); }
 
   // ---- conversations ----
   function threadFromRow(r) { return { id: r.id, scope: r.scope, campaignId: r.campaign_id, mode: r.mode, title: r.title, workspace: r.workspace || null, updatedAt: r.updated_at }; }

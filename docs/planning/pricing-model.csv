@@ -1,0 +1,83 @@
+section,key,value,unit,source_or_status
+price,gemini-3.5-flash-lite input,0.3,USD per 1M tokens,aistudio.google.com/docs/pricing read 2026-12-11 (audio same price)
+price,gemini-3.5-flash-lite output,2.5,USD per 1M tokens,same page (includes thinking)
+price,gemini-2.5-flash-lite input text / audio / output,0.1 / 0.3 / 0.4,USD per 1M tokens,same page
+price,Nano Banana 2.1 image 1K,0.0336,USD per image,same page
+price,LiveKit Cloud participant minute,0.0005,USD,livekit.com/pricing Ship overage read 2026-12-11
+price,LiveKit Cloud downstream data,0.12,USD per GB,livekit.com/pricing Ship overage read 2026-12-11
+price,Supabase storage / egress,0.021 / 0.09,USD per GB,supabase.com/pricing Pro overage read 2026-12-11
+verified,GEMINI_MODEL,gemini-3.5-flash-lite,,production secret digest matched 2026-12-11
+verified,FOGGY_IMAGE_MODEL / FOGGY_AUDIO_MODEL,not set (Nano Banana 2.1 / GEMINI_MODEL),,production secret list 2026-12-11
+verified,LiveKit camera,h540 960x540 800 kbps + simulcast h180 160 kbps + h360 450 kbps; adaptiveStream; dynacast,,fog-media.js + livekit-client 2.23.0
+verified,LiveKit audio,"music preset 48 kbps, DTX, RED",,livekit-client 2.23.0 defaults (fog-media.js sets none)
+verified,Logbook picture upload,3 MB max; JPEG/PNG/WebP only; no video files,,production storage.buckets 2026-12-11
+not_verified,"LiveKit plan, region and real bitrate",check in LiveKit Cloud dashboard,,LIVEKIT_URL host unknown (digest only)
+not_verified,thinkingBudget 0 accepted by gemini-3.5-flash-lite,check one logged response for thoughtsTokenCount,,credits charge real tokens either way
+example_credits,shortAnswer,2,credits,"derived, gemini-3.5-flash-lite (ESTIMATE of tokens)"
+example_credits,chapter,17,credits,"derived, gemini-3.5-flash-lite (ESTIMATE of tokens)"
+example_credits,chapterRewrite,34,credits,"derived, gemini-3.5-flash-lite (ESTIMATE of tokens)"
+example_credits,guideExplanation,5,credits,"derived, gemini-3.5-flash-lite (ESTIMATE of tokens)"
+example_credits,listenHour35,662,credits,"derived, gemini-3.5-flash-lite (ESTIMATE of tokens)"
+example_credits,listenHour35Worst,2628,credits,"derived, gemini-3.5-flash-lite (ESTIMATE of tokens)"
+example_credits,listenHour25,198,credits,"derived, gemini-3.5-flash-lite (ESTIMATE of tokens)"
+meeting,voice per participant-hour 1x / 2x,0.0381 / 0.0462,USD,ASSUMPTION 0.15 Mbps received
+meeting,"video today per participant-hour, 5 people 1x / 2x",0.1677 / 0.3054,USD,ASSUMPTION 0.6 Mbps per remote camera
+meeting,"video today per participant-hour, 8 people 1x / 2x",0.2649 / 0.4998,USD,grows with group size
+meeting,video capped per participant-hour 1x / 2x / ceiling,0.0707 / 0.1466 / 0.1466,USD,PROPOSED cap: 1 speaker <=360p + 3 thumbnails 180p
+logbook,per stored GB per month typical / heavy / stress,0.066 / 0.156 / 0.291,USD,ASSUMPTION archive viewed 0.5x / 1.5x / 3x a month
+business,payment fee,6.55,% + $0.50 per payment,Lemon Squeezy published fees; 70% international ASSUMED
+business,chargebacks,0.05,USD per payment,ASSUMPTION 0.3% x $15
+business,refunds,3,% of revenue,ASSUMPTION
+business,safety buffer,10,% of price,reserved before margin
+business,infrastructure per paying DM,0.42,USD per month,fixed $210 / 500 paying DMs
+business,free users per paying DM,0.31,USD per month,10 free DMs x 35% active x typical Free use (ASSUMPTION)
+
+tier,monthly,yearly,annual_discount_pct,own_campaigns,party_incl_dm,join,characters,foggie_text_credits,images,listening_credits,storage_gb,meeting_voice_ph,meeting_video_ph,billing,pattern,price_per_month,payments,refunds,infrastructure,free_users,buffer,ai_cost,logbook_cost,meeting_cost,variable_cost,profit,margin_pct,ai_share_of_price_pct
+Free,0,0,,2,6,3,6,100,0,0,0.2,5,0,,stress (100%),0,0,0,0,0,0,0.05,0.06,0.23,0.34,-0.34,,
+Adventurer,6.99,69.99,16.6,4,7,6,30,1500,10,0,1,30,0,monthly,typical,6.99,1.01,0.21,0.42,0.31,0.70,0.38,0.02,0.40,0.80,3.54,50.6,5.4
+Adventurer,6.99,69.99,16.6,4,7,6,30,1500,10,0,1,30,0,monthly,heavy,6.99,1.01,0.21,0.42,0.31,0.70,0.76,0.11,0.97,1.84,2.50,35.8,10.9
+Adventurer,6.99,69.99,16.6,4,7,6,30,1500,10,0,1,30,0,monthly,stress,6.99,1.01,0.21,0.42,0.31,0.70,1.09,0.29,1.39,2.76,1.58,22.6,15.5
+Adventurer,6.99,69.99,16.6,4,7,6,30,1500,10,0,1,30,0,yearly,typical,5.83,0.43,0.17,0.42,0.31,0.58,0.38,0.02,0.40,0.80,3.11,53.4,6.5
+Adventurer,6.99,69.99,16.6,4,7,6,30,1500,10,0,1,30,0,yearly,heavy,5.83,0.43,0.17,0.42,0.31,0.58,0.76,0.11,0.97,1.84,2.08,35.6,13.0
+Adventurer,6.99,69.99,16.6,4,7,6,30,1500,10,0,1,30,0,yearly,stress,5.83,0.43,0.17,0.42,0.31,0.58,1.09,0.29,1.39,2.76,1.15,19.8,18.6
+Dungeon Master,14.99,149.99,16.6,8,8,10,100,2500,20,1200,3,50,15,monthly,typical,14.99,1.53,0.45,0.42,0.31,1.50,0.88,0.07,1.04,1.99,8.79,58.6,5.9
+Dungeon Master,14.99,149.99,16.6,8,8,10,100,2500,20,1200,3,50,15,monthly,heavy,14.99,1.53,0.45,0.42,0.31,1.50,1.77,0.33,3.16,5.25,5.53,36.9,11.8
+Dungeon Master,14.99,149.99,16.6,8,8,10,100,2500,20,1200,3,50,15,monthly,stress,14.99,1.53,0.45,0.42,0.31,1.50,2.52,0.87,4.51,7.90,2.87,19.2,16.8
+Dungeon Master,14.99,149.99,16.6,8,8,10,100,2500,20,1200,3,50,15,yearly,typical,12.50,0.86,0.37,0.42,0.31,1.25,0.88,0.07,1.04,1.99,7.29,58.3,7.1
+Dungeon Master,14.99,149.99,16.6,8,8,10,100,2500,20,1200,3,50,15,yearly,heavy,12.50,0.86,0.37,0.42,0.31,1.25,1.77,0.33,3.16,5.25,4.03,32.2,14.1
+Dungeon Master,14.99,149.99,16.6,8,8,10,100,2500,20,1200,3,50,15,yearly,stress,12.50,0.86,0.37,0.42,0.31,1.25,2.52,0.87,4.51,7.90,1.37,11.0,20.2
+Guildmaster,29.99,299.99,16.6,20,10,20,300,6000,40,2400,6,100,30,monthly,typical,29.99,2.51,0.90,0.42,0.31,3.00,1.94,0.14,2.08,4.15,18.69,62.3,6.5
+Guildmaster,29.99,299.99,16.6,20,10,20,300,6000,40,2400,6,100,30,monthly,heavy,29.99,2.51,0.90,0.42,0.31,3.00,3.88,0.66,6.31,10.85,12.00,40.0,12.9
+Guildmaster,29.99,299.99,16.6,20,10,20,300,6000,40,2400,6,100,30,monthly,stress,29.99,2.51,0.90,0.42,0.31,3.00,5.54,1.75,9.02,16.31,6.54,21.8,18.5
+Guildmaster,29.99,299.99,16.6,20,10,20,300,6000,40,2400,6,100,30,yearly,typical,25.00,1.68,0.75,0.42,0.31,2.50,1.94,0.14,2.08,4.15,15.18,60.7,7.8
+Guildmaster,29.99,299.99,16.6,20,10,20,300,6000,40,2400,6,100,30,yearly,heavy,25.00,1.68,0.75,0.42,0.31,2.50,3.88,0.66,6.31,10.85,8.49,33.9,15.5
+Guildmaster,29.99,299.99,16.6,20,10,20,300,6000,40,2400,6,100,30,yearly,stress,25.00,1.68,0.75,0.42,0.31,2.50,5.54,1.75,9.02,16.31,3.03,12.1,22.2
+
+group,participant_hours_month,voice_1x,voice_2x,video_today_1x,video_today_2x,video_capped_1x,video_capped_2x
+One weekly 3 h session, 5 people,65,2.47,3.00,10.89,19.84,5.74,9.52
+Two weekly campaigns, 3 h, 5 people,130,4.95,6.00,21.78,39.67,11.47,19.05
+Weekly 4 h session, 8 people,139,5.28,6.40,36.70,69.25,12.24,20.32
+Three weekly campaigns, 4 h, 6 people,312,11.88,14.40,62.38,115.41,27.53,45.72
+
+scenario,pattern,paying_dms,free_dms,revenue,fees_and_refunds,net,paid_variable,free_variable,variable_after_included,fixed,gross_margin_pct,operating_profit
+Early launch,typical,25,250,280.07,36.72,243.35,37.76,7.77,4.55,105,85.3,133.80
+Early launch,heavy,25,250,280.07,36.72,243.35,95.55,19.12,11.47,105,82.8,126.89
+Early launch,stress,25,250,280.07,36.72,243.35,69.55,19.12,8.87,105,83.7,129.49
+100 paying DMs,typical,100,1000,1120.27,146.86,973.41,151.03,31.08,52.51,105,82.2,815.90
+100 paying DMs,heavy,100,1000,1120.27,146.86,973.41,382.21,76.49,329.10,105,57.5,539.31
+100 paying DMs,stress,100,1000,1120.27,146.86,973.41,278.20,76.49,225.08,105,66.8,643.33
+500 paying DMs,typical,500,5000,5601.38,734.31,4867.07,755.16,155.39,780.95,210,72.9,3876.11
+500 paying DMs,heavy,500,5000,5601.38,734.31,4867.07,1911.07,382.44,2163.91,210,48.3,2493.16
+500 paying DMs,stress,500,5000,5601.38,734.31,4867.07,1390.98,382.44,1643.82,210,57.5,3013.25
+1000 paying DMs,typical,1000,10000,11202.75,1468.61,9734.14,1510.33,310.78,1691.51,325,71.8,7717.63
+1000 paying DMs,heavy,1000,10000,11202.75,1468.61,9734.14,3822.13,764.89,4457.42,325,47.1,4951.72
+1000 paying DMs,stress,1000,10000,11202.75,1468.61,9734.14,2781.95,764.89,3417.24,325,56.4,5991.89
+5000 paying DMs,typical,5000,50000,56013.75,7343.06,48670.69,7551.63,1553.91,8120.94,825,72.4,39724.75
+5000 paying DMs,heavy,5000,50000,56013.75,7343.06,48670.69,19110.66,3824.45,21950.51,825,47.7,25895.18
+5000 paying DMs,stress,5000,50000,56013.75,7343.06,48670.69,13909.77,3824.45,16749.62,825,57.0,31096.07
+
+break_even,paying DMs typical / heavy / stress,11 / 12 / 12,DMs,
+assumption,patterns,typical 35% of every allowance at estimated bandwidth; heavy 70% at 2x bandwidth; stress 100% at 2x bandwidth and 3x archive views,,ASSUMPTION
+assumption,tier mix,Adventurer 55% / Dungeon Master 37% / Guildmaster 8%,,ASSUMPTION
+assumption,yearly share,30,%,ASSUMPTION
+assumption,stress population,"30% of payers at stress, 70% typical; free users heavy",,ASSUMPTION

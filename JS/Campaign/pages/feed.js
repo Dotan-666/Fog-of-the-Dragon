@@ -91,7 +91,7 @@
       var html = '';
       if (hasMore) html += '<div class="cw-chat-more"><button type="button" class="btn btn-secondary btn-sm" data-fd="older"' + (loadingOlder ? ' disabled' : '') + '>' + (loadingOlder ? 'Loading…' : 'Load earlier messages') + '</button></div>';
       if (!messages.length) {
-        html += '<div class="cw-empty"><p><strong>No messages yet.</strong></p><p class="cw-muted">Say hello to the party: the first message starts the campaign\'s feed.</p></div>';
+        html += '<div class="cw-empty cw-empty-lg">' + UI().emptyArt('letter') + '<h3>No messages yet</h3><p>Say hello to the party: the first message starts the campaign\'s feed.</p></div>';
       }
       var lastDay = '';
       var lastAuthor = null;

@@ -2146,3 +2146,98 @@ test('Scheduler: a member is asked about one time at a time; "no" waits an hour 
   assert.equal(Object.keys((await responded(u, c.request_id)).availability).length, 2, 'old-style asks answer several times at once');
   assert.match((await as(u.p, 'select private.schedule_ask_next()')).error, /permission denied/, 'the background step is not callable by people');
 });
+
+test('Meeting allowances: the owner pays; metering comes from the server only; video and voice pools; grace then end; idle rooms close; quotas survive deleting a campaign; free-plan guard', async () => {
+  const w = await workspace('meter1');
+  const rid = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
+  const grant = async (uid) => as(uid, 'select public.meeting_join_grant($1) as g', [rid]);
+  const apply = (present) => db.query('select public.meeting_meter_apply($1, $2::jsonb) as a', [rid, JSON.stringify(present)]).then((r) => r.rows[0].a);
+  const ago = (sec) => db.query(`update public.meeting_rooms set metered_at = now() - make_interval(secs => $2) where id = $1`, [rid, sec]);
+  // Free plan: voice only, 5 h; the grant says so and the token will not allow the camera
+  const g = (await grant(w.p)).rows[0].g;
+  assert.deepEqual([g.video, g.partyCap, g.allowance.voiceAllowed, g.allowance.videoAllowed], [false, 6, 5 * 3600, 0]);
+  // Only the server meters; people can't call it or write the ledger
+  assert.match((await as(w.dm, `select public.meeting_meter_apply($1, '[]'::jsonb)`, [rid])).error, /permission denied/);
+  assert.match((await as(w.dm, `insert into public.meeting_usage (owner_id, period, campaign_id, user_id) values ($1, current_date, $2, $1)`, [w.dm, w.id])).error, /permission denied/);
+  for (const fn of ['public.meeting_meter_apply(uuid, jsonb)', 'public.meeting_meter_rooms()']) {
+    const pr = (await db.query(`select has_function_privilege('service_role', '${fn}', 'execute') as s, has_function_privilege('authenticated', '${fn}', 'execute') as a`)).rows[0];
+    assert.deepEqual([pr.s, pr.a], [true, false], fn);
+  }
+  // First meter starts the clock; a minute later both people are billed a minute to the DM (the owner)
+  await apply([{ userId: w.dm }, { userId: w.p }]);
+  assert.deepEqual((await apply([{ userId: w.dm }])).actions, ['skip'], 'a second meter within 20 s does nothing (several clients ask)');
+  await ago(60);
+  await apply([{ userId: w.dm }, { userId: w.p }]);
+  const used = (await db.query('select sum(voice_seconds)::int as v, count(distinct owner_id)::int as o, min(owner_id::text) as owner from public.meeting_usage where campaign_id = $1', [w.id])).rows[0];
+  assert.ok(used.v >= 118 && used.v <= 124, 'two people x one minute: ' + used.v);
+  assert.deepEqual([used.o, used.owner], [1, w.dm], 'billed to the campaign owner only');
+  await ago(600);
+  await apply([{ userId: w.dm }]);
+  assert.ok((await db.query('select sum(voice_seconds)::int as v from public.meeting_usage where campaign_id = $1', [w.id])).rows[0].v < 124 + 181, 'a gap is billed at most 3 minutes');
+  // Ledger: the payer reads it, the player does not
+  assert.equal((await as(w.dm, 'select count(*)::int as n from public.meeting_usage')).rows[0].n > 0, true);
+  assert.equal((await as(w.p, 'select count(*)::int as n from public.meeting_usage')).rows[0].n, 0);
+  const al = (await as(w.p, 'select public.meeting_allowance($1) as a', [w.id])).rows[0].a;
+  assert.equal(al.voiceAllowed, 5 * 3600, 'members see the campaign\u2019s Meeting time left');
+  assert.match((await as(w.outsider, 'select public.meeting_allowance($1)', [w.id])).error, /not found/);
+  // Voice used up: 10 minutes of grace, then the call ends and new joins are refused
+  await db.query(`insert into public.meeting_usage (owner_id, period, campaign_id, user_id, voice_seconds) values ($1, private.meeting_period(), $2, $1, 20000)`, [w.dm, '00000000-0000-4000-8000-0000000000aa']);
+  await ago(60);
+  const gr = await apply([{ userId: w.dm }, { userId: w.p }]);
+  assert.ok(gr.actions.includes('grace') && gr.graceUntil, 'grace starts');
+  await db.query(`update public.meeting_rooms set grace_until = now() - interval '1 second' where id = $1`, [rid]);
+  await ago(60);
+  assert.ok((await apply([{ userId: w.dm }, { userId: w.p }])).actions.includes('end'));
+  assert.equal((await db.query('select status from public.meeting_rooms where id = $1', [rid])).rows[0].status, 'closed');
+  const rid2 = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
+  assert.match((await as(w.p, 'select public.meeting_join_grant($1)', [rid2])).error, /used up/);
+  // Deleting the campaign does not give the time back (the ledger has no foreign key to it)
+  await as(w.dm, 'delete from public.campaigns where id = $1', [w.id]);
+  assert.ok((await db.query('select sum(voice_seconds)::int as v from public.meeting_usage where owner_id = $1 and period = private.meeting_period()', [w.dm])).rows[0].v > 20000);
+});
+
+test('Meeting allowances: Dungeon Master video pool blocks cameras when used; someone alone 15 min is removed; empty rooms close after 30 min, also from heartbeats alone; free-plan guard stops joins', async () => {
+  const w = await workspace('meter2');
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'fogger-of-the-dragons') on conflict (user_id) do update set plan_id = excluded.plan_id, status = 'active', current_period_end = null`, [w.dm]);
+  const rid = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
+  const apply = (present) => db.query('select public.meeting_meter_apply($1, $2::jsonb) as a', [rid, JSON.stringify(present)]).then((r) => r.rows[0].a);
+  const ago = (sec) => db.query(`update public.meeting_rooms set metered_at = now() - make_interval(secs => $2) where id = $1`, [rid, sec]);
+  const g = (await as(w.p, 'select public.meeting_join_grant($1) as g', [rid])).rows[0].g;
+  assert.deepEqual([g.video, g.partyCap, g.allowance.voiceAllowed, g.allowance.videoAllowed], [true, 8, 50 * 3600, 15 * 3600]);
+  await apply([{ userId: w.dm, video: true }, { userId: w.p, video: true }]);
+  await ago(60);
+  await apply([{ userId: w.dm, video: true }, { userId: w.p, video: false }]);
+  const u = (await db.query('select sum(voice_seconds)::int as v, sum(video_seconds)::int as x from public.meeting_usage where campaign_id = $1', [w.id])).rows[0];
+  assert.ok(u.x >= 59 && u.x <= 62 && u.v >= 59 && u.v <= 62, 'video and voice counted separately: ' + JSON.stringify(u));
+  await db.query(`insert into public.meeting_usage (owner_id, period, campaign_id, user_id, video_seconds) values ($1, private.meeting_period(), $2, $1, 54000)`, [w.dm, '00000000-0000-4000-8000-0000000000bb']);
+  await ago(60);
+  const b = await apply([{ userId: w.dm, video: true }, { userId: w.p, video: true }]);
+  assert.ok(b.actions.includes('block_video') && b.videoBlocked, 'video used up: cameras are taken away, voice continues');
+  assert.equal((await as(w.p, 'select public.meeting_join_grant($1) as g', [rid])).rows[0].g.video, false, 'a new join gets no camera');
+  // alone for 15 minutes
+  await ago(60);
+  await apply([{ userId: w.dm }]);
+  await db.query(`update public.meeting_rooms set alone_since = now() - interval '16 minutes' where id = $1`, [rid]);
+  await ago(60);
+  const lone = await apply([{ userId: w.dm }]);
+  assert.ok(lone.actions.includes('remove_alone') && lone.removeUser === w.dm);
+  // empty for 30 minutes
+  await ago(60);
+  await apply([]);
+  await db.query(`update public.meeting_rooms set empty_since = now() - interval '31 minutes' where id = $1`, [rid]);
+  await ago(60);
+  assert.deepEqual((await apply([])).actions, ['closed_empty']);
+  // without any meter: a room nobody has been seen in for 30 minutes closes from heartbeats alone (the 145 h room)
+  const rid3 = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
+  await as(w.dm, 'select public.meeting_join_grant($1)', [rid3]);
+  await db.query(`update public.meeting_rooms set opened_at = now() - interval '6 days' where id = $1`, [rid3]);
+  await db.query(`update public.meeting_room_participants set last_seen_at = now() - interval '5 days' where room_id = $1`, [rid3]);
+  assert.equal((await db.query('select private.meeting_close_idle_rooms() as n')).rows[0].n >= 1, true);
+  assert.equal((await db.query('select status from public.meeting_rooms where id = $1', [rid3])).rows[0].status, 'closed');
+  assert.match((await as(w.dm, 'select private.meeting_close_idle_rooms()')).error, /permission denied/);
+  // the provider's free monthly quota: joins stop at 90%
+  const rid4 = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
+  await db.query(`insert into public.meeting_usage (owner_id, period, campaign_id, user_id, voice_seconds) values ($1, private.meeting_period(), $2, $1, 4500 * 60)`, [w.p, '00000000-0000-4000-8000-0000000000cc']);
+  assert.match((await as(w.p, 'select public.meeting_join_grant($1)', [rid4])).error, /capacity for this month/);
+  await db.query(`delete from public.meeting_usage where campaign_id = '00000000-0000-4000-8000-0000000000cc'`);
+});

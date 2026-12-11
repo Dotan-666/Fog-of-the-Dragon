@@ -10,6 +10,7 @@
  *     the DM's correction of something locked: a written reason (10+ characters) and an explicit acknowledgement that it is recorded
  * FogCampaignUI.countdown(iso) → "in 2 days, 3 hours" | "starting now" | "started 20 minutes ago"
  * FogCampaignUI.toLocalInput(iso) / fromLocalInput(value)             datetime-local <input> ⇄ ISO string
+ * FogCampaignUI.emptyArt(topic) → the painted vignette (<img>) for a large empty state, or '' without FodPlates
  */
 (function (global) {
   'use strict';
@@ -166,5 +167,16 @@
     return isNaN(d.getTime()) ? null : d.toISOString();
   }
 
-  global.FogCampaignUI = { confirm: confirmDialog, prompt: promptDialog, reasonDialog: reasonDialog, dialog: dialog, notice: notice, countdown: countdown, toLocalInput: toLocalInput, fromLocalInput: fromLocalInput, esc: esc };
+  /** The painted vignette of a large empty state (FodPlates, DESIGN_SYSTEM §8.15), or '' when the plates aren't loaded: the engraved emblem stays. */
+  function emptyArt(topic) {
+    var P = global.FodPlates;
+    return P && typeof P.emptyArt === 'function' ? P.emptyArt(topic) : '';
+  }
+  // A vignette that can't load leaves the page, so the empty state falls back to its engraved emblem instead of a broken image.
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.classList && t.classList.contains('fod-empty-art')) t.remove();
+  }, true);
+
+  global.FogCampaignUI = { confirm: confirmDialog, prompt: promptDialog, reasonDialog: reasonDialog, dialog: dialog, notice: notice, countdown: countdown, toLocalInput: toLocalInput, fromLocalInput: fromLocalInput, esc: esc, emptyArt: emptyArt };
 })(window);

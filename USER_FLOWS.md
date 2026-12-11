@@ -842,14 +842,14 @@ plan adds (💡).
 
 | # | Who | Where | Step | Result → next | Status |
 |---|---|---|---|---|---|
-| 1 | Anyone | Header icon next to the bell → `#marketplace` | Views: store, item, originals, community, listing, creator, new, edit, moderation, library, cart, checkout, orders | — | ✅ |
+| 1 | Anyone | Header icon next to the bell → `#marketplace` | Views: store, item, originals, community, listing, moderation, library, cart, checkout, orders | — | ✅ |
 | 2 | Anyone | Originals | **Get it free** | Added to Homebrew / Adventures | ✅ |
 | 3 | Anyone | Store → cart → checkout | Buys | Nothing ships; payment simulated while `demo_payments` is on; orders are real records | ⚪ |
-| 4 | Anyone | Community, creator, moderation | — | Present, but out of scope | 🟡 |
+| 4 | Anyone | Community, moderation | Browse listings already published; get free ones, buy paid ones; moderators review what is still pending | Present, but out of scope. **No creator side** (2026-12-06): no Creator tab, no Creator Studio or Become a Creator button, no new or edit listing, no Edit button on your own listing. Old links to `#marketplace/creator`, `/new` or `/edit/<id>` (account notifications too) open Community with a short note. Listings stay in the database and stay readable | 🟡 |
 | 5 | DM | Campaign → Marketplace (hidden route) | Browse inside the workspace | Stays in the campaign | ✅ |
 
 **Proposed:** keep Originals (free) and Store; remove community, creator, moderation and paid Marketplace items from the
-interface without deleting data (decision **P-4**). "Get it free" confirms with "Added to Homebrew · Open". 💡
+interface without deleting data (decision **P-4**). The creator part is done (row 4); community and moderation remain. "Get it free" confirms with "Added to Homebrew · Open". 💡
 
 ### X2. Music in the campaign
 
@@ -990,7 +990,7 @@ change touches `supabase/**` and needs explicit owner approval; none of the buil
 | 15 | Foggie: edit draft, "Save to…" with Open, Share with campaign | F-1, F-2, F2-1 | M | dashboard-specialist | — | 🟡 "Save to Homebrew / adventure" shows a notice with Open. Edit draft and Share not built |
 | 16 | Archive with Undo; one confirm dialog | C3-1, X-6 | M | Manager assigns the shared module | — | ✅ Archive is immediate with an 8-second Undo; Delete uses one in-app confirm dialog (`FodUI.confirm`). The other native confirm/alert calls on the Dashboard (characters, music, Foggy) use it too |
 | 17 | Entry logic and public Dashboard | E1-1 | L | Manager, dashboard-specialist; security review | — | ✅ As public home page + public library, not a public Dashboard (see E1) |
-| 18 | Remove out-of-scope entries (community Marketplace, creator, Academy, Timeline, social profile) | X1, L2-4 | M | Manager, specialists | — (data kept) | 🟡 "Become a Creator" removed from both footers. Marketplace creator code and `Pages/creators.html` remain, unlinked |
+| 18 | Remove out-of-scope entries (community Marketplace, creator, Academy, Timeline, social profile) | X1, L2-4 | M | Manager, specialists | — (data kept) | 🟡 "Become a Creator" removed from both footers. Marketplace creator, new and edit views and their code removed (2026-12-06); old links open Community. `Pages/creators.html` remains, unlinked (owner to decide) |
 | 19 | Account storage for characters (and playlists) | E-2, X2-1 | L | Manager | **Yes** | — |
 | 20 | Loading line + error panel on every page that fetches; Foggy alert → inline message | Section 12 | S–M | campaign-specialist, dashboard-specialist | — | — |
 | 21 | "Edit the text in Adventures ↗" in campaign Editing Mode; reader/editor links in a new tab during a session | P0-1, P0-2 | S | campaign-specialist | — | — |

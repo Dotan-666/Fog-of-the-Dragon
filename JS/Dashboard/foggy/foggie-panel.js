@@ -11,10 +11,11 @@
  *   panel.work        the element the page fills
  *   panel.foot(html)  the drawer's action row (one primary per state)
  *   panel.busy(text)  loading line; the work area and actions are inert meanwhile. busy(null) ends it
- *   panel.alert(msg)  inline error above the work area; alert(null) clears it
- *   panel.fail(res)   a failed server answer: plan → the lock, not_enabled → the switch notice, anything else → alert
+ *   panel.alert(msg, kind?)  inline error above the work area (kind 'limit' | 'setup' styles it); alert(null) clears it
+ *   panel.fail(res)   a failed server answer: plan → the lock, not_enabled → the switch notice, daily_limit → the limit
+ *                     notice, not_configured → "not set up on the server", anything else → alert
  *   panel.note(msg)   a neutral line under the work area (saved, few requests left…); note(null) clears it
- *   panel.remaining(n) the wording for "few requests left today", or ''
+ *   panel.remaining(n, credits?) the wording for "few requests of this size left today", or ''
  *
  * Access follows the studio exactly (FogFoggy.access → public.foggy_access): no Foggie in the plan shows the lock and
  * "See the plans"; the owner's switch off shows why; nothing is sent to the server until both allow it. The browser
@@ -139,15 +140,26 @@
         work.setAttribute('aria-busy', String(!!text));
         if (text) api.scrollTop();
       },
-      alert: function (msg) { var a = $('.foggie-alert'); a.textContent = msg || ''; a.hidden = !msg; },
+      alert: function (msg, kind) { var a = $('.foggie-alert'); a.textContent = msg || ''; a.hidden = !msg; a.className = 'foggie-alert' + (msg && kind ? ' is-' + kind : ''); },
       note: function (msg) { var a = $('.foggie-note'); a.textContent = msg || ''; a.hidden = !msg; },
       fail: function (res) {
         api.busy(null);
-        if (res && res.code === 'plan') { locked(); return; }
-        if (res && res.code === 'not_enabled') { off(); return; }
-        api.alert((res && res.message) || 'Foggie couldn\'t answer. Try again.');
+        var code = res && res.code;
+        if (code === 'plan') { locked(); return; }
+        if (code === 'not_enabled') { off(); return; }
+        // The server's wording says "Foggy"; this page's assistant is "Foggie".
+        var msg = String((res && res.message) || 'Foggie couldn\'t answer. Try again.').replace(/\bFoggy\b/g, 'Foggie');
+        if (code === 'daily_limit') { api.alert(msg + ' Nothing was written, and what you have so far is kept.', 'limit'); return; }
+        if (code === 'not_configured' || code === 'not_set_up') { api.alert('Foggie isn\'t set up on the server yet (no AI service is configured there), so nothing was written.', 'setup'); return; }
+        api.alert(msg);
       },
-      remaining: function (n) { return typeof n === 'number' && n <= 5 ? (n === 0 ? 'That was your last Foggie request for today.' : n + ' Foggie requests left today.') : ''; },
+      // remainingToday is "requests of this size left" (the server charges credits by real cost), so the wording says so.
+      remaining: function (n, credits) {
+        if (typeof n !== 'number' || n > 5) return '';
+        var left = credits && typeof credits.left === 'number' && typeof credits.daily === 'number' ? ' (' + credits.left + ' of ' + credits.daily + ' credits left)' : '';
+        if (n === 0) return (credits && credits.left > 0 ? 'Not enough Foggie credits left today for another request this size' : 'That was your last Foggie request for today') + left + '.';
+        return 'About ' + n + ' more Foggie request' + (n === 1 ? '' : 's') + ' this size left today' + left + '.';
+      },
       scrollTop: function () { var b = $('.foggie-body'); if (b) b.scrollTop = 0; },
     };
 

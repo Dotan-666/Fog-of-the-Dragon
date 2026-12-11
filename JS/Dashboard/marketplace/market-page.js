@@ -1,11 +1,13 @@
 /**
  * Marketplace page (#marketplace/…), opened from the header icon next to the notification bell.
  *
- * Views (route params.view): store · item/<sku> · originals · original/<id> · community · listing/<id> · creator · new ·
- * edit/<id> · moderation · library · cart · checkout · order/<id> · orders. Data and every rule come from FogMarket (the
+ * Views (route params.view): store · item/<sku> · originals · original/<id> · community · listing/<id> · moderation ·
+ * library · cart · checkout · order/<id> · orders. Data and every rule come from FogMarket (the
  * database); the cart is FogCart. The official store sells nothing for real (nothing is shipped); checkout payments are
  * SIMULATED while the owner has 'demo_payments' switched on, but orders, the library and plans are the real records.
  * Originals are official FOD content bundled with the site (originals-*.js), free, added to the user's Homebrew.
+ * Listings can't be created or edited here (owner decision, 2026-12-06): Community shows the listings already published,
+ * and old links to the creator, new and edit views (e.g. account notifications) open Community with a short note.
  */
 (function (global) {
   'use strict';
@@ -21,8 +23,15 @@
   function ask(o) { return global.FodUI ? global.FodUI.confirm(o) : Promise.resolve(global.confirm(o.message ? o.title + ' ' + o.message : o.title)); }
   function kindLabel(k) { return (Mk().KINDS[k] || { label: k }).label; }
   function size(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((b || 0) / 1024)) + ' KB'; }
-  var TABS = [['store', 'Official Store'], ['originals', 'Originals'], ['community', 'Community'], ['library', 'My library'], ['creator', 'Creator'], ['orders', 'Orders']];
+  var TABS = [['store', 'Official Store'], ['originals', 'Originals'], ['community', 'Community'], ['library', 'My library'], ['orders', 'Orders']];
+  // Views that were removed with listing creation; their old links land on Community (see render()).
+  var RETIRED_VIEWS = { creator: 1, new: 1, edit: 1 };
   var TEST_CARDS = { '4242424242424242': 'success', '4000000000000002': 'decline' };
+
+  /** A painted vignette for an empty state (JS/fod-plates.js); nothing when the plates aren't loaded. */
+  function emptyArt(topic) { return global.FodPlates ? global.FodPlates.emptyArt(topic) : ''; }
+  // A vignette that fails to load disappears instead of showing a broken image (this page also runs in the Campaign workspace).
+  function dropBrokenArt(e) { var t = e.target; if (t && t.classList && t.classList.contains('fod-empty-art') && t.parentNode) t.remove(); }
 
   function init(container, params) {
     var root = container.querySelector('#mk-root');
@@ -36,14 +45,10 @@
     function shell(inner, opts) {
       opts = opts || {};
       var tabs = TABS.concat(acc && acc.moderator ? [['moderation', 'Moderation']] : []);
-      var active = opts.tab || { item: 'store', original: 'originals', listing: 'community', new: 'creator', edit: 'creator', order: 'orders', checkout: 'cart' }[view] || view;
+      var active = opts.tab || { item: 'store', original: 'originals', listing: 'community', order: 'orders', checkout: 'cart' }[view] || view;
       var n = Cart().count();
-      var isCreator = acc && acc.isVerifiedCreator;
-      var studioBtn = isCreator
-        ? '<a class="btn btn-primary btn-sm mk-studio-btn" href="#marketplace/creator" data-mk-nav="#marketplace/creator">Creator Studio</a>'
-        : '<a class="btn btn-secondary btn-sm mk-studio-btn" href="creators.html" target="_blank">Become a Creator</a>';
       root.innerHTML = '<header class="page-header mk-head"><div class="header-titles"><h1 class="page-title">Marketplace</h1><p class="page-subtitle">' + esc(opts.sub || 'Official Fog of the Dragon goods and adventures, monsters, maps and more from the community.') + '</p></div>' +
-        '<div class="header-actions">' + studioBtn + '<a class="btn btn-secondary btn-sm mk-cart-btn" href="#marketplace/cart" data-mk-nav="#marketplace/cart">Cart' + (n ? ' <span class="mk-badge">' + n + '</span>' : '') + '</a></div></header>' +
+        '<div class="header-actions"><a class="btn btn-secondary btn-sm mk-cart-btn" href="#marketplace/cart" data-mk-nav="#marketplace/cart">Cart' + (n ? ' <span class="mk-badge">' + n + '</span>' : '') + '</a></div></header>' +
         '<nav class="mk-tabs" aria-label="Marketplace sections">' + tabs.map(function (t) { return '<a href="#marketplace/' + t[0] + '" data-mk-nav="#marketplace/' + t[0] + '" class="mk-tab' + (t[0] === active ? ' is-active' : '') + '"' + (t[0] === active ? ' aria-current="page"' : '') + '>' + esc(t[1]) + '</a>'; }).join('') + '</nav>' +
         (acc && acc.demoPayments ? '<p class="mk-demo-strip" role="note"><strong>Demo payments are on.</strong> Checkout simulates card payments with test cards; no money moves. Orders and your library are real records.</p>' : '') +
         '<p id="mk-note" role="status" class="mk-note' + (lastNote ? ' is-' + lastNote[1] : '') + '"' + (lastNote ? '' : ' hidden') + '>' + (lastNote ? esc(lastNote[0]) : '') + '</p>' +
@@ -122,7 +127,7 @@
       var filteredOut = storeFilter.cat || storeFilter.type || storeFilter.q.trim();
       root.querySelector('#mk-store-count').innerHTML = list.length + ' product' + (list.length === 1 ? '' : 's') + (filteredOut ? ' <button type="button" class="mk-link" data-mk="store-clear">Clear filters</button>' : '');
       root.querySelector('#mk-store-grid').innerHTML = list.length ? list.map(productCard).join('')
-        : '<div class="mk-empty"><p><strong>No product matches.</strong></p><p>Try another word or <button type="button" class="mk-link" data-mk="store-clear">clear the filters</button>.</p></div>';
+        : '<div class="mk-empty">' + emptyArt('lantern') + '<p><strong>No product matches.</strong></p><p>Try another word or <button type="button" class="mk-link" data-mk="store-clear">clear the filters</button>.</p></div>';
     }
     async function store() {
       loading('Loading the store…');
@@ -255,7 +260,7 @@
       var any = of.type || of.level || of.price || of.q.trim();
       root.querySelector('#mk-orig-count').innerHTML = list.length + ' item' + (list.length === 1 ? '' : 's') + (any ? ' <button type="button" class="mk-link" data-mk="orig-clear">Clear filters</button>' : '');
       root.querySelector('#mk-orig-grid').innerHTML = list.length ? list.map(originalCard).join('')
-        : '<div class="mk-empty"><p><strong>Nothing matches these filters.</strong></p><p><button type="button" class="mk-link" data-mk="orig-clear">Clear the filters</button></p></div>';
+        : '<div class="mk-empty">' + emptyArt('lantern') + '<p><strong>Nothing matches these filters.</strong></p><p><button type="button" class="mk-link" data-mk="orig-clear">Clear the filters</button></p></div>';
     }
     async function loadOwned() {
       var r = await Mk().originalsOwned();
@@ -269,7 +274,7 @@
       if (!alive) return;
       paidOriginals = paid.ok ? paid.listings.map(paidOriginal) : [];
       var all = allOriginals();
-      if (!all.length) return shell('<div class="mk-empty mk-empty-lg"><p><strong>No Originals are available right now.</strong></p></div>', { sub: 'Official adventures, monsters, maps and more from the Fog of the Dragon team.' });
+      if (!all.length) return shell('<div class="mk-empty mk-empty-lg">' + emptyArt('chest') + '<p><strong>No Originals are available right now.</strong></p></div>', { sub: 'Official adventures, monsters, maps and more from the Fog of the Dragon team.' });
       var counts = {};
       all.forEach(function (o) { counts[o.type] = (counts[o.type] || 0) + 1; });
       var opt = function (list) { return list.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join(''); };
@@ -429,7 +434,7 @@
       var list = filtered();
       root.querySelector('#mk-count').textContent = list.length + ' listing' + (list.length === 1 ? '' : 's');
       root.querySelector('#mk-list-grid').innerHTML = list.length ? list.map(listingCard).join('') :
-        '<div class="mk-empty"><p><strong>' + (listings.length ? 'Nothing matches these filters.' : 'No community content yet.') + '</strong></p><p>' + (listings.length ? 'Try fewer filters.' : 'Community listings made by players and Dungeon Masters will appear here once they are reviewed. Looking for something to play now? Browse the free <a href="#marketplace/originals" data-mk-nav="#marketplace/originals">FOD Originals</a>, or publish your own from the Creator tab.') + '</p></div>';
+        '<div class="mk-empty">' + emptyArt(listings.length ? 'lantern' : 'chest') + '<p><strong>' + (listings.length ? 'Nothing matches these filters.' : 'No community content yet.') + '</strong></p><p>' + (listings.length ? 'Try fewer filters.' : 'Looking for something to play now? Browse the free <a href="#marketplace/originals" data-mk-nav="#marketplace/originals">FOD Originals</a>.') + '</p></div>';
       hydrate();
     }
     async function loadLibraryIds() {
@@ -448,8 +453,8 @@
       if (!alive) return;
       if (!listings.length) {
         return shell('<p class="mk-disclaimer">Community content is made and owned by its creators. Listings are reviewed before they appear, but Fog of the Dragon doesn\'t endorse them.</p>' +
-          '<div class="mk-empty mk-empty-lg"><p><strong>No community content yet.</strong></p><p>Listings made by players and Dungeon Masters will appear here once they are reviewed.</p>' +
-          '<div class="mk-actions" style="justify-content:center"><a class="btn btn-primary btn-sm" href="#marketplace/originals" data-mk-nav="#marketplace/originals">Browse FOD Originals</a><a class="btn btn-secondary btn-sm" href="#marketplace/creator" data-mk-nav="#marketplace/creator">Create a listing</a></div></div>',
+          '<div class="mk-empty mk-empty-lg">' + emptyArt('chest') + '<p><strong>No community content yet.</strong></p><p>Looking for something to play now? The FOD Originals are free with every account.</p>' +
+          '<div class="mk-actions" style="justify-content:center"><a class="btn btn-primary btn-sm" href="#marketplace/originals" data-mk-nav="#marketplace/originals">Browse FOD Originals</a></div></div>',
           { sub: 'Adventures and game assets shared by players and Dungeon Masters.' });
       }
       var kinds = Object.keys(Mk().KINDS);
@@ -485,16 +490,17 @@
       var canBuy = l.status === 'published' && !owned;
       var pending = l.status !== 'published';
       var actions = l.mine
-        ? '<a class="btn btn-secondary" href="#marketplace/edit/' + esc(l.id) + '" data-mk-nav="#marketplace/edit/' + esc(l.id) + '">Edit listing</a>'
+        ? '<span class="mk-pill is-ok">Your listing</span>'
         : owned ? '<span class="mk-pill is-ok">In your library</span>' + (l.official && l.contentKind ? '<button type="button" class="btn btn-primary btn-sm" data-mk="import" data-id="' + esc(l.id) + '" data-title="' + esc(l.title) + '">Add to my ' + (l.contentKind === 'adventure' ? 'Adventures' : 'Homebrew') + '</button>' : '')
           : !canBuy ? ''
             : l.priceCents ? '<button type="button" class="btn btn-secondary" data-mk="add-listing"' + (inCart ? ' disabled' : '') + '>' + (inCart ? 'In your cart' : 'Add to cart') + '</button><button type="button" class="btn btn-primary" data-mk="buy-listing">Buy now · ' + money(l.priceCents) + '</button>'
               : '<button type="button" class="btn btn-primary" data-mk="claim">Get it free</button>';
-      var included = (l.contentKind ? '<li>' + (l.contentKind === 'adventure' ? 'A complete adventure you can add to your Adventures (text, chapters, sections and assets; pictures not included)' : l.official ? 'Ready-to-use Homebrew entries, added to your Homebrew when you buy it (listed under "What' + "'" + 's inside" above)' : 'A homebrew entry you can add to your Homebrew') + '</li>' : '') +
+      var included = (l.contentKind ? '<li>' + (l.contentKind === 'adventure' ? 'A complete adventure you can add to your Adventures (text, chapters, sections and assets; pictures not included)' : l.official ? 'Ready-to-use Homebrew entries, added to your Homebrew when you buy it (listed under "What' + "'" + 's inside" above)' : 'A homebrew entry you can add to your Homebrew') +
+        (l.contentKind === 'homebrew' && l.priceCents && !l.mine ? '. Bought content is read-only: you can read and use it, but not edit it' : '') + '</li>' : '') +
         l.files.map(function (f) { return '<li>' + esc(f.name) + ' <span class="mk-muted">(' + size(f.size) + ')</span></li>'; }).join('');
       var back = l.official ? ['#marketplace/originals', 'Originals'] : ['#marketplace/community', 'Community'];
       shell('<a class="btn-back mk-back" href="' + back[0] + '" data-mk-nav="' + back[0] + '">← ' + back[1] + '</a>' +
-        (pending ? '<div class="mk-banner is-warn"><strong>' + esc(Mk().STATUS_LABEL[l.status]) + '.</strong> ' + (l.status === 'pending_review' ? 'Only you and moderators can see this until it is approved.' : l.status === 'rejected' ? 'A moderator asked for changes: ' + esc(l.moderationNote) : l.status === 'removed' ? 'This listing was removed. People who already have it keep it.' : 'Only you can see this draft.') + '</div>' : '') +
+        (pending ? '<div class="mk-banner is-warn"><strong>' + esc(Mk().STATUS_LABEL[l.status]) + '.</strong> ' + (l.status === 'pending_review' ? 'Only you and moderators can see this until it is approved.' : l.status === 'rejected' ? 'A moderator didn\'t approve it: ' + esc(l.moderationNote) : l.status === 'removed' ? 'This listing was removed. People who already have it keep it.' : 'Only you can see this draft.') + '</div>' : '') +
         '<article class="mk-page' + (l.official ? ' mk-orig-page' : '') + '"><div class="mk-gallery' + (l.official ? ' mk-orig-gallery' : '') + '">' + (l.official && !l.coverPath ? originalVisual(paidOriginal(l), true) : cover(l, 'mk-cover-lg')) + (l.previewPaths.length ? '<div class="mk-previews">' + l.previewPaths.map(function (p) { return '<button type="button" class="mk-prev" data-mk="zoom" data-path="' + esc(p) + '"><img data-mk-img="' + esc(p) + '" alt="Preview"></button>'; }).join('') + '</div>' : '') + '</div>' +
         '<div class="mk-page-body"><p class="mk-kind">' + esc(kindLabel(l.kind)) + ' · ' + esc(Mk().EDITIONS[l.edition]) + '</p><h2 class="mk-page-title">' + esc(l.title) + '</h2><p class="mk-by">' + (l.official ? 'Official content by the Fog of the Dragon team · <span class="mk-orig-badge is-premium">Premium</span>' : 'by ' + esc(l.creatorName) + (l.publishedAt ? ' · published ' + esc(when(l.publishedAt)) : '') + ' · ' + l.downloads + ' download' + (l.downloads === 1 ? '' : 's')) + '</p>' +
         '<p class="mk-price mk-price-lg' + (l.priceCents ? '' : ' is-free') + '">' + price(l.priceCents) + '</p><div class="mk-actions">' + actions + '</div>' +
@@ -514,7 +520,7 @@
       root.__listing = r.listing;
     }
     var RISK = { low: 'Low risk', medium: 'Medium risk', high: 'High risk' };
-    var DECISION = { approve: 'Gemini suggests: publish', reject: 'Gemini suggests: ask for changes', needs_human: 'Gemini isn\'t sure: your call' };
+    var DECISION = { approve: 'Gemini suggests: publish', reject: 'Gemini suggests: reject', needs_human: 'Gemini isn\'t sure: your call' };
     function aiPanel(l, r, state) {
       if (state === 'loading') return '<p class="mk-muted"><span class="mk-spin" aria-hidden="true"></span> Loading Gemini\'s review…</p>';
       if (state === 'asking') return '<p class="mk-muted"><span class="mk-spin" aria-hidden="true"></span> Asking Gemini… (images and PDFs can take up to a minute)</p>';
@@ -550,214 +556,9 @@
     }
     function moderationBox(l) {
       return '<section class="mk-modbox" aria-label="Moderation"><h3>Moderation</h3><div class="mk-ai-box" aria-label="Gemini\'s first opinion" id="mk-ai"></div><label class="mk-field"><span>Note to the creator (needed to reject)</span><textarea class="form-control-dark" id="mk-mod-note" rows="2" maxlength="1000"></textarea></label>' +
-        '<div class="mk-actions"><button type="button" class="btn btn-primary btn-sm" data-mk="mod" data-decision="approve" data-id="' + esc(l.id) + '">Approve and publish</button><button type="button" class="btn btn-secondary btn-sm" data-mk="mod" data-decision="reject" data-id="' + esc(l.id) + '">Ask for changes</button><button type="button" class="btn btn-outline-crimson btn-sm" data-mk="mod" data-decision="remove" data-id="' + esc(l.id) + '">Remove</button></div></section>';
+        '<div class="mk-actions"><button type="button" class="btn btn-primary btn-sm" data-mk="mod" data-decision="approve" data-id="' + esc(l.id) + '">Approve and publish</button><button type="button" class="btn btn-secondary btn-sm" data-mk="mod" data-decision="reject" data-id="' + esc(l.id) + '">Reject</button><button type="button" class="btn btn-outline-crimson btn-sm" data-mk="mod" data-decision="remove" data-id="' + esc(l.id) + '">Remove</button></div></section>';
     }
     function listingItem(l) { return { type: 'listing', ref: l.id, title: l.title, unitCents: l.priceCents, quantity: 1, cover: l.coverPath, kindLabel: kindLabel(l.kind) }; }
-
-    // ---------------------------------------------------------------------------------------------------- Creator
-    async function creator() {
-      loading('Loading your listings…');
-      var r = await Mk().mine();
-      if (!alive) return;
-      if (!r.ok) return failed(r.message, true);
-      var st = await Mk().stats();
-      var byId = {};
-      (st.ok ? st.stats : []).forEach(function (s) { byId[s.listing] = s; });
-      var all = r.listings;
-      var filter = root.__creatorFilter || 'all';
-      var counts = { all: all.length };
-      ['draft', 'pending_review', 'published', 'rejected', 'removed'].forEach(function (s) { counts[s] = all.filter(function (l) { return l.status === s; }).length; });
-      var tot = all.reduce(function (a, l) { var s = byId[l.id] || {}; a.dl += l.downloads; a.sales += s.sales || 0; a.demo += s.demoSales || 0; a.net += s.net || 0; return a; }, { dl: 0, sales: 0, demo: 0, net: 0 });
-      var fee = acc ? acc.feeBps / 100 : 10;
-      var list = all.filter(function (l) { return filter === 'all' || l.status === filter; });
-      shell('<div class="mk-creator-head"><div class="mk-tiles"><div class="mk-tile"><span>Listings</span><strong>' + all.length + '</strong></div><div class="mk-tile"><span>Published</span><strong>' + counts.published + '</strong></div>' +
-        '<div class="mk-tile"><span>Downloads</span><strong>' + tot.dl + '</strong></div><div class="mk-tile"><span>Sales</span><strong>' + tot.sales + '</strong>' + (tot.demo ? '<em>' + tot.demo + ' with demo payments</em>' : '') + '</div>' +
-        '<div class="mk-tile"><span>Your share</span><strong>' + money(tot.net) + '</strong><em>after FOD\'s ' + fee + '% fee' + (tot.demo ? ' · demo, not paid out' : '') + '</em></div></div>' +
-        '<a class="btn btn-primary" href="#marketplace/new" data-mk-nav="#marketplace/new">+ New listing</a></div>' +
-        '<p class="mk-fine">Payouts to creators aren\'t set up yet: sales made with demo payments are shown for testing and are never paid out.</p>' +
-        '<div class="mk-chips" role="group" aria-label="Show">' + [['all', 'All'], ['draft', 'Drafts'], ['pending_review', 'Pending review'], ['published', 'Published'], ['rejected', 'Changes needed'], ['removed', 'Removed']].map(function (t) {
-          return '<button type="button" class="mk-chip' + (filter === t[0] ? ' is-on' : '') + '" data-mk="cfilter" data-f="' + t[0] + '">' + t[1] + ' <span>' + counts[t[0]] + '</span></button>'; }).join('') + '</div>' +
-        (list.length ? '<ul class="mk-mylist">' + list.map(function (l) {
-          var s = byId[l.id] || {};
-          return '<li class="mk-myrow"><span class="mk-status is-' + l.status + '">' + esc(Mk().STATUS_LABEL[l.status]) + '</span><div class="mk-myrow-main"><strong>' + esc(l.title) + '</strong><span class="mk-muted">' + esc(kindLabel(l.kind)) + ' · ' + price(l.priceCents) + ' · ' + l.downloads + ' downloads · ' + (s.sales || 0) + ' sales · updated ' + esc(when(l.updatedAt)) + '</span>' +
-            (l.moderationNote && (l.status === 'rejected' || l.status === 'removed') ? '<span class="mk-modnote">Moderator: ' + esc(l.moderationNote) + '</span>' : '') + '</div><div class="mk-myrow-tools">' +
-            '<a class="btn btn-secondary btn-sm" href="#marketplace/listing/' + esc(l.id) + '" data-mk-nav="#marketplace/listing/' + esc(l.id) + '">View</a>' +
-            (l.status !== 'removed' ? '<a class="btn btn-secondary btn-sm" href="#marketplace/edit/' + esc(l.id) + '" data-mk-nav="#marketplace/edit/' + esc(l.id) + '">Edit</a>' : '') +
-            (l.status === 'draft' || l.status === 'rejected' ? '<button type="button" class="btn btn-primary btn-sm" data-mk="submit" data-id="' + esc(l.id) + '">Submit for review</button>' : '') +
-            (l.status === 'pending_review' ? '<button type="button" class="btn btn-secondary btn-sm" data-mk="withdraw" data-id="' + esc(l.id) + '">Back to draft</button>' : '') +
-            (l.status === 'published' || l.status === 'pending_review' ? '<button type="button" class="btn btn-outline-crimson btn-sm" data-mk="remove" data-id="' + esc(l.id) + '">Remove</button>' : '') +
-            (l.status === 'draft' || l.status === 'rejected' ? '<button type="button" class="btn btn-outline-crimson btn-sm" data-mk="delete" data-id="' + esc(l.id) + '">Delete</button>' : '') + '</div></li>';
-        }).join('') + '</ul>' : '<div class="mk-empty"><p><strong>' + (all.length ? 'Nothing here.' : 'You haven\'t listed anything yet.') + '</strong></p><p>Share an adventure, a monster or a map. You choose free or a price; FOD keeps ' + fee + '% of paid sales.</p></div>'), { sub: 'Your listings, their review status and how they are doing.' });
-    }
-
-    // ---------------------------------------------------------------------------------------------------- Editor
-    async function editor() {
-      var l = null;
-      if (view === 'edit') {
-        loading('Loading the listing…');
-        var r = await Mk().get(id);
-        if (!alive) return;
-        if (!r.ok) return failed(r.message, true);
-        if (!r.listing.mine) return failed('Only the creator can edit this listing.');
-        l = r.listing;
-        if (l.status === 'removed') return failed('This listing was removed and can no longer be edited.');
-      }
-      var advs = global.FogAdventureStore ? await global.FogAdventureStore.list() : { ok: false };
-      var hbs = global.FogHomebrewStore ? await global.FogHomebrewStore.list() : { ok: false };
-      if (!alive) return;
-      var f = l || { kind: 'adventure', title: '', summary: '', description: '', priceCents: 0, edition: '5e-2024', origin: 'original', license: 'personal-use', attribution: '', rightsConfirmed: false, levelMin: null, levelMax: null, genre: '', theme: '', tags: [], coverPath: null, previewPaths: [], files: [], contentKind: null };
-      var opt = function (o, cur) { return o.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (String(cur == null ? '' : cur) === String(x[0]) ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join(''); };
-      var lv = [['', '—']].concat(Array.from({ length: 20 }, function (_, i) { return [i + 1, i + 1]; }));
-      var srcOpts = [['', f.contentKind ? 'Keep the attached content' : 'No content from my library']].concat(
-        (advs.ok ? advs.adventures : []).map(function (a) { return ['adventure:' + a.id, 'Adventure: ' + a.title]; }),
-        (hbs.ok ? hbs.entries : []).map(function (e) { return ['homebrew:' + e.id, 'Homebrew: ' + e.name]; }));
-      if (f.contentKind) srcOpts.push(['none', 'Remove the attached content']);
-      var warn = l && (l.status === 'published' || l.status === 'pending_review') ? '<div class="mk-banner is-warn">Saving changes sends this listing back to review; it stays hidden until a moderator approves it again.</div>' : '';
-      shell('<a class="btn-back mk-back" href="#marketplace/creator" data-mk-nav="#marketplace/creator">← Creator</a>' + warn + (l && l.status === 'rejected' && l.moderationNote ? '<div class="mk-banner is-warn"><strong>Moderator:</strong> ' + esc(l.moderationNote) + '</div>' : '') +
-        '<form class="mk-editor" id="mk-ed" novalidate><div class="mk-ed-main"><h2>' + (l ? 'Edit listing' : 'New listing') + '</h2>' +
-        '<label class="mk-field"><span>Title</span><input class="form-control-dark" name="title" maxlength="100" required value="' + esc(f.title) + '"></label>' +
-        '<label class="mk-field"><span>Content type</span><select class="form-control-dark" name="kind">' + opt(Object.keys(Mk().KINDS).map(function (k) { return [k, Mk().KINDS[k].label]; }), f.kind) + '</select></label>' +
-        '<label class="mk-field"><span>Short summary <em>shown on the card</em></span><input class="form-control-dark" name="summary" maxlength="280" value="' + esc(f.summary) + '"></label>' +
-        '<label class="mk-field"><span>Description <em>what it is and what is included</em></span><textarea class="form-control-dark" name="description" rows="7" maxlength="8000">' + esc(f.description) + '</textarea></label>' +
-        '<div class="mk-row"><label class="mk-field"><span>Price</span><select class="form-control-dark" name="pricing"><option value="free"' + (f.priceCents ? '' : ' selected') + '>Free</option><option value="paid"' + (f.priceCents ? ' selected' : '') + '>Paid</option></select></label>' +
-        '<label class="mk-field" data-ed="price"><span>Price (USD, 1.99–19.99)</span><input class="form-control-dark" name="price" type="number" min="1.99" max="19.99" step="0.01" value="' + (f.priceCents ? (f.priceCents / 100).toFixed(2) : '4.99') + '"></label></div>' +
-        '<p class="mk-fine" data-ed="fee"></p>' +
-        '<div class="mk-row"><label class="mk-field"><span>Edition</span><select class="form-control-dark" name="edition">' + opt(Object.keys(Mk().EDITIONS).map(function (k) { return [k, Mk().EDITIONS[k]]; }), f.edition) + '</select></label>' +
-        '<label class="mk-field"><span>Lowest level</span><select class="form-control-dark" name="levelMin">' + opt(lv, f.levelMin) + '</select></label><label class="mk-field"><span>Highest level</span><select class="form-control-dark" name="levelMax">' + opt(lv, f.levelMax) + '</select></label></div>' +
-        '<div class="mk-row"><label class="mk-field"><span>Genre</span><input class="form-control-dark" name="genre" maxlength="40" value="' + esc(f.genre) + '" placeholder="Horror, heist…"></label><label class="mk-field"><span>Theme</span><input class="form-control-dark" name="theme" maxlength="80" value="' + esc(f.theme) + '"></label></div>' +
-        '<label class="mk-field"><span>Tags <em>comma-separated, up to 12</em></span><input class="form-control-dark" name="tags" value="' + esc(f.tags.join(', ')) + '"></label>' +
-        '<fieldset class="mk-fieldset"><legend>Source and license</legend><div class="mk-row"><label class="mk-field"><span>Source</span><select class="form-control-dark" name="origin">' + opt(Object.keys(Mk().ORIGINS).map(function (k) { return [k, Mk().ORIGINS[k]]; }), f.origin) + '</select></label>' +
-        '<label class="mk-field"><span>License you give buyers</span><select class="form-control-dark" name="license">' + opt(Object.keys(Mk().LICENSES).map(function (k) { return [k, Mk().LICENSES[k]]; }), f.license) + '</select></label></div>' +
-        '<label class="mk-field"><span>Attribution <em>required for rules-based content</em></span><textarea class="form-control-dark" name="attribution" rows="2" maxlength="1000">' + esc(f.attribution) + '</textarea></label><button type="button" class="mk-link" data-mk="srd-attr">Insert the rules attribution</button>' +
-        '<label class="mk-check"><input type="checkbox" name="rights"' + (f.rightsConfirmed ? ' checked' : '') + '> I created this content or have the right to share it. It contains no copied text or art from published books, official D&amp;D logos or other people\'s work, and no programs.</label></fieldset>' +
-        '<fieldset class="mk-fieldset"><legend>What buyers get</legend><label class="mk-field"><span>Content from my library <em>a copy, made when you save</em></span><select class="form-control-dark" name="source">' + opt(srcOpts, '') + '</select></label>' +
-        (f.contentKind ? '<p class="mk-fine">Attached: ' + (f.contentKind === 'adventure' ? 'an adventure' : 'a homebrew entry') + '. Pictures from your library are not included; upload them as previews or files.</p>' : '') +
-        '<div class="mk-field"><span>Files <em>PDF, images, JSON, text or Markdown; up to 10, 25 MB each; no programs or archives</em></span><ul class="mk-files" id="mk-files"></ul>' +
-        (l ? '<label class="btn btn-secondary btn-sm mk-file-btn">Add files<input type="file" multiple hidden data-up="files" accept=".pdf,.png,.jpg,.jpeg,.webp,.json,.txt,.md"></label>' : '<p class="mk-fine">Save the draft first to add files and pictures.</p>') + '</div></fieldset>' +
-        '<fieldset class="mk-fieldset"><legend>Pictures</legend><div class="mk-field"><span>Cover</span><div id="mk-cover-ed"></div>' + (l ? '<label class="btn btn-secondary btn-sm mk-file-btn">Choose cover<input type="file" hidden data-up="cover" accept="image/png,image/jpeg,image/webp"></label>' : '') + '</div>' +
-        '<div class="mk-field"><span>Previews <em>up to 6</em></span><div class="mk-prev-ed" id="mk-prev-ed"></div>' + (l ? '<label class="btn btn-secondary btn-sm mk-file-btn">Add previews<input type="file" multiple hidden data-up="previews" accept="image/png,image/jpeg,image/webp"></label>' : '') + '</div></fieldset>' +
-        '<p class="mk-form-error" role="alert" hidden></p><div class="mk-actions mk-ed-actions"><button type="submit" class="btn btn-secondary" data-act="save">' + (l ? 'Save changes' : 'Save draft') + '</button>' +
-        (l && (l.status === 'draft' || l.status === 'rejected') ? '<button type="submit" class="btn btn-primary" data-act="submit">Save and submit for review</button>' : '') + '</div></div>' +
-        '<aside class="mk-ed-preview" aria-label="Preview"><h3>Preview</h3><p class="mk-fine">How the card looks in the Community Marketplace.</p><div id="mk-ed-card"></div></aside></form>', { sub: l ? 'Edit your listing. Changes to a published listing are reviewed again.' : 'Describe it, set a price or make it free, then submit it for review.' });
-      var form = root.querySelector('#mk-ed');
-      var err = form.querySelector('.mk-form-error');
-      var files = (f.files || []).slice();
-      var coverPath = f.coverPath;
-      var previews = (f.previewPaths || []).slice();
-      function current() {
-        var paid = form.pricing.value === 'paid';
-        return {
-          title: form.title.value.trim(), kind: form.kind.value, summary: form.summary.value.trim(), description: form.description.value, priceCents: paid ? Math.round(Number(form.price.value) * 100) : 0,
-          edition: form.edition.value, levelMin: form.levelMin.value ? Number(form.levelMin.value) : null, levelMax: form.levelMax.value ? Number(form.levelMax.value) : null,
-          genre: form.genre.value.trim(), theme: form.theme.value.trim(), tags: form.tags.value.split(',').map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 12),
-          origin: form.origin.value, license: form.license.value, attribution: form.attribution.value.trim(), rightsConfirmed: form.rights.checked, files: files, coverPath: coverPath, previewPaths: previews,
-        };
-      }
-      function drawSide() {
-        var c = current();
-        var isPaid = form.pricing.value === 'paid';
-        form.querySelector('[data-ed="price"]').hidden = !isPaid;
-        var fee = acc ? acc.feeBps : 1000;
-        var notVerified = isPaid && !(acc && acc.isVerifiedCreator);
-        form.querySelector('[data-ed="fee"]').innerHTML = notVerified
-          ? '<strong style="color:var(--status-error,#e85a6a)">Paid listings require a verified Creator account.</strong> <a href="creators.html" target="_blank">Apply here</a>, or set this listing to Free.'
-          : c.priceCents ? 'Buyers pay ' + money(c.priceCents) + '. FOD keeps ' + (fee / 100) + '% (' + money(Math.round(c.priceCents * fee / 10000)) + '); your share is ' + money(c.priceCents - Math.round(c.priceCents * fee / 10000)) + '. Payouts are not set up yet.' : 'Free: anyone can add it to their library.';
-        form.querySelector('#mk-files').innerHTML = files.length ? files.map(function (x, i) { return '<li>' + esc(x.name) + ' <span class="mk-muted">' + size(x.size) + '</span> <button type="button" class="mk-link" data-mk="rm-file" data-i="' + i + '">Remove</button></li>'; }).join('') : '<li class="mk-muted">No files.</li>';
-        form.querySelector('#mk-cover-ed').innerHTML = coverPath ? '<span class="mk-cover mk-cover-sm"><img data-mk-img="' + esc(coverPath) + '" alt="Cover"></span> <button type="button" class="mk-link" data-mk="rm-cover">Remove</button>' : '<span class="mk-muted">No cover: a placeholder is shown.</span>';
-        form.querySelector('#mk-prev-ed').innerHTML = previews.map(function (p, i) { return '<span class="mk-prev-thumb"><img data-mk-img="' + esc(p) + '" alt="Preview"><button type="button" class="mk-link" data-mk="rm-prev" data-i="' + i + '">Remove</button></span>'; }).join('') || '<span class="mk-muted">No previews.</span>';
-        var card = Object.assign({ id: 'preview', creatorName: (global.FogAccount.getAccount() || { profile: {} }).profile.displayName || 'You', downloads: 0, publishedAt: null }, c);
-        form.querySelector('#mk-ed-card').innerHTML = listingCard(card);
-        hydrate();
-      }
-      async function snapshot(sel) {
-        if (!sel || sel === 'none') return null;
-        var parts = sel.split(':');
-        if (parts[0] === 'adventure') {
-          var a = await global.FogAdventureStore.get(parts[1]);
-          if (!a.ok) throw new Error(a.message);
-          var adv = JSON.parse(JSON.stringify(a.adventure));
-          ['id', 'version', 'createdAt', 'updatedAt', 'chapterCount', 'sectionCount', 'campaigns'].forEach(function (k) { delete adv[k]; });
-          (adv.content.chapters || []).forEach(function (c) { c.images = []; (c.sections || []).forEach(function (s) { s.images = []; }); });
-          (adv.content.assets || []).forEach(function (x) { x.images = []; });
-          adv.status = 'draft';
-          return { kind: 'adventure', content: adv };
-        }
-        var h = await global.FogHomebrewStore.get(parts[1]);
-        if (!h.ok) throw new Error(h.message);
-        var e = JSON.parse(JSON.stringify(h.entry));
-        ['id', 'version', 'createdAt', 'updatedAt'].forEach(function (k) { delete e[k]; });
-        if (e.data) e.data.image = null;
-        return { kind: 'homebrew', content: e };
-      }
-      async function upload(list, area) {
-        err.hidden = true;
-        var out = [];
-        for (var i = 0; i < list.length; i++) {
-          var r2 = await Mk().upload(l.id, list[i], area);
-          if (!alive) return out;
-          if (!r2.ok) { err.textContent = r2.message; err.hidden = false; } else out.push(r2);
-        }
-        return out;
-      }
-      form.addEventListener('input', drawSide);
-      form.addEventListener('change', async function (e) {
-        var t = e.target;
-        var up = t.getAttribute && t.getAttribute('data-up');
-        if (!up || !t.files || !t.files.length) return drawSide();
-        var picked = [].slice.call(t.files);
-        t.value = '';
-        if (up === 'files') { if (files.length + picked.length > 10) { err.textContent = 'At most 10 files.'; err.hidden = false; return; } (await upload(picked, 'files')).forEach(function (x) { files.push({ path: x.path, name: x.name, size: x.size, type: x.type }); }); }
-        else if (up === 'cover') { var c = await upload(picked.slice(0, 1), 'media'); if (c[0]) coverPath = c[0].path; }
-        else { if (previews.length + picked.length > 6) { err.textContent = 'At most 6 previews.'; err.hidden = false; return; } (await upload(picked, 'media')).forEach(function (x) { previews.push(x.path); }); }
-        drawSide();
-        note('Uploaded. Save to keep the change.', 'ok');
-      });
-      form.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-mk]');
-        if (!b) return;
-        var a = b.getAttribute('data-mk');
-        if (a === 'srd-attr') { form.attribution.value = Mk().SRD_ATTRIBUTION; form.origin.value = 'srd-based'; drawSide(); }
-        else if (a === 'rm-file') { files.splice(Number(b.getAttribute('data-i')), 1); drawSide(); }
-        else if (a === 'rm-cover') { coverPath = null; drawSide(); }
-        else if (a === 'rm-prev') { previews.splice(Number(b.getAttribute('data-i')), 1); drawSide(); }
-      });
-      var act = 'save';
-      form.querySelectorAll('[data-act]').forEach(function (b) { b.addEventListener('click', function () { act = b.getAttribute('data-act'); }); });
-      form.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        err.hidden = true;
-        var c = current();
-        if (c.title.length < 3) { err.textContent = 'Give it a title (at least 3 characters).'; err.hidden = false; return; }
-        if (form.pricing.value === 'paid' && !(acc && acc.isVerifiedCreator)) { err.textContent = 'Paid listings require a verified Creator account. Apply at the Become a Creator page, or set this listing to Free.'; err.hidden = false; return; }
-        if (form.pricing.value === 'paid' && !(c.priceCents >= 199 && c.priceCents <= 1999)) { err.textContent = 'Set a price between $1.99 and $19.99, or make it free.'; err.hidden = false; return; }
-        if (c.levelMin && c.levelMax && c.levelMin > c.levelMax) { err.textContent = 'The lowest level can\'t be higher than the highest.'; err.hidden = false; return; }
-        try {
-          var snap = await snapshot(form.source.value);
-          if (snap) { c.content = snap.content; c.contentKind = snap.kind; } else if (form.source.value === 'none') c.content = null;
-        } catch (x) { err.textContent = 'Could not copy that content: ' + x.message; err.hidden = false; return; }
-        var res = l ? await Mk().save(l.id, c) : await Mk().create(c);
-        if (!alive) return;
-        if (!res.ok) { err.textContent = res.message; err.hidden = false; return; }
-        if (act === 'submit') {
-          var s = await Mk().submit(res.listing.id);
-          if (!s.ok) { err.textContent = 'Saved, but not submitted: ' + s.message; err.hidden = false; if (!l) nav('#marketplace/edit/' + res.listing.id); return; }
-          nav('#marketplace/creator');
-          note(submittedText(), 'ok');
-          return;
-        }
-        if (!l) { nav('#marketplace/edit/' + res.listing.id); return; }
-        l = res.listing;
-        note(l.status === 'pending_review' ? 'Saved and sent to review.' : 'Saved.', 'ok');
-      });
-      drawSide();
-    }
-
-    function submittedText() {
-      var m = acc && acc.reviewMode;
-      return m === 'ai_auto' ? 'Submitted. An automatic review checks it first; most listings are published within a minute, others go to a moderator. You\'ll get a notification either way.'
-        : m === 'ai_assist' ? 'Submitted for review. An automatic check runs first, then a moderator decides. You\'ll get a notification.'
-          : 'Submitted for review. You\'ll get a notification when a moderator decides.';
-    }
 
     // ---------------------------------------------------------------------------------------------------- Moderation
     async function moderation() {
@@ -790,7 +591,7 @@
           (l.files.length ? '<span class="mk-dl">' + l.files.map(function (f) { return '<button type="button" class="mk-link" data-mk="download" data-path="' + esc(f.path) + '" data-name="' + esc(f.name) + '">⬇ ' + esc(f.name) + '</button>'; }).join(' ') + '</span>' : '') + '</div>' +
           '<div class="mk-myrow-tools">' + (l.contentKind ? '<button type="button" class="btn btn-primary btn-sm" data-mk="import" data-id="' + esc(l.id) + '" data-title="' + esc(l.title) + '">Add to my ' + (l.contentKind === 'adventure' ? 'Adventures' : 'Homebrew') + '</button>' : '') +
           '<a class="btn btn-secondary btn-sm" href="#marketplace/listing/' + esc(l.id) + '" data-mk-nav="#marketplace/listing/' + esc(l.id) + '">Listing</a></div></li>';
-      }).join('') + '</ul>' : '<div class="mk-empty"><p><strong>Your library is empty.</strong></p><p>Free and bought community content appears here, ready to download or add to your Adventures and Homebrew.</p><a class="btn btn-secondary btn-sm" href="#marketplace/community" data-mk-nav="#marketplace/community">Browse the community</a></div>', { sub: 'Everything you got from the Community Marketplace.' });
+      }).join('') + '</ul>' : '<div class="mk-empty">' + emptyArt('chest') + '<p><strong>Your library is empty.</strong></p><p>Free and bought community content appears here, ready to download or add to your Adventures and Homebrew.</p><a class="btn btn-secondary btn-sm" href="#marketplace/community" data-mk-nav="#marketplace/community">Browse the community</a></div>', { sub: 'Everything you got from the Community Marketplace.' });
     }
 
     // ---------------------------------------------------------------------------------------------------- Cart
@@ -807,7 +608,7 @@
           '<strong class="mk-line">' + money(it.unitCents * it.quantity) + '</strong><button type="button" class="mk-link" data-mk="rm-cart" data-k="' + esc(k) + '">Remove</button></li>';
       }).join('') + '</ul><aside class="mk-sum"><h3>Summary</h3><p class="mk-sum-row"><span>Subtotal</span><strong>' + money(Cart().subtotal(items)) + '</strong></p><p class="mk-fine">Prices are confirmed by the server at checkout.</p>' +
         '<a class="btn btn-primary mk-wide" href="#marketplace/checkout" data-mk-nav="#marketplace/checkout">Proceed to checkout</a><a class="btn btn-secondary mk-wide" href="#marketplace/store" data-mk-nav="#marketplace/store">Continue shopping</a></aside></div>'
-        : '<div class="mk-empty mk-empty-lg"><p><strong>Your cart is empty.</strong></p><p>Add something from the Official Store or the Community Marketplace.</p><div class="mk-actions"><a class="btn btn-primary btn-sm" href="#marketplace/store" data-mk-nav="#marketplace/store">Official Store</a><a class="btn btn-secondary btn-sm" href="#marketplace/community" data-mk-nav="#marketplace/community">Community</a></div></div>', { sub: 'Your cart is saved on this device while you browse.' });
+        : '<div class="mk-empty mk-empty-lg">' + emptyArt('chest') + '<p><strong>Your cart is empty.</strong></p><p>Add something from the Official Store or the Community Marketplace.</p><div class="mk-actions"><a class="btn btn-primary btn-sm" href="#marketplace/store" data-mk-nav="#marketplace/store">Official Store</a><a class="btn btn-secondary btn-sm" href="#marketplace/community" data-mk-nav="#marketplace/community">Community</a></div></div>', { sub: 'Your cart is saved on this device while you browse.' });
       hydrate();
     }
 
@@ -916,7 +717,7 @@
       shell(r.orders.length ? '<ul class="mk-mylist">' + r.orders.map(function (o) {
         return '<li class="mk-myrow"><span class="mk-status is-' + (o.status === 'paid' ? 'published' : o.status === 'declined' ? 'rejected' : 'draft') + '">' + esc(o.status.charAt(0).toUpperCase() + o.status.slice(1)) + '</span><div class="mk-myrow-main"><strong>' + esc(o.reference) + '</strong><span class="mk-muted">' + esc(when(o.createdAt)) + ' · ' + o.items.length + ' item' + (o.items.length === 1 ? '' : 's') + ' · ' + money(o.totalCents) + (o.provider === 'demo' ? ' · demo payment' : '') + '</span></div>' +
           '<div class="mk-myrow-tools"><a class="btn btn-secondary btn-sm" href="#marketplace/order/' + esc(o.id) + '" data-mk-nav="#marketplace/order/' + esc(o.id) + '">Details</a></div></li>';
-      }).join('') + '</ul>' : '<div class="mk-empty"><p><strong>No orders yet.</strong></p></div>', { sub: 'Your order history.' });
+      }).join('') + '</ul>' : '<div class="mk-empty">' + emptyArt('chest') + '<p><strong>No orders yet.</strong></p></div>', { sub: 'Your order history.' });
     }
 
     // ---------------------------------------------------------------------------------------------------- Events
@@ -930,7 +731,7 @@
       var ot = e.target.closest('[data-mk-otype]');
       if (ot) { of.type = ot.getAttribute('data-mk-otype'); root.querySelectorAll('[data-mk-otype]').forEach(function (b) { b.classList.toggle('is-on', b === ot); }); drawOriginalsGrid(); return; }
       var b = e.target.closest('[data-mk]');
-      if (!b || !root.contains(b) || b.closest('#mk-ed')) return;
+      if (!b || !root.contains(b)) return;
       var a = b.getAttribute('data-mk');
       var l = root.__listing;
       var res;
@@ -1022,18 +823,8 @@
         if (decision === 'remove' && !(await ask({ title: 'Remove this listing?', message: 'Buyers keep what they have.', confirmLabel: 'Remove listing', danger: true }))) return;
         res = await Mk().moderate(b.getAttribute('data-id'), decision, noteText);
         if (!res.ok) return note(res.message, 'error');
-        note(decision === 'approve' ? 'Published.' : decision === 'reject' ? 'Sent back to the creator.' : 'Removed.', 'ok');
+        note(decision === 'approve' ? 'Published.' : decision === 'reject' ? 'Rejected. The creator is told why.' : 'Removed.', 'ok');
         render();
-      }
-      else if (a === 'cfilter') { root.__creatorFilter = b.getAttribute('data-f'); creator(); }
-      else if (a === 'submit' || a === 'withdraw' || a === 'remove' || a === 'delete') {
-        var lid = b.getAttribute('data-id');
-        if (a === 'remove' && !(await ask({ title: 'Remove this listing from the marketplace?', message: 'People who already have it keep it. This can\'t be undone.', confirmLabel: 'Remove listing', danger: true }))) return;
-        if (a === 'delete' && !(await ask({ title: 'Delete this listing for good?', confirmLabel: 'Delete listing', danger: true }))) return;
-        res = a === 'submit' ? await Mk().submit(lid) : a === 'withdraw' ? await Mk().withdraw(lid) : a === 'remove' ? await Mk().remove(lid, '') : await Mk().deleteDraft(lid);
-        if (!res.ok) return note(res.message, 'error');
-        note(a === 'submit' ? submittedText() : a === 'withdraw' ? 'Back to draft.' : a === 'remove' ? 'Removed.' : 'Deleted.', 'ok');
-        creator();
       }
       else if (a === 'download') {
         var u = await Mk().urls([b.getAttribute('data-path')]);
@@ -1066,6 +857,7 @@
       else if (t.id === 'mk-store-sort') { storeFilter.sort = t.value; drawStoreGrid(); }
       else if (t.hasAttribute && t.hasAttribute('data-of')) { of[t.getAttribute('data-of')] = t.value; drawOriginalsGrid(); }
     }
+    root.addEventListener('error', dropBrokenArt, true);
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onChange);
@@ -1080,8 +872,12 @@
       if (view === 'original' && id) return originalPage();
       if (view === 'community') return community();
       if (view === 'listing' && id) return listingPage();
-      if (view === 'creator') return creator();
-      if (view === 'new' || (view === 'edit' && id)) return editor();
+      if (RETIRED_VIEWS[view]) {
+        // Listings are no longer created or edited in the Marketplace; old links (and account notifications) open Community.
+        view = 'community';
+        lastNote = ['Listings can no longer be created or edited in the Marketplace. Here is the Community instead; listings already published stay readable.', 'info'];
+        return community();
+      }
       if (view === 'moderation') return moderation();
       if (view === 'library') return library();
       if (view === 'cart') return cart();
@@ -1094,6 +890,7 @@
 
     return function cleanup() {
       alive = false;
+      root.removeEventListener('error', dropBrokenArt, true);
       root.removeEventListener('click', onClick);
       root.removeEventListener('input', onInput);
       root.removeEventListener('change', onChange);

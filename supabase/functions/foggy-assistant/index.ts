@@ -7,31 +7,26 @@
  * conversation (service role) → answer. Nothing here changes adventures, homebrew or combat: the app applies what the user
  * approves through the existing stores. Prompts, answers and the key are never logged.
  *
- * Secrets: GEMINI_API_KEY; optional GEMINI_MODEL (default gemini-2.5-flash-lite), FOGGY_DAILY_TEXT_FOGGIE (default 150),
- * FOGGY_DAILY_TEXT_FOGGIE_PLUS (default 500); demo-checkout plans: FOGGY_DAILY_TEXT_DEMO (30), FOGGY_DAILY_TEXT_DEMO_PLUS (60). Deploy: supabase functions deploy foggy-assistant --no-verify-jwt
+ * Cost: each call is charged in Foggie credits from Gemini's own token count (core.ts: CREDIT_USD, MODEL_PRICES), one
+ * foggy_usage row (kind 'text') per credit. Daily credits per plan: core.ts dailyCredits().
+ * Secrets: GEMINI_API_KEY; optional GEMINI_MODEL (default gemini-3.5-flash-lite), FOGGY_DAILY_CREDITS_FOGGIE (default 40),
+ * FOGGY_DAILY_CREDITS_FOGGIE_PLUS (60); demo-checkout plans: FOGGY_DAILY_CREDITS_DEMO (10), FOGGY_DAILY_CREDITS_DEMO_PLUS (20).
+ * (The old FOGGY_DAILY_TEXT_* secrets counted requests and are no longer read.)
+ * Deploy: supabase functions deploy foggy-assistant --no-verify-jwt
  */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { callGemini, cleanKey } from '../_shared/gemini.ts';
 import {
   MAX_BODY_BYTES, validateRequest, clean, chatRequest, parseChat, adventureRequest, parseAdventure, generateRequest, parseGenerated,
   catalogFrom, musicRequest, parseMusic, combatFrom, combatRequest, parseCombat, prepFrom, prepareRequest, parsePrepare, recapFrom, recapRequest, parseRecap,
+  characterRequest, parseCharacter, characterMemory, costUsd, creditsFor, usageOf, estimateInputTokens, maxOutputFor, dailyCredits,
   type Context, type Req,
 } from './core.ts';
 
-const MODEL = (Deno.env.get('GEMINI_MODEL') || '').trim() || 'gemini-2.5-flash-lite';
+const MODEL = (Deno.env.get('GEMINI_MODEL') || '').trim() || 'gemini-3.5-flash-lite';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 interface Access { plan: string; tier: string | null; demo?: boolean; enabled: boolean; dashboard: boolean; campaign: boolean; canGenerate: boolean }
-
-// Plans from the demo checkout (free for everyone, 2026-11-28) get lower limits: they spend real Gemini credit.
-function cap(tier: string | null, demo = false): number {
-  const n = (v: string | undefined, d: number) => { const x = Number(v); return Number.isInteger(x) && x >= 0 ? x : d; };
-  if (demo && tier === 'foggie_plus') return n(Deno.env.get('FOGGY_DAILY_TEXT_DEMO_PLUS'), 60);
-  if (demo && tier === 'foggie') return n(Deno.env.get('FOGGY_DAILY_TEXT_DEMO'), 30);
-  if (tier === 'foggie_plus') return n(Deno.env.get('FOGGY_DAILY_TEXT_FOGGIE_PLUS'), 500);
-  if (tier === 'foggie') return n(Deno.env.get('FOGGY_DAILY_TEXT_FOGGIE'), 150);
-  return 0;
-}
 
 /** What Foggy may know, read WITH THE CALLER's session (Row Level Security decides). */
 async function buildContext(user: SupabaseClient, r: Req, isDm: boolean) {
@@ -112,8 +107,10 @@ Deno.serve(async (request) => {
 
   const since = new Date(); since.setUTCHours(0, 0, 0, 0);
   const used = (await admin.from('foggy_usage').select('id', { count: 'exact', head: true }).eq('owner_id', uid).eq('kind', 'text').gte('created_at', since.toISOString())).count || 0;
-  const limit = cap(access.tier, !!access.demo);
-  if (used >= limit) return reply(429, { error: `You’ve reached today’s Foggy limit (${limit} requests). It resets at midnight UTC.`, code: 'daily_limit' });
+  // Daily allowance in Foggie credits (a cost budget: a short chat is 1 credit, a long chapter several). Plans from the
+  // demo checkout (free for everyone since 2026-11-28) get less: they spend real Gemini credit.
+  const limit = dailyCredits(access.tier, !!access.demo, Deno.env.toObject());
+  if (used >= limit) return reply(429, { error: `You’ve used today’s Foggie allowance (${limit} credits). It resets at midnight UTC.`, code: 'daily_limit' });
 
   let isDm = false;
   if (r.campaignId) {
@@ -136,7 +133,8 @@ Deno.serve(async (request) => {
       const h = await admin.from('foggy_messages').select('role, content').eq('thread_id', threadId).order('created_at', { ascending: false }).limit(16);
       history = (h.data || []).reverse();
     } else {
-      const t = await admin.from('foggy_threads').insert({ owner_id: uid, scope: r.scope, campaign_id: r.scope === 'campaign' ? r.campaignId : null, mode: r.action === 'adventure' ? 'adventure' : 'chat', title: (r.message || clean(r.payload.idea, 80) || 'New conversation').slice(0, 60) }).select('id').single();
+      const title = r.action === 'character' ? 'Create with Foggie: a character' : (r.message || clean(r.payload.idea, 80) || 'New conversation').slice(0, 60);
+      const t = await admin.from('foggy_threads').insert({ owner_id: uid, scope: r.scope, campaign_id: r.scope === 'campaign' ? r.campaignId : null, mode: r.action === 'adventure' ? 'adventure' : 'chat', title }).select('id').single();
       if (t.error) return reply(500, { error: 'The conversation couldn’t be started.', code: 'error' });
       threadId = t.data.id;
     }
@@ -148,6 +146,7 @@ Deno.serve(async (request) => {
   let catalog = null;
   let prepInv = null;
   if (r.action === 'chat') gem = chatRequest(history, r.message, built.ctx, built.editable);
+  else if (r.action === 'character') gem = characterRequest(history, r.message);
   else if (r.action === 'adventure') gem = adventureRequest(r.step, r.payload, built.ctx, history.slice(-6));
   else if (r.action === 'generate') gem = generateRequest(String(r.payload.kind), r.message, built.ctx, history.slice(-6));
   else if (r.action === 'music_plan') {
@@ -171,8 +170,16 @@ Deno.serve(async (request) => {
     gem = combatRequest(combatState, r.message, !isDm);
   }
 
-  const g = await callGemini(key, MODEL, gem, 60_000, r.action === 'adventure' ? 8192 : 4096);
-  await admin.from('foggy_usage').insert({ owner_id: uid, kind: 'text' });
+  const g = await callGemini(key, MODEL, gem, 60_000, maxOutputFor(r.action));
+  // Charge what the call really cost (Gemini's token count; an estimate if it gives none; 1 credit for a failed call).
+  let credits = 1;
+  if (g.ok) {
+    const u = usageOf(g.json);
+    const outText = JSON.stringify((g.json as { candidates?: unknown[] })?.candidates || []).length;
+    credits = creditsFor(u ? costUsd(MODEL, u.input, u.output) : costUsd(MODEL, estimateInputTokens(gem), Math.ceil(outText / 3)));
+  }
+  await admin.from('foggy_usage').insert(Array.from({ length: credits }, () => ({ owner_id: uid, kind: 'text' })));
+  const creditsLeft = Math.max(0, limit - used - credits);
   if (!g.ok) return reply(g.status === 429 ? 429 : 502, { error: g.message, code: g.code });
 
   // Parse and validate
@@ -181,6 +188,9 @@ Deno.serve(async (request) => {
   if (r.action === 'chat') {
     const c = parseChat(g.json, built.editable.map((e) => e.split(':')[0]));
     if (c) { result = c as unknown as Record<string, unknown>; text = c.reply; }
+  } else if (r.action === 'character') {
+    const c = parseCharacter(g.json);
+    if (c) { result = c as unknown as Record<string, unknown>; text = characterMemory(c); }
   } else if (r.action === 'adventure') {
     result = parseAdventure(r.step, g.json);
     text = r.step === 'questions' ? ((result?.questions as string[]) || []).join('\n') : r.step === 'outline' ? 'Proposed outline: ' + (result?.title || '') : 'Wrote: ' + (result?.title || '');
@@ -208,6 +218,8 @@ Deno.serve(async (request) => {
     ]);
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (r.action === 'chat' && history.length === 0 && (result as { title?: string }).title) patch.title = String((result as { title?: string }).title).slice(0, 120);
+    const ch = r.action === 'character' ? (result as { character?: { name?: string } | null }).character : null;
+    if (ch && ch.name) patch.title = ('Character: ' + ch.name).slice(0, 120);
     await admin.from('foggy_threads').update(patch).eq('id', threadId);
   }
   const toDraft = (kind: string, title: string, b: Record<string, unknown>) => ({ owner_id: uid, scope: r.scope, campaign_id: r.scope === 'campaign' ? r.campaignId : null, kind, title: title.slice(0, 120) || 'Untitled', body: b, prompt: (r.message || '').slice(0, 2000), model: MODEL });
@@ -223,5 +235,6 @@ Deno.serve(async (request) => {
     const ins = await admin.from('foggy_content').insert(rows).select('id, scope, campaign_id, kind, title, body, prompt, status, saved_to, created_at');
     if (!ins.error) drafts.push(...(ins.data || []));
   }
-  return reply(200, { ok: true, threadId, result, drafts, remainingToday: Math.max(0, limit - used - 1), isDm });
+  // remainingToday: about how many more requests of this size fit today (what the apps show); credits: the exact budget.
+  return reply(200, { ok: true, threadId, result, drafts, remainingToday: Math.floor(creditsLeft / credits), credits: { charged: credits, left: creditsLeft, daily: limit }, isDm });
 });

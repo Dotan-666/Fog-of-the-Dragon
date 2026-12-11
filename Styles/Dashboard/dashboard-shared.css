@@ -537,3 +537,27 @@
 @keyframes fod-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (max-width: 479px) { .fod-toasts { left: 8px; right: 8px; width: auto; } }
 @media (prefers-reduced-motion: reduce) { .fod-dialog[open], .fod-toast { animation: none; } }
+
+/* Empty-state vignette (DESIGN_SYSTEM.md §8.15 / §10.2): a small painted still life, static, decorative (alt=""), at most
+   160px high, in a thin gold frame. Made with FodPlates.emptyArt(topic) (JS/fod-plates.js); one picture per topic. */
+.fod-empty-art {
+  display: block; width: 160px; max-width: 60%; height: auto; aspect-ratio: 1; margin: 0 auto 16px; object-fit: cover;
+  border-radius: var(--fod-radius-md, 6px); border: 1px solid var(--fod-gold-line, rgba(212, 168, 83, 0.35));
+  background: var(--fod-surface-2, #1a1214); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme="light"] .fod-empty-art { box-shadow: 0 4px 12px rgba(60, 35, 25, 0.12); }
+@media (max-width: 479px) { .fod-empty-art { width: 120px; } }
+
+/* Creature perches (JS/fod-perch.js): cut-out creatures sitting on, beside or hanging from parts of a page.
+   Decoration only: never catches a click, never covers text (the script hides a figure that would). */
+.fod-perch { position: absolute; z-index: 3; margin: 0; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
+.fod-perch.is-in { opacity: 1; }
+.fod-perch-img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+.fod-perch.is-flip .fod-perch-img { transform: scaleX(-1); }
+:root[data-theme="light"] .fod-perch-img { filter: drop-shadow(0 5px 8px rgba(60, 35, 25, 0.22)); }
+.fod-perch[data-creature="imp-hovering"] .fod-perch-img { animation: fod-perch-hover 4.5s ease-in-out infinite; }
+.fod-perch[data-creature="spider-hanging"], .fod-perch[data-creature="bat-hanging"] { transform-origin: 50% 0; animation: fod-perch-sway 7s ease-in-out infinite; }
+@keyframes fod-perch-hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes fod-perch-sway { 0%, 100% { rotate: -1.5deg; } 50% { rotate: 1.5deg; } }
+@media (prefers-reduced-motion: reduce) { .fod-perch, .fod-perch .fod-perch-img { animation: none !important; transition: none; } }
+@media print { .fod-perch { display: none !important; } }

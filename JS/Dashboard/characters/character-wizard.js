@@ -1171,6 +1171,108 @@
   };
 
   // ---------------------------------------------------------------------------
+  // Create with Foggie (JS/Dashboard/characters/guide-ai.js → FogCharacterFoggie): the player describes the character,
+  // Foggie proposes a build, and "Use this" fills these same steps. The engine still checks every step before saving.
+  // ---------------------------------------------------------------------------
+  var FOGGIE_ICON = '<svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>';
+
+  function foggieAvailable() {
+    return !!global.FogCharacterFoggie && ctx.mode === 'create';
+  }
+
+  /** The invitation at the top of the first step. */
+  function renderFoggieEntry() {
+    return '<div class="wizard-foggie-entry">' +
+      '<div class="wizard-foggie-entry-text"><strong>Rather just describe your character?</strong>' +
+      '<span>Tell Foggie who you have in mind. Foggie proposes a full build, and you check and change every step before saving.</span></div>' +
+      '<button type="button" class="btn btn-secondary btn-with-icon" data-act="foggie-open">' + FOGGIE_ICON + '<span>Create with Foggie</span></button></div>';
+  }
+
+  function foggieContext(doc) {
+    var cx = global.FogCharacterFoggie.contextOf(doc);
+    var link = doc.meta && doc.meta.campaignLink;
+    return '<p class="wizard-foggie-context"><span>' + esc(cx.editionLabel) + '</span><span>Level ' + cx.level + '</span>' +
+      (link ? '<span>For ' + esc(link.campaignName) + '</span>' : '') + '</p>' +
+      '<p class="wizard-foggie-context-note">' + (link
+        ? 'The campaign sets the rules and the starting level, so Foggie builds within them.'
+        : 'Foggie builds within these rules and this level. To change them, go back to the step-by-step creator first.') + '</p>';
+  }
+
+  function foggieProposal(f) {
+    var p = f.proposal;
+    var res = p.resolved;
+    var raw = p.raw;
+    var rows = res.rows.map(function (r) {
+      return '<div' + (r.issue ? ' class="has-issue"' : '') + '><dt>' + esc(r.label) + '</dt><dd>' + esc(r.value) +
+        (r.issue ? '<span class="wizard-foggie-issue">' + esc(words(r.issue)) + '</span>' : '') + '</dd></div>';
+    }).join('');
+    var story = [['Alignment', raw.alignment], ['Appearance', raw.appearance], ['Personality', raw.personality], ['Backstory', raw.backstory]]
+      .filter(function (s) { return s[1]; })
+      .map(function (s) { return '<div><dt>' + s[0] + '</dt><dd>' + esc(s[1]) + '</dd></div>'; }).join('');
+    var unrowed = res.issues.filter(function (i) { return !res.rows.some(function (r) { return r.issue === i.message; }); });
+    return '<article class="wizard-foggie-proposal" aria-labelledby="foggie-proposal-name">' +
+      '<p class="wizard-foggie-kicker">Foggie\'s proposal</p>' +
+      '<h3 id="foggie-proposal-name">' + esc(raw.name || 'Unnamed character') + '</h3>' +
+      (raw.summary ? '<p class="wizard-foggie-summary">' + esc(raw.summary) + '</p>' : '') +
+      '<h4 class="wizard-subtitle">Build</h4><dl class="wizard-foggie-build">' + rows + '</dl>' +
+      (unrowed.length ? '<ul class="wizard-foggie-issues">' + unrowed.map(function (i) { return '<li>' + esc(words(i.message)) + '</li>'; }).join('') + '</ul>' : '') +
+      (story ? '<h4 class="wizard-subtitle">Story</h4><dl class="wizard-foggie-build wizard-foggie-story">' + story + '</dl>' : '') +
+      '<p class="wizard-note">' + (res.issues.length
+        ? 'Marked picks aren\'t allowed for this character, so they are left for you to choose. '
+        : '') + 'Equipment and anything else Foggie didn\'t pick are chosen in the creator as usual. Every step is checked by the rules before you can save.</p>' +
+      '<div class="wizard-foggie-actions">' +
+      '<button type="button" class="btn btn-primary" data-act="foggie-use">Use this</button>' +
+      '<button type="button" class="btn btn-secondary" data-act="foggie-change">Change something…</button>' +
+      '<button type="button" class="link-btn" data-act="foggie-restart">Start over</button></div></article>';
+  }
+
+  /** The Foggie panel that takes the place of the step while it is open. */
+  function renderFoggie(doc, f) {
+    var html = '<section class="wizard-foggie" aria-labelledby="foggie-title"><header class="wizard-foggie-head">' +
+      '<div><p class="wizard-foggie-kicker">' + FOGGIE_ICON + ' Create with Foggie</p><h2 id="foggie-title" tabindex="-1">Describe your character</h2></div>' +
+      '<button type="button" class="btn btn-secondary btn-sm" data-act="foggie-close">Back to step by step</button></header>' +
+      foggieContext(doc);
+    if (f.log.length) {
+      html += '<ol class="wizard-foggie-log" aria-label="Conversation with Foggie">' + f.log.map(function (m) {
+        return '<li class="is-' + m.role + '"><span class="wizard-foggie-who">' + (m.role === 'you' ? 'You' : 'Foggie') + '</span><p>' + esc(m.text) + '</p></li>';
+      }).join('') + '</ol>';
+    }
+    if (f.status === 'checking') {
+      html += '<p class="wizard-foggie-status" role="status">Checking whether Foggie is available…</p>';
+    } else if (f.status === 'blocked') {
+      html += '<div class="wizard-foggie-state is-blocked" role="status"><p>' + esc(f.error.message) + '</p>' +
+        '<div class="wizard-foggie-actions">' + (f.error.reason === 'plan' ? '<button type="button" class="btn btn-primary btn-sm" data-act="foggie-plans">See the plans</button>' : '') +
+        '<button type="button" class="btn btn-secondary btn-sm" data-act="foggie-close">Build step by step</button></div></div>';
+    } else if (f.status === 'loading') {
+      html += '<p class="wizard-foggie-status is-loading" role="status"><span class="wizard-foggie-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+        (f.lastKind === 'start' ? 'Foggie is building your character…' : 'Foggie is thinking…') + '</p>';
+    } else if (f.status === 'error') {
+      var limit = f.error.state === 'limit';
+      html += '<div class="wizard-foggie-state ' + (limit ? 'is-limit' : 'is-error') + '" role="alert"><p><strong>' + (limit ? 'Today\'s Foggie limit is reached.' : f.error.state === 'plan' ? 'Not included in your plan.' : f.error.state === 'unavailable' ? 'Foggie isn\'t available right now.' : 'Foggie couldn\'t answer.') + '</strong> ' + esc(f.error.message) + '</p>' +
+        '<div class="wizard-foggie-actions">' +
+        (limit || f.error.state === 'plan' || f.error.state === 'unavailable' ? '' : '<button type="button" class="btn btn-primary btn-sm" data-act="foggie-retry">Try again</button>') +
+        (f.error.state === 'plan' ? '<button type="button" class="btn btn-primary btn-sm" data-act="foggie-plans">See the plans</button>' : '') +
+        '<button type="button" class="btn btn-secondary btn-sm" data-act="foggie-close">Build step by step</button></div></div>';
+    }
+    if (f.status === 'proposal') html += foggieProposal(f);
+    if (f.status === 'idle' || f.status === 'question' || f.status === 'changing' || (f.status === 'error' && f.error.state === 'error')) {
+      var first = !f.threadId;
+      var label = f.status === 'changing' ? 'What should Foggie change?' : f.status === 'question' ? 'Your answer' : 'Who is your character?';
+      var hint = f.status === 'changing' ? 'For example: make her an elf instead, or swap Persuasion for Religion.'
+        : f.status === 'question' ? 'Answer Foggie in a few words.' : 'For example: a grumpy dwarf cleric who used to be a smith.';
+      html += '<div class="wizard-foggie-compose"><label class="form-label" for="foggie-input">' + label + '</label>' +
+        '<textarea id="foggie-input" class="form-control-dark" rows="' + (first ? 4 : 2) + '" maxlength="' + global.FogCharacterFoggie.MAX_DESCRIPTION + '" placeholder="' + esc(hint) + '">' + esc(f.text || '') + '</textarea>' +
+        '<div class="wizard-foggie-compose-row"><span class="wizard-foggie-count" aria-live="polite">' + (f.text || '').length + ' / ' + global.FogCharacterFoggie.MAX_DESCRIPTION + '</span>' +
+        (f.status === 'changing' ? '<button type="button" class="btn btn-secondary btn-sm" data-act="foggie-back-proposal">Keep the proposal</button>' : '') +
+        '<button type="button" class="btn btn-primary" data-act="foggie-send">' + (first ? 'Ask Foggie' : 'Send') + '</button></div>' +
+        (f.inputError ? '<p class="wizard-foggie-input-error" role="alert">' + esc(f.inputError) + '</p>' : '') + '</div>';
+    }
+    html += '<p class="wizard-foggie-foot">Foggie only proposes. Each pick is checked against the rules data, and nothing is saved until you finish the creator.' +
+      (typeof f.remaining === 'number' ? ' About ' + f.remaining + ' more Foggie request' + (f.remaining === 1 ? '' : 's') + ' this size left today.' : ' Each message uses Foggie credits from your plan\'s daily allowance.') + '</p></section>';
+    return html;
+  }
+
+  // ---------------------------------------------------------------------------
   // Controller
   // ---------------------------------------------------------------------------
   function start(container, params, mode) {
@@ -1280,6 +1382,9 @@
     var saveError = null;
     var aiCleanup = null;
     var tipsOff = global.FogTips ? global.FogTips.attach(root) : function () {};
+    var alive = true;
+    var foggie = null; // Create with Foggie: the conversation and proposal, kept while the creator is open
+    var footer = root.querySelector('.wizard-footer');
 
     function persist() {
       if (mode === 'levelup') { saveError = null; return; } // nothing is stored until "Save level up"
@@ -1337,8 +1442,19 @@
         aiCleanup();
         aiCleanup = null;
       }
+      if (foggie && foggie.open) {
+        body.innerHTML = renderFoggie(doc, foggie);
+        errorsEl.hidden = true;
+        if (footer) footer.style.display = 'none'; // the footer's display: flex would override [hidden]
+        renderSteps();
+        renderPreviewOnly();
+        if (keepScroll) global.scrollTo(0, scrollY);
+        return;
+      }
+      if (footer) footer.style.display = '';
       body.innerHTML =
         '<h2>' + esc(info.title) + (info.key ? tipBtn(info.key, info.title) : '') + '</h2><p class="wizard-step-intro">' + esc(info.intro) + '</p>' +
+        (id === 'level' && foggieAvailable() ? renderFoggieEntry() : '') +
         (tips && info.tip ? '<div class="wizard-guided-tip">' + esc(info.tip) + '</div>' : '') +
         (notices.length ? '<div class="wizard-notices" role="status"><ul>' + notices.map(function (n) { return '<li>' + esc(words(n)) + '</li>'; }).join('') + '</ul><button type="button" class="link-btn" data-act="dismiss">Dismiss</button></div>' : '') +
         RENDERERS[id](doc, steps);
@@ -1396,6 +1512,7 @@
     }
 
     function goTo(i) {
+      if (foggie) foggie.open = false;
       current = Math.max(0, Math.min(steps.length - 1, i));
       notices = [];
       persist();
@@ -1428,6 +1545,147 @@
       return c.feats[slot];
     }
 
+    // --- Create with Foggie -------------------------------------------------------------------------------------------
+    function focusFoggie(sel) {
+      var el = body.querySelector(sel || '#foggie-input') || body.querySelector('#foggie-title');
+      if (el) el.focus({ preventScroll: sel === '#foggie-input' ? false : true });
+    }
+
+    function openFoggie() {
+      if (!foggieAvailable()) return;
+      if (!foggie) foggie = { open: false, status: 'checking', log: [], threadId: null, proposal: null, error: null, text: '', remaining: null, lastKind: null, lastText: null, access: null };
+      var f = foggie;
+      f.open = true;
+      notices = [];
+      render(false);
+      global.scrollTo(0, 0);
+      focusFoggie('#foggie-title');
+      if (f.access) return;
+      global.FogCharacterFoggie.access().then(function (a) {
+        if (!alive) return;
+        f.access = a;
+        if (!a.ok) {
+          f.status = 'blocked';
+          f.error = a;
+        } else if (f.status === 'checking') f.status = 'idle';
+        if (f.open) {
+          render(true);
+          if (a.ok) focusFoggie('#foggie-input');
+        }
+      });
+    }
+
+    function foggieSend(retry) {
+      var f = foggie;
+      if (!f || f.status === 'loading') return;
+      var input = body.querySelector('#foggie-input');
+      var text = String(retry ? f.lastText || '' : input ? input.value : '').trim();
+      var kind = retry ? f.lastKind : !f.threadId ? 'start' : f.status === 'changing' ? 'change' : 'answer';
+      if (text.length < 3) {
+        f.inputError = 'Write a few words first.';
+        f.text = text;
+        render(true);
+        focusFoggie('#foggie-input');
+        return;
+      }
+      f.inputError = null;
+      f.text = '';
+      f.lastText = text;
+      f.lastKind = kind;
+      if (!retry) f.log.push({ role: 'you', text: text });
+      f.status = 'loading';
+      render(true);
+      global.FogCharacterFoggie.send(doc, { text: text, kind: kind, threadId: f.threadId }).then(function (r) {
+        if (!alive) return;
+        if (!r.ok && r.state === 'input') {
+          f.log.pop();
+          f.text = text;
+          f.inputError = r.message;
+          f.status = f.threadId ? 'question' : 'idle';
+        } else if (!r.ok) {
+          f.status = 'error';
+          f.error = r;
+        } else {
+          f.threadId = r.threadId || f.threadId;
+          if (typeof r.remainingToday === 'number') f.remaining = r.remainingToday;
+          if (r.reply) f.log.push({ role: 'foggie', text: r.reply });
+          if (r.type === 'proposal') {
+            f.proposal = { raw: r.raw, resolved: global.FogCharacterFoggie.resolve(doc, r.raw) };
+            f.status = 'proposal';
+          } else f.status = 'question';
+        }
+        if (!f.open) return;
+        render(true);
+        if (f.status === 'proposal') focusFoggie('#foggie-proposal-name');
+        else if (f.status === 'question' || f.status === 'idle') focusFoggie('#foggie-input');
+      });
+    }
+
+    /** "Use this": the proposal, mapped again onto this draft, replaces the rules choices; then the creator takes over. */
+    function foggieUse() {
+      var f = foggie;
+      if (!f || !f.proposal) return;
+      var c = doc.choices;
+      var had = c.classId || c.speciesId || c.backgroundId || c.abilityMethod;
+      var link = doc.meta && doc.meta.campaignLink;
+      (had ? ask({ title: 'Replace your current choices?', message: 'Foggie\'s proposal replaces the rules choices you have made so far. The level' + (link ? ' and the campaign\'s rules' : ' and rules edition') + ' stay as they are.', confirmLabel: 'Use this' }) : Promise.resolve(true)).then(function (sure) {
+        if (!sure || !alive) return;
+        var res = global.FogCharacterFoggie.resolve(doc, f.proposal.raw);
+        doc.choices = clone(res.choices);
+        Object.keys(res.narrative).forEach(function (k) { doc.narrative[k] = res.narrative[k]; });
+        var removed = Val().sanitizeChoices(doc);
+        notices = ['Foggie\'s proposal is filled in. Check each step and change anything you like. Steps without a ✓ still need a choice.']
+          .concat(res.issues.map(function (i) { return i.message; }), removed);
+        f.open = false;
+        steps = computeSteps();
+        var open = -1;
+        for (var k = 0; k < steps.length && open < 0; k++) {
+          if (steps[k] !== 'review' && steps[k] !== 'guide' && Val().validateStep(doc, steps[k]).length) open = k;
+        }
+        current = open >= 0 ? open : Math.max(0, steps.indexOf('review'));
+        persist();
+        render(false);
+        global.scrollTo(0, 0);
+        var h = body.querySelector('h2');
+        if (h) {
+          h.setAttribute('tabindex', '-1');
+          h.focus({ preventScroll: true });
+        }
+      });
+    }
+
+    function foggieAction(act) {
+      var f = foggie;
+      if (act === 'foggie-open') return openFoggie();
+      if (!f) return;
+      if (act === 'foggie-close') {
+        f.open = false;
+        render(false);
+        var h = body.querySelector('h2');
+        if (h) {
+          h.setAttribute('tabindex', '-1');
+          h.focus({ preventScroll: true });
+        }
+      } else if (act === 'foggie-send') foggieSend(false);
+      else if (act === 'foggie-retry') foggieSend(true);
+      else if (act === 'foggie-use') foggieUse();
+      else if (act === 'foggie-change') {
+        f.status = 'changing';
+        render(true);
+        focusFoggie('#foggie-input');
+      } else if (act === 'foggie-back-proposal') {
+        f.status = 'proposal';
+        f.inputError = null;
+        render(true);
+      } else if (act === 'foggie-restart') {
+        Object.assign(f, { status: f.access && f.access.ok ? 'idle' : f.status, log: [], threadId: null, proposal: null, error: null, text: '', inputError: null, lastKind: null, lastText: null });
+        render(true);
+        focusFoggie('#foggie-input');
+      } else if (act === 'foggie-plans') {
+        global.FogDashboardRouter.navigateTo('#upgrade');
+      }
+    }
+
     function onClick(e) {
       var t = e.target.closest('[data-act]');
       if (!t || !root.contains(t) || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && t.type !== 'button')) return;
@@ -1435,6 +1693,10 @@
       var key = t.getAttribute('data-key');
       var val = t.getAttribute('data-val');
       var slot = t.getAttribute('data-slot');
+      if (/^foggie-/.test(act)) {
+        foggieAction(act);
+        return;
+      }
       switch (act) {
         case 'pick':
           change(function (c) {
@@ -1689,6 +1951,12 @@
 
     function onInput(e) {
       var t = e.target;
+      if (t.id === 'foggie-input' && foggie) {
+        foggie.text = t.value;
+        var count = body.querySelector('.wizard-foggie-count');
+        if (count) count.textContent = t.value.length + ' / ' + global.FogCharacterFoggie.MAX_DESCRIPTION;
+        return;
+      }
       if (t.classList.contains('spell-filter')) {
         var q = t.value.trim().toLowerCase();
         body.querySelectorAll('.spell-pick-item').forEach(function (item) {
@@ -1819,11 +2087,23 @@
     root.addEventListener('click', onClick);
     root.addEventListener('change', onChange);
     root.addEventListener('input', onInput);
+    root.addEventListener('keydown', function (e) {
+      // Ctrl/Cmd + Enter sends the message to Foggie
+      if (e.target.id === 'foggie-input' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        foggieSend(false);
+      }
+    });
 
+    // Opened from "Create with Foggie" on the Characters page: start in the Foggie panel (once).
+    var startWithFoggie = mode === 'create' && doc.wizard && doc.wizard.openFoggie;
+    if (startWithFoggie) delete doc.wizard.openFoggie;
     persist();
     render(false);
+    if (startWithFoggie) openFoggie();
 
     return function cleanup() {
+      alive = false;
       if (saveTimer) {
         clearTimeout(saveTimer);
         persist();

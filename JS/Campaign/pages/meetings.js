@@ -142,8 +142,8 @@
       var items = groups[tab];
       if (!items.length) {
         list.innerHTML = tab === 'upcoming'
-          ? '<div class="cw-empty cw-empty-lg"><h3>No upcoming meetings</h3><p>' + (isDm ? (archived ? 'This campaign is archived.' : 'Schedule the next session so the party knows when to meet.') : 'The Dungeon Master hasn\'t scheduled one yet.') + '</p>' + (isDm && !archived ? '<button type="button" class="btn btn-primary btn-sm" data-mt="new">Schedule a meeting</button>' : '') + '</div>'
-          : '<div class="cw-empty cw-empty-lg"><h3>No meeting history yet</h3><p>Completed and cancelled meetings are kept here.</p></div>';
+          ? '<div class="cw-empty cw-empty-lg">' + UI().emptyArt('hourglass') + '<h3>No upcoming meetings</h3><p>' + (isDm ? (archived ? 'This campaign is archived.' : 'Schedule the next session so the party knows when to meet.') : 'The Dungeon Master hasn\'t scheduled one yet.') + '</p>' + (isDm && !archived ? '<button type="button" class="btn btn-primary btn-sm" data-mt="new">Schedule a meeting</button>' : '') + '</div>'
+          : '<div class="cw-empty cw-empty-lg">' + UI().emptyArt('hourglass') + '<h3>No meeting history yet</h3><p>Completed and cancelled meetings are kept here.</p></div>';
         return;
       }
       list.innerHTML = '<div class="cw-stack">' + items.map(card).join('') + '</div>';

@@ -106,7 +106,7 @@
   }
 
   function panel(title, message, extra) {
-    root.innerHTML = '<div class="cw-page"><div class="cw-empty cw-empty-lg"><h2>' + esc(title) + '</h2><p>' + esc(message) + '</p>' + (extra || '') + '</div></div>';
+    root.innerHTML = '<div class="cw-page"><div class="cw-empty cw-empty-lg">' + (global.FogCampaignUI ? global.FogCampaignUI.emptyArt('lantern') : '') + '<h2>' + esc(title) + '</h2><p>' + esc(message) + '</p>' + (extra || '') + '</div></div>';
   }
 
   function hrefFor(name, rest) {

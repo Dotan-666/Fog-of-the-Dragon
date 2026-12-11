@@ -129,7 +129,7 @@
         : '<p class="cw-muted">The party is locked: characters can\'t be swapped or removed. They can gain one level at a time, and the DM can correct a mistake with a written reason (recorded in the campaign history).</p>';
       body.innerHTML = note + (players.length
         ? '<div class="cw-grid cw-grid-cards">' + players.map(function (m) { return seatCard(c, m); }).join('') + '</div>'
-        : '<div class="cw-empty cw-empty-lg"><h3>No players yet</h3><p>Share the invite code from <a href="#settings/members">Campaign Settings → Members</a>. Characters appear here once players join.</p></div>');
+        : '<div class="cw-empty cw-empty-lg">' + UI().emptyArt('armor') + '<h3>No players yet</h3><p>Share the invite code from <a href="#settings/members">Campaign Settings → Members</a>. Characters appear here once players join.</p></div>');
     }
 
     async function run(fn, okText) {

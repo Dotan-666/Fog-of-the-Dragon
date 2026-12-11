@@ -21,6 +21,7 @@
 .adventures-page .adv-count { margin: 0 0 0.8rem; font-size: 0.85rem; color: var(--text-secondary); }
 .adventures-page .adv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.1rem; }
 .adventures-page .adv-loading, .adventures-page .adv-no-results { grid-column: 1 / -1; padding: 1.5rem; text-align: center; color: var(--text-secondary); border: 1px dashed var(--bg-dark-border); border-radius: var(--fod-radius-md); }
+.adventures-page .adv-no-results .link-btn { padding: 0; border: 0; background: none; color: var(--fod-accent-text); font: inherit; text-decoration: underline; cursor: pointer; } /* as on Homebrew: the link was an unstyled, near-invisible button */
 
 .adventures-page .adv-card {
   display: flex;
@@ -72,6 +73,10 @@
 .adventures-page .adv-chip { padding: 0.12rem 0.55rem; border-radius: var(--fod-radius-sm); border: 1px solid var(--primary-crimson-border); font-size: 0.75rem; color: var(--text-primary); }
 .adventures-page .adv-card-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem; margin: auto 0 0; padding-top: 0.5rem; border-top: 1px solid var(--bg-dark-border); font-size: 0.78rem; color: var(--text-secondary); }
 .adventures-page .adv-card-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+/* Foggie on the cards: "With Foggie" opens Edit with Foggie; an unfinished plan shows how far it got */
+.adventures-page .adv-foggie-btn { display: inline-flex; align-items: center; gap: 0.35rem; }
+.adventures-page .adv-card-foggie { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 0.6rem; margin: 0; padding: 0.45rem 0.6rem; border-inline-start: 2px solid var(--fod-gold-line); background: var(--fod-surface-2); font-size: 0.8rem; color: var(--fod-text-muted); }
+.adventures-page .adv-card-foggie .link-btn { padding: 0; border: 0; background: none; color: var(--fod-accent-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 
 .adventures-page .adv-empty {
   max-width: 640px;
@@ -282,6 +287,8 @@
 /* ---------- Images in the editor (chapters and sections) ---------- */
 .adventure-editor-page .adv-read-btn { display: inline-flex; align-items: center; gap: 0.4rem; }
 .adventure-editor-page .adv-read-btn[hidden] { display: none; }
+.adventure-editor-page .adv-foggie-btn { display: inline-flex; align-items: center; gap: 0.4rem; }
+.adventure-editor-page .adv-foggie-btn[hidden] { display: none; }
 .adventure-editor-page .adv-images { margin-top: 1.3rem; padding: 1rem; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-md); background: var(--bg-dark-elevated); transition: border-color 0.15s, box-shadow 0.15s; }
 .adventure-editor-page .adv-images.is-dragover { border-color: var(--primary-crimson-hover); box-shadow: 0 0 0 3px var(--primary-crimson-border); }
 .adventure-editor-page .adv-images-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 1rem; margin-bottom: 0.75rem; }

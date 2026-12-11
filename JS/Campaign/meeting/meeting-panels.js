@@ -135,7 +135,18 @@
   }
   function openFull(section) {
     closeAll();
-    if (ctx) ctx.go(section);
+    openSection(section);
+  }
+  /** A campaign section from a drawer. The call's own tab (?meeting=1) shows no sections, so there the section opens in
+   *  the campaign's tab (one named tab, reused) and the call stays where it is. */
+  function openSection(section) {
+    if (!ctx) return;
+    if (!ctx.popout) { ctx.go(section); return; }
+    var u = new URL(global.location.href);
+    u.searchParams.delete('meeting'); u.searchParams.delete('room');
+    u.hash = '#' + section;
+    var w = global.open(u.href, 'fog-campaign-' + ctx.id);
+    if (!w && global.FogCampaignUI) global.FogCampaignUI.notice('Your browser blocked the new tab. Allow pop-ups for this site, then try again.', 'error');
   }
 
   // ---------------------------------------------------------------------------------------------------------------------
@@ -574,7 +585,8 @@
     var R = global.FogCompendiumRender;
     var results = body.querySelector('#mp-bs-results');
     var input = body.querySelector('[data-mp-search]');
-    var monsterList = typeof Comp.monsters === 'function' ? Comp.monsters() : (Comp.listMonsters ? Comp.listMonsters() : []);
+    var monsterList = [];
+    function listNow() { return typeof Comp.monsters === 'function' ? Comp.monsters() : (Comp.listMonsters ? Comp.listMonsters() : []); }
 
     function search() {
       var q = (input.value || '').trim().toLowerCase();
@@ -590,7 +602,26 @@
       }).join('');
     }
     input.addEventListener('input', search);
-    search();
+    // The monster data loads on demand (FogCompendium.ready): search once it is there, not before (it used to search an
+    // empty list, so every search said "No monsters match").
+    if (typeof Comp.ready === 'function') {
+      input.disabled = true;
+      results.innerHTML = '<p class="mp-hint" role="status">Loading the bestiary…</p>';
+      Promise.resolve(Comp.ready()).then(function () {
+        monsterList = listNow();
+        input.disabled = false;
+        if (!monsterList.length) {
+          var errs = Comp.errors ? Comp.errors() : [];
+          results.innerHTML = '<p class="mp-hint" role="alert">' + esc(errs[0] || 'The bestiary could not be loaded.') + ' Close this panel and open it again.</p>';
+          body.dataset.loaded = '';
+          return;
+        }
+        search();
+      }, function () {
+        results.innerHTML = '<p class="mp-hint" role="alert">The bestiary could not be loaded. Close this panel and open it again.</p>';
+        body.dataset.loaded = '';
+      });
+    } else { monsterList = listNow(); search(); }
 
     results.addEventListener('click', function (e) {
       var row = e.target.closest('[data-mp-monster]');
@@ -610,7 +641,8 @@
         '<button type="button" class="btn btn-primary btn-sm" data-mp-go="map">Open Map Page</button>' +
       '</div>';
     body.addEventListener('click', function (e) {
-      if (e.target.closest('[data-mp-go]') && ctx) ctx.go('map');
+      if (!e.target.closest('[data-mp-go]') || !ctx) return;
+      openSection('map'); // in the call's own tab: the campaign's tab
     });
   }
 

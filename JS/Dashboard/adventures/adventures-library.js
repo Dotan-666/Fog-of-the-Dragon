@@ -8,6 +8,7 @@
   var M = function () { return global.FogAdventureModel; };
   var Store = function () { return global.FogAdventureStore; };
   var PREF_KEY = 'fog_adv_library';
+  var SPARK = '<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
@@ -35,6 +36,18 @@
     var pendingDelete = null;
     var lastFocus = null;
     var prefs = Object.assign({ q: '', status: 'active', genre: '', sort: 'updated' }, readPrefs());
+    // "Edit with Foggie" on each card (JS/Dashboard/foggy/foggie-adventures.js); one drawer at a time, for one adventure.
+    var foggieOn = !!(global.FogFoggie && global.FogFoggie.adventureEdit);
+    var foggieProgress = {};
+    var foggieEdit = null;
+    function openFoggieEdit(id, opener, resume) {
+      if (foggieEdit && (foggieEdit.forId !== id || resume)) { foggieEdit.destroy(); foggieEdit = null; }
+      if (!foggieEdit) {
+        foggieEdit = global.FogFoggie.adventureEdit(root, { adventureId: id, resume: resume, navigate: function (h) { router.navigateTo(h); }, onChanged: function () { if (alive) load(); } });
+        foggieEdit.forId = id;
+      }
+      foggieEdit.open(opener);
+    }
 
     $('#adv-search').value = prefs.q;
     $('#adv-filter-status').value = prefs.status;
@@ -73,6 +86,7 @@
 
     function card(a) {
       var lvl = M().levelLabel(a);
+      var fp = foggieProgress[a.id];
       var initial = (a.title || '?').trim().charAt(0).toUpperCase();
       return '<article class="adv-card adv-status-' + esc(a.status) + '" data-id="' + esc(a.id) + '">' +
         '<a class="adv-card-cover" href="#adventures/' + esc(a.id) + '" data-adv-open="' + esc(a.id) + '" aria-label="Open ' + esc(a.title) + '">' +
@@ -91,9 +105,12 @@
         (a.playtime ? '<span class="adv-chip">⏱ ' + esc(a.playtime) + '</span>' : '') + '</div>' +
         '<p class="adv-card-meta"><span>' + a.chapterCount + ' chapter' + (a.chapterCount === 1 ? '' : 's') + ' · ' + a.sectionCount + ' section' + (a.sectionCount === 1 ? '' : 's') + '</span>' +
         '<span title="' + esc(a.updatedAt ? new Date(a.updatedAt).toLocaleString() : '') + '">Edited ' + esc(fmtDate(a.updatedAt)) + '</span></p>' +
+        (fp ? '<p class="adv-card-foggie"><span>Foggie’s plan: ' + fp.done + ' of ' + fp.total + ' chapters written</span>' +
+          '<button type="button" class="link-btn" data-adv-act="foggie-resume" data-id="' + esc(a.id) + '">Continue with Foggie</button></p>' : '') +
         '<div class="adv-card-actions">' +
         '<button type="button" class="btn btn-primary btn-sm" data-adv-act="edit" data-id="' + esc(a.id) + '">Edit</button>' +
         '<a class="btn btn-secondary btn-sm" href="#adventures/' + esc(a.id) + '/read" data-adv-read="' + esc(a.id) + '">Read</a>' +
+        (foggieOn ? '<button type="button" class="btn btn-secondary btn-sm adv-foggie-btn" data-adv-act="foggie" data-id="' + esc(a.id) + '" aria-haspopup="dialog" aria-label="Edit ' + esc(a.title) + ' with Foggie">' + SPARK + '<span>With Foggie</span></button>' : '') +
         '<button type="button" class="btn btn-secondary btn-sm" data-adv-act="duplicate" data-id="' + esc(a.id) + '">Duplicate</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-adv-act="' + (a.status === 'archived' ? 'restore' : 'archive') + '" data-id="' + esc(a.id) + '">' + (a.status === 'archived' ? 'Restore' : 'Archive') + '</button>' +
         '<button type="button" class="btn btn-outline-crimson btn-sm" data-adv-act="delete" data-id="' + esc(a.id) + '">Delete</button>' +
@@ -102,6 +119,7 @@
 
     function render() {
       var hasAny = adventures.length > 0;
+      foggieProgress = foggieOn && global.FogFoggie.adventureProgress ? global.FogFoggie.adventureProgress() : {};
       $('#adv-toolbar').hidden = !hasAny;
       $('#adv-empty').hidden = !loaded || hasAny;
       var genres = {};
@@ -112,7 +130,7 @@
       var list = filtered();
       $('#adv-count').textContent = hasAny ? list.length + ' of ' + adventures.length + ' adventure' + (adventures.length === 1 ? '' : 's') : '';
       $('#adv-grid').innerHTML = hasAny
-        ? (list.length ? list.map(card).join('') : '<div class="adv-no-results">No adventures match. <button type="button" class="link-btn" data-adv-act="clear-filters">Clear the search and filters</button></div>')
+        ? (list.length ? list.map(card).join('') : '<div class="adv-no-results">' + (global.FodPlates ? global.FodPlates.emptyArt('lantern') : '') + 'No adventures match. <button type="button" class="link-btn" data-adv-act="clear-filters">Clear the search and filters</button></div>')
         : '';
     }
 
@@ -187,6 +205,8 @@
         closeModals();
       } else if (act === 'edit') {
         router.navigateTo('#adventures/' + id);
+      } else if ((act === 'foggie' || act === 'foggie-resume') && foggieOn) {
+        openFoggieEdit(id, t, act === 'foggie-resume');
       } else if (act === 'duplicate') {
         var d = await run(function () { return Store().duplicate(id); });
         if (d && d.ok) { adventures.unshift(d.adventure); render(); }
@@ -277,13 +297,14 @@
     // "Write with Foggie" opens this page's own Foggie (JS/Dashboard/foggy/foggie-adventures.js) beside the library.
     var foggieBtn = $('[data-foggie-open]');
     var unbindFoggie = global.FogFoggie && global.FogFoggie.adventures
-      ? global.FogFoggie.bind(foggieBtn, function () { return global.FogFoggie.adventures(root, { navigate: function (h) { router.navigateTo(h); }, onCreated: function () { if (alive) load(); } }); })
+      ? global.FogFoggie.bind(foggieBtn, function () { return global.FogFoggie.adventures(root, { navigate: function (h) { router.navigateTo(h); }, onCreated: function () { if (alive) load(); }, onChanged: function () { if (alive) load(); } }); })
       : function () {};
     if (foggieBtn && !(global.FogFoggie && global.FogFoggie.adventures)) foggieBtn.hidden = true;
 
     return function cleanup() {
       alive = false;
       unbindFoggie();
+      if (foggieEdit) foggieEdit.destroy();
       document.removeEventListener('keydown', onKey);
     };
   }

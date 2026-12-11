@@ -183,10 +183,10 @@
     }
 
     function emptyArchive() {
-      if (memories.length) return '<div class="cw-card cw-empty"><h3>Nothing matches</h3><p>Try another search, kind or visibility.</p></div>';
-      if (!isDm) return '<div class="cw-card cw-empty cw-empty-lg"><h3>Nothing in the Logbook yet</h3><p>Your Dungeon Master hasn\'t published any memories yet. Recaps, quotes and the moments worth keeping will appear here.</p></div>';
-      if (!canWrite()) return '<div class="cw-card cw-empty cw-empty-lg"><h3>No memories yet</h3><p>' + (archived ? 'This campaign is archived, so its Logbook can\'t change.' : 'The Logbook is locked for this campaign.') + '</p></div>';
-      return '<div class="cw-card cw-empty cw-empty-lg cw-mem-empty"><h3>Start the campaign\'s Logbook</h3>' +
+      if (memories.length) return '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('lantern') + '<h3>Nothing matches</h3><p>Try another search, kind or visibility.</p></div>';
+      if (!isDm) return '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('tome') + '<h3>Nothing in the Logbook yet</h3><p>Your Dungeon Master hasn\'t published any memories yet. Recaps, quotes and the moments worth keeping will appear here.</p></div>';
+      if (!canWrite()) return '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('tome') + '<h3>No memories yet</h3><p>' + (archived ? 'This campaign is archived, so its Logbook can\'t change.' : 'The Logbook is locked for this campaign.') + '</p></div>';
+      return '<div class="cw-card cw-empty cw-empty-lg cw-mem-empty">' + UI().emptyArt('tome') + '<h3>Start the campaign\'s Logbook</h3>' +
         '<p>Keep what happened at the table: a recap of each meeting, the people and places, the words nobody will forget. Add text boxes, pictures and videos, and publish what the players may read.</p>' +
         '<div class="cw-mem-empty-actions"><button type="button" class="btn btn-primary btn-sm" data-mm="new">Write the first memory</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-mm-tab="recaps">Write a meeting recap</button></div></div>';
@@ -211,7 +211,7 @@
     // ---- Recaps -------------------------------------------------------------------------------------------------
     function drawRecaps() {
       var done = meetings.filter(function (m) { return m.status === 'completed'; }).sort(function (a, b) { return new Date(b.startsAt) - new Date(a.startsAt); });
-      if (!done.length) { body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg"><h3>No completed meetings yet</h3><p>Recaps belong to meetings that happened. Mark a meeting as completed in <a href="#meetings">Meetings</a>.</p></div>'; return; }
+      if (!done.length) { body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('hourglass') + '<h3>No completed meetings yet</h3><p>Recaps belong to meetings that happened. Mark a meeting as completed in <a href="#meetings">Meetings</a>.</p></div>'; return; }
       body.innerHTML = '<div class="cw-stack">' + done.map(function (m) {
         var recaps = memories.filter(function (x) { return x.kind === 'recap' && x.meetingId === m.id; });
         return '<article class="cw-card"><header class="cw-meeting-head"><div><h3>' + esc(m.title) + '</h3><p class="cw-muted">' + esc(new Date(m.startsAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })) + '</p></div>' +

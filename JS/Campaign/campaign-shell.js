@@ -1,7 +1,9 @@
 /**
  * Campaign workspace shell (Pages/campaign.html): sign-in guard, campaign loading, header, navigation, live updates.
  *
- * The campaign is identified by the address: campaign.html?c=<campaign id>. Before anything is shown the shell asks
+ * The campaign is identified by the address: campaign.html?c=<campaign id>. With &meeting=1(&room=<room id>) the page is
+ * the call's own tab (Meeting in the Fog "Open in a new tab"): the same sign-in, campaign and permission checks, then only
+ * the call, filling the tab (no sections are shown). Before anything is shown the shell asks
  * the database for that campaign; Row Level Security answers only for the DM and active members, so another
  * campaign's id (typed into the address by hand) gives "not found" and loads nothing. The shell then builds `ctx`, the
  * one object every section page receives:
@@ -21,6 +23,8 @@
  *   ctx.esc(text)                             HTML escape
  *   ctx.meeting                               the Meeting in the Fog call session (one per page; survives section changes)
  *   ctx.meetingUI                             its panel / dock: ctx.meetingUI.open()
+ *   ctx.meetingHandoff                        moving the call to its own tab and back (meeting-handoff.js)
+ *   ctx.popout                                true in the call's own tab
  */
 (function (global) {
   'use strict';
@@ -49,10 +53,11 @@
 
   /** Full-screen message instead of the workspace (no campaign, no access, no database…). */
   function blocked(title, message) {
+    document.documentElement.classList.remove('mf-popout'); // the call's own tab shows the message too
     $('cw-name').textContent = title;
     $('dashboardSidebar').hidden = true;
     var main = $('campaign-content');
-    main.innerHTML = '<div class="cw-page"><div class="cw-empty cw-empty-lg"><h2>' + esc(title) + '</h2><p>' + esc(message) + '</p>' +
+    main.innerHTML = '<div class="cw-page"><div class="cw-empty cw-empty-lg">' + (global.FogCampaignUI ? global.FogCampaignUI.emptyArt('lantern') : '') + '<h2>' + esc(title) + '</h2><p>' + esc(message) + '</p>' +
       '<a class="btn btn-primary" href="dashboard.html#campaigns">Back to the Dashboard</a></div></div>';
     document.title = title + ' — Fog of the Dragon';
   }
@@ -183,6 +188,9 @@
     if (global.FogCampaignNotifications) { global.FogCampaignNotifications.sync(); global.FogCampaignNotifications.watch(); }
   }
 
+  var POPOUT = new URLSearchParams(global.location.search).get('meeting') === '1';
+  if (POPOUT) document.documentElement.classList.add('mf-popout');
+
   async function boot() {
     var auth = global.FogAccount ? await global.FogAccount.ready() : { session: null };
     if (!auth.session) { goToLogin(); return; }
@@ -240,6 +248,7 @@
       goBack: function (section, rest, label) { if (global.FogCampaignReturn) global.FogCampaignReturn.go(section, rest, label); else global.FogCampaignRouter.navigateTo(section, rest); },
       refLink: function (section, rest, label) { return global.FogCampaignReturn ? global.FogCampaignReturn.link(section, rest, label) : global.FogCampaignRouter.hrefFor(section, rest); },
       refHref: function (section, rest, label) { return global.FogCampaignReturn ? global.FogCampaignReturn.href(section, rest, label) : global.FogCampaignRouter.hrefFor(section, rest); },
+      popout: POPOUT,
       dashboardUrl: function (hash) { return 'dashboard.html' + (hash || '#campaigns'); },
       // Goes to a Dashboard page; during a Meeting in the Fog call it opens in a new tab so the call isn't dropped.
       openDashboard: function (hash) {
@@ -293,10 +302,12 @@
 
     // Meeting in the Fog: the call lives here, at shell level, so moving between sections never drops it.
     try {
-      await global.FogCampaignRouter.loadScripts(['Campaign/meeting/fog-media.js', 'Campaign/meeting/shared-audio.js', 'Campaign/meeting/meeting-session.js', 'Campaign/meeting/meeting-ui.js', 'Campaign/meeting/meeting-card.js']);
+      await global.FogCampaignRouter.loadScripts(['Campaign/meeting/fog-media.js', 'Campaign/meeting/shared-audio.js', 'Campaign/meeting/meeting-session.js', 'Campaign/meeting/meeting-window.js', 'Campaign/meeting/meeting-handoff.js', 'Campaign/meeting/meeting-ui.js', 'Campaign/meeting/meeting-card.js']);
       ctx.meeting = global.FogMeetingSession.create(ctx, { provider: global.FogMeetingProvider || 'livekit' });
-      ctx.meetingUI = global.FogMeetingUI.mount(ctx, ctx.meeting);
       global.addEventListener('pagehide', function () { ctx.meeting.destroy(); });
+      // One call per person per browser: another tab of this campaign can take the call over (and give it back).
+      ctx.meetingHandoff = global.FogMeetingHandoff ? global.FogMeetingHandoff.create(ctx, ctx.meeting, { popout: POPOUT }) : null;
+      ctx.meetingUI = global.FogMeetingUI.mount(ctx, ctx.meeting, { handoff: ctx.meetingHandoff, popout: POPOUT });
       // Leaving this page ends the call, so during a call links to the Dashboard (character builder, adventures,
       // Homebrew…) open in a new tab and the call goes on here.
       document.addEventListener('click', function (e) {
@@ -310,6 +321,7 @@
       });
       await global.FogCampaignRouter.loadScripts(['Campaign/meeting/meeting-panels.js']);
       if (global.FogMeetingPanels) global.FogMeetingPanels.init(ctx);
+      if (POPOUT) startPopout(ctx);
     } catch (e) {
       console.error('Meeting in the Fog could not start', e); // the rest of the workspace keeps working
       ctx.meeting = null;
@@ -339,7 +351,8 @@
         var cs = callStatus();
         // The call chip opens the call panel and, pressed again, minimises it (the call goes on in the dock).
         var exp = ' aria-haspopup="dialog" aria-controls="mf-panel" aria-expanded="' + !!(ctx.meetingUI && ctx.meetingUI.isOpen && ctx.meetingUI.isOpen()) + '"';
-        if (cs === 'connected' || cs === 'reconnecting') parts.push('<button type="button" class="cw-cbar-item is-call" data-live="call"' + exp + '>In the call' + (cs === 'reconnecting' ? ' · reconnecting' : '') + '</button>');
+        if (cs === 'elsewhere') parts.push('<button type="button" class="cw-cbar-item is-call" data-live="call"' + exp + '>Call open in another tab</button>');
+        else if (cs === 'connected' || cs === 'reconnecting') parts.push('<button type="button" class="cw-cbar-item is-call" data-live="call"' + exp + '>In the call' + (cs === 'reconnecting' ? ' · reconnecting' : '') + '</button>');
         else if (live.room && ctx.meeting) parts.push('<button type="button" class="cw-cbar-item is-call" data-live="join"' + exp + '>Join call' + (live.inside ? ' · ' + live.inside + ' inside' : '') + '</button>');
         el.innerHTML = parts.join('');
         el.hidden = !parts.length;
@@ -384,6 +397,7 @@
 
     if (global.FogCampaignReturn) global.FogCampaignRouter.onRendered(function (route) { global.FogCampaignReturn.update(route); });
     global.FogCampaign = ctx;
+    if (POPOUT) return; // the call's own tab shows only the call: no section is loaded
     await global.FogCampaignRouter.init(ctx, $('campaign-content'));
 
     // Collapsible card sections: any .cw-card with a .cw-card-title can be collapsed.
@@ -422,6 +436,26 @@
     var collapseObserver = new MutationObserver(function () { initCollapsibleCards(); });
     collapseObserver.observe($('campaign-content'), { childList: true, subtree: true });
     initCollapsibleCards();
+  }
+
+  /** The call's own tab: join the room from the address (or the campaign's open room). The tab that had the call lets go
+   *  first (meeting-handoff.js); the browser may still want a click before it plays sound, so the first click or key
+   *  press here starts the call's audio. */
+  function startPopout(ctx) {
+    document.title = 'Meeting in the Fog — ' + ctx.campaign.name;
+    if (!ctx.meeting) return;
+    var unlock = function () {
+      global.removeEventListener('pointerdown', unlock, true);
+      global.removeEventListener('keydown', unlock, true);
+      ctx.meeting.startAudio().catch(function () { /* nothing to start yet */ });
+    };
+    global.addEventListener('pointerdown', unlock, true);
+    global.addEventListener('keydown', unlock, true);
+    var room = new URLSearchParams(global.location.search).get('room');
+    if (room && UUID.test(room)) { ctx.meeting.join(room, { handoff: true }); return; }
+    global.FogCampaignData.getRooms(ctx.id).then(function (r) {
+      if (r && r.ok && r.open) ctx.meeting.join(r.open.id, { handoff: true });
+    }).catch(function () { /* the panel says you're not in the call */ });
   }
 
   function start() {

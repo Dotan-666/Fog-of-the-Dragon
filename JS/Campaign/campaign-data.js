@@ -759,7 +759,13 @@
     var r = await meetingFn({ action: 'join', roomId: roomId });
     if (!r.ok) { if (r.code === 'not_configured') mediaStatusCache = { ok: true, configured: false, reason: 'not_configured' }; return r; }
     if (!r.data.token || !r.data.url) return { ok: false, code: 'error', message: 'The meeting service answered without a token.' };
-    return { ok: true, token: r.data.token, url: r.data.url, expiresAt: r.data.expiresAt, room: r.data.room };
+    return { ok: true, token: r.data.token, url: r.data.url, expiresAt: r.data.expiresAt, room: r.data.room, allowance: r.data.allowance || null };
+  }
+  /** Meters the room now (the server asks LiveKit who is connected; at most every 20 s) and returns the campaign
+   *  owner's Meeting time left: { voiceLeftMinutes, videoLeftMinutes, video, graceUntil, ended, resetsOn }. */
+  async function meterRoom(roomId) {
+    var r = await meetingFn({ action: 'meter', roomId: roomId });
+    return r.ok ? { ok: true, allowance: r.data } : r;
   }
   /** Closes the room: through the Edge Function (which also ends the call for everyone) when it exists, else in the database. */
   async function closeRoom(roomId) {
@@ -986,7 +992,7 @@
     featureAccess: featureAccess, listMemories: listMemories, saveMemory: saveMemory, deleteMemory: deleteMemory,
     uploadMemoryImage: uploadMemoryImage, removeMemoryImage: removeMemoryImage, memoryImageUrls: memoryImageUrls,
     getBook: getBook, listHistory: listHistory, getBookDesign: getBookDesign, saveBookDesign: saveBookDesign, deleteBookDesign: deleteBookDesign,
-    getRooms: getRooms, getRoom: getRoom, openRoom: openRoom, closeRoom: closeRoom, joinRoom: joinRoom, leaveRoom: leaveRoom, leaveRoomOnUnload: leaveRoomOnUnload,
+    getRooms: getRooms, getRoom: getRoom, openRoom: openRoom, closeRoom: closeRoom, joinRoom: joinRoom, meterRoom: meterRoom, leaveRoom: leaveRoom, leaveRoomOnUnload: leaveRoomOnUnload,
     heartbeat: heartbeat, rememberSession: rememberSession, setRoomAudio: setRoomAudio, serverClockOffset: serverClockOffset, mediaStatus: mediaStatus, connectedNow: connectedNow,
     roomFromRow: roomFromRow,
     listSessions: listSessions, startSession: startSession, updateSession: updateSession, endSession: endSession, getSessionNotes: getSessionNotes, saveSessionNotes: saveSessionNotes, sessionFromRow: sessionFromRow,

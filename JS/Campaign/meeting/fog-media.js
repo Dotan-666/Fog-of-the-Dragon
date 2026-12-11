@@ -83,11 +83,43 @@
       return {
         id: p.identity, name: p.name || 'Adventurer', isLocal: !!isLocal, role: roleOf(p),
         micOn: !!(mic && !mic.isMuted && (isLocal ? p.isMicrophoneEnabled : true)),
-        camOn: !!(cam && !cam.isMuted && cam.track),
+        // A remote camera counts as on when it is published and unmuted, even while this tab skips it (video cap below).
+        camOn: !!(cam && !cam.isMuted && (isLocal ? cam.track : true)),
         hasVideo: !!(cam && cam.track && !cam.isMuted),
         speaking: !!p.isSpeaking,
         quality: String(p.connectionQuality || 'unknown'),
       };
+    }
+
+    /* Video cap: watch at most MAX_VIDEOS remote cameras, the person speaking (medium quality) and the
+       most recent others (low). Only a new speaker changes the set, so pictures don't flicker in and out.
+       Fewer streams means less bandwidth for everyone and keeps Meeting inside the provider's free allowance. */
+    var MAX_VIDEOS = 4;
+    var shown = [];
+    var quality = {};
+    function capVideo() {
+      if (!room || !LK) return;
+      var cams = {};
+      room.remoteParticipants.forEach(function (p) { var c = pub(p, LK.Track.Source.Camera); if (c && !c.isMuted) cams[p.identity] = c; });
+      var keep = shown.filter(function (id) { return cams[id]; });
+      Object.keys(cams).forEach(function (id) { if (keep.indexOf(id) < 0) keep.push(id); });
+      (room.activeSpeakers || []).slice().reverse().forEach(function (sp) {
+        var id = sp && sp.identity;
+        if (!cams[id]) return;
+        keep.splice(keep.indexOf(id), 1);
+        keep.unshift(id);
+      });
+      shown = keep.slice(0, MAX_VIDEOS);
+      Object.keys(cams).forEach(function (id) {
+        var c = cams[id];
+        var want = shown.indexOf(id) >= 0;
+        try {
+          if (!!c.isSubscribed !== want && c.setSubscribed) c.setSubscribed(want);
+          var q = shown.indexOf(id) === 0 ? LK.VideoQuality.MEDIUM : LK.VideoQuality.LOW;
+          if (want && c.isSubscribed && quality[id] !== q && c.setVideoQuality) { c.setVideoQuality(q); quality[id] = q; }
+          if (!want) delete quality[id];
+        } catch (e) { /* the track went away meanwhile */ }
+      });
     }
 
     return {
@@ -107,7 +139,8 @@
         room.on(E.Disconnected, function (reason) { setState('disconnected', { reason: reason }); });
         [E.ParticipantConnected, E.ParticipantDisconnected, E.TrackSubscribed, E.TrackUnsubscribed, E.TrackMuted, E.TrackUnmuted,
           E.LocalTrackPublished, E.LocalTrackUnpublished, E.ActiveSpeakersChanged, E.ConnectionQualityChanged, E.ParticipantMetadataChanged]
-          .forEach(function (name) { if (name) room.on(name, changed); });
+          .forEach(function (name) { if (name) room.on(name, function () { capVideo(); changed(); }); });
+        [E.TrackPublished, E.TrackUnpublished].forEach(function (name) { if (name) room.on(name, function () { capVideo(); changed(); }); });
         room.on(E.MediaDevicesError, function (err) { if (events.onDeviceError) events.onDeviceError('device', err); });
         room.on(E.DataReceived, function (payload, participant, kind, topic) {
           if (!events.onData) return;
@@ -116,6 +149,7 @@
         setState('connecting');
         await room.connect(url, token, { autoSubscribe: true });
         setState('connected');
+        capVideo();
         changed();
         return true;
       },
@@ -123,18 +157,24 @@
         if (!room) return;
         var r = room;
         room = null;
+        shown = [];
+        quality = {};
         try { await r.disconnect(true); } catch (e) { /* already gone */ }
         setState('disconnected', { reason: 'left' });
       },
       publishMicrophone: async function (on, deviceId) {
         if (!room) return false;
-        await room.localParticipant.setMicrophoneEnabled(!!on, deviceId ? { deviceId: deviceId } : undefined);
+        // Speech preset (24 kbps): voices stay clear and use half the bandwidth of the music preset.
+        await room.localParticipant.setMicrophoneEnabled(!!on, deviceId ? { deviceId: deviceId } : undefined, { audioPreset: LK.AudioPresets.speech });
         changed();
         return room.localParticipant.isMicrophoneEnabled;
       },
       publishCamera: async function (on, deviceId) {
         if (!room) return false;
-        await room.localParticipant.setCameraEnabled(!!on, deviceId ? { deviceId: deviceId, resolution: LK.VideoPresets.h540.resolution } : { resolution: LK.VideoPresets.h540.resolution });
+        // 640×360 at most, with one 320×180 layer for thumbnails: enough for faces round a table, about half of 540p.
+        var capture = { resolution: LK.VideoPresets.h360.resolution };
+        if (deviceId) capture.deviceId = deviceId;
+        await room.localParticipant.setCameraEnabled(!!on, capture, { videoEncoding: LK.VideoPresets.h360.encoding, videoSimulcastLayers: [LK.VideoPresets.h180] });
         changed();
         return room.localParticipant.isCameraEnabled;
       },

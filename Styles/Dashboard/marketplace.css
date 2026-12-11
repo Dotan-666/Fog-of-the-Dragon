@@ -25,6 +25,7 @@
 .marketplace-page .mk-empty { padding: 1.5rem; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--fod-accent) 6%, transparent); text-align: center; color: var(--fod-text-muted); }
 .marketplace-page .mk-empty p { margin: 0 0 0.4rem; }
 .marketplace-page .mk-empty-lg { padding: 3rem 1.5rem; }
+.marketplace-page .mk-empty .mk-actions { justify-content: center; } /* the actions sit under the centered text */
 
 .marketplace-page .mk-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.8rem; margin-bottom: 1rem; }
 .marketplace-page .mk-search { max-width: 280px; }
@@ -78,7 +79,6 @@
 .marketplace-page .mk-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
 .marketplace-page .mk-ph { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--fod-accent) 30%, transparent), transparent 60%), var(--fod-surface-2); }
 .marketplace-page .mk-ph span { font-family: var(--fod-font-display); font-size: 1.05rem; color: var(--fod-text-muted); padding: 0 1rem; text-align: center; }
-.marketplace-page .mk-cover-sm { width: 120px; display: inline-block; vertical-align: middle; border-radius: 8px; }
 
 .marketplace-page .mk-community { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 1.2rem; align-items: start; }
 .marketplace-page .mk-filters { position: sticky; top: calc(var(--header-height, 64px) + 12px); display: grid; gap: 0.6rem; padding: 1rem; border-radius: var(--fod-radius-md); border: 1px solid var(--fod-border); background: var(--fod-surface); }
@@ -89,10 +89,6 @@
 .marketplace-page .mk-field em { font-weight: 400; font-style: normal; opacity: 0.85; }
 .marketplace-page .mk-field-sm { flex: 0 1 8rem; }
 .marketplace-page .mk-row { display: flex; flex-wrap: wrap; gap: 0.7rem; }
-.marketplace-page .mk-check { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.88rem; margin-top: 0.6rem; }
-.marketplace-page .mk-check input { margin-top: 0.25rem; accent-color: var(--fod-accent); }
-.marketplace-page .mk-fieldset { border: 1px solid var(--fod-border); border-radius: var(--fod-radius-md); padding: 0.8rem 1rem 1rem; margin: 0.4rem 0; display: grid; gap: 0.6rem; min-width: 0; }
-.marketplace-page .mk-fieldset legend { padding: 0 0.4rem; font-size: 0.76rem; letter-spacing: 0; color: var(--fod-text-muted); }
 .marketplace-page .mk-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; align-items: center; }
 .marketplace-page .mk-link { background: none; border: 0; padding: 0; color: var(--fod-accent-text); font: inherit; font-size: 0.85rem; text-decoration: underline; cursor: pointer; }
 .marketplace-page .mk-form-error { color: var(--fod-accent-text); font-size: 0.88rem; margin: 0.4rem 0; }
@@ -124,12 +120,6 @@
 .marketplace-page .mk-zoom { max-width: 100%; max-height: 80vh; display: block; margin: 0 auto; }
 .marketplace-page .mk-report { display: grid; gap: 0.6rem; min-width: min(420px, 80vw); }
 
-.marketplace-page .mk-creator-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.4rem; }
-.marketplace-page .mk-tiles { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.marketplace-page .mk-tile { display: flex; flex-direction: column; min-width: 120px; padding: 0.6rem 0.8rem; border-radius: var(--fod-radius-md); border: 1px solid var(--fod-border); background: var(--fod-surface); }
-.marketplace-page .mk-tile span { font-size: 0.76rem; letter-spacing: 0; color: var(--fod-text-muted); }
-.marketplace-page .mk-tile strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.marketplace-page .mk-tile em { font-style: normal; font-size: 0.75rem; color: var(--mk-demo); }
 .marketplace-page .mk-mylist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .marketplace-page .mk-myrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.8rem; align-items: center; padding: 0.7rem 0.9rem; border-radius: var(--fod-radius-md); border: 1px solid var(--fod-border); background: var(--fod-surface); }
 .marketplace-page .mk-myrow-main { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
@@ -141,16 +131,6 @@
 .marketplace-page .mk-status.is-pending_review { color: var(--mk-demo); border-color: var(--mk-demo); }
 .marketplace-page .mk-status.is-rejected { color: var(--mk-warn); border-color: var(--mk-warn); }
 .marketplace-page .mk-status.is-removed { color: var(--fod-text-muted); }
-
-.marketplace-page .mk-editor { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 1.2rem; align-items: start; }
-.marketplace-page .mk-ed-main { display: grid; gap: 0.7rem; }
-.marketplace-page .mk-ed-main h2 { margin: 0; font-family: var(--fod-font-display); }
-.marketplace-page .mk-ed-preview { position: sticky; top: calc(var(--header-height, 64px) + 12px); }
-.marketplace-page .mk-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; font-size: 0.88rem; }
-.marketplace-page .mk-prev-ed { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.marketplace-page .mk-prev-thumb { display: flex; flex-direction: column; gap: 0.2rem; width: 110px; }
-.marketplace-page .mk-prev-thumb img { width: 110px; height: 82px; object-fit: cover; border-radius: 8px; }
-.marketplace-page .mk-file-btn { align-self: flex-start; }
 
 .marketplace-page .mk-cart, .marketplace-page .mk-checkout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.2rem; align-items: start; }
 .marketplace-page .mk-cart-list, .marketplace-page .mk-sum-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
@@ -260,8 +240,8 @@
 }
 
 @media (max-width: 1000px) {
-  .marketplace-page .mk-community, .marketplace-page .mk-editor, .marketplace-page .mk-cart, .marketplace-page .mk-checkout, .marketplace-page .mk-page { grid-template-columns: 1fr; }
-  .marketplace-page .mk-filters, .marketplace-page .mk-sum, .marketplace-page .mk-ed-preview { position: static; }
+  .marketplace-page .mk-community, .marketplace-page .mk-cart, .marketplace-page .mk-checkout, .marketplace-page .mk-page { grid-template-columns: 1fr; }
+  .marketplace-page .mk-filters, .marketplace-page .mk-sum { position: static; }
 }
 @media (max-width: 640px) {
   .marketplace-page .mk-detail, .marketplace-page .mk-testcards { grid-template-columns: 1fr; }

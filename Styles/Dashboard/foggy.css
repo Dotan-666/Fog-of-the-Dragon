@@ -276,9 +276,149 @@
 .foggie-cue-keep { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fod-text-muted); cursor: pointer; }
 .foggie-cue-keep input { accent-color: var(--fod-accent); margin: 0; }
 
+/* ---- Adventures: talk → plan → chapter by chapter; and editing an adventure with proposals ---- */
+.foggie-drawer--adventures { width: min(640px, 100vw); }
+.foggie-drawer .link-btn { padding: 0; border: 0; background: none; color: var(--fod-accent-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.foggie-drawer .link-btn:focus-visible, .foggie-icon-btn:focus-visible, .foggie-keep input:focus-visible, .foggie-basics summary:focus-visible, .foggie-drawer details > summary:focus-visible { outline: 2px solid var(--fod-focus); outline-offset: 2px; }
+.foggie-alert.is-limit { border-inline-start-color: var(--fod-warning); background: var(--fod-warning-soft); }
+.foggie-alert.is-setup { border-inline-start-color: var(--fod-border-strong); background: var(--fod-surface-2); }
+.foggie-count { margin-inline-start: 4px; font-family: var(--fod-font-ui); font-size: 13px; font-weight: 600; color: var(--fod-text-muted); }
+
+/* Conversation: a quiet transcript, not chat bubbles */
+.foggie-chat { display: grid; gap: var(--fod-space-3); }
+.foggie-chat-empty { padding: var(--fod-space-4); border: 1px dashed var(--fod-border-strong); border-radius: var(--fod-radius-md); }
+.foggie-chat-empty p { margin: 0; color: var(--fod-text-muted); }
+.foggie-chat-empty .foggie-empty-title { margin-bottom: 4px; font-weight: 700; color: var(--fod-text); }
+.foggie-msg { padding: 10px 14px; border-inline-start: 2px solid var(--fod-border); }
+.foggie-msg.is-foggie { border-inline-start-color: var(--fod-accent-border); background: var(--fod-surface-2); border-radius: 0 var(--fod-radius-sm) var(--fod-radius-sm) 0; }
+.foggie-msg-who { margin: 0 0 2px; font-size: 12px; font-weight: 700; color: var(--fod-text-muted); }
+.foggie-msg.is-foggie .foggie-msg-who { color: var(--fod-accent-text); }
+.foggie-msg p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.foggie-msg p:last-child { margin-bottom: 0; }
+.foggie-msg ul { margin: 4px 0 6px; padding-inline-start: 1.1rem; }
+.foggie-msg-qs { margin: 6px 0 0; padding-inline-start: 1.25rem; display: grid; gap: 4px; }
+.foggie-compose { display: grid; gap: var(--fod-space-2); }
+.foggie-compose textarea { min-height: 76px; }
+.foggie-compose-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--fod-space-2); }
+.foggie-basics { border-top: 1px solid var(--fod-border); padding-top: var(--fod-space-3); }
+.foggie-basics > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--fod-text); }
+.foggie-basics[open] > summary { margin-bottom: var(--fod-space-3); }
+.foggie-basics .foggie-len { grid-column: 1 / -1; }
+
+/* Plan: editable chapter list */
+.foggie-plan { display: grid; gap: var(--fod-space-4); }
+.foggie-plan-name { font-family: var(--fod-font-display); font-size: 18px; font-weight: 700; }
+.foggie-plan-head h3 { margin: 0; font-family: var(--fod-font-ui); font-size: 15px; font-weight: 700; color: var(--fod-text-strong); }
+.foggie-plan-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--fod-border); }
+.foggie-plan-ch { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: var(--fod-space-3); align-items: start; padding: 12px 0; border-bottom: 1px solid var(--fod-border); }
+.foggie-plan-ch .foggie-toc-num { padding-top: 6px; }
+.foggie-plan-body { display: grid; gap: 6px; min-width: 0; }
+.foggie-plan-title { font-weight: 700; }
+.foggie-plan-sum { min-height: 0; resize: vertical; line-height: 1.45; }
+.foggie-plan-secs { margin: 0; font-size: 12px; color: var(--fod-text-muted); }
+.foggie-plan-tools { display: flex; flex-direction: column; gap: 2px; }
+.foggie-icon-btn { width: 32px; height: 28px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: var(--fod-radius-xs); background: none; color: var(--fod-text-muted); font-size: 11px; cursor: pointer; }
+.foggie-icon-btn:hover:not(:disabled) { background: var(--fod-hover); border-color: var(--fod-border); color: var(--fod-text); }
+.foggie-icon-btn:disabled { opacity: 0.35; cursor: default; }
+.foggie-plan-add { justify-self: start; }
+.foggie-revise { display: grid; gap: var(--fod-space-2); padding: var(--fod-space-4); border: 1px solid var(--fod-border); border-radius: var(--fod-radius-md); background: var(--fod-surface-2); }
+.foggie-revise textarea { min-height: 60px; }
+
+/* Characters and places: editable rows, a chapter picker per place */
+.foggie-cast { display: grid; gap: var(--fod-space-4); }
+.foggie-cast-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--fod-border); }
+.foggie-cast-row { position: relative; display: grid; gap: var(--fod-space-2); padding: 12px 40px 12px 0; border-bottom: 1px solid var(--fod-border); }
+.foggie-cast-row .foggie-field textarea { min-height: 0; }
+.foggie-cast-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--fod-space-2) var(--fod-space-3); }
+.foggie-cast-remove { position: absolute; top: 34px; inset-inline-end: 0; }
+.foggie-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.foggie-chip { position: relative; cursor: pointer; }
+.foggie-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.foggie-chip span { display: grid; place-items: center; min-width: 36px; min-height: 30px; padding: 0 8px; border: 1px solid var(--fod-border-control); border-radius: var(--fod-radius-xs); font-family: var(--fod-font-reading); font-size: 14px; font-weight: 600; color: var(--fod-text-muted); }
+.foggie-chip input:checked + span { background: var(--fod-accent-soft); border-color: var(--fod-accent-border); color: var(--fod-text-strong); }
+.foggie-chip input:focus-visible + span { outline: 2px solid var(--fod-focus); outline-offset: 2px; }
+.foggie-cast-note { margin: 0; }
+.foggie-cast-offer { margin-bottom: var(--fod-space-2); }
+
+/* Build: progress, the chapter just written */
+.foggie-build { display: grid; gap: var(--fod-space-4); }
+.foggie-progress { display: grid; gap: 6px; }
+.foggie-progress-label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0; }
+.foggie-progress-label strong { font-family: var(--fod-font-display); font-size: 18px; color: var(--fod-text-strong); }
+.foggie-progress-label span { font-size: 13px; color: var(--fod-text-muted); }
+.foggie-bar { height: 4px; border-radius: 2px; background: var(--fod-surface-3); overflow: hidden; }
+.foggie-bar span { display: block; height: 100%; background: var(--fod-accent); transition: width var(--fod-dur-base) var(--fod-ease-standard); }
+.foggie-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.foggie-step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--fod-space-2); align-items: baseline; padding: 4px 8px; border-radius: var(--fod-radius-xs); color: var(--fod-text-faint); font-size: 13px; }
+.foggie-step-num { font-family: var(--fod-font-reading); font-weight: 600; text-align: end; }
+.foggie-step-title { overflow-wrap: anywhere; }
+.foggie-step.is-done { color: var(--fod-text-muted); }
+.foggie-step.is-done .foggie-step-num { color: var(--fod-success); }
+.foggie-step.is-next { color: var(--fod-text); font-weight: 600; }
+.foggie-step.is-current { background: var(--fod-accent-soft); color: var(--fod-text-strong); font-weight: 600; box-shadow: inset 2px 0 0 var(--fod-accent); }
+.foggie-chapter { display: grid; gap: var(--fod-space-3); padding-top: var(--fod-space-4); border-top: 1px solid var(--fod-border); }
+.foggie-chapter .foggie-ms-title, .foggie-up-next .foggie-ms-title, .foggie-proposal .foggie-ms-title { margin: 0; }
+.foggie-up-next { display: grid; gap: 6px; padding-top: var(--fod-space-4); border-top: 1px solid var(--fod-border); }
+.foggie-up-next p { margin: 0; color: var(--fod-text-muted); }
+.foggie-secs { list-style: none; margin: 0; padding: 0; display: grid; }
+.foggie-sec { padding: 12px 0; border-top: 1px solid var(--fod-border); }
+.foggie-sec-kind { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fod-accent-text); }
+.foggie-sec-title { margin: 2px 0 6px; font-family: var(--fod-font-ui); font-size: 15px; font-weight: 700; color: var(--fod-text-strong); }
+.foggie-sec-text { font-family: var(--fod-font-reading); font-size: 16px; line-height: 1.55; color: var(--fod-text); }
+.foggie-sec-text p { margin: 0 0 6px; }
+.foggie-sec-fields { display: grid; gap: 2px; margin: 6px 0 0; }
+.foggie-sec-fields div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: var(--fod-space-2); font-size: 13px; }
+.foggie-sec-fields dt { font-weight: 600; color: var(--fod-text-muted); }
+.foggie-sec-fields dd { margin: 0; overflow-wrap: anywhere; }
+.foggie-sec-dm { margin-top: 6px; font-size: 13px; }
+.foggie-sec-dm > summary { cursor: pointer; font-weight: 600; color: var(--fod-text-muted); }
+.foggie-sec-dm p { margin: 6px 0 0; color: var(--fod-text); }
+.foggie-rest { display: grid; gap: var(--fod-space-2); }
+
+/* Edit: resume, request, earlier versions */
+.foggie-resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--fod-space-3); padding: 12px 14px; border: 1px solid var(--fod-gold-line); border-radius: var(--fod-radius-md); background: var(--fod-surface-2); }
+.foggie-resume p { margin: 0; color: var(--fod-text-muted); font-size: 13px; }
+.foggie-resume .foggie-resume-title { font-size: 14px; font-weight: 700; color: var(--fod-text-strong); }
+.foggie-applied { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 0; padding: 10px 12px; border-inline-start: 3px solid var(--fod-success); border-radius: var(--fod-radius-sm); background: var(--fod-success-soft); }
+.foggie-edit { display: grid; gap: var(--fod-space-4); }
+.foggie-seg--wrap { flex-wrap: wrap; }
+.foggie-seg--wrap .foggie-seg-opt { flex: 1 1 140px; }
+.foggie-seg-opt input:disabled + span { opacity: 0.4; }
+.foggie-history { border-top: 1px solid var(--fod-border); padding-top: var(--fod-space-3); }
+.foggie-history > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--fod-text); }
+.foggie-history ul { list-style: none; margin: var(--fod-space-2) 0; padding: 0; }
+.foggie-history li { display: flex; align-items: center; justify-content: space-between; gap: var(--fod-space-3); padding: 8px 0; border-bottom: 1px solid var(--fod-border); }
+.foggie-history li > div { display: grid; min-width: 0; }
+.foggie-history small { font-size: 12px; color: var(--fod-text-muted); overflow-wrap: anywhere; }
+
+/* Proposal: what would change, with a choice per part */
+.foggie-proposal { display: grid; gap: var(--fod-space-3); }
+.foggie-asked { margin: 0; font-size: 13px; color: var(--fod-text-muted); font-style: italic; }
+.foggie-diff { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--fod-space-3); }
+.foggie-diff-col { min-width: 0; padding: 10px 12px; border: 1px solid var(--fod-border); border-radius: var(--fod-radius-sm); }
+.foggie-diff-col.is-new { border-color: var(--fod-accent-border); }
+.foggie-diff-col.is-old { color: var(--fod-text-muted); }
+.foggie-diff-col p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.foggie-diff-h { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fod-text-muted); }
+.foggie-diff-col.is-new .foggie-diff-h { color: var(--fod-accent-text); }
+.foggie-prop-secs { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--fod-border); }
+.foggie-prop-sec { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--fod-border); }
+.foggie-prop-sec:has(> .foggie-keep input:not(:checked)):not(.is-left) > :not(.foggie-keep) { opacity: 0.45; }
+.foggie-prop-sec.is-left:has(input:checked) strong { text-decoration: line-through; }
+.foggie-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: pointer; }
+.foggie-keep input { margin: 0; accent-color: var(--fod-accent); }
+.foggie-keep strong { font-weight: 700; color: var(--fod-text-strong); overflow-wrap: anywhere; }
+.foggie-keep small { font-size: 12px; color: var(--fod-text-muted); }
+.foggie-tag { padding: 0 6px; border: 1px solid var(--fod-border); border-radius: var(--fod-radius-xs); font-size: 11px; font-weight: 700; color: var(--fod-text-muted); }
+.is-changed > .foggie-keep .foggie-tag { border-color: var(--fod-gold-line); color: var(--fod-gold); }
+.is-new > .foggie-keep .foggie-tag { border-color: var(--fod-accent-border); color: var(--fod-accent-text); }
+.foggie-prop-old { font-size: 13px; }
+.foggie-prop-old > summary { cursor: pointer; font-weight: 600; color: var(--fod-text-muted); }
+.foggie-prop-old p { margin: 6px 0 0; color: var(--fod-text-muted); }
+
 /* Phones: a full-width sheet from the bottom */
 @media (max-width: 560px) {
-  .foggie-drawer, .foggie-drawer--homebrew, .foggie-drawer--music {
+  .foggie-drawer, .foggie-drawer--homebrew, .foggie-drawer--music, .foggie-drawer--adventures {
     inset: auto 0 0 0; width: 100vw; height: 94dvh; max-height: 94dvh;
     border-inline-start: 0; border-top: 1px solid var(--fod-border-strong); border-radius: var(--fod-radius-lg) var(--fod-radius-lg) 0 0;
   }
@@ -295,6 +435,12 @@
   .foggie-rank { max-width: none; }
   .foggie-toc-ch { grid-template-columns: 28px minmax(0, 1fr); gap: var(--fod-space-2); }
   .foggie-toc-secs li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .foggie-plan-ch { grid-template-columns: 24px minmax(0, 1fr); gap: var(--fod-space-2); }
+  .foggie-plan-tools { grid-column: 2; flex-direction: row; justify-content: flex-end; }
+  .foggie-diff { grid-template-columns: minmax(0, 1fr); }
+  .foggie-sec-fields div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .foggie-history li { flex-wrap: wrap; }
+  .foggie-cast-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @keyframes foggie-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .foggie-drawer[open] { animation: none; } .foggie-spin { animation-duration: 2s; } }

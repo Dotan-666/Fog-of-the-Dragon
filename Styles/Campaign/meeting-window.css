@@ -1,0 +1,103 @@
+/* Meeting in the Fog: moving, resizing and quick sizes of the call window (JS/Campaign/meeting/meeting-window.js),
+   the hand-over between tabs (meeting-handoff.js) and the call's own tab (campaign.html?c=<id>&meeting=1).
+   The call panel's base look is in campaign.css (".mf-panel"); this file only adds to it. Theme colours only. */
+
+/* ---- Title bar: Move handle, title, window actions ---- */
+.mf-head { justify-content: flex-start; }
+.mf-head-text { flex: 1; min-width: 0; }
+.mf-head-text .mf-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mf-head-actions { display: flex; align-items: center; gap: 0.4rem; flex: none; }
+.mf-head-actions .mf-icon[hidden] { display: none; }
+.mf-icon:disabled { opacity: 0.45; cursor: not-allowed; }
+.mf-icon:hover:not(:disabled), .mf-icon[aria-expanded="true"] { border-color: color-mix(in srgb, var(--cw-accent-text) 55%, var(--cw-border)); }
+
+/* Moving and resizing exist only where the window can move (not on a phone, not in the call's own tab). */
+.mf-move, .mf-win-only { display: none; }
+.mf-panel.mf-can-move .mf-move, .mf-panel.mf-can-move .mf-head-actions .mf-win-only { display: grid; }
+.mf-panel.mf-can-move .mf-head { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mf-panel.mf-can-move.is-full .mf-head { cursor: default; }
+.mf-panel.mf-can-move .mf-head :is(button, input, select, label) { cursor: pointer; }
+.mf-move { cursor: move !important; background: transparent; border-style: dashed; color: var(--cw-muted); }
+.mf-move:hover:not(:disabled), .mf-move:focus-visible { color: var(--cw-text); }
+.mf-panel.is-dragging, .mf-panel.is-resizing { user-select: none; -webkit-user-select: none; transition: none; }
+.mf-panel.is-dragging .mf-head { cursor: grabbing; }
+.mf-panel.is-dragging, .mf-panel.is-resizing { box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); }
+
+/* A placed window keeps its own size; Full screen fills the browser window. */
+.mf-panel.is-placed { max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
+.mf-panel.is-full { inset: 0; width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; border: 0; }
+
+/* Resize corner (bottom right): drag it, or focus it and use the arrow keys. */
+.mf-resize { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 0 0 var(--fod-radius-md) 0;
+  background: linear-gradient(135deg, transparent 0 52%, var(--cw-border) 52% 58%, transparent 58% 68%, var(--cw-border) 68% 74%, transparent 74% 84%, var(--cw-border) 84% 90%, transparent 90%);
+  cursor: nwse-resize; touch-action: none; z-index: 2; }
+.mf-panel.mf-can-move .mf-resize { display: block; }
+.mf-panel.mf-can-move.is-full .mf-resize { display: none; }
+.mf-resize:hover, .mf-resize:focus-visible { background: linear-gradient(135deg, transparent 0 52%, var(--cw-accent-text) 52% 58%, transparent 58% 68%, var(--cw-accent-text) 68% 74%, transparent 74% 84%, var(--cw-accent-text) 84% 90%, transparent 90%); }
+.mf-resize:focus-visible { outline: 2px solid var(--cw-accent-text); outline-offset: -2px; }
+
+/* ---- Window size menu ---- */
+.mf-winmenu { position: absolute; z-index: 3; top: 3.6rem; right: 1rem; display: grid; gap: 2px; min-width: 13rem; padding: 0.35rem;
+  border-radius: var(--fod-radius-sm); border: 1px solid var(--cw-border); background: var(--cw-surface); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4); }
+.mf-winmenu[hidden] { display: none; }
+.mf-winmenu-item { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.5rem 0.65rem; border: 0; border-radius: var(--fod-radius-xs, 4px); background: none;
+  color: var(--cw-text); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.mf-winmenu-item:hover, .mf-winmenu-item:focus-visible { background: var(--cw-surface-2); }
+.mf-winmenu-item:focus-visible { outline: 2px solid var(--cw-accent-text); outline-offset: -2px; }
+.mf-winmenu-item[aria-pressed]::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 1.5px solid var(--cw-muted); flex: none; }
+.mf-winmenu-item[aria-pressed="true"] { font-weight: 700; }
+.mf-winmenu-item[aria-pressed="true"]::before { background: var(--cw-accent-text); border-color: var(--cw-accent-text); }
+.mf-winmenu-sep { height: 1px; margin: 0.25rem 0.3rem; background: var(--cw-border); }
+
+/* ---- Small windows: the video and controls reflow ---- */
+.mf-panel.is-compact .mf-controls { gap: 0.4rem; padding: 0.6rem 0.75rem; }
+.mf-panel.is-compact .mf-btn:has(svg) span { display: none; } /* buttons without an icon keep their label */
+.mf-panel.is-compact .mf-btn:has(svg) { padding: 0.5rem; }
+.mf-panel.is-compact .mf-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: minmax(100px, 1fr); }
+.mf-panel.is-compact .mf-head { padding: 0.65rem 0.75rem; gap: 0.5rem; }
+.mf-panel.is-narrow .mf-body { flex-direction: column; }
+.mf-panel.is-narrow .mf-people { width: auto; border-left: 0; border-top: 1px solid var(--cw-border); padding: 0.5rem 0 0; max-height: 40%; }
+.mf-panel.is-narrow .mf-switch { font-size: 0.8rem; }
+.mf-panel.mf-can-move .mf-controls { padding-right: 1.6rem; } /* clear of the resize corner */
+
+/* Listen (Clip That's speech to text), in the call's controls */
+.mf-listen.is-on { border-color: color-mix(in srgb, #e0475a 60%, var(--cw-border)); }
+.mf-listen.is-on span::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.4rem; border-radius: 50%; background: #e0475a; vertical-align: 0.05em; }
+
+/* ---- Not in the call here (it's in another tab, or that tab was closed) ---- */
+.mf-btn.is-primary { background: var(--cw-accent); border-color: var(--cw-accent); color: #fff; }
+.mf-btn.is-primary:hover { background: var(--cw-accent-hover, var(--cw-accent)); }
+.mf-dock-btn { padding: 0.4rem 0.75rem; font-size: 0.85rem; white-space: nowrap; }
+.mf-dock .mf-dock-btn { background: var(--cw-accent); border-color: var(--cw-accent); color: #fff; }
+
+/* ---- The call's own tab (campaign.html?c=<id>&meeting=1): only the call, filling the tab ---- */
+html.mf-popout .dashboard-header, html.mf-popout .dashboard-sidebar, html.mf-popout .sidebar-backdrop,
+html.mf-popout .cw-content-area, html.mf-popout .cw-skip, html.mf-popout .fog-footer, html.mf-popout body > footer { display: none !important; }
+html.mf-popout body { overflow: hidden; }
+.mf-panel.is-popout { inset: 0; width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; border: 0; box-shadow: none; }
+/* The meeting tools (Combat, Music…) and their drawers sit above the call here, since the call fills the tab; the tool bar
+   stays clear of the call's controls row. */
+html.mf-popout .mp-bar { z-index: 1210; bottom: calc(var(--mf-controls-h, 4.4rem) + 0.85rem); }
+html.mf-popout .mp-panel { z-index: 1215; top: 0; bottom: var(--mf-controls-h, 4.4rem); border-bottom: 1px solid var(--fod-border); }
+html.mf-popout .mp-panel-body { padding-bottom: 16px; }
+/* Notices: top centre, over the call's title bar, so they never cover a drawer (drawers open at the sides here); the
+   stack itself lets clicks through, only the notices take them. */
+html.mf-popout .cw-notices { top: 12px !important; bottom: auto !important; left: 50% !important; right: auto !important; transform: translateX(-50%); pointer-events: none; }
+html.mf-popout .cw-notices > * { pointer-events: auto; }
+/* In a normal tab too: the tools and their drawers stay above the open call window (which can be moved aside). */
+body:has(.mf-panel:not([hidden])) .mp-bar { z-index: 1210; }
+body:has(.mf-panel:not([hidden])) .mp-panel { z-index: 1215; }
+/* …and the tool bar floats just above the call window's controls row (meeting-ui.js measures it), never over Mute,
+   Start video, Devices or People. On a phone it keeps its place on the left (meeting-panels.css), only higher. */
+html.mf-panel-open:not(.mf-popout) .mp-bar { bottom: var(--mf-tools-bottom, 80px); }
+@media (min-width: 721px) { html.mf-panel-open:not(.mf-popout) .mp-bar { left: var(--mf-tools-left, 50%); } }
+
+@media (max-width: 720px) {
+  /* a phone: the call fills the screen (campaign.css); nothing to move, resize or pop out */
+  .mf-winmenu, .mf-resize, .mf-move { display: none !important; }
+  /* campaign.css hides button labels on a phone (icons only); buttons with no icon (Clip That, Close room, Start the music,
+     Rejoin…) keep theirs, or they would be empty squares */
+  .mf-btn:not(:has(svg)) span { display: inline; }
+  .mf-btn:not(:has(svg)) { padding: 0.5rem 0.7rem; }
+}
+@media (prefers-reduced-motion: reduce) { .mf-panel.is-dragging, .mf-panel.is-resizing { box-shadow: none; } }

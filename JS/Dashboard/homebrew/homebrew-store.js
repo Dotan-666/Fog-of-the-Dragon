@@ -5,6 +5,10 @@
  * Every method is async and resolves { ok, ... } or { ok: false, message }; it never reports success unless the
  * database confirmed the write. save() uses the version the editor loaded; when another tab or device saved in
  * between, it returns { ok: false, conflict: true } instead of overwriting that work.
+ *
+ * Content bought in the Marketplace (FogHomebrewModel.isBought) is read-only: save() and duplicate() refuse it with
+ * { ok: false, readOnly: true }. remove() still works; it can be added again from My library in the Marketplace.
+ * These checks are in the browser only; the database's row rules let the author change their own rows.
  */
 (function (global) {
   'use strict';
@@ -69,13 +73,18 @@
     return { ok: true, entry: fromRow(res.data) };
   }
 
-  /** Saves the whole entry if nobody saved a newer version in between. */
+  var READ_ONLY = 'This was bought in the Marketplace, so it is read-only.';
+
+  /** Saves the whole entry if nobody saved a newer version in between. A bought entry (as stored) is never changed. */
   async function save(entry) {
     var nr = notReady();
     if (nr) return nr;
     var e = M().normalize(entry);
     var errs = M().validate(e);
     if (errs.length) return { ok: false, message: errs[0] };
+    var stored = await sb().from('homebrew').select('data').eq('id', entry.id).maybeSingle();
+    if (stored.error) return fail(stored.error, 'Could not save the entry.');
+    if (stored.data && M().isBought({ data: stored.data.data })) return { ok: false, readOnly: true, message: READ_ONLY };
     var res = await sb().from('homebrew').update(toRow(e)).eq('id', entry.id).eq('version', entry.version).select('version, updated_at');
     if (res.error) return fail(res.error, 'Could not save the entry.');
     if (!res.data.length) {
@@ -89,6 +98,7 @@
   async function duplicate(id) {
     var cur = await get(id);
     if (!cur.ok) return cur;
+    if (M().isBought(cur.entry)) return { ok: false, readOnly: true, message: READ_ONLY + ' It can\'t be duplicated.' };
     var copy = M().duplicate(cur.entry);
     var picture = copy.data.image && copy.data.image.path;
     copy.data.image = null; // the copy gets its own file (below), so deleting one never breaks the other

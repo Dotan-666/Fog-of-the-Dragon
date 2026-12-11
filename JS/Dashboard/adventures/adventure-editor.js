@@ -566,6 +566,7 @@
       renderOutline();
       renderMain(focusFirst);
       renderSave();
+      renderFoggieBtn();
     }
     function select_(s, focusFirst) {
       sel = s;
@@ -922,6 +923,110 @@
       var z = e.target.closest && e.target.closest('[data-dropzone]');
       if (z && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); z.querySelector('input[type=file]').click(); }
     }
+
+    // -------------------------------------------------------------------------
+    // Edit with Foggie (JS/Dashboard/foggy/foggie-adventures.js), loaded on first use. It works on THIS open document:
+    // approved changes go through changed() and the normal save, so there is never a second copy to conflict with.
+    // -------------------------------------------------------------------------
+    var foggie = null;
+    var foggieLoading = false;
+    var foggieStyle = null;
+    var FOGGIE_SCRIPTS = ['Dashboard/foggy/foggy-service.js', 'Dashboard/foggy/foggie-panel.js', 'Dashboard/foggy/foggie-adventures.js'];
+    function foggieUnfinished() {
+      var f = doc && doc.content.foggie;
+      return !!(f && f.status !== 'done' && f.plan.chapters.length && f.next < f.plan.chapters.length);
+    }
+    function renderFoggieBtn() {
+      var b = $('#adv-foggie');
+      if (!b || !doc) return;
+      b.hidden = false;
+      b.querySelector('span').textContent = foggieUnfinished() ? 'Continue with Foggie' : 'Edit with Foggie';
+    }
+    /** The folder a loaded file came from (works on the dashboard and in the test harness alike). */
+    function baseOf(selector, attr, tail) {
+      var el = document.querySelector(selector);
+      var v = el && el.getAttribute(attr);
+      var i = v ? v.indexOf(tail) : -1;
+      return i >= 0 ? v.slice(0, i) : null;
+    }
+    function loadFoggie() {
+      if (!document.querySelector('link[href$="Dashboard/foggy.css"]')) {
+        var sBase = baseOf('link[href$="Dashboard/adventures.css"]', 'href', 'adventures.css');
+        if (sBase != null) {
+          foggieStyle = document.createElement('link');
+          foggieStyle.rel = 'stylesheet';
+          foggieStyle.href = sBase + 'foggy.css';
+          document.head.appendChild(foggieStyle);
+        }
+      }
+      if (router && typeof router.loadScripts === 'function') return router.loadScripts(FOGGIE_SCRIPTS);
+      var jBase = baseOf('script[src$="Dashboard/adventures/adventure-editor.js"]', 'src', 'Dashboard/adventures/adventure-editor.js') || '../JS/';
+      var have = { 'Dashboard/foggy/foggy-service.js': function () { return global.FogFoggy; }, 'Dashboard/foggy/foggie-panel.js': function () { return global.FogFoggie && global.FogFoggie.panel; }, 'Dashboard/foggy/foggie-adventures.js': function () { return global.FogFoggie && global.FogFoggie.adventureEdit; } };
+      return FOGGIE_SCRIPTS.reduce(function (chain, file) {
+        return chain.then(function () {
+          if (have[file]()) return null;
+          return new Promise(function (resolve, reject) {
+            var s = document.createElement('script');
+            s.src = jBase + file;
+            s.onload = resolve;
+            s.onerror = function () { reject(new Error('Failed to load ' + file)); };
+            document.body.appendChild(s);
+          });
+        });
+      }, Promise.resolve());
+    }
+    async function settleSave() {
+      for (var k = 0; k < 60 && (saving || (dirty && !saveError && !conflict)); k++) {
+        if (!saving && dirty) await saveNow();
+        else await new Promise(function (r) { setTimeout(r, 150); });
+      }
+    }
+    function foggieAdapter() {
+      return {
+        id: id,
+        get: function () { return Promise.resolve(doc ? { ok: true, adventure: doc } : { ok: false, message: 'The adventure is still loading.' }); },
+        flush: async function () { if (dirty && !conflict) { await saveNow(); await settleSave(); } },
+        commit: async function (mutate) {
+          if (!doc) return { ok: false, message: 'The adventure is still loading.' };
+          if (conflict) return { ok: false, message: 'This adventure was saved somewhere else. Reload it in the editor first; nothing was changed.' };
+          var err = mutate(doc);
+          if (typeof err === 'string') return { ok: false, message: err };
+          changed();
+          renderAll(false);
+          await saveNow();
+          await settleSave();
+          return saveError || conflict ? { ok: false, message: saveError || 'The adventure couldn\'t be saved.' } : { ok: true, adventure: doc };
+        },
+      };
+    }
+    async function openFoggie() {
+      var btn = $('#adv-foggie');
+      if (!doc || foggieLoading) return;
+      if (!foggie) {
+        foggieLoading = true;
+        btn.disabled = true;
+        btn.setAttribute('aria-busy', 'true');
+        var failed = false;
+        try { await loadFoggie(); } catch (e) { failed = true; }
+        foggieLoading = false;
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        if (!alive) return;
+        if (failed || !(global.FogFoggie && global.FogFoggie.adventureEdit)) {
+          var msg = 'Foggie couldn\'t be loaded. Check your connection and try again.';
+          if (global.FodUI && global.FodUI.toast) global.FodUI.toast(msg, { kind: 'error' }); else banner('<p>' + esc(msg) + '</p>');
+          return;
+        }
+        foggie = global.FogFoggie.adventureEdit(root, {
+          adapter: foggieAdapter(),
+          resume: foggieUnfinished(),
+          navigate: function (h) { router.navigateTo(h); },
+          focus: function () { return sel.type === 'chapter' ? sel.id : sel.type === 'section' ? sel.chapterId : ''; },
+        });
+      }
+      foggie.open(btn);
+    }
+    $('#adv-foggie').addEventListener('click', openFoggie);
     root.addEventListener('dragover', onDragOver);
     root.addEventListener('dragleave', onDragLeave);
     root.addEventListener('drop', onDrop);
@@ -937,6 +1042,8 @@
 
     return function cleanup() {
       alive = false;
+      if (foggie) foggie.destroy();
+      if (foggieStyle) foggieStyle.remove();
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('paste', onPaste);
       global.removeEventListener('beforeunload', onBeforeUnload);

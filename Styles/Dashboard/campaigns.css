@@ -618,6 +618,10 @@
 .campaign-empty-state {
   padding: 4.5rem 2rem;
 }
+/* Title, text and actions under the vignette (DESIGN_SYSTEM.md 8.15): room between them, the text muted */
+.campaign-empty-state .empty-state-content { max-width: 480px; margin: 0 auto; }
+.campaign-empty-state .empty-state-content h3 { margin: 0 0 0.6rem; }
+.campaign-empty-state .empty-state-content > p { margin: 0 auto 1.5rem; color: var(--fod-text-muted, var(--text-secondary)); }
 
 .empty-state-actions {
   display: flex;

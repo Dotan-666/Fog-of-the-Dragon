@@ -455,11 +455,25 @@
     return function () { alive = false; host.removeEventListener('click', onClick); host.removeEventListener('change', onChange); };
   }
 
+  /** The adventure's own names (characters, places, creatures, items), so listening spells them as the book does. */
+  function adventureNames(content) {
+    var out = [], seen = {};
+    function add(n) {
+      n = String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      var k = n.toLowerCase();
+      if (n.length < 2 || seen[k] || /^(npc|location|monster|item|new encounter)$/.test(k)) return;
+      seen[k] = 1; out.push(n);
+    }
+    (content.assets || []).forEach(function (x) { if (/^(npc|location|monster|item)$/.test(x.type)) add(x.title); });
+    (content.encounters || []).forEach(function (e) { (e.npcs || []).forEach(add); (e.monsters || []).forEach(function (m) { add(m.name); }); });
+    return out.slice(0, 40);
+  }
+
   // =================================================================================================================
   // Listen (advanced)
   // =================================================================================================================
   function listen(host, env) {
-    var alive = true, cues = [], note = '';
+    var alive = true, cues = [], names = [], note = '';
     var V = global.FogVoiceDirector;
     var allowed = env.access && env.access.tier === 'foggie_plus' && env.access.campaign;
     function draw() {
@@ -480,7 +494,7 @@
     async function load() {
       if (env.campaign && env.campaign.adventureId && global.FogAdventureStore) {
         var r = await global.FogAdventureStore.get(env.campaign.adventureId);
-        if (r.ok) cues = r.adventure.content.musicCues || [];
+        if (r.ok) { cues = r.adventure.content.musicCues || []; names = adventureNames(r.adventure.content); }
       }
       if (global.FogAudioCatalog) await global.FogAudioCatalog.ready();
       draw();
@@ -489,7 +503,7 @@
       var b = e.target.closest('[data-fs]');
       if (!b) return;
       var a = b.getAttribute('data-fs');
-      if (a === 'lstart') { note = ''; var r = await V.start({ campaignId: env.campaign.id, cues: cues }); if (!r.ok) note = r.message; draw(); }
+      if (a === 'lstart') { note = ''; var r = await V.start({ campaignId: env.campaign.id, cues: cues, names: names }); if (!r.ok) note = r.message; draw(); }
       else if (a === 'lstop') V.stop();
       else if (a === 'lpause') V.pause(!V.state().paused);
       else if (a === 'lcue') { var c = cues.find(function (x) { return x.id === b.getAttribute('data-id'); }); if (c) V.manual(c); }

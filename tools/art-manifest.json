@@ -3610,6 +3610,476 @@
       "target": "Assets/Images/monsters/fire-elemental.webp",
       "subject": "A fire elemental: a large elemental, drawn as the classic fantasy creature of that name, anatomically accurate",
       "status": "approved"
+    },
+    {
+      "id": "empty-campfire",
+      "name": "Empty-state vignette: campfire",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/empty-campfire.webp",
+      "subject": "an unlit campfire ring with two rolled bedrolls and a travel pack under a leaning oak at night, a single ember glowing. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "empty-quill-map",
+      "name": "Empty-state vignette: quill-map",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/empty-quill-map.webp",
+      "subject": "a goose quill, an open inkwell and a half-drawn parchment map with an unfinished coastline on a wooden desk. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "empty-armor",
+      "name": "Empty-state vignette: armor",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/empty-armor.webp",
+      "subject": "an empty suit of steel plate armour on a wooden stand, a crimson cloak hung on it and a sheathed sword leaning beside, waiting for its owner. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "empty-tome",
+      "name": "Empty-state vignette: tome",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/empty-tome.webp",
+      "subject": "a closed leather-bound tome with a silk ribbon marker resting on a carved lectern beside a half-burnt candle. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "empty-letter",
+      "name": "Empty-state vignette: letter",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/empty-letter.webp",
+      "subject": "a folded letter sealed with dark red wax and a black raven feather lying on an old oak table. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "empty-hourglass",
+      "name": "Empty-state vignette: hourglass",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/empty-hourglass.webp",
+      "subject": "a brass hourglass with sand running, beside a parchment showing the phases of the moon and a dripping candle. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "empty-dice",
+      "name": "Empty-state vignette: dice",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/empty-dice.webp",
+      "subject": "a handful of carved bone polyhedral dice scattered beside a sheathed dagger on a battle map. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "empty-lute",
+      "name": "Empty-state vignette: lute",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/empty-lute.webp",
+      "subject": "a wooden lute leaning against a tavern chair beside a glowing hearth, a pewter tankard on the floor. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "empty-lantern",
+      "name": "Empty-state vignette: lantern",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/empty-lantern.webp",
+      "subject": "a single iron lantern standing on the stone floor of a dark crypt passage, its light reaching only a few steps. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "empty-chest",
+      "name": "Empty-state vignette: chest",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/empty-chest.webp",
+      "subject": "an open, empty wooden treasure chest with iron bands in torchlight, a few dust motes in the air. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-hero-desert-ruins",
+      "name": "Campaign hero: desert-ruins",
+      "family": "A",
+      "ratio": "21:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/campaign-hero-desert-ruins.webp",
+      "subject": "Desert ruins at sunset: half-buried colossal statues and broken columns in red dunes, a small caravan of camels far away",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-cover-desert-ruins",
+      "name": "Campaign cover: desert-ruins",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 960,
+      "target": "Assets/Pictures/plates/campaign-cover-desert-ruins.webp",
+      "subject": "Desert ruins at sunset: half-buried colossal statues and broken columns in red dunes, a small caravan of camels far away",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-hero-frozen-citadel",
+      "name": "Campaign hero: frozen-citadel",
+      "family": "A",
+      "ratio": "21:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/campaign-hero-frozen-citadel.webp",
+      "subject": "A frozen citadel on a glacier under a pale winter moon, icy towers and a snow-covered stair, a lone torch at the gate",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-cover-frozen-citadel",
+      "name": "Campaign cover: frozen-citadel",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 960,
+      "target": "Assets/Pictures/plates/campaign-cover-frozen-citadel.webp",
+      "subject": "A frozen citadel on a glacier under a pale winter moon, icy towers and a snow-covered stair, a lone torch at the gate",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-hero-swamp-village",
+      "name": "Campaign hero: swamp-village",
+      "family": "A",
+      "ratio": "21:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/campaign-hero-swamp-village.webp",
+      "subject": "A stilt village in a fog-bound swamp at dusk, wooden huts on poles linked by rope bridges, lantern light reflected in black water",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-cover-swamp-village",
+      "name": "Campaign cover: swamp-village",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 960,
+      "target": "Assets/Pictures/plates/campaign-cover-swamp-village.webp",
+      "subject": "A stilt village in a fog-bound swamp at dusk, wooden huts on poles linked by rope bridges, lantern light reflected in black water",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-hero-coastal-harbor",
+      "name": "Campaign hero: coastal-harbor",
+      "family": "A",
+      "ratio": "21:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/campaign-hero-coastal-harbor.webp",
+      "subject": "A walled harbour town on a rocky coast at dawn, tall ships at anchor, a lighthouse on the breakwater, gulls over grey sea",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-cover-coastal-harbor",
+      "name": "Campaign cover: coastal-harbor",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 960,
+      "target": "Assets/Pictures/plates/campaign-cover-coastal-harbor.webp",
+      "subject": "A walled harbour town on a rocky coast at dawn, tall ships at anchor, a lighthouse on the breakwater, gulls over grey sea",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-hero-elven-wood",
+      "name": "Campaign hero: elven-wood",
+      "family": "A",
+      "ratio": "21:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/campaign-hero-elven-wood.webp",
+      "subject": "An ancient forest of enormous pale-barked trees, a moss-covered stone stair winding up into the canopy, shafts of light through mist",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-cover-elven-wood",
+      "name": "Campaign cover: elven-wood",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 960,
+      "target": "Assets/Pictures/plates/campaign-cover-elven-wood.webp",
+      "subject": "An ancient forest of enormous pale-barked trees, a moss-covered stone stair winding up into the canopy, shafts of light through mist",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-hero-volcanic-forge",
+      "name": "Campaign hero: volcanic-forge",
+      "family": "A",
+      "ratio": "21:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/campaign-hero-volcanic-forge.webp",
+      "subject": "A dwarven forge-hall carved into a volcano, rivers of glowing lava below stone bridges, great chains and anvils in red light",
+      "status": "approved"
+    },
+    {
+      "id": "campaign-cover-volcanic-forge",
+      "name": "Campaign cover: volcanic-forge",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 960,
+      "target": "Assets/Pictures/plates/campaign-cover-volcanic-forge.webp",
+      "subject": "A dwarven forge-hall carved into a volcano, rivers of glowing lava below stone bridges, great chains and anvils in red light",
+      "status": "approved"
+    },
+    {
+      "id": "adventure-cover-sunken-library",
+      "name": "Adventure cover: sunken-library",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 960,
+      "target": "Assets/Pictures/plates/adventure-cover-sunken-library.webp",
+      "subject": "A sunken library: flooded halls of tall bookshelves, a stone reading desk on an island of rubble, a glowing tome on it",
+      "status": "approved"
+    },
+    {
+      "id": "adventure-cover-giant-bridge",
+      "name": "Adventure cover: giant-bridge",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 960,
+      "target": "Assets/Pictures/plates/adventure-cover-giant-bridge.webp",
+      "subject": "A colossal stone bridge spanning a misty chasm, carved giant statues holding it up, a small band of travellers crossing",
+      "status": "approved"
+    },
+    {
+      "id": "adventure-cover-witch-hut",
+      "name": "Adventure cover: witch-hut",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 960,
+      "target": "Assets/Pictures/plates/adventure-cover-witch-hut.webp",
+      "subject": "A crooked witch's cottage in a dark birch wood, green smoke rising from the chimney, a cauldron and hanging herbs by the door",
+      "status": "approved"
+    },
+    {
+      "id": "adventure-cover-dwarven-vault",
+      "name": "Adventure cover: dwarven-vault",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 960,
+      "target": "Assets/Pictures/plates/adventure-cover-dwarven-vault.webp",
+      "subject": "A great round vault door of iron and bronze set into a mountain hall, runes carved around it, a torch-lit stair leading up to it",
+      "status": "approved"
+    },
+    {
+      "id": "adventure-cover-barrow-mound",
+      "name": "Adventure cover: barrow-mound",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 960,
+      "target": "Assets/Pictures/plates/adventure-cover-barrow-mound.webp",
+      "subject": "A grassy barrow mound under a stormy sky, an open stone doorway in its side breathing cold mist, standing stones around it",
+      "status": "approved"
+    },
+    {
+      "id": "adventure-cover-masked-ball",
+      "name": "Adventure cover: masked-ball",
+      "family": "A",
+      "ratio": "4:3",
+      "width": 960,
+      "target": "Assets/Pictures/plates/adventure-cover-masked-ball.webp",
+      "subject": "A grand palace ballroom at night with chandeliers, masked nobles dancing, a hidden dagger glinting behind a velvet curtain",
+      "status": "approved"
+    },
+    {
+      "id": "plan-free",
+      "name": "Plan emblem: free",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/plan-free.webp",
+      "subject": "a single lit candle and one carved bone die resting on a worn traveller's map. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "plan-adventurer",
+      "name": "Plan emblem: adventurer",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/plan-adventurer.webp",
+      "subject": "a steel longsword crossed with a burning torch over a round wooden shield. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "plan-dungeon-master",
+      "name": "Plan emblem: dungeon-master",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/plan-dungeon-master.webp",
+      "subject": "a heavy ring of old iron keys and a small gold crown lying on an unrolled dungeon map. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "plan-one-shot",
+      "name": "Plan emblem: one-shot",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/plan-one-shot.webp",
+      "subject": "a small hourglass beside a single rolled scroll tied with a red ribbon. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
+      "id": "contact-hero",
+      "name": "Contact hero",
+      "family": "A",
+      "ratio": "16:9",
+      "width": 1600,
+      "target": "Assets/Pictures/plates/contact-hero.webp",
+      "subject": "A hooded messenger on horseback riding along a misty road toward a distant castle with lit windows at dawn, a raven flying ahead",
+      "status": "approved"
+    },
+    {
+      "id": "goblin-smoking",
+      "name": "Creature figure: goblin-smoking",
+      "family": "F",
+      "ratio": "2:3",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/goblin-smoking.webp",
+      "subject": "A scrawny green goblin in a patched leather jerkin leaning with one shoulder against an invisible wall on the left, legs crossed, smoking a long clay pipe, a thin curl of grey smoke rising, sly grin, seen from the side, full body",
+      "status": "approved"
+    },
+    {
+      "id": "goblin-reading",
+      "name": "Creature figure: goblin-reading",
+      "family": "F",
+      "ratio": "1:1",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/goblin-reading.webp",
+      "subject": "A goblin sitting cross-legged, reading a huge open leather book on its lap, a candle stub beside it, absorbed and squinting, full body",
+      "status": "approved"
+    },
+    {
+      "id": "kobold-lantern",
+      "name": "Creature figure: kobold-lantern",
+      "family": "F",
+      "ratio": "3:4",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/kobold-lantern.webp",
+      "subject": "A small reptilian kobold with rust-red scales, standing on tiptoe and peering to the left, holding up a little iron lantern, curious and nervous, full body",
+      "status": "approved"
+    },
+    {
+      "id": "red-dragon-resting",
+      "name": "Creature figure: red-dragon-resting",
+      "family": "F",
+      "ratio": "16:9",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/red-dragon-resting.webp",
+      "subject": "A young red dragon lying down and resting, curled lazily with its head on its crossed forelegs, wings folded, long tail curving around, half-closed eyes, side view, full body",
+      "status": "approved"
+    },
+    {
+      "id": "green-dragon-perched",
+      "name": "Creature figure: green-dragon-perched",
+      "family": "F",
+      "ratio": "1:1",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/green-dragon-perched.webp",
+      "subject": "A small green dragon perched and crouching like a gargoyle, wings half open, gripping a ledge edge with its claws, looking down curiously, full body",
+      "status": "approved"
+    },
+    {
+      "id": "owlbear-cub",
+      "name": "Creature figure: owlbear-cub",
+      "family": "F",
+      "ratio": "1:1",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/owlbear-cub.webp",
+      "subject": "A fluffy owlbear cub sitting on its haunches, big round owl eyes, feathered head and furry bear body, holding one paw up, full body",
+      "status": "approved"
+    },
+    {
+      "id": "mimic-chest",
+      "name": "Creature figure: mimic-chest",
+      "family": "F",
+      "ratio": "1:1",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/mimic-chest.webp",
+      "subject": "A mimic disguised as a wooden treasure chest with iron bands, its lid open to show rows of sharp teeth and a long purple tongue, full body",
+      "status": "approved"
+    },
+    {
+      "id": "imp-hovering",
+      "name": "Creature figure: imp-hovering",
+      "family": "F",
+      "ratio": "3:4",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/imp-hovering.webp",
+      "subject": "A small red imp with bat wings hovering in the air, hands rubbing together mischievously, barbed tail curling, grinning, full body",
+      "status": "approved"
+    },
+    {
+      "id": "skeleton-sitting",
+      "name": "Creature figure: skeleton-sitting",
+      "family": "F",
+      "ratio": "3:4",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/skeleton-sitting.webp",
+      "subject": "A skeleton sitting on an invisible ledge with its bony legs dangling down, a rusty helmet tilted on its skull, waving one hand, full body",
+      "status": "approved"
+    },
+    {
+      "id": "bat-hanging",
+      "name": "Creature figure: bat-hanging",
+      "family": "F",
+      "ratio": "3:4",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/bat-hanging.webp",
+      "subject": "A large dark bat hanging upside down by its feet from an invisible beam, wings wrapped around its body, ears up, full body",
+      "status": "approved"
+    },
+    {
+      "id": "spider-hanging",
+      "name": "Creature figure: spider-hanging",
+      "family": "F",
+      "ratio": "2:3",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/spider-hanging.webp",
+      "subject": "A giant hairy black spider hanging upside down from a single silk thread that runs straight up out of the picture, legs spread, red eyes, full body",
+      "status": "approved"
+    },
+    {
+      "id": "troll-leaning",
+      "name": "Creature figure: troll-leaning",
+      "family": "F",
+      "ratio": "2:3",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/troll-leaning.webp",
+      "subject": "A tall lanky green troll leaning on a huge wooden club, long arms, warty skin, bored expression, full body",
+      "status": "approved"
+    },
+    {
+      "id": "giant-rat-scroll",
+      "name": "Creature figure: giant-rat-scroll",
+      "family": "F",
+      "ratio": "4:3",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/giant-rat-scroll.webp",
+      "subject": "A giant rat sitting up on its hind legs nibbling the corner of a rolled parchment scroll, whiskers twitching, full body",
+      "status": "approved"
+    },
+    {
+      "id": "ooze-dripping",
+      "name": "Creature figure: ooze-dripping",
+      "family": "F",
+      "ratio": "16:9",
+      "width": 560,
+      "target": "Assets/Pictures/creatures/ooze-dripping.webp",
+      "subject": "A thick black pudding ooze draped over an invisible edge, glossy dark slime dripping down in long drops, with two small bubbles on top",
+      "status": "approved"
     }
   ]
 }

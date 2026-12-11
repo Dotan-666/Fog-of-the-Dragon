@@ -36,14 +36,19 @@ const COUNT_USD = 0.039;
 const FAMILY = {
   A: 'Hand-painted dark fantasy illustration in the manner of a Renaissance oil painting, chiaroscuro lighting from a single warm source, visible brushwork, atmospheric fog and depth, muted umber, oxblood, iron gray and warm ivory with small accents of crimson and old gold, low saturation.',
   B: 'Bestiary plate: ink and wash on dark toned paper, as in a medieval bestiary, one creature full body in a clear three-quarter view, fine engraved line work, subtle crimson and gold washes, soft vignette.',
+  // F (owner, 2026-12-06): small creature figures that stand beside, sit on or hang from parts of the page. Painted like
+  // family A, but alone on plain white so `approve` can cut the figure out (transparent WebP, trimmed to the creature).
+  F: 'A single creature figure painted like a Renaissance dark fantasy oil painting, chiaroscuro lighting from a single warm source, visible brushwork, muted umber, oxblood, iron gray and warm ivory with small accents of crimson and old gold. The creature stands alone on a perfectly plain flat pure white background: no scenery, no floor, no cast shadow, no vignette, no frame.',
 };
-const COMPOSITION = (ratio) => `Subject in the central 60%, low horizon, dark space at the top for text, ${ratio}.`;
+const COMPOSITION = (ratio, family) => family === 'F'
+  ? `The whole figure visible, clean silhouette, empty white margin on every side, ${ratio}.`
+  : `Subject in the central 60%, low horizon, dark space at the top for text, ${ratio}.`;
 const EXCLUSIONS = 'No text, letters, logos, signatures, watermarks, borders. Not a photo, 3D render, anime, cartoon or flat vector. No neon. No trademarked designs.';
 
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const writeJson = (f, v) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(v, null, 2) + '\n'); };
 const manifest = () => readJson(MANIFEST, { assets: [] });
-const promptFor = (a) => [`[SUBJECT] ${a.subject}`, FAMILY[a.family], COMPOSITION(a.ratio), EXCLUSIONS].join('\n');
+const promptFor = (a) => [`[SUBJECT] ${a.subject}`, FAMILY[a.family], COMPOSITION(a.ratio, a.family), EXCLUSIONS].join('\n');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function oneRequest(a, key) {
@@ -141,13 +146,65 @@ async function approveMany(pairs) {
     const src = path.join(OUT, path.basename(file || ''));
     if (!a || !fs.existsSync(src)) { console.error('Skipped (no asset or candidate):', id, file); continue; }
     const dataUrl = 'data:image/' + (src.endsWith('.jpg') ? 'jpeg' : 'png') + ';base64,' + fs.readFileSync(src).toString('base64');
-    const webp = await page.evaluate(async (u, size) => {
+    const webp = await page.evaluate(async (u, size, cutout) => {
       const img = new Image(); img.src = u; await img.decode();
-      const w = Math.min(size, img.naturalWidth); // never upscale
-      const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * img.naturalHeight / img.naturalWidth);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      let src = img, sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+      if (cutout) {
+        // Family F: the white background, reached from the edges, becomes transparent (with a soft edge); then the
+        // picture is trimmed to the creature with a small margin.
+        const W = img.naturalWidth, H = img.naturalHeight;
+        const k = document.createElement('canvas'); k.width = W; k.height = H;
+        const g = k.getContext('2d'); g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, W, H), px = d.data;
+        const light = (i) => { const lo = Math.min(px[i], px[i + 1], px[i + 2]), hi = Math.max(px[i], px[i + 1], px[i + 2]); return lo > 226 && hi - lo < 26; };
+        const bg = new Uint8Array(W * H), stack = [];
+        for (let x = 0; x < W; x++) stack.push(x, (H - 1) * W + x);
+        for (let y = 0; y < H; y++) stack.push(y * W, y * W + W - 1);
+        while (stack.length) {
+          const p = stack.pop();
+          if (bg[p] || !light(p * 4)) continue;
+          bg[p] = 1;
+          const x = p % W, y = (p - x) / W;
+          if (x > 0) stack.push(p - 1);
+          if (x < W - 1) stack.push(p + 1);
+          if (y > 0) stack.push(p - W);
+          if (y < H - 1) stack.push(p + W);
+        }
+        // White background enclosed by the figure (between an arm and the body, inside a tail loop) is not reached from
+        // the edges: clear any such pocket of near-pure white that is too big to be a highlight (an eye, a flame).
+        const seen = new Uint8Array(W * H), minPocket = Math.round(W * H * 0.0006);
+        const white = (i) => { const lo = Math.min(px[i], px[i + 1], px[i + 2]), hi = Math.max(px[i], px[i + 1], px[i + 2]); return lo > 236 && hi - lo < 18; };
+        for (let s = 0; s < W * H; s++) {
+          if (bg[s] || seen[s] || !white(s * 4)) continue;
+          const region = [], st = [s]; seen[s] = 1;
+          while (st.length) {
+            const p = st.pop(); region.push(p);
+            const x = p % W;
+            for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) {
+              if (q >= 0 && q < W * H && !bg[q] && !seen[q] && white(q * 4)) { seen[q] = 1; st.push(q); }
+            }
+          }
+          if (region.length >= minPocket) for (const p of region) bg[p] = 1;
+        }
+        let x0 = W, y0 = H, x1 = -1, y1 = -1;
+        for (let p = 0; p < W * H; p++) {
+          const i = p * 4;
+          if (bg[p]) { px[i + 3] = 0; continue; }
+          const x = p % W, y = (p - x) / W;
+          const edge = (x > 0 && bg[p - 1]) || (x < W - 1 && bg[p + 1]) || (y > 0 && bg[p - W]) || (y < H - 1 && bg[p + W]);
+          if (edge) px[i + 3] = Math.max(0, Math.min(255, (255 - Math.min(px[i], px[i + 1], px[i + 2])) * 3));
+          if (px[i + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        }
+        g.putImageData(d, 0, 0);
+        const pad = Math.round(Math.max(W, H) * 0.01);
+        if (x1 >= x0 && y1 >= y0) { sx = Math.max(0, x0 - pad); sy = Math.max(0, y0 - pad); sw = Math.min(W, x1 + pad + 1) - sx; sh = Math.min(H, y1 + pad + 1) - sy; }
+        src = k;
+      }
+      const w = Math.min(size, sw); // never upscale
+      const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * sh / sw);
+      c.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
       return c.toDataURL('image/webp', 0.86);
-    }, dataUrl, a.width || 768);
+    }, dataUrl, a.width || 768, a.family === 'F');
     const target = path.join(ROOT, a.target);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, Buffer.from(webp.split(',')[1], 'base64'));

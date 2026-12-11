@@ -1409,7 +1409,7 @@
             advBtn = '<button type="button" class="btn btn-secondary" data-cb="load-adv"' + (advLoading ? ' disabled' : '') + '>' + (advLoading ? 'Loading adventure…' : 'Load from adventure') + '</button>';
           }
         }
-        return '<div class="cw-card cw-empty cw-empty-lg"><h3>No encounter yet</h3><p>' + (archived ? 'This campaign is archived.' : 'Add the party and the monsters, then press Start.') + '</p>' +
+        return '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('dice') + '<h3>No encounter yet</h3><p>' + (archived ? 'This campaign is archived.' : 'Add the party and the monsters, then press Start.') + '</p>' +
           (archived ? '' : '<div class="cw-actions cw-empty-actions"><button type="button" class="btn btn-primary" data-cb="new">Set up an encounter</button>' + advBtn +
             '<a class="btn btn-secondary" href="#encounterBuilder">Encounter Builder</a></div>') + '</div>';
       }
@@ -1441,7 +1441,7 @@
       }).join('') + '</ul><p class="cw-muted cw-fine">A reminder for you only; the DM still runs the turn. You also have one Reaction per round (for example an Opportunity Attack).</p></div>';
     }
     function playerView() {
-      if (!enc || !enc.combatants || !enc.combatants.length) return '<div class="cw-card cw-empty cw-empty-lg"><h3>No fight right now</h3><p>When the Dungeon Master starts one, the turn order appears here.</p></div>';
+      if (!enc || !enc.combatants || !enc.combatants.length) return '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('dice') + '<h3>No fight right now</h3><p>When the Dungeon Master starts one, the turn order appears here.</p></div>';
       var byId = {};
       enc.combatants.forEach(function (c) { byId[c.id] = c; });
       var orderIds = enc.order || [];

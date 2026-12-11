@@ -67,3 +67,15 @@
   .compendium-page .cmp-detail { padding: 1rem; }
   .compendium-page .cmp-abilities { font-size: 0.85rem; }
 }
+
+/* Dashboard Monsters & Spells only (#compendium-root; the Campaign Bestiary is unchanged): a search with no results gets
+   the lantern vignette (DESIGN_SYSTEM.md 8.15, the same picture as FodPlates.vignette('lantern')). Not while the rules
+   load (the count is still empty then). A background image, so a missing file shows nothing rather than a broken image. */
+#compendium-root:has(#cmp-count:not(:empty)) .cmp-list > .cmp-empty:only-child { padding: 2rem 1rem; }
+#compendium-root:has(#cmp-count:not(:empty)) .cmp-list > .cmp-empty:only-child::before {
+  content: ''; display: block; width: 160px; max-width: 60%; aspect-ratio: 1; margin: 0 auto 16px;
+  background: var(--fod-surface-2, #1a1214) url('../../Assets/Pictures/plates/empty-lantern.webp') center / cover no-repeat;
+  border: 1px solid var(--fod-gold-line, rgba(212, 168, 83, 0.35)); border-radius: var(--fod-radius-md, 6px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme="light"] #compendium-root:has(#cmp-count:not(:empty)) .cmp-list > .cmp-empty:only-child::before { box-shadow: 0 4px 12px rgba(60, 35, 25, 0.12); }
+@media (max-width: 479px) { #compendium-root:has(#cmp-count:not(:empty)) .cmp-list > .cmp-empty:only-child::before { width: 120px; } }

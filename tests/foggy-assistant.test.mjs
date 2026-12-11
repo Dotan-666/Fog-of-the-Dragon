@@ -124,6 +124,27 @@ test('listening: audio chunks are size-limited; only cue ids from the plan come 
   assert.match(idx, /tier !== 'foggie_plus'/, 'advanced plan only');
 });
 
+test('listening: the adventure\'s names are sent as a spelling list; answers are short; no retired model as default', () => {
+  const cues = [{ id: 'c1', moment: 'Combat starts' }];
+  const v = lis.validateRequest({ campaignId: U, audio: 'A'.repeat(200), cues, names: ['Brindle Ford', 'Dace', 'x', 42, 'A'.repeat(90), ...Array(60).fill('Glint')] });
+  assert.equal(v.ok, true);
+  assert.equal(v.names[0], 'Brindle Ford');
+  assert.ok(!v.names.includes('x'), 'one-letter names are dropped');
+  assert.ok(v.names.every((n) => n.length <= 40) && v.names.length <= 40, 'at most 40 names of 40 characters');
+  assert.deepEqual(lis.validateRequest({ campaignId: U, audio: 'A'.repeat(200), cues }).names, [], 'names are optional');
+  const withNames = J(lis.listenRequest('AAAA', v.cues, [], ['Brindle Ford', 'Dace']).contents[0].parts[0].text);
+  assert.match(withNames, /Names used in this adventure \(spell them like this\)\nBrindle Ford, Dace/);
+  assert.doesNotMatch(J(lis.listenRequest('AAAA', v.cues, []).contents[0].parts[0].text), /Names used/, 'no names, no section');
+  const idx = code('supabase/functions/foggy-listen/index.ts');
+  assert.match(idx, /v\.names\), 30_000, 256\)/, 'a 256-token answer is enough for an 8-second chunk');
+  for (const f of ['foggy-listen', 'foggy-assistant', 'foggy-generate', 'character-guide-ai', 'marketplace-review']) {
+    assert.doesNotMatch(code(`supabase/functions/${f}/index.ts`), /\|\| 'gemini-2\.5-flash-lite'/, f + ': gemini-2.5-flash-lite is closed to new keys');
+  }
+  const studio = code('JS/Dashboard/foggy/foggy-studio.js');
+  assert.match(studio, /names = adventureNames\(r\.adventure\.content\)/);
+  assert.match(code('JS/Dashboard/foggy/foggy-voice.js'), /names: D\.names \|\| \[\]/);
+});
+
 // ---- combat actions -------------------------------------------------------------------------------------------------
 const W = load(['JS/Campaign/combat-actions.js']);
 const CA = W.FogCombatActions;
@@ -240,4 +261,113 @@ test('Foggy follows the campaign rules edition: a 2014 campaign gets the SRD 5.1
   const user14 = gen.geminiRequest(req, { campaignName: 'X', rulesEdition: '5e-2014' }).contents[0].parts[0].text;
   assert.match(user14, /Rules edition: .*System Reference Document 5\.1/);
   assert.doesNotMatch(gen.geminiRequest(req, { campaignName: 'X' }).contents[0].parts[0].text, /Rules edition/);
+});
+
+// ---- Create with Foggie: the "character" action -------------------------------------------------------------------
+test('character action: standalone only, needs a message, answers in the fixed shape the character creator reads', () => {
+  assert.equal(asst.validateRequest({ action: 'character', message: 'a grumpy dwarf cleric' }).req.scope, 'dashboard');
+  assert.match(asst.validateRequest({ action: 'character', scope: 'campaign', campaignId: U, message: 'a dwarf' }).error, /character creator/);
+  assert.match(asst.validateRequest({ action: 'character', message: '' }).error, /message/);
+  const full = { name: 'Brakka\nEmberhand', summary: 'A smith.', species: 'Dwarf', class: 'Cleric', background: 'Acolyte', abilities: 'STR 14', backstory: 'x'.repeat(5000), extra: 'dropped' };
+  const p = asst.parseCharacter(answer({ intent: 'character', reply: 'Here he is.', character: full }));
+  assert.equal(p.intent, 'proposal');
+  assert.equal(p.character.name, 'Brakka Emberhand');
+  assert.equal(p.character.backstory.length, 2000, 'long text is capped');
+  assert.ok(!('extra' in p.character), 'only the agreed fields');
+  assert.deepEqual(Object.keys(p.character).sort(), ['name', 'summary', ...asst.CHARACTER_FIELDS].sort());
+  const q = asst.parseCharacter(answer({ intent: 'question', reply: 'Healer or front line?' }));
+  assert.deepEqual(J([q.intent, q.character]), ['question', null]);
+  const half = asst.parseCharacter(answer({ intent: 'character', reply: 'Hmm.', character: { name: 'X', species: 'Elf' } }));
+  assert.equal(half.intent, 'question', 'an incomplete proposal is not offered as one');
+  assert.equal(asst.parseCharacter({ candidates: [{ content: { parts: [{ text: 'nope' }] } }] }), null);
+  assert.match(asst.characterMemory(p), /Proposed character: \{/, 'a follow-up sees the last proposal');
+  const req = asst.characterRequest([{ role: 'user', content: 'x'.repeat(20000) }, { role: 'assistant', content: 'short' }], 'Make him an elf');
+  assert.equal(req.contents.length, 2, 'history is trimmed to a character budget (the 20,000-character turn is dropped)');
+  assert.deepEqual(J(req.generationConfig.responseSchema.properties.intent.enum), ['question', 'character']);
+  assert.match(req.systemInstruction.parts[0].text, /never change the edition or the level/);
+});
+
+test('character action: the server fields are exactly the fields the character creator reads', () => {
+  const src = read('JS/Dashboard/characters/guide-ai.js');
+  const keys = JSON.parse(src.match(/var FIELD_KEYS = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+  assert.deepEqual(keys, [...asst.CHARACTER_FIELDS]);
+});
+
+test('character action in the function: no draft saved, real token use charged, maxOutput per action', () => {
+  const idx = code('supabase/functions/foggy-assistant/index.ts');
+  assert.match(idx, /r\.action === 'character'\) gem = characterRequest\(history, r\.message\)/);
+  assert.match(idx, /if \(r\.action === 'chat'\) for \(const a of/, 'only chat artifacts become drafts');
+  assert.ok(!/r\.action === 'character'[^\n]*toDraft/.test(idx));
+  assert.match(idx, /usageOf\(g\.json\)/);
+  assert.match(idx, /from\('foggy_usage'\)\.insert\(Array\.from\(\{ length: credits \}/, 'one usage row per credit');
+  assert.match(idx, /callGemini\(key, MODEL, gem, 60_000, maxOutputFor\(r\.action\)\)/);
+  assert.equal(asst.maxOutputFor('character'), asst.CHARACTER_MAX_OUTPUT);
+  assert.equal(asst.maxOutputFor('adventure'), 8192);
+});
+
+test('the browser falls back to "chat" only when the server does not know the "character" action', async () => {
+  const { load: loadEngine, ENGINE_SCRIPTS } = await import('./helpers/sandbox.mjs');
+  const { w } = loadEngine(['JS/fog-editions.js'].concat(ENGINE_SCRIPTS, ['JS/Dashboard/characters/guide-ai.js']));
+  const calls = [];
+  w.FogFoggyBackend = async (fn, body) => {
+    calls.push(body.action);
+    if (body.action === 'character') return { ok: false, code: 'bad_request', message: 'Unknown action.' };
+    return { ok: true, threadId: U, result: { intent: 'artifact', reply: 'Here.', artifacts: [{ kind: 'character', title: 'Tova', summary: 'A fighter.', fields: { species: 'Dwarf', class: 'Fighter', background: 'Criminal' } }] } };
+  };
+  const doc = w.FogCharacterStore.createDraft();
+  const r = await w.FogCharacterFoggie.send(doc, { text: 'a dwarf fighter', kind: 'start' });
+  assert.deepEqual(calls, ['character', 'chat']);
+  assert.equal(r.type, 'proposal');
+  assert.equal(r.raw.class, 'Fighter');
+  await w.FogCharacterFoggie.send(doc, { text: 'make her taller', kind: 'change', threadId: U });
+  assert.deepEqual(calls, ['character', 'chat', 'chat'], 'remembered: no second "character" attempt');
+
+  const { w: w2 } = loadEngine(['JS/fog-editions.js'].concat(ENGINE_SCRIPTS, ['JS/Dashboard/characters/guide-ai.js']));
+  w2.FogFoggyBackend = async (fn, body) => ({ ok: true, threadId: U, remainingToday: 30, result: { intent: 'proposal', reply: 'Meet Tova.', character: { name: 'Tova', species: 'Dwarf', class: 'Fighter', background: 'Criminal', skills: 'Athletics' } } });
+  const r2 = await w2.FogCharacterFoggie.send(w2.FogCharacterStore.createDraft(), { text: 'a dwarf fighter', kind: 'start' });
+  assert.deepEqual(J([r2.type, r2.raw.name, r2.raw.skills, r2.remainingToday]), ['proposal', 'Tova', 'Athletics', 30]);
+  const err = await (async () => { w2.FogFoggyBackend = async () => ({ ok: false, code: 'daily_limit', message: 'used' }); return w2.FogCharacterFoggie.send(w2.FogCharacterStore.createDraft(), { text: 'a dwarf fighter', kind: 'start' }); })();
+  assert.equal(err.state, 'limit');
+});
+
+// ---- Cost: chapter rewrite limit and Foggie credits ---------------------------------------------------------------
+test('chapter text: 24,000 characters only for "rewrite this chapter", 8,000 for a new chapter brief', () => {
+  const big = 'y'.repeat(30000);
+  const brief = asst.adventureRequest('chapter', { chapter: big }, {}, []).contents.at(-1).parts[0].text;
+  const rewrite = asst.adventureRequest('chapter', { chapter: big, how: 'rewrite' }, {}, []).contents.at(-1).parts[0].text;
+  assert.equal((brief.match(/y+/) || [''])[0].length, asst.CHAPTER_BRIEF_MAX);
+  assert.equal((rewrite.match(/y+/) || [''])[0].length, asst.CHAPTER_REWRITE_MAX);
+  assert.equal(asst.CHAPTER_REWRITE_MAX, 24000);
+});
+
+test('credits: priced from real token use; unknown models are charged high; chat input is bounded', () => {
+  assert.equal(asst.creditsFor(0), 1, 'every call costs at least one credit');
+  assert.equal(asst.creditsFor(asst.CREDIT_USD * 2.01), 3);
+  assert.equal(asst.costUsd('gemini-2.5-flash-lite', 1_000_000, 1_000_000), 0.5);
+  assert.ok(asst.costUsd('some-new-pro-model', 1000, 1000) > asst.costUsd('gemini-3.5-flash-lite', 1000, 1000), 'switching to an unlisted model never looks cheaper');
+  assert.deepEqual(J(asst.usageOf({ usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, thoughtsTokenCount: 2 } })), { input: 10, output: 7 });
+  assert.equal(asst.usageOf({}), null);
+  const editable = Array.from({ length: 2000 }, (_, i) => 's' + i + ': scene "' + 'z'.repeat(80) + '"');
+  const big = asst.chatRequest(Array.from({ length: 16 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'h'.repeat(16000) })), 'hi', { adventure: 'a'.repeat(40000) }, editable);
+  assert.ok(asst.estimateInputTokens(big) < 50_000, 'the largest chat request stays bounded');
+});
+
+test('credits: worst case at full daily use stays under 30% of each paid plan (Gemini 2.5 Flash-Lite prices)', () => {
+  const X = (n) => 'x'.repeat(n);
+  const ctx = { campaign: X(1600), party: X(2000), logbook: X(6000), adventure: X(40000), workspace: X(30000) };
+  const hist = (n, len) => Array.from({ length: n }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: X(len) }));
+  const worst = Math.max(...[
+    [asst.characterRequest(hist(16, 6000), X(4000)), 'character'],
+    [asst.chatRequest(hist(16, 16000), X(4000), ctx, Array.from({ length: 1600 }, (_, i) => 's' + i + ': ' + X(120))), 'chat'],
+    [asst.adventureRequest('chapter', { how: 'rewrite', chapter: X(30000), instruction: X(2000) }, ctx, hist(6, 4000)), 'adventure'],
+  ].map(([b, a]) => asst.creditsFor(asst.costUsd('gemini-2.5-flash-lite', asst.estimateInputTokens(b), asst.maxOutputFor(a)))));
+  // Adventurer $3.99/month ($39.99/year), Dungeon Master $5.99/month ($59.99/year): use the cheaper yearly price.
+  for (const [tier, yearly] of [['foggie', 39.99], ['foggie_plus', 59.99]]) {
+    const month = (asst.dailyCredits(tier) + worst - 1) * asst.CREDIT_USD * 30; // the last call of a day may overshoot
+    assert.ok(month <= 0.3 * yearly / 12, tier + ': $' + month.toFixed(2) + ' per month');
+  }
+  assert.equal(asst.dailyCredits(null), 0);
+  assert.ok(asst.dailyCredits('foggie', true) < asst.dailyCredits('foggie'), 'demo plans (no revenue) get less');
+  assert.equal(asst.dailyCredits('foggie', false, { FOGGY_DAILY_CREDITS_FOGGIE: '25' }), 25);
+  assert.equal(asst.dailyCredits('foggie', false, { FOGGY_DAILY_CREDITS_FOGGIE: 'lots' }), 40);
 });

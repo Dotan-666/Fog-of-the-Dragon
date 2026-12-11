@@ -93,7 +93,7 @@
         '<select class="form-control" data-ls-f="recap" aria-label="Recap"><option value="">Any recap</option><option value="yes"' + (f.recap === 'yes' ? ' selected' : '') + '>With a published recap</option><option value="no"' + (f.recap === 'no' ? ' selected' : '') + '>Without a recap</option></select>' +
         '<select class="form-control" data-ls-f="order" aria-label="Order"><option value="newest">Newest first</option><option value="oldest"' + (f.order === 'oldest' ? ' selected' : '') + '>Oldest first</option></select></div>';
       host.innerHTML = tools + (sessions.length ? (list.length ? '<div class="cw-stack">' + list.map(sessionHtml).join('') + '</div>' : '<p class="cw-muted">No session matches.</p>')
-        : '<div class="cw-card cw-empty"><p>' + (isDm ? 'No sessions yet. Start one from the Overview ("Start session"); it appears here with its encounters, your notes and the recap.' : 'No sessions recorded yet.') + '</p></div>');
+        : '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('campfire') + '<p>' + (isDm ? 'No sessions yet. Start one from the Overview ("Start session"); it appears here with its encounters, your notes and the recap.' : 'No sessions recorded yet.') + '</p></div>');
     }
 
     async function loadNotes(id) {

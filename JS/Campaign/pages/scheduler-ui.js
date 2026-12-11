@@ -256,7 +256,7 @@
       if (!alive) return;
       if (error) { list.innerHTML = '<div class="cw-empty"><p>' + esc(error) + '</p><button type="button" class="btn btn-secondary btn-sm" data-sc="retry">Try again</button></div>'; return; }
       if (!schedules.length) {
-        list.innerHTML = '<div class="cw-empty cw-empty-lg"><h3>No availability requests</h3><p>' + (isDm ? (archived ? 'This campaign is archived.' : 'Ask the party when they can play. Everyone answers once and the best time shows itself.') : 'When the Dungeon Master asks for your availability, it appears here (you also get a notification).') + '</p></div>';
+        list.innerHTML = '<div class="cw-empty cw-empty-lg">' + UI().emptyArt('hourglass') + '<h3>No availability requests</h3><p>' + (isDm ? (archived ? 'This campaign is archived.' : 'Ask the party when they can play. Everyone answers once and the best time shows itself.') : 'When the Dungeon Master asks for your availability, it appears here (you also get a notification).') + '</p></div>';
         return;
       }
       list.innerHTML = '<div class="cw-stack">' + schedules.map(card).join('') + '</div>';

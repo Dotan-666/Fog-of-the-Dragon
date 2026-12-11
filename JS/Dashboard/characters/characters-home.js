@@ -11,10 +11,14 @@
 
   var Registry = function () { return global.FogCharacterRegistry; };
 
-  /** New character: ask the server for a slot first (Free plan: 3), then create the draft and open the creator. */
-  async function startCreate(container) {
+  /**
+   * New character: ask the server for a slot first (Free plan: 3), then create the draft and open the creator.
+   * opts.foggie: the creator opens in "Create with Foggie" (the same draft, slot and limit as any new character).
+   */
+  async function startCreate(container, opts) {
     var draft = global.FogCharacterStore.createDraft();
-    var btns = container.querySelectorAll('#btn-create-character, #btn-empty-create-character');
+    if (opts && opts.foggie) draft.wizard.openFoggie = true;
+    var btns = container.querySelectorAll('#btn-create-character, #btn-empty-create-character, [data-create-foggie]');
     btns.forEach(function (b) { b.setAttribute('aria-busy', 'true'); });
     var slot = Registry() ? await Registry().claim(draft.id) : { ok: true };
     btns.forEach(function (b) { b.removeAttribute('aria-busy'); });
@@ -137,7 +141,7 @@
       usageEl.hidden = !u;
       usageEl.classList.toggle('is-full', !!(u && u.limit != null && u.count >= u.limit));
       var full = !!(Registry() && Registry().atLimit());
-      container.querySelectorAll('#btn-create-character, #btn-empty-create-character').forEach(function (b) {
+      container.querySelectorAll('#btn-create-character, #btn-empty-create-character, [data-create-foggie]').forEach(function (b) {
         b.setAttribute('aria-disabled', String(full));
         b.classList.toggle('is-limit', full);
         b.title = full ? 'Free plan limit reached: 3 characters' : '';
@@ -197,6 +201,9 @@
       if (global.FogCharacterImport) global.FogCharacterImport.open(function () { refresh(); });
     });
     container.querySelector('#btn-empty-create-character').addEventListener('click', function () { startCreate(container); });
+    container.querySelectorAll('[data-create-foggie]').forEach(function (b) {
+      b.addEventListener('click', function () { startCreate(container, { foggie: true }); });
+    });
     container.addEventListener('click', function (e) {
       var go = e.target.closest('#characters-limit [data-open]');
       if (go) { global.FogDashboardRouter.navigateTo(go.getAttribute('data-open')); return; }

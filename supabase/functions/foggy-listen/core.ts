@@ -8,7 +8,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max) : '');
 
 export interface Cue { id: string; moment: string; keywords: string[]; when: string }
-export function validateRequest(b: unknown): { ok: true; campaignId: string; audio: string; cues: Cue[]; recent: string[] } | { ok: false; error: string } {
+export function validateRequest(b: unknown): { ok: true; campaignId: string; audio: string; cues: Cue[]; recent: string[]; names: string[] } | { ok: false; error: string } {
   if (!b || typeof b !== 'object') return { ok: false, error: 'Expected a JSON object.' };
   const o = b as Record<string, unknown>;
   const campaignId = String(o.campaignId || '');
@@ -21,15 +21,17 @@ export function validateRequest(b: unknown): { ok: true; campaignId: string; aud
   }).filter((c) => /^[\w-]{1,40}$/.test(c.id) && c.moment);
   if (!cues.length) return { ok: false, error: 'There is no music plan to listen for.' };
   const recent = (Array.isArray(o.recent) ? o.recent : []).map((x) => clean(x, 40)).slice(0, 5);
-  return { ok: true, campaignId, audio, cues, recent };
+  // The adventure's names (NPCs, places, creatures): spelled as written, they make the transcript match the book.
+  const names = (Array.isArray(o.names) ? o.names : []).map((x) => clean(x, 40)).filter((x) => x.length >= 2).slice(0, 40);
+  return { ok: true, campaignId, audio, cues, recent, names };
 }
 
-export function listenRequest(audio: string, cues: Cue[], recent: string[]) {
+export function listenRequest(audio: string, cues: Cue[], recent: string[], names: string[] = []) {
   const list = cues.map((c) => `${c.id} | ${c.when} | ${c.moment}${c.keywords.length ? ' | e.g. "' + c.keywords.join('", "') + '"' : ''}`).join('\n');
   return {
     systemInstruction: { parts: [{ text: 'You listen to a Dungeon Master narrating a tabletop game session. Transcribe the speech, then decide whether it clearly describes one of the listed music moments happening NOW (not mentioned in passing, not hypothetical, not a rules discussion or table chatter). Choose at most one cue id from the list, exactly as written, or an empty string. confidence is 0 to 1. Answer with JSON {"transcript","cueId","confidence"}.' }] },
     contents: [{ role: 'user', parts: [
-      { text: '## Music moments (id | when | moment | typical words)\n' + list + (recent.length ? '\n## Just played (avoid repeating unless clearly a new moment)\n' + recent.join(', ') : '') + '\n## Audio follows.' },
+      { text: '## Music moments (id | when | moment | typical words)\n' + list + (recent.length ? '\n## Just played (avoid repeating unless clearly a new moment)\n' + recent.join(', ') : '') + (names.length ? '\n## Names used in this adventure (spell them like this)\n' + names.join(', ') : '') + '\n## Audio follows.' },
       { inlineData: { mimeType: 'audio/wav', data: audio } },
     ] }],
     generationConfig: { temperature: 0.1, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { transcript: { type: 'STRING' }, cueId: { type: 'STRING' }, confidence: { type: 'NUMBER' } }, required: ['transcript', 'cueId', 'confidence'] } },

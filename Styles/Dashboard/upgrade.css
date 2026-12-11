@@ -33,3 +33,8 @@
 .upgrade-page-container .btn-secondary { background: transparent; border-color: var(--fod-border); color: var(--fod-text); }
 .upgrade-page-container .btn-secondary:hover { border-color: var(--fod-accent-text); }
 .upgrade-page-container .save-badge { display: inline-block; margin-left: 0.3rem; padding: 0.1rem 0.5rem; border-radius: var(--fod-radius-xs); background: var(--fod-accent-soft); color: var(--fod-accent-text); font-size: 0.75rem; font-weight: 700; }
+/* Plan emblems (painted plates, JS/fod-plates.js): small and calm at the top of each card, in the thin gold frame of the
+   empty-state vignettes. Every card gets the same size, so names, prices and buttons stay in line. */
+.upgrade-page-container .plan-emblem { display: block; width: 72px; height: 72px; margin: 0 0 0.85rem; object-fit: cover; border: 1px solid var(--fod-gold-line, rgba(212, 168, 83, 0.35)); border-radius: var(--fod-radius-sm, 4px); background: var(--fod-surface-2); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); }
+:root[data-theme="light"] .upgrade-page-container .plan-emblem { box-shadow: 0 3px 10px rgba(60, 35, 25, 0.12); }
+@media (max-width: 479px) { .upgrade-page-container .plan-emblem { width: 64px; height: 64px; margin-bottom: 0.7rem; } }

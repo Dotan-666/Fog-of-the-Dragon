@@ -54,7 +54,8 @@
       return { name: 'academy', params: { view: parts[1] || 'home', id: parts[2] || null } };
     }
     if (parts[0] === 'marketplace') {
-      // #marketplace[/<view>[/<id>]]: store, community, item/<sku>, listing/<id>, creator, new, edit/<id>, moderation, library, cart, checkout, order/<id>, orders
+      // #marketplace[/<view>[/<id>]]: store, community, item/<sku>, listing/<id>, moderation, library, cart, checkout, order/<id>, orders
+      // (old creator, new and edit links open Community with a note; see market-page.js)
       return { name: 'marketplace', params: { view: parts[1] || 'store', id: parts[2] || null } };
     }
     if (parts[0] === 'foggy' && parts[1]) {
@@ -287,6 +288,29 @@
     });
   }
 
+  /**
+   * Painted vignettes in empty states (DESIGN_SYSTEM.md 8.15, JS/fod-plates.js): in a page's markup the empty state's own
+   * icon carries data-empty-art="<topic>"; it is swapped for the topic's picture. Without FodPlates the icon stays.
+   * Pages that write their empty states in script add FodPlates.emptyArt(topic) themselves.
+   * A vignette that fails to load gives way to the icon it replaced, or disappears: never a broken image.
+   */
+  function applyEmptyArt(root) {
+    if (!root || !global.FodPlates || typeof global.FodPlates.emptyArt !== 'function') return;
+    root.querySelectorAll('[data-empty-art]').forEach(function (icon) {
+      var holder = document.createElement('div');
+      holder.innerHTML = global.FodPlates.emptyArt(icon.getAttribute('data-empty-art'));
+      var img = holder.firstElementChild;
+      if (!img) return;
+      img.fodIcon = icon;
+      icon.replaceWith(img);
+    });
+  }
+  document.addEventListener('error', function (e) {
+    var img = e.target;
+    if (!img || !img.classList || !img.classList.contains('fod-empty-art') || !img.parentNode) return;
+    if (img.fodIcon) img.replaceWith(img.fodIcon); else img.remove();
+  }, true);
+
   function runCleanup() {
     if (typeof currentCleanup === 'function') {
       try {
@@ -370,6 +394,7 @@
       container.scrollTop = 0;
       global.scrollTo(0, 0);
       bindNavControls(container);
+      applyEmptyArt(container);
 
       var init = typeof config.init === 'function'
         ? config.init

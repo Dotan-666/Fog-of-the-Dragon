@@ -5,10 +5,17 @@
  *   var s = FogMeetingSession.create(ctx, { data: FogCampaignData, media: FogMedia, provider: 'livekit' })
  *   s.state()        → { status, room, error, notice, participants, mic, cam, devices, audioShare, hearMusic }
  *                       status: 'idle' | 'joining' | 'connected' | 'reconnecting' | 'disconnected' | 'unavailable' | 'error'
+ *                               | 'elsewhere' (this person's call runs in another tab of this browser; see meeting-handoff.js)
  *   s.subscribe(fn)  → unsubscribe
  *   s.join(roomId)   asks the server for a short-lived token (membership checked there), connects, then asks the
  *                    browser for the microphone (only now). Camera stays off until the person turns it on.
+ *   s.join(roomId, { handoff: true })   the call moves here from another tab: the DM's player picks up the room's music
+ *                    where it is before sharing resumes (otherwise an idle player here would stop it for everyone)
  *   s.leave()        disconnects, stops every track, tells the database
+ *   s.handOff()      another tab takes the call over: stop following / sharing the music here, disconnect, tell the
+ *                    database (before the other tab joins, so presence never shows the person twice) → 'elsewhere'
+ *   s.markElsewhere(room) / s.endElsewhere(notice) / s.reset()   what the other tab reports (meeting-handoff.js)
+ *   s.setBeforeJoin(fn)   async fn(roomId) awaited before joining (the hand-off asks other tabs to let go first)
  *   s.toggleMic() / s.toggleCam() / s.setDevice(kind, id) / s.refreshDevices()
  *   s.roomChanged(room)   the shell forwards Realtime room updates (closed → disconnect; music commands → players)
  *   s.setAudioShare(on)   DM: share the music player's state with the room (on by default when the DM joins; remembered)
@@ -17,11 +24,20 @@
  *   Players re-check the music position every 20 s and after a reconnect; late joiners get the room's current state.
  *   s.attachVideo(id, el) / s.attachAudio(container)   for the meeting UI
  *   s.destroy()      page is going away: disconnect and record the leave without waiting
+ *   s.stayHere()     answers the "Still here?" prompt
+ * Meeting time (state.allowance = { voiceLeftMinutes, videoLeftMinutes, video, graceUntil, ended, resetsOn }): the
+ * server meters the call every minute from what LiveKit reports (the browser only asks it to, it never reports time)
+ * and bills the campaign owner. No video time → the camera stays off (the token doesn't allow it anyway); voice time
+ * used up → the call ends after 10 minutes; the server ends it. Idle: 10 minutes alone or 20 minutes without anyone
+ * speaking asks "Still here?"; no answer within 2 minutes leaves the call (the server also removes someone alone 15 min).
  */
 (function (global) {
   'use strict';
 
   var HEARTBEAT_MS = 60000;
+  var METER_MS = 60000;          // ask the server to meter the call (it reads LiveKit; at most every 20 s per room)
+  var IDLE_CHECK_MS = 15000;
+  var ALONE_MS = 10 * 60000, SILENT_MS = 20 * 60000, ANSWER_MS = 2 * 60000;
   var RESYNC_MS = 20000;       // players: re-check the DM's music position (drift, a missed update)
   var SHARE_PREF = 'fog_mf_share_music';
   function sharePref() { try { return global.localStorage.getItem(SHARE_PREF) !== '0'; } catch (e) { return true; } }
@@ -41,15 +57,71 @@
     var audioUnsub = null;
     var lastSent = null;
     var lastSeq = 0;
-    var S = { status: 'idle', room: null, error: '', notice: '', participants: [], mic: false, cam: false, devices: { audioinput: [], videoinput: [] }, audioShare: false, hearMusic: true, lastAudio: null, musicBlocked: false, musicVolume: null };
+    var beforeJoin = null;
+    var meter = null, idleTimer = null;
+    var aloneSince = null, lastVoiceAt = 0, told = {};
+    var S = { status: 'idle', room: null, error: '', notice: '', participants: [], mic: false, cam: false, devices: { audioinput: [], videoinput: [] }, audioShare: false, hearMusic: true, lastAudio: null, musicBlocked: false, musicVolume: null, pendingShare: false, allowance: null, idlePrompt: null };
 
     function emit() { var snap = state(); listeners.slice().forEach(function (fn) { try { fn(snap); } catch (e) { console.error(e); } }); }
     function set(patch) { Object.assign(S, patch); emit(); }
     function state() { return Object.assign({}, S, { participants: S.participants.slice(), devices: { audioinput: S.devices.audioinput.slice(), videoinput: S.devices.videoinput.slice() } }); }
     function inCall() { return S.status === 'connected' || S.status === 'reconnecting'; }
-    function refreshParticipants() { if (adapter) set({ participants: adapter.getParticipants() }); }
+    function refreshParticipants() {
+      if (!adapter) return;
+      var list = adapter.getParticipants();
+      if (list.some(function (p) { return p.speaking; })) lastVoiceAt = Date.now();
+      aloneSince = list.length <= 1 ? (aloneSince || Date.now()) : null;
+      set({ participants: list });
+    }
 
-    function stopTimers() { if (beat) { clearInterval(beat); beat = null; } if (resync) { clearInterval(resync); resync = null; } if (audioUnsub) { audioUnsub(); audioUnsub = null; } }
+    function stopTimers() {
+      if (beat) { clearInterval(beat); beat = null; } if (resync) { clearInterval(resync); resync = null; } if (audioUnsub) { audioUnsub(); audioUnsub = null; }
+      if (meter) { clearInterval(meter); meter = null; } if (idleTimer) { clearInterval(idleTimer); idleTimer = null; }
+    }
+
+    // ---- Meeting time (metered on the server) ----
+    function minutesText(m) { m = Math.max(0, Math.floor(m || 0)); return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; }
+    async function applyAllowance(a) {
+      if (!a) return;
+      set({ allowance: a });
+      if (a.ended && inCall()) {
+        await teardown('idle', a.graceUntil || told.grace ? 'This campaign\'s Meeting time for the month is used up, so the call ended.' : 'The call ended.', { skipLeave: true });
+        return;
+      }
+      if (a.graceUntil && !told.grace) {
+        told.grace = true;
+        var left = Math.max(1, Math.round((new Date(a.graceUntil).getTime() - Date.now()) / 60000));
+        set({ notice: 'This campaign\'s Meeting time for the month is used up. The call ends in about ' + left + ' minute' + (left === 1 ? '' : 's') + (a.resetsOn ? '; it resets on ' + a.resetsOn : '') + '.' });
+      }
+      if (!a.video && S.cam && adapter) {
+        try { await adapter.publishCamera(false); } catch (e) { /* the server takes the camera away anyway */ }
+        set({ cam: false });
+        if (!told.video) { told.video = true; set({ notice: 'The video time for this month is used up, so cameras are off. Voice continues.' }); }
+      }
+      if (!a.graceUntil && a.voiceLeftMinutes > 0 && a.voiceLeftMinutes <= 10 && !told.low) {
+        told.low = true;
+        set({ notice: 'About ' + minutesText(a.voiceLeftMinutes) + ' of Meeting time left this month for this campaign.' });
+      }
+    }
+    async function meterNow() {
+      if (!S.room || !inCall() || !D().meterRoom) return;
+      var r = await D().meterRoom(S.room.id);
+      if (r && r.ok) applyAllowance(r.allowance);
+    }
+
+    // ---- "Still here?" ----
+    function idleCheck() {
+      if (!inCall()) return;
+      var now = Date.now();
+      if (S.idlePrompt) {
+        if (now >= S.idlePrompt.deadline) { joinSeq++; teardown('idle', 'You left the call because nobody answered "Still here?".'); }
+        return;
+      }
+      var alone = aloneSince && now - aloneSince >= ALONE_MS;
+      var silent = lastVoiceAt && now - lastVoiceAt >= SILENT_MS;
+      if (alone || silent) set({ idlePrompt: { reason: alone ? 'alone' : 'silent', deadline: now + ANSWER_MS } });
+    }
+    function stayHere() { aloneSince = S.participants.length <= 1 ? Date.now() : null; lastVoiceAt = Date.now(); set({ idlePrompt: null }); }
 
     async function teardown(status, notice, opts) {
       opts = opts || {};
@@ -59,17 +131,22 @@
       adapter = null;
       if (a) { try { await a.disconnect(); } catch (e) { /* already gone */ } }
       if (room && !opts.skipLeave) { try { await D().leaveRoom(room.id); } catch (e) { /* the heartbeat timeout covers it */ } }
-      set({ status: status, notice: notice || '', error: opts.error || '', participants: [], mic: false, cam: false, audioShare: false, room: opts.keepRoom ? room : null });
+      set({ status: status, notice: notice || '', error: opts.error || '', participants: [], mic: false, cam: false, audioShare: false, room: opts.keepRoom ? room : null, idlePrompt: null });
     }
 
-    async function join(roomId) {
+    async function join(roomId, opts) {
+      opts = opts || {};
       if (inCall() && S.room && S.room.id === roomId) return { ok: true };
       if (inCall() || S.status === 'joining') await teardown('idle');
       var my = ++joinSeq;
-      set({ status: 'joining', error: '', notice: '', room: { id: roomId, title: 'Meeting in the Fog' } });
+      var title = S.room && S.room.id === roomId && S.room.title ? S.room.title : 'Meeting in the Fog';
+      set({ status: 'joining', error: '', notice: '', pendingShare: false, musicBlocked: false, room: { id: roomId, title: title } });
+      if (beforeJoin) { try { await beforeJoin(roomId); } catch (e) { /* another tab didn't answer: join anyway */ } }
+      if (my !== joinSeq) return { ok: false };
       var tok = await D().joinRoom(roomId);
       if (my !== joinSeq) return { ok: false };
       if (!tok.ok) {
+        if (tok.code === 'allowance' || tok.code === 'capacity') { set({ status: 'error', room: null, error: tok.message }); return { ok: false, message: tok.message }; }
         var unavailable = tok.code === 'not_configured';
         set({ status: unavailable ? 'unavailable' : 'error', room: null, error: unavailable ? 'Video meetings aren\'t set up on the server yet. The site owner needs to add the LiveKit settings.' : tok.message });
         return { ok: false, message: tok.message };
@@ -99,8 +176,11 @@
         return { ok: false };
       }
       if (my !== joinSeq) return { ok: false };
-      set({ status: 'connected', room: tok.room || { id: roomId, title: 'Meeting in the Fog' } });
+      set({ status: 'connected', room: tok.room || { id: roomId, title: 'Meeting in the Fog' }, allowance: tok.allowance || null, idlePrompt: null });
+      told = {}; aloneSince = null; lastVoiceAt = Date.now();
       D().rememberSession && D().rememberSession();
+      meter = setInterval(meterNow, METER_MS);
+      idleTimer = setInterval(idleCheck, IDLE_CHECK_MS);
       beat = setInterval(async function () {
         if (!S.room) return;
         var h = await D().heartbeat(S.room.id);
@@ -119,8 +199,14 @@
       // Late joiner: apply the room's current music (players who follow it).
       var r = await D().getRoom(roomId);
       if (r.ok && my === joinSeq) roomChanged(r.room);
+      // The call moved here from another tab: the DM's music moves with it (the player here starts where the room is).
+      if (ctx.isDm && opts.handoff && my === joinSeq && sharePref() && r.ok && r.room.audioState && r.room.audioState.playing) {
+        if (!(await adoptRoomMusic(r.room.audioState))) { applyAllowance(tok.allowance); return { ok: true }; } // blocked until a click: "Start the music" shares it then
+      }
       // The DM shares their music by default (they can turn it off; the choice is remembered on this device).
-      if (ctx.isDm && my === joinSeq && sharePref()) setAudioShare(true, { auto: true });
+      if (ctx.isDm && my === joinSeq && sharePref()) await setAudioShare(true, { auto: true });
+      // Last, so the other join steps don't clear its warnings (low time, no video, ending soon).
+      if (my === joinSeq) applyAllowance(tok.allowance);
       return { ok: true };
     }
 
@@ -135,6 +221,49 @@
 
     async function leave() { joinSeq++; await teardown('idle', 'You left Meeting in the Fog.'); }
 
+    /** DM, after a hand-off: play the room's current music here before sharing, so the room never hears a "stop". */
+    async function adoptRoomMusic(st) {
+      var player = await ensurePlayer();
+      if (!player || !global.FogSharedAudio) return true;
+      var op = await global.FogSharedAudio.apply(st, player, clockOffset);
+      if (op !== 'failed') return true;
+      S.lastAudio = st;
+      var err = player.state().error || '';
+      if (/allow audio/i.test(err)) set({ musicBlocked: true, pendingShare: true });
+      else set({ notice: 'Your music' + (st.title ? ' ("' + st.title + '")' : '') + ' didn\'t move to this tab. Play it again here to share it.' });
+      return false;
+    }
+
+    /** Stops this tab's local music when the call (and with it the music) moves to another tab: no music twice. */
+    function stopLocalMusic() {
+      var p = global.FogMusicPlayer;
+      if (!p) return;
+      var following = !ctx.isDm && S.hearMusic && S.lastAudio && S.lastAudio.playing;
+      if (S.audioShare || following) { try { p.pause(); } catch (e) { /* nothing playing */ } }
+    }
+
+    async function handOff() {
+      if (!inCall() && S.status !== 'joining') return false;
+      joinSeq++;
+      if (audioUnsub) { audioUnsub(); audioUnsub = null; } // stop sharing first, so pausing here sends nothing to the room
+      stopLocalMusic();
+      await teardown('elsewhere', '', { keepRoom: true });
+      set({ lastAudio: null, musicBlocked: false, pendingShare: false });
+      return true;
+    }
+    function markElsewhere(room) {
+      if (inCall() || S.status === 'joining' || !room || !room.id) return;
+      set({ status: 'elsewhere', room: { id: room.id, title: room.title || (S.room && S.room.id === room.id ? S.room.title : 'Meeting in the Fog') }, notice: '', error: '' });
+    }
+    function endElsewhere(notice) {
+      if (S.status !== 'elsewhere') return;
+      set({ status: 'disconnected', notice: notice || '' });
+    }
+    function reset() {
+      if (inCall() || S.status === 'joining') return;
+      set({ status: 'idle', room: null, notice: '', error: '' });
+    }
+
     async function toggleMic() {
       if (!adapter || !inCall()) return;
       try { set({ mic: !!(await adapter.publishMicrophone(!S.mic)), notice: '' }); }
@@ -142,6 +271,10 @@
     }
     async function toggleCam() {
       if (!adapter || !inCall()) return;
+      if (!S.cam && S.allowance && S.allowance.video === false) {
+        set({ notice: S.allowance.videoLeftMinutes > 0 ? 'Video is off for this call.' : 'This campaign has no video time left this month (or its plan has none). Voice works as usual.' });
+        return;
+      }
       try { set({ cam: !!(await adapter.publishCamera(!S.cam)), notice: '' }); refreshDevices(); }
       catch (e) { set({ cam: false, notice: M().explainDeviceError('camera', e) }); }
     }
@@ -191,7 +324,15 @@
       set(patch);
     }
     /** A click on "Start the music" (a user gesture, so the browser allows sound). */
-    function startMusic() { set({ musicBlocked: false }); return S.lastAudio ? followMusic(S.lastAudio) : Promise.resolve(); }
+    function startMusic() {
+      var share = S.pendingShare;
+      set({ musicBlocked: false, pendingShare: false });
+      if (!S.lastAudio) return Promise.resolve();
+      return followMusic(S.lastAudio).then(function () {
+        // DM after a hand-off: the music plays here now, so sharing resumes from this player
+        if (share && ctx.isDm && inCall() && !S.musicBlocked) { S.lastAudio = null; return setAudioShare(true, { auto: true }); }
+      });
+    }
     /** Each participant's own music volume (0–100); it never changes anyone else's. */
     async function setMusicVolume(v) {
       var player = await ensurePlayer();
@@ -246,11 +387,14 @@
       state: state,
       subscribe: function (fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (x) { return x !== fn; }); }; },
       join: join, leave: leave, toggleMic: toggleMic, toggleCam: toggleCam, setDevice: setDevice, refreshDevices: refreshDevices,
+      handOff: handOff, markElsewhere: markElsewhere, endElsewhere: endElsewhere, reset: reset,
+      setBeforeJoin: function (fn) { beforeJoin = typeof fn === 'function' ? fn : null; },
       roomChanged: roomChanged, setAudioShare: setAudioShare, setHearMusic: setHearMusic, startMusic: startMusic, setMusicVolume: setMusicVolume, destroy: destroy, inCall: inCall,
       attachVideo: function (id, el) { return adapter ? adapter.attachVideo(id, el) : false; },
       attachAudio: function (container) { if (adapter && adapter.attachAudio) adapter.attachAudio(container); },
       startAudio: function () { return adapter && adapter.startAudio ? adapter.startAudio() : Promise.resolve(); },
       dismissNotice: function () { set({ notice: '' }); },
+      stayHere: stayHere,
     };
   }
 

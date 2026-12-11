@@ -8,6 +8,9 @@
  *
  * Saving: changes autosave about a second after you stop typing (or right away with Ctrl/Cmd+S or "Save now").
  * The status says "saved" only after the database confirmed the write; a stale tab gets a conflict, not an overwrite.
+ *
+ * Read-only: content bought in the Marketplace (FogHomebrewModel.isBought) opens as its preview only, with a short note;
+ * no fields, no picture changes, no saving (FogHomebrewStore.save refuses it too).
  */
 (function (global) {
   'use strict';
@@ -52,6 +55,7 @@
     var pictureUrl = null; // signed URL of entry.data.image
     var uploadingPicture = false;
     var pendingDeletes = []; // replaced or removed pictures, deleted after the next confirmed save
+    var readOnly = false; // bought in the Marketplace
 
     // -------------------------------------------------------------------------
     // Field builders (every field is bound by data-path; values are always escaped)
@@ -140,7 +144,7 @@
       if (!pictureUrl && res.message) pictureError(res.message);
     }
     async function uploadPicture(file) {
-      if (!entry || conflict || uploadingPicture) return;
+      if (!entry || conflict || readOnly || uploadingPicture) return;
       if (!global.FogContentImages) { pictureError('Pictures can\'t be added on this page.'); return; }
       if (!file || !file.type || file.type.indexOf('image/') !== 0) { pictureError('That isn\'t an image file.'); return; }
       uploadingPicture = true;
@@ -465,6 +469,7 @@
     }
 
     function changed() {
+      if (readOnly) return;
       dirty = true;
       saveError = null;
       clearTimeout(saveTimer);
@@ -476,7 +481,7 @@
 
     async function saveNow() {
       clearTimeout(saveTimer);
-      if (!entry || conflict) return;
+      if (!entry || conflict || readOnly) return;
       if (saving) { againAfterSave = true; return; }
       var errs = M().validate(M().normalize(entry));
       if (errs.length) {
@@ -539,7 +544,7 @@
 
     function onInput(e) {
       var el = e.target;
-      if (!entry || conflict) return;
+      if (!entry || conflict || readOnly) return;
       if (el.hasAttribute('data-hb-file')) {
         if (e.type === 'change' && el.files && el.files[0]) { var file = el.files[0]; el.value = ''; uploadPicture(file); }
         return;
@@ -610,7 +615,7 @@
     }
 
     async function onClick(e) {
-      if (entry && !conflict) {
+      if (entry && !conflict && !readOnly) {
         var addTrait = e.target.closest('[data-add-trait]');
         if (addTrait) {
           if (!entry.data.traits) entry.data.traits = [];
@@ -649,7 +654,7 @@
       var act = t.getAttribute('data-hb-act');
       if (act === 'retry') { saveNow(); return; }
       if (act === 'reload') { load(); return; }
-      if (!entry || conflict) return;
+      if (!entry || conflict || readOnly) return;
       if (act === 'remove-picture') {
         if (!entry.data.image || !(await ask({ title: 'Remove the picture?', confirmLabel: 'Remove', danger: true }))) return;
         if (!entry || !entry.data.image) return;
@@ -715,13 +720,27 @@
         return;
       }
       entry = res.entry;
+      readOnly = M().isBought(entry);
       await loadPictureUrl();
       if (!alive) return;
-      $('#hb-banner').hidden = true;
-      $('#hb-save').hidden = false;
-      $('#hb-ed-kicker').innerHTML = 'Homebrew · ' + esc(M().KINDS[entry.kind].label) + (entry.data.source && entry.data.source.type === 'marketplace' ? ' <span class="hb-tag-marketplace">Marketplace</span>' : '');
-      $('#hb-ed-layout').hidden = false;
-      renderForm();
+      var banner = $('#hb-banner');
+      banner.classList.toggle('is-info', readOnly);
+      banner.setAttribute('role', readOnly ? 'note' : 'alert');
+      banner.innerHTML = readOnly ? '<p><strong>Bought in the Marketplace.</strong> Bought content is read-only: you can read it here and use it in Monsters &amp; Spells and your campaigns, but not edit, rename or duplicate it.' +
+        ' <a href="#marketplace/library" data-fog-nav="#marketplace/library">My library</a></p>' : '';
+      banner.hidden = !readOnly;
+      $('#hb-save').hidden = readOnly;
+      $('#hb-save-now').hidden = readOnly;
+      $('#hb-ed-kicker').innerHTML = 'Homebrew · ' + esc(M().KINDS[entry.kind].label) + (readOnly ? ' <span class="hb-tag-marketplace hb-tag-bought">Bought</span>'
+        : entry.data.source && entry.data.source.type === 'marketplace' ? ' <span class="hb-tag-marketplace">Marketplace</span>' : '');
+      var layout = $('#hb-ed-layout');
+      layout.classList.toggle('is-readonly', readOnly);
+      form.hidden = readOnly;
+      var pn = root.querySelector('.hb-preview-head');
+      if (pn) pn.hidden = readOnly;
+      layout.hidden = false;
+      if (readOnly) form.innerHTML = '';
+      else renderForm();
       renderPreview();
       renderSave();
     }
@@ -744,7 +763,7 @@
       uploadPicture(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
     }
     function onPaste(e) {
-      if (!entry || !e.clipboardData) return;
+      if (!entry || readOnly || !e.clipboardData) return;
       var file = Array.prototype.slice.call(e.clipboardData.files || []).filter(function (f) { return f.type && f.type.indexOf('image/') === 0; })[0];
       if (!file) return; // plain text pastes normally
       e.preventDefault();

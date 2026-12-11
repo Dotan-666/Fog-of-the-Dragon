@@ -86,6 +86,20 @@
     return I.ok();
   };
   data.mediaStatus = function () { return I.ok({ configured: q.get('media') === 'test' }); };
+  // Meeting time left for the campaign owner's plan. ?allow=novideo | low | ended picks the other states.
+  function allowance() {
+    var k = q.get('allow') || '';
+    global.__fogMeters = global.__fogMeters || 0;
+    return {
+      voiceLeftMinutes: k === 'low' ? 8 : k === 'ended' && global.__fogMeters ? 0 : 200,
+      videoLeftMinutes: k === 'novideo' ? 0 : 45,
+      video: k !== 'novideo',
+      graceUntil: null,
+      ended: k === 'ended' && global.__fogMeters > 0,
+      resetsOn: '2027-01-01',
+    };
+  }
+  data.meterRoom = function () { global.__fogMeters = (global.__fogMeters || 0) + 1; return I.ok({ allowance: allowance() }); };
   data.joinRoom = function (id) {
     var r = room(id);
     if (!r || !I.isMember(r.campaignId)) return I.no('Room not found.', { code: 'not_found' });
@@ -98,7 +112,7 @@
     I.save();
     global.__fogTokens = (global.__fogTokens || 0) + 1;
     ensureTestProvider();
-    return I.ok({ token: 'test-token-' + global.__fogTokens, url: 'wss://test.invalid', expiresAt: new Date(Date.now() + 900000).toISOString(), room: { id: r.id, campaignId: r.campaignId, title: r.title, role: roleIn(r.campaignId), provider: 'livekit' } });
+    return I.ok({ token: 'test-token-' + global.__fogTokens, url: 'wss://test.invalid', expiresAt: new Date(Date.now() + 900000).toISOString(), room: { id: r.id, campaignId: r.campaignId, title: r.title, role: roleIn(r.campaignId), provider: 'livekit' }, allowance: allowance() });
   };
   data.leaveRoom = function (id) { var p = S().roomParts.find(function (x) { return x.roomId === id && x.userId === I.me; }); if (p && p.status === 'joined') { p.status = 'left'; p.leftAt = now(); I.save(); } global.__fogLeaves = (global.__fogLeaves || 0) + 1; return I.ok(); };
   data.leaveRoomOnUnload = function (id) { data.leaveRoom(id); return true; };
