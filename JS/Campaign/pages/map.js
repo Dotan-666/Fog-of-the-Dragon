@@ -30,6 +30,19 @@
       '<p class="cw-page-sub">' + (isDm ? 'Share a map with the party, place the tokens and move them. Everyone sees the map you show, live.' : 'The map your Dungeon Master is showing, live.') + '</p></div><p class="cw-live" id="mp-live" aria-live="polite"></p></header><div id="mp-body"></div></div>';
     var body = host.querySelector('#mp-body');
 
+    // While a fight is running, the way back to the Combat page is at the top of the map (Combat links here too).
+    D().getCombat(ctx.id, isDm).then(function (cb) {
+      var enc = cb && cb.ok ? cb.encounter : null;
+      if (!enc || enc.status !== 'active' || !host.isConnected) return;
+      var head = host.querySelector('.cw-page-head');
+      if (!head || head.querySelector('.mp-back-combat')) return;
+      var a = document.createElement('a');
+      a.className = 'btn btn-secondary btn-sm mp-back-combat';
+      a.href = '#combat';
+      a.textContent = '← Back to combat' + (enc.round ? ' (round ' + enc.round + ')' : '');
+      head.appendChild(a);
+    });
+
     function current() { return maps.find(function (m) { return m.id === viewId; }) || null; }
     function canMove(t, m) { return !archived && (isDm || (m.playersMove && t.userId === ctx.me.id)); }
 
@@ -68,7 +81,7 @@
       var list = isDm ? '<nav class="mp-list" aria-label="Maps">' + maps.map(function (x) { return '<button type="button" class="mp-mapbtn' + (x.id === viewId ? ' is-on' : '') + '" data-mp="view" data-id="' + esc(x.id) + '">' + esc(x.title) + (x.id === shownId ? ' <span class="cv-pill is-ok">shown</span>' : '') + '</button>'; }).join('') + '</nav>' : '';
       var main = m ? '<div class="mp-head"><h3>' + esc(m.title) + '</h3><span class="cw-muted">' + m.grid.cols + ' × ' + m.grid.rows + ' squares</span><span class="mp-zoom"><button type="button" class="cw-mini-btn" data-mp="zoom-out" aria-label="Zoom out">−</button><button type="button" class="cw-mini-btn" data-mp="zoom-in" aria-label="Zoom in">+</button></span></div>' + board(m) +
         (!isDm ? '<p class="cw-muted cw-fine">' + (m.playersMove ? 'Drag your own token to move it.' : 'The Dungeon Master moves the tokens.') + '</p>' : '<p class="cw-muted cw-fine">Drag any token. Click a token to hide or reveal it, or remove it. Dashed tokens are hidden from the players.</p>')
-        : '<div class="cw-card cw-empty"><p>' + (isDm ? (maps.length ? 'Choose a map.' : 'No map shared yet. Share one below, or start an encounter that has a map.') : 'The Dungeon Master isn\'t showing a map right now.') + '</p></div>';
+        : (isDm && maps.length ? '<div class="cw-card cw-empty"><p>' : '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('lantern') + '<p>') + (isDm ? (maps.length ? 'Choose a map.' : 'No map shared yet. Share one below, or start an encounter that has a map.') : 'The Dungeon Master isn\'t showing a map right now.') + '</p></div>';
       body.innerHTML = (error ? '<p class="cw-banner is-warn" role="alert">' + esc(error) + '</p>' : '') + (isDm ? dmTools(m) + list : '') + main;
       if (isDm) { fillSources(); wireDrawTool(); }
     }
@@ -196,7 +209,7 @@
         var tk = Maps().tokensFromCombat(cb.encounter, { tokens: m.tokens, hidden: hidden[m.id] || [] }, m.grid);
         saveWhole(m, tk.tokens, tk.hidden);
       } else if (a === 'marker' && m) {
-        var label = global.prompt('Marker label (for example: Trap, Door, Exit)');
+        var label = await UI().prompt({ title: 'Add a marker', label: 'Marker label', placeholder: 'For example: Trap, Door, Exit', confirmLabel: 'Add marker' });
         if (!label) return;
         saveWhole(m, m.tokens.concat([{ id: 'mk' + Date.now().toString(36), kind: 'marker', label: label.slice(0, 40), x: Math.floor(m.grid.cols / 2), y: Math.floor(m.grid.rows / 2), color: Maps().COLORS.marker }]), hidden[m.id] || []);
       } else if (a === 'reset' && m) {

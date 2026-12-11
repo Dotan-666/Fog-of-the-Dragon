@@ -12,6 +12,10 @@
 (function (global) {
   'use strict';
 
+  /** Confirmation and error messages through the shared app dialog and toasts (JS/fod-ui.js); the browser's own boxes only if that script is missing. */
+  function ask(o) { return global.FodUI ? global.FodUI.confirm(o) : Promise.resolve(global.confirm(o.title + (o.message ? '\n\n' + o.message : ''))); }
+  function tell(text) { if (global.FodUI) global.FodUI.toast(text, { kind: 'error' }); else global.alert(text); }
+
   var F = function () { return global.FogFoggy; };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function when(iso) { try { return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { return ''; } }
@@ -37,7 +41,7 @@
     var busy = false;
     var panels = {};
     var advReady = scope === 'campaign' || !global.FogAdventureStore; // studio panels list the adventures: mount them once these are known
-    var tab = 'chat';
+    var tab = TABS.some(function (t) { return t[0] === opts.tab && (t[0] !== 'listen' || scope === 'campaign'); }) ? opts.tab : 'chat';
     function env() { return { scope: scope, campaign: campaign, access: acc && acc.ok ? acc.access : null, adventures: function () { return adventures; } }; }
     function openTab(name) {
       tab = name;
@@ -285,18 +289,21 @@
         b.disabled = true; b.textContent = 'Saving…';
         var hr = await F().saveToHomebrew(hd.body.homebrew, hd.id);
         if (!alive) return;
-        if (!hr.ok) { b.disabled = false; b.textContent = 'Save to Homebrew'; global.alert(hr.message); return; }
+        if (!hr.ok) { b.disabled = false; b.textContent = 'Save to Homebrew'; tell(hr.message); return; }
         hd.savedTo = { homebrewId: hr.id };
         b.outerHTML = '<p class="fg-saved">Saved to Homebrew</p>';
+        if (global.FodUI && opts.navigate && hr.id) {
+          global.FodUI.toast('Saved to your Homebrew.', { actionLabel: 'Open', duration: 8000, onAction: function () { opts.navigate('#grimoire/' + encodeURIComponent(hr.id)); } });
+        }
         return;
       }
       if (a === 'retry') loadAccess();
       else if (a === 'reload-drafts') loadDrafts();
       else if (a === 'plans' && opts.navigate) opts.navigate('#upgrade');
       else if (a === 'delete') {
-        if (!global.confirm('Delete this draft? This cannot be undone.')) return;
+        if (!(await ask({ title: 'Delete this draft?', message: 'This can’t be undone.', confirmLabel: 'Delete draft', danger: true }))) return;
         var r = await F().removeDraft(b.getAttribute('data-id'));
-        if (!r.ok) { global.alert(r.message); return; }
+        if (!r.ok) { tell(r.message); return; }
         loadDrafts();
       } else if (a === 'save') {
         var id = b.getAttribute('data-id');
@@ -306,9 +313,13 @@
         var res = await F().saveToAdventure(d, advSel && advSel.value);
         if (!alive) return;
         b.disabled = false;
-        if (!res.ok) { global.alert(res.message); return; }
+        if (!res.ok) { tell(res.message); return; }
         d.status = 'saved';
         drawDrafts();
+        var advId = advSel && advSel.value;
+        if (global.FodUI && opts.navigate && advId) {
+          global.FodUI.toast('Added to the adventure.', { actionLabel: 'Open', duration: 8000, onAction: function () { opts.navigate('#adventures/' + encodeURIComponent(advId)); } });
+        }
       }
     }
 
@@ -317,6 +328,7 @@
     drawThread();
     drawTargets();
     drawDrafts();
+    if (tab !== 'chat') openTab(tab); // opened for a task from another page
     loadAccess();
     loadDrafts();
     loadAdventures();

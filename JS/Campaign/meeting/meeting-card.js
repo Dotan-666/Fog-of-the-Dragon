@@ -48,6 +48,7 @@
       var cfgNote = notConfigured ? '<p class="mf-card-note">' + (ctx.isDm ? 'Video meetings aren\'t set up on the server yet: the site owner needs to add the LiveKit settings to the meeting-fog function. Until then nobody can join.' : 'Video meetings aren\'t set up on the server yet.') + '</p>' : '';
       var o = data.open;
       var inThis = o && sess.room && sess.room.id === o.id && (sess.status === 'connected' || sess.status === 'reconnecting' || sess.status === 'joining');
+      var away = o && sess.room && sess.room.id === o.id && sess.status === 'elsewhere'; // the call runs in another tab of this browser
       var body = '';
       if (archived) {
         body = '<p class="cw-muted">This campaign is archived, so its meeting room is closed.</p>';
@@ -59,6 +60,7 @@
             : '<span class="cw-muted">Nobody is connected yet.</span>') + '</p></div>' +
           '<div class="mf-card-actions">' + (inThis
             ? '<span class="mf-pill">' + (sess.status === 'joining' ? 'Connecting…' : sess.status === 'reconnecting' ? 'Reconnecting…' : 'You\'re in the call') + '</span><button type="button" class="btn btn-secondary btn-sm" data-fog="open">Open the call</button>'
+            : away ? '<span class="mf-pill">Open in another tab</span><button type="button" class="btn btn-secondary btn-sm" data-fog="bring-back">Bring it back here</button>'
             : '<button type="button" class="btn btn-primary btn-sm" data-fog="join"' + (notConfigured || busy ? ' disabled' : '') + '>Join</button>') +
           (ctx.isDm ? '<button type="button" class="btn btn-outline-crimson btn-sm" data-fog="close"' + (busy ? ' disabled' : '') + '>Close room</button>' : '') + '</div>';
       } else {
@@ -93,6 +95,7 @@
       err = '';
       if (a === 'open') { ctx.meetingUI.open(); return; }
       if (a === 'join') { ctx.meeting.join(data.open.id); draw(); return; }
+      if (a === 'bring-back') { ctx.meeting.join(data.open.id, { handoff: true }); draw(); return; }
       busy = true; draw();
       if (a === 'start' || a === 'start-adhoc') {
         var r = await D().openRoom(ctx.id, a === 'start' && next ? next.id : null, a === 'start' && next ? next.title : null);

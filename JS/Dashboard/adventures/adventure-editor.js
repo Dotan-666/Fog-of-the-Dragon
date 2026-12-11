@@ -43,6 +43,7 @@
     var saveTimer = null;
     var backupTimer = null;
     var outlineTimer = null;
+    var extrasOpen = false; // "Pictures and assets" opened by the DM
     var lastSaved = null;
     var saveError = null;
     var conflict = false;
@@ -216,6 +217,23 @@
       return [['', '—']].concat(Array.from({ length: 20 }, function (_, i) { return [String(i + 1), String(i + 1)]; }));
     }
 
+    /** Pictures and assets of a chapter or section, folded away until there are some (or the DM opens them). */
+    function extras(host, chapterId, sectionId) {
+      var nImg = (host.images || []).length;
+      var nAs = M().assetsFor(doc, chapterId, sectionId).length;
+      var count = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
+      return '<details class="adv-extras"' + (nImg || nAs || extrasOpen ? ' open' : '') + '><summary><span class="adv-extras-title">Pictures and assets</span> <span class="adv-muted">' + count(nImg, 'picture') + ' · ' + count(nAs, 'asset') + '</span></summary>' +
+        imagesBlock(host) + linkedAssetsBlock(chapterId, sectionId) + '</details>';
+    }
+    /** One "Add section" control (a type and a button) instead of a button per type. */
+    function addSection(c, label) {
+      var full = c.sections.length >= M().LIMITS.sections;
+      return '<div class="adv-add-row"><label class="adv-add-pick"><span class="adv-label">' + esc(label) + '</span><select class="form-control-dark" data-ed-newkind aria-label="Type of the new section">' +
+        M().KIND_ORDER.map(function (k) { return '<option value="' + k + '" title="' + esc(M().KINDS[k].hint) + '">' + esc(M().KINDS[k].icon + '  ' + M().KINDS[k].label) + '</option>'; }).join('') + '</select></label>' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="add-section"' + (full ? ' disabled' : '') + '>+ Add section</button></div>';
+    }
+    function chapterLabel(c) { return 'Chapter ' + (doc.content.chapters.indexOf(c) + 1) + ': ' + c.title; }
+
     function detailsPanel() {
       var genres = M().GENRES.slice();
       if (doc.genre && genres.indexOf(doc.genre) < 0) genres.unshift(doc.genre);
@@ -229,33 +247,42 @@
         '<div class="adv-fields">' +
         input('adv.title', doc.title, 'Title', { max: 100, wide: true, required: true }) +
         area('adv.description', doc.description, 'Short description', { rows: 3, max: 1000, placeholder: 'A one-paragraph pitch: what the adventure is about.' }) +
+        '<details class="adv-more adv-field-wide"' + (doc.genre || doc.theme || doc.levelMin || doc.levelMax || doc.playtime ? ' open' : '') + '><summary>More details <span class="adv-muted">genre, theme, level, playtime</span></summary><div class="adv-fields">' +
         select('adv.genre', doc.genre, 'Genre', [''].concat(genres)) +
         input('adv.theme', doc.theme, 'Theme', { max: 80, placeholder: 'e.g. betrayal, a cursed bell, survival' }) +
         '<div class="adv-field"><span class="adv-label">Recommended party level</span><div class="adv-level-pair">' +
         '<select class="form-control-dark" data-bind="adv.levelMin" aria-label="Lowest level">' + levelOptions().map(function (o) { return '<option value="' + o[0] + '"' + (String(doc.levelMin == null ? '' : doc.levelMin) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><span>to</span>' +
         '<select class="form-control-dark" data-bind="adv.levelMax" aria-label="Highest level">' + levelOptions().map(function (o) { return '<option value="' + o[0] + '"' + (String(doc.levelMax == null ? '' : doc.levelMax) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div></div>' +
         input('adv.playtime', doc.playtime, 'Estimated playtime', { max: 40, placeholder: 'e.g. 2–3 sessions, about 8 hours' }) +
+        '</div></details>' +
         area('adv.notes', doc.notes, 'General notes', { rows: 6, max: M().LIMITS.notes, cls: 'adv-dm', icon: '🔒', hint: 'only you see these', placeholder: 'Themes to hit, the big secret, how it can end, prep reminders…' }) +
         '</div>' +
         '<section class="adv-linked"><h3>Campaigns using this adventure</h3>' + (campaigns.length
           ? '<ul>' + campaigns.map(function (c) { return '<li><a href="#campaigns/' + esc(c.id) + '" data-fog-go="#campaigns/' + esc(c.id) + '">' + esc(c.name) + '</a>' + (c.status === 'archived' ? ' <span class="adv-muted">(archived)</span>' : '') + '</li>'; }).join('') + '</ul>'
           : '<p class="adv-help">None yet. To run it, open one of your campaigns and choose this adventure in its Settings. The adventure stays here; nothing is copied.</p>') + '</section>' +
-        '<div class="adv-next"><button type="button" class="btn btn-primary" data-ed-act="add-chapter">' + (doc.content.chapters.length ? '+ Add another chapter' : '+ Add the first chapter') + '</button></div></section>';
+        '<nav class="adv-pager" aria-label="Chapters"><span></span>' + (doc.content.chapters.length
+          ? '<button type="button" class="btn btn-primary btn-sm" data-ed-sel="chapter" data-cid="' + esc(doc.content.chapters[0].id) + '">' + esc(chapterLabel(doc.content.chapters[0])) + ' →</button>'
+          : '<button type="button" class="btn btn-primary btn-sm" data-ed-act="add-chapter">+ Add the first chapter</button>') + '</nav></section>';
     }
 
     function chapterPanel(c) {
       var ci = doc.content.chapters.indexOf(c);
       var n = doc.content.chapters.length;
-      return '<section class="adv-panel"><header class="adv-panel-head"><div><p class="adv-crumb">Chapter ' + (ci + 1) + ' of ' + n + '</p><h2>' + esc(c.title) + '</h2></div>' +
-        '<div class="adv-panel-tools">' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="chapter-up"' + (ci === 0 ? ' disabled' : '') + ' aria-label="Move chapter up">▲ Up</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="chapter-down"' + (ci === n - 1 ? ' disabled' : '') + ' aria-label="Move chapter down">▼ Down</button>' +
-        '<button type="button" class="btn btn-outline-crimson btn-sm" data-ed-act="chapter-delete">Delete chapter</button></div></header>' +
+      var prev = doc.content.chapters[ci - 1], next = doc.content.chapters[ci + 1];
+      var navBtn = function (ch, dir) {
+        return ch ? '<button type="button" class="adv-crumb-nav" data-ed-sel="chapter" data-cid="' + esc(ch.id) + '" aria-label="' + (dir < 0 ? 'Previous' : 'Next') + ' chapter: ' + esc(ch.title) + '" title="' + esc(chapterLabel(ch)) + '">' + (dir < 0 ? '‹' : '›') + '</button>'
+          : '<span class="adv-crumb-nav is-off" aria-hidden="true">' + (dir < 0 ? '‹' : '›') + '</span>';
+      };
+      return '<section class="adv-panel"><header class="adv-panel-head"><div><p class="adv-crumb adv-crumb-chapters">' + navBtn(prev, -1) + '<span>Chapter ' + (ci + 1) + ' of ' + n + '</span>' + navBtn(next, 1) + '</p><h2>' + esc(c.title) + '</h2></div>' +
+        '<div class="adv-panel-tools adv-order-tools" role="group" aria-label="Order and delete">' +
+        '<button type="button" class="link-btn" data-ed-act="chapter-up"' + (ci === 0 ? ' disabled' : '') + '>Move earlier</button>' +
+        '<button type="button" class="link-btn" data-ed-act="chapter-down"' + (ci === n - 1 ? ' disabled' : '') + '>Move later</button>' +
+        '<button type="button" class="link-btn adv-danger-link" data-ed-act="chapter-delete">Delete chapter</button></div></header>' +
         '<div class="adv-fields">' +
         input('chapter.title', c.title, 'Chapter title', { max: 100, wide: true }) +
         area('chapter.summary', c.summary, 'Overview', { rows: 4, hint: 'what happens in this chapter', placeholder: 'The situation, the goal, how it starts and how it can end.' }) +
         area('chapter.dmNotes', c.dmNotes, 'DM notes', { rows: 4, cls: 'adv-dm', icon: '🔒', hint: 'only you see these', placeholder: 'Pacing, branches, what to prepare…' }) +
-        '</div>' + imagesBlock(c) + linkedAssetsBlock(c.id) +
+        '</div>' +
         '<section class="adv-sections"><div class="adv-sections-head"><h3>Sections <span class="adv-muted">(' + c.sections.length + ')</span></h3></div>' +
         (c.sections.length ? '<ol class="adv-section-list">' + c.sections.map(function (s, si) {
           var fieldText = Object.keys(s.fields).map(function (k) { return s.fields[k]; }).join(' · ');
@@ -268,9 +295,13 @@
             '<button type="button" class="adv-icon-btn" data-ed-act="section-down" data-sid="' + esc(s.id) + '"' + (si === c.sections.length - 1 ? ' disabled' : '') + ' aria-label="Move ' + esc(s.title) + ' down">▼</button>' +
             '<button type="button" class="adv-icon-btn" data-ed-act="section-delete" data-sid="' + esc(s.id) + '" aria-label="Delete ' + esc(s.title) + '">✕</button></span></li>';
         }).join('') + '</ol>' : '<p class="adv-help">This chapter has no sections yet. Add the scenes, places, people and fights the players will meet.</p>') +
-        '<div class="adv-add-kinds" role="group" aria-label="Add a section">' + M().KIND_ORDER.map(function (k) {
-          return '<button type="button" class="adv-add-kind" data-ed-act="add-section" data-kind="' + k + '" title="' + esc(M().KINDS[k].hint) + '"' + (c.sections.length >= M().LIMITS.sections ? ' disabled' : '') + '><span aria-hidden="true">' + esc(M().KINDS[k].icon) + '</span> ' + esc(M().KINDS[k].label) + '</button>';
-        }).join('') + '</div></section></section>';
+        addSection(c, 'New section') + '</section>' +
+        extras(c, c.id) +
+        '<nav class="adv-pager" aria-label="Chapters">' +
+        (prev ? '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="chapter" data-cid="' + esc(prev.id) + '">← ' + esc(chapterLabel(prev)) + '</button>' : '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="details">← Adventure details</button>') +
+        (next ? '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="chapter" data-cid="' + esc(next.id) + '">' + esc(chapterLabel(next)) + ' →</button>'
+          : '<button type="button" class="btn btn-primary btn-sm" data-ed-act="add-chapter"' + (n >= M().LIMITS.chapters ? ' disabled' : '') + '>+ Add chapter</button>') +
+        '</nav></section>';
     }
 
     // -------------------------------------------------------------------------
@@ -320,8 +351,8 @@
         }).join('') + '</div>' +
         (groups || '<p class="adv-empty-assets">No assets yet. Add an NPC, a map or a handout above, or from any chapter or section.</p>') +
         (full ? '<p class="adv-help">This adventure has the maximum of ' + M().LIMITS.assets + ' assets.</p>' : '') +
-        '<section class="adv-book" aria-labelledby="adv-book-h"><h3 id="adv-book-h">Printable book <span class="adv-soon">Coming later</span></h3>' +
-        '<p class="adv-help">These choices prepare the layout of a printable book of this adventure. <strong>Printing or exporting an adventure to PDF is not available yet</strong>; nothing is generated from these settings today.</p>' +
+        '<section class="adv-book" aria-labelledby="adv-book-h"><h3 id="adv-book-h">PDF book</h3>' +
+        '<p class="adv-help">Used by <strong>Export PDF</strong> (at the top of this page and in the reader): the default paper size, the appendix and handout pages. Assets not marked "In the book" are left out of the PDF.</p>' +
         '<div class="adv-fields">' +
         select('book.pageSize', book.pageSize, 'Page size', [['letter', 'US Letter'], ['a4', 'A4']]) +
         '<label class="adv-check"><input type="checkbox" data-bind="book.appendix"' + (book.appendix ? ' checked' : '') + '> Add an appendix with the assets marked "In the book"</label>' +
@@ -385,19 +416,17 @@
         '<p class="adv-crumb"><button type="button" class="link-btn" data-ed-sel="chapter" data-cid="' + esc(c.id) + '">' + esc(c.title) + '</button> › ' + esc(kind.label) + ' ' + (ref.index + 1) + ' of ' + c.sections.length + '</p>' +
         '<h2><span class="adv-kind adv-kind-' + esc(s.kind) + '" aria-hidden="true">' + esc(kind.icon) + '</span> ' + esc(s.title) + '</h2></div>' +
         '<div class="adv-panel-tools">' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="section-up" data-sid="' + esc(s.id) + '"' + (ref.index === 0 ? ' disabled' : '') + ' aria-label="Move section up">▲</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="section-down" data-sid="' + esc(s.id) + '"' + (ref.index === c.sections.length - 1 ? ' disabled' : '') + ' aria-label="Move section down">▼</button>' +
-        '<button type="button" class="btn btn-outline-crimson btn-sm" data-ed-act="section-delete" data-sid="' + esc(s.id) + '">Delete</button></div></header>' +
+        '<button type="button" class="link-btn" data-ed-act="section-up" data-sid="' + esc(s.id) + '"' + (ref.index === 0 ? ' disabled' : '') + '>Move earlier</button>' +
+        '<button type="button" class="link-btn" data-ed-act="section-down" data-sid="' + esc(s.id) + '"' + (ref.index === c.sections.length - 1 ? ' disabled' : '') + '>Move later</button>' +
+        '<button type="button" class="link-btn adv-danger-link" data-ed-act="section-delete" data-sid="' + esc(s.id) + '">Delete</button></div></header>' +
         '<div class="adv-fields">' +
         select('section.kind', s.kind, 'Type', M().KIND_ORDER.map(function (k) { return [k, M().KINDS[k].label]; })) +
         input('section.title', s.title, 'Title', { max: 120 }) +
         fields +
         area('section.playerText', s.playerText, 'For the players', { rows: 8, cls: 'adv-player', icon: '📜', hint: 'read aloud or share', placeholder: s.kind === 'npc' ? 'What the NPC says or what the players see…' : 'Boxed text: what the players see, hear and feel.' }) +
         area('section.dmNotes', s.dmNotes, 'DM only', { rows: 8, cls: 'adv-dm', icon: '🔒', hint: 'secrets, clues, tactics — never shown to players', placeholder: 'What is really going on, checks and DCs, what happens next…' }) +
-        '</div>' + imagesBlock(s) + linkedAssetsBlock(c.id, s.id) +
-        '<div class="adv-add-after"><span class="adv-label">Add after this</span><div class="adv-add-kinds" role="group" aria-label="Add a section after this one">' + M().KIND_ORDER.map(function (k) {
-          return '<button type="button" class="adv-add-kind" data-ed-act="add-section" data-kind="' + k + '" title="' + esc(M().KINDS[k].hint) + '"' + (c.sections.length >= M().LIMITS.sections ? ' disabled' : '') + '><span aria-hidden="true">' + esc(M().KINDS[k].icon) + '</span> ' + esc(M().KINDS[k].label) + '</button>';
-        }).join('') + '</div></div>' +
+        '</div>' + extras(s, c.id, s.id) +
+        addSection(c, 'New section after this one') +
         '<nav class="adv-pager" aria-label="Sections">' +
         (prev ? '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="section" data-cid="' + esc(prev.cid) + '" data-sid="' + esc(prev.sid) + '">← ' + esc(prev.title) + '</button>' : '<span></span>') +
         '<span class="adv-muted">' + M().words(s.playerText + ' ' + s.dmNotes).toLocaleString() + ' words</span>' +
@@ -566,6 +595,7 @@
       renderOutline();
       renderMain(focusFirst);
       renderSave();
+      renderFoggieBtn();
     }
     function select_(s, focusFirst) {
       sel = s;
@@ -661,11 +691,16 @@
       outlineSoon();
     }
 
-    function confirmDelete(what) {
-      return global.confirm('Delete ' + what + '? This cannot be undone once it is saved.');
+    /** Confirmations in the shared app dialog (JS/fod-ui.js); the browser's own box only if that script is missing. Resolves to true or false. */
+    function ask(o) {
+      return global.FodUI ? global.FodUI.confirm(o) : Promise.resolve(global.confirm(o.message ? o.title + ' ' + o.message : o.title));
     }
 
-    function onClick(e) {
+    function confirmDelete(what) {
+      return ask({ title: 'Delete ' + what + '?', message: 'This cannot be undone once it is saved.', confirmLabel: 'Delete', danger: true });
+    }
+
+    async function onClick(e) {
       var go = e.target.closest('[data-fog-go]');
       if (go && root.contains(go)) {
         e.preventDefault();
@@ -700,7 +735,7 @@
         renderMain(false);
       } else if (act === 'chapter-delete') {
         var cd = chapterById(sel.id);
-        if (!confirmDelete('the chapter "' + cd.title + '" and its ' + cd.sections.length + ' section' + (cd.sections.length === 1 ? '' : 's'))) return;
+        if (!(await confirmDelete('the chapter "' + cd.title + '" and its ' + cd.sections.length + ' section' + (cd.sections.length === 1 ? '' : 's')))) return;
         var idx = chapters.indexOf(cd);
         chapters.splice(idx, 1);
         doc.content.assets.forEach(function (x) { if (x.link && x.link.chapterId === cd.id) x.link = null; }); // the assets stay, unplaced
@@ -710,7 +745,8 @@
       } else if (act === 'add-section') {
         var host = sel.type === 'chapter' ? chapterById(sel.id) : sel.type === 'section' ? chapterById(sel.chapterId) : null;
         if (!host || host.sections.length >= M().LIMITS.sections) return;
-        var ns = M().newSection(a.getAttribute('data-kind'));
+        var pick = a.closest('.adv-add-row') && a.closest('.adv-add-row').querySelector('[data-ed-newkind]');
+        var ns = M().newSection(a.getAttribute('data-kind') || (pick && pick.value) || 'scene');
         var at = sel.type === 'section' ? host.sections.indexOf(sectionRef(host.id, sel.id).section) + 1 : host.sections.length;
         host.sections.splice(at, 0, ns);
         changed();
@@ -720,8 +756,8 @@
         var ref = sectionRef(cid, a.getAttribute('data-sid'));
         if (!ref) return;
         if (act === 'section-delete') {
-          if (!confirmDelete('"' + ref.section.title + '"')) return;
-          ref.chapter.sections.splice(ref.index, 1);
+          if (!(await confirmDelete('"' + ref.section.title + '"'))) return;
+          ref.chapter.sections.splice(ref.chapter.sections.indexOf(ref.section), 1);
           doc.content.assets.forEach(function (x) { if (x.link && x.link.sectionId === ref.section.id) x.link.sectionId = null; });
           changed();
           if (sel.type === 'section') select_({ type: 'chapter', id: ref.chapter.id }, false);
@@ -741,8 +777,8 @@
         if (act === 'img-move') {
           M().move(ih.images, ii, Number(a.getAttribute('data-dir')));
         } else {
-          if (!global.confirm('Remove this image' + (im.caption ? ' ("' + im.caption + '")' : '') + '?')) return;
-          ih.images.splice(ii, 1);
+          if (!(await ask({ title: 'Remove this image' + (im.caption ? ' ("' + im.caption + '")' : '') + '?', confirmLabel: 'Remove', danger: true }))) return;
+          ih.images.splice(ih.images.indexOf(im), 1);
           pendingDeletes.push(im.path);
         }
         changed();
@@ -763,7 +799,7 @@
         renderMain(false);
       } else if (act === 'asset-delete') {
         var ad = assetById(sel.id);
-        if (!ad || !confirmDelete('the ' + M().ASSET_TYPES[ad.type].label.toLowerCase() + ' "' + ad.title + '"')) return;
+        if (!ad || !(await confirmDelete('the ' + M().ASSET_TYPES[ad.type].label.toLowerCase() + ' "' + ad.title + '"'))) return;
         doc.content.assets.splice(doc.content.assets.indexOf(ad), 1);
         ad.images.forEach(function (im) { pendingDeletes.push(im.path); });
         changed();
@@ -864,6 +900,7 @@
       $('#adv-ed-layout').hidden = false;
       $('#adv-ed-status').disabled = false;
       $('#adv-read').hidden = false;
+      $('#adv-pdf').hidden = !global.FogAdventurePdf;
       $('#adv-read').setAttribute('href', '#adventures/' + encodeURIComponent(doc.id) + '/read');
       $('#adv-read').setAttribute('data-fog-go', '#adventures/' + encodeURIComponent(doc.id) + '/read');
       lastSaved = doc.updatedAt ? new Date(doc.updatedAt) : null;
@@ -881,7 +918,7 @@
     }
 
     async function reload() {
-      if (dirty && !global.confirm('Reload the saved version? Your unsaved text stays in the local backup, and you can restore it afterwards.')) return;
+      if (dirty && !(await ask({ title: 'Reload the saved version?', message: 'Your unsaved text stays in the local backup, and you can restore it afterwards.', confirmLabel: 'Reload' }))) return;
       conflict = false;
       saveError = null;
       dirty = false;
@@ -917,6 +954,110 @@
       var z = e.target.closest && e.target.closest('[data-dropzone]');
       if (z && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); z.querySelector('input[type=file]').click(); }
     }
+
+    // -------------------------------------------------------------------------
+    // Edit with Foggie (JS/Dashboard/foggy/foggie-adventures.js), loaded on first use. It works on THIS open document:
+    // approved changes go through changed() and the normal save, so there is never a second copy to conflict with.
+    // -------------------------------------------------------------------------
+    var foggie = null;
+    var foggieLoading = false;
+    var foggieStyle = null;
+    var FOGGIE_SCRIPTS = ['Dashboard/foggy/foggy-service.js', 'Dashboard/foggy/foggie-panel.js', 'Dashboard/foggy/foggie-adventures.js'];
+    function foggieUnfinished() {
+      var f = doc && doc.content.foggie;
+      return !!(f && f.status !== 'done' && f.plan.chapters.length && f.next < f.plan.chapters.length);
+    }
+    function renderFoggieBtn() {
+      var b = $('#adv-foggie');
+      if (!b || !doc) return;
+      b.hidden = false;
+      b.querySelector('span').textContent = foggieUnfinished() ? 'Continue with Foggie' : 'Edit with Foggie';
+    }
+    /** The folder a loaded file came from (works on the dashboard and in the test harness alike). */
+    function baseOf(selector, attr, tail) {
+      var el = document.querySelector(selector);
+      var v = el && el.getAttribute(attr);
+      var i = v ? v.indexOf(tail) : -1;
+      return i >= 0 ? v.slice(0, i) : null;
+    }
+    function loadFoggie() {
+      if (!document.querySelector('link[href$="Dashboard/foggy.css"]')) {
+        var sBase = baseOf('link[href$="Dashboard/adventures.css"]', 'href', 'adventures.css');
+        if (sBase != null) {
+          foggieStyle = document.createElement('link');
+          foggieStyle.rel = 'stylesheet';
+          foggieStyle.href = sBase + 'foggy.css';
+          document.head.appendChild(foggieStyle);
+        }
+      }
+      if (router && typeof router.loadScripts === 'function') return router.loadScripts(FOGGIE_SCRIPTS);
+      var jBase = baseOf('script[src$="Dashboard/adventures/adventure-editor.js"]', 'src', 'Dashboard/adventures/adventure-editor.js') || '../JS/';
+      var have = { 'Dashboard/foggy/foggy-service.js': function () { return global.FogFoggy; }, 'Dashboard/foggy/foggie-panel.js': function () { return global.FogFoggie && global.FogFoggie.panel; }, 'Dashboard/foggy/foggie-adventures.js': function () { return global.FogFoggie && global.FogFoggie.adventureEdit; } };
+      return FOGGIE_SCRIPTS.reduce(function (chain, file) {
+        return chain.then(function () {
+          if (have[file]()) return null;
+          return new Promise(function (resolve, reject) {
+            var s = document.createElement('script');
+            s.src = jBase + file;
+            s.onload = resolve;
+            s.onerror = function () { reject(new Error('Failed to load ' + file)); };
+            document.body.appendChild(s);
+          });
+        });
+      }, Promise.resolve());
+    }
+    async function settleSave() {
+      for (var k = 0; k < 60 && (saving || (dirty && !saveError && !conflict)); k++) {
+        if (!saving && dirty) await saveNow();
+        else await new Promise(function (r) { setTimeout(r, 150); });
+      }
+    }
+    function foggieAdapter() {
+      return {
+        id: id,
+        get: function () { return Promise.resolve(doc ? { ok: true, adventure: doc } : { ok: false, message: 'The adventure is still loading.' }); },
+        flush: async function () { if (dirty && !conflict) { await saveNow(); await settleSave(); } },
+        commit: async function (mutate) {
+          if (!doc) return { ok: false, message: 'The adventure is still loading.' };
+          if (conflict) return { ok: false, message: 'This adventure was saved somewhere else. Reload it in the editor first; nothing was changed.' };
+          var err = mutate(doc);
+          if (typeof err === 'string') return { ok: false, message: err };
+          changed();
+          renderAll(false);
+          await saveNow();
+          await settleSave();
+          return saveError || conflict ? { ok: false, message: saveError || 'The adventure couldn\'t be saved.' } : { ok: true, adventure: doc };
+        },
+      };
+    }
+    async function openFoggie() {
+      var btn = $('#adv-foggie');
+      if (!doc || foggieLoading) return;
+      if (!foggie) {
+        foggieLoading = true;
+        btn.disabled = true;
+        btn.setAttribute('aria-busy', 'true');
+        var failed = false;
+        try { await loadFoggie(); } catch (e) { failed = true; }
+        foggieLoading = false;
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        if (!alive) return;
+        if (failed || !(global.FogFoggie && global.FogFoggie.adventureEdit)) {
+          var msg = 'Foggie couldn\'t be loaded. Check your connection and try again.';
+          if (global.FodUI && global.FodUI.toast) global.FodUI.toast(msg, { kind: 'error' }); else banner('<p>' + esc(msg) + '</p>');
+          return;
+        }
+        foggie = global.FogFoggie.adventureEdit(root, {
+          adapter: foggieAdapter(),
+          resume: foggieUnfinished(),
+          navigate: function (h) { router.navigateTo(h); },
+          focus: function () { return sel.type === 'chapter' ? sel.id : sel.type === 'section' ? sel.chapterId : ''; },
+        });
+      }
+      foggie.open(btn);
+    }
+    $('#adv-foggie').addEventListener('click', openFoggie);
     root.addEventListener('dragover', onDragOver);
     root.addEventListener('dragleave', onDragLeave);
     root.addEventListener('drop', onDrop);
@@ -926,12 +1067,22 @@
     root.addEventListener('change', onChange);
     root.addEventListener('click', onClick);
     $('#adv-save-now').addEventListener('click', function () { saveNow(); });
+    $('#adv-pdf').addEventListener('click', function () {
+      if (!doc || !global.FogAdventurePdf) return;
+      var cid = sel.type === 'chapter' ? sel.id : sel.type === 'section' ? sel.chapterId : null;
+      var ci = cid ? doc.content.chapters.indexOf(chapterById(cid)) : -1;
+      global.FogAdventurePdf.openDialog(doc, { chapter: ci >= 0 ? ci : null, opener: $('#adv-pdf') });
+    });
+    // "Pictures and assets" stays open once the DM opened it (the panels redraw after changes).
+    root.addEventListener('toggle', function (e) { if (e.target && e.target.classList && e.target.classList.contains('adv-extras')) extrasOpen = e.target.open; }, true);
     document.addEventListener('keydown', onKey);
     global.addEventListener('beforeunload', onBeforeUnload);
     load();
 
     return function cleanup() {
       alive = false;
+      if (foggie) foggie.destroy();
+      if (foggieStyle) foggieStyle.remove();
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('paste', onPaste);
       global.removeEventListener('beforeunload', onBeforeUnload);

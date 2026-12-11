@@ -1,0 +1,166 @@
+/* Logbook → Campaign book (JS/Campaign/pages/memories.js and JS/Campaign/book-render.js):
+   "Choose your binding" (covers, format, total), the end-of-campaign reminder, the protected on-site book (watermark,
+   veil, print notice) and the buyer's digital copy (a print-ready view). Covers are drawn in CSS only: they are physical
+   objects, so their colours stay the same in Dark and Light Mode; everything around them uses the theme tokens. */
+
+/* ---------- The offer ---------- */
+.bo-offer { padding: 0; overflow: hidden; }
+.bo-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.3rem 1.5rem 1.1rem; border-bottom: 1px solid var(--cw-border);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--cw-accent) 12%, transparent), transparent 65%); }
+.bo-intro-actions { flex: none; display: flex; gap: 0.4rem; }
+.bo-eyebrow { margin: 0 0 0.2rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-accent-text); }
+.bo-title { margin: 0 0 0.4rem; font-family: var(--fod-font-display); font-size: clamp(1.25rem, 2.4vw, 1.55rem); letter-spacing: 0.03em; }
+.bo-intro p:not(.bo-eyebrow) { margin: 0; max-width: 62ch; color: var(--cw-muted); line-height: 1.55; }
+.bo-intro strong { color: var(--cw-text); }
+
+.bo-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); }
+.bo-choose { display: grid; gap: 1.15rem; align-content: start; padding: 1.25rem 1.5rem 1.4rem; }
+.bo-step { margin: 0; padding: 0; border: 0; min-width: 0; }
+.bo-step legend { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; padding: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cw-muted); }
+.bo-step-no { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: var(--fod-radius-xs, 2px); border: 1px solid var(--cw-border); font-size: 0.75rem; color: var(--cw-text); letter-spacing: 0; }
+
+/* cover choice: three rendered covers */
+.bo-covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.bo-cov { display: grid; justify-items: center; gap: 0.2rem; padding: 0.7rem 0.55rem 0.65rem; border-radius: var(--fod-radius-md, 6px); border: 1px solid var(--cw-border); background: transparent; color: var(--cw-text); font: inherit; text-align: center; cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s; }
+.bo-cov .bo-cover { margin-bottom: 0.35rem; }
+.bo-cov-name { font-weight: 700; }
+.bo-cov small { font-size: 0.75rem; line-height: 1.35; color: var(--cw-muted); }
+.bo-cov:hover { border-color: color-mix(in srgb, var(--cw-accent) 55%, var(--cw-border)); }
+.bo-cov.is-on { border-color: var(--cw-accent); background: color-mix(in srgb, var(--cw-accent) 11%, transparent); box-shadow: inset 0 0 0 1px var(--cw-accent); }
+.bo-cov:focus-visible, .bo-opt:focus-visible { outline: 2px solid var(--cw-accent-text); outline-offset: 2px; }
+
+/* format and "who it's for" */
+.bo-group { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.bo-opt { display: grid; gap: 0.2rem; align-content: start; text-align: left; padding: 0.7rem 0.9rem; border-radius: var(--fod-radius-md, 6px); border: 1px solid var(--cw-border); background: transparent; color: var(--cw-text); font: inherit; cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s; }
+.bo-opt-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.bo-opt-head span { font-weight: 700; }
+.bo-opt-head b { font-variant-numeric: tabular-nums; font-weight: 700; }
+.bo-opt small { font-size: 0.8rem; line-height: 1.45; color: var(--cw-muted); }
+.bo-opt:hover:not(:disabled) { border-color: color-mix(in srgb, var(--cw-accent) 55%, var(--cw-border)); }
+.bo-opt.is-on { border-color: var(--cw-accent); background: color-mix(in srgb, var(--cw-accent) 11%, transparent); box-shadow: inset 0 0 0 1px var(--cw-accent); }
+.bo-opt:disabled { cursor: not-allowed; opacity: 0.55; }
+.bo-flag { display: inline-block; margin-left: 0.2rem; padding: 0 0.35rem; border-radius: var(--fod-radius-xs, 2px); border: 1px solid color-mix(in srgb, var(--cw-warn) 55%, var(--cw-border)); color: var(--cw-warn); font-style: normal; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+
+/* the total */
+.bo-total { display: flex; flex-direction: column; gap: 0.4rem; padding: 1.25rem 1.5rem 1.4rem; border-left: 1px solid var(--cw-border); background: color-mix(in srgb, var(--cw-bg) 55%, transparent); }
+.bo-preview { display: grid; place-items: center; padding: 0.3rem 0 0.9rem; }
+.bo-total-label { margin: 0; font-size: 0.85rem; color: var(--cw-muted); }
+.bo-total-sum { font-family: var(--fod-font-display); font-size: 2.1rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.bo-total .btn { margin-top: 0.6rem; width: 100%; justify-content: center; white-space: normal; height: auto; min-height: 40px; }
+.bo-total .btn:disabled { opacity: 0.5; cursor: not-allowed; filter: saturate(0.6); box-shadow: none; }
+.bo-total .cw-fine { margin: 0.35rem 0 0; font-size: 0.8rem; line-height: 1.5; }
+.bo-total .bo-honest { padding-top: 0.55rem; border-top: 1px solid var(--cw-border); }
+.bo-total .cw-banner { margin: 0.4rem 0 0; }
+
+/* the end-of-campaign reminder on the other Logbook tabs */
+.bo-ended { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; flex-wrap: wrap; border-color: color-mix(in srgb, var(--cw-accent) 45%, var(--cw-border)); background: color-mix(in srgb, var(--cw-accent) 8%, var(--cw-surface)); }
+.bo-ended p { margin: 0; max-width: 68ch; line-height: 1.5; }
+.bo-ended-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+#mm-binding-slot .bo-offer { margin-bottom: 1rem; }
+
+/* ---------- Covers (CSS only) ---------- */
+.bo-cover { --cv-w: 116px; position: relative; display: grid; width: var(--cv-w); aspect-ratio: 3 / 4; padding: 9%; border-radius: 2px var(--fod-radius-sm, 4px) var(--fod-radius-sm, 4px) 2px; overflow: hidden; text-align: center;
+  box-shadow: inset 7px 0 6px -5px rgba(0, 0, 0, 0.55), inset -1px 0 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 18px -10px rgba(0, 0, 0, 0.55);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bo-cover.is-sm { --cv-w: 100%; max-width: 116px; }
+.bo-cover.is-md { --cv-w: 200px; }
+.bo-cover.is-lg { --cv-w: min(420px, 78vw); padding: 10%; }
+.bo-cover-frame { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4em; min-height: 0; padding: 0.5em 0.35em; }
+.bo-cover-orn { font-size: 12px; line-height: 1; }
+.bo-cover-title { font-family: var(--fod-font-display); font-size: 12px; font-weight: 700; line-height: 1.25; letter-spacing: 0.04em; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.bo-cover-sub { font-family: var(--fod-font-reading); font-size: 12px; font-style: italic; line-height: 1.3; opacity: 0.85; }
+.bo-cover.is-md .bo-cover-title { font-size: 18px; }
+.bo-cover.is-md .bo-cover-orn { font-size: 15px; }
+.bo-cover.is-lg .bo-cover-title { font-size: clamp(22px, 4.4vw, 34px); -webkit-line-clamp: 5; }
+.bo-cover.is-lg .bo-cover-orn { font-size: clamp(16px, 3vw, 24px); }
+.bo-cover.is-lg .bo-cover-sub { font-size: clamp(13px, 2vw, 17px); }
+
+/* Leather: oxblood, a gilt double frame */
+.bo-cover.is-leather { color: #d9b46a; background: radial-gradient(120% 90% at 30% 18%, #7a1e2a 0%, transparent 60%), radial-gradient(90% 70% at 80% 95%, rgba(0, 0, 0, 0.35), transparent 70%), linear-gradient(140deg, #5c1520, #2c080e); }
+.bo-cover.is-leather .bo-cover-frame { border: 1px solid rgba(217, 180, 106, 0.7); box-shadow: inset 0 0 0 3px transparent, inset 0 0 0 4px rgba(217, 180, 106, 0.4); }
+.bo-cover.is-leather .bo-cover-title { text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55); }
+/* Cloth: charcoal weave, a paper label */
+.bo-cover.is-cloth { color: #2a2118; background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 3px), repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px), linear-gradient(160deg, #2e2a2b, #161314); }
+.bo-cover.is-cloth .bo-cover-frame { align-self: center; padding: 0.7em 0.5em; background: #ece2cb; border: 1px solid #b8a88f; box-shadow: inset 0 0 0 2px #ece2cb, inset 0 0 0 3px rgba(139, 21, 35, 0.55); }
+.bo-cover.is-cloth .bo-cover-orn { color: #8b1523; }
+/* Parchment: vellum boards, a red ribbon */
+.bo-cover.is-parchment { color: #3b2a1a; background: radial-gradient(ellipse at 50% 45%, #f5ead0 35%, #e2cfa6 78%, #c8ae80 100%); }
+.bo-cover.is-parchment::after { content: ''; position: absolute; top: 0; right: 16%; width: 7%; height: 22%; background: #8b1523; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); }
+.bo-cover.is-parchment .bo-cover-frame { border: 1px solid rgba(91, 75, 61, 0.55); box-shadow: inset 0 0 0 3px transparent, inset 0 0 0 4px rgba(91, 75, 61, 0.3); }
+.bo-cover.is-parchment .bo-cover-orn { color: #8b1523; }
+
+/* ---------- The book read on the site: watermark, no selection, veil ---------- */
+.bo-guard-note { margin: -0.4rem 0 0.9rem; }
+.bo-reader { max-width: 46rem; margin: 0 auto; }   /* the watermark stays on the page, not the desk around it */
+.bo-guard { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.bo-guard.is-editable { -webkit-user-select: auto; user-select: auto; }
+.bo-guard img { -webkit-user-drag: none; user-select: none; }
+.bo-mark { position: absolute; inset: 0; z-index: 3; pointer-events: none; background-repeat: repeat; background-position: 0 0; }
+.bo-veil { display: none; position: absolute; inset: 0; z-index: 4; align-items: flex-start; justify-content: center; padding-top: 4rem; background: var(--cw-bg); cursor: pointer; }
+.bo-veil p { position: sticky; top: calc(var(--cw-top, 64px) + 2rem); display: grid; gap: 0.25rem; max-width: 34rem; margin: 0 1rem; padding: 1rem 1.2rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-md, 6px); background: var(--cw-surface); color: var(--cw-text); text-align: center; }
+.bo-veil span { color: var(--cw-muted); font-size: 0.9rem; }
+.bo-guard.is-veiled > :not(.bo-veil):not(.bo-mark) { visibility: hidden; }
+.bo-guard.is-veiled > .bo-veil { display: flex; }
+/* the DM's design workspace: the veil covers the desk's page */
+.bke-sheet.bo-guard.is-veiled > .bo-veil { padding-top: 2rem; }
+
+/* ---------- The digital copy (print-ready view) ---------- */
+body.bo-copy-open { overflow: hidden; }
+.bo-copy { position: fixed; inset: 0; z-index: 1250; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--cw-bg); color: var(--cw-text); }
+.bo-copy-top { display: flex; align-items: center; gap: 0.6rem 1.25rem; flex-wrap: wrap; padding: 0.7rem clamp(0.75rem, 2vw, 1.5rem); border-bottom: 1px solid var(--cw-border); background: var(--cw-surface); }
+.bo-copy-head { display: grid; line-height: 1.2; min-width: 0; }
+.bo-copy-head .bo-eyebrow { margin: 0; }
+.bo-copy-head h2 { margin: 0; font-family: var(--fod-font-display); font-size: 1.1rem; overflow-wrap: anywhere; }
+.bo-copy-hint { flex: 1 1 16rem; margin: 0; font-size: 0.85rem; color: var(--cw-muted); }
+.bo-copy-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-left: auto; }
+.bo-copy-desk { overflow: auto; padding: clamp(1rem, 4vw, 2.5rem) clamp(0.5rem, 3vw, 2rem) 3rem; background: color-mix(in srgb, #000 30%, var(--cw-bg)); }
+.bo-copy-sheet { display: grid; gap: 1.5rem; max-width: 46rem; margin: 0 auto; }
+.bo-copy-cover { display: grid; place-items: center; padding: clamp(1rem, 4vw, 2.5rem) 0; }
+.bo-copy-sheet .cw-book { margin: 0; max-width: none; }
+.bo-copy-end { margin: 0; text-align: center; font-size: 0.8rem; color: var(--cw-muted); }
+.bo-copy-runfoot { display: none; }
+
+@media (max-width: 760px) {
+  .bo-intro, .bo-choose, .bo-total { padding-left: 1rem; padding-right: 1rem; }
+  .bo-intro { flex-direction: column; }
+  .bo-body { grid-template-columns: 1fr; }
+  .bo-total { border-left: 0; border-top: 1px solid var(--cw-border); }
+}
+@media (max-width: 480px) {
+  .bo-group { grid-template-columns: 1fr; }
+  .bo-covers { gap: 0.4rem; }
+  .bo-cov { padding: 0.55rem 0.35rem; }
+  .bo-cov small { display: none; }
+  .bo-copy-actions { margin-left: 0; width: 100%; }
+  .bo-copy-actions .btn { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .bo-cov, .bo-opt { transition: none; } }
+
+/* ---------- Print ---------- */
+@media print {
+  /* the on-site book (and the DM's design workspace): a notice instead of the content */
+  body.bo-protected > * { display: none !important; }
+  body.bo-protected { background: #fff !important; }
+  body.bo-protected::before { content: "This campaign book can't be printed from the website. It is available as a digital copy: open the campaign's Logbook, then Campaign book, and choose your binding."; display: block; margin: 3cm 2cm; color: #000; font: 15pt/1.5 Georgia, serif; }
+
+  /* the buyer's digital copy: the book alone, the cover first, their name on every page */
+  body.bo-copy-open::before { content: none !important; display: none !important; }
+  body.bo-copy-open > *:not(.bo-copy) { display: none !important; }
+  body.bo-copy-open > .bo-copy { display: block !important; position: static; background: #fff; }
+  body.bo-copy-open { background: #fff !important; overflow: visible !important; }
+  .bo-copy-top, .bo-copy-end { display: none !important; }
+  .bo-copy-desk { overflow: visible; padding: 0; background: none; }
+  .bo-copy-sheet { display: block; max-width: none; }
+  .bo-copy-cover { min-height: 24cm; padding: 0; break-after: page; }
+  .bo-copy-cover .bo-cover.is-lg { --cv-w: 13.5cm; box-shadow: none; }
+  .bo-copy-sheet .cw-book { box-shadow: none; padding: 0; border-radius: 0; }
+  .bo-copy-sheet .bk-title-page { break-after: page; }
+  .bo-copy-sheet .bk-chapter, .bo-copy-sheet .bk-page > h2 { break-after: avoid; }
+  .bo-copy-sheet .bk-memory, .bo-copy-sheet .bk-quote, .bo-copy-sheet .bk-figure { break-inside: avoid; }
+  .bo-copy-runfoot { display: block; position: fixed; left: 0; right: 0; bottom: 0; padding-top: 4pt; text-align: center; color: #555; font: 9pt Georgia, serif; }
+  @page { margin: 1.6cm 1.6cm 2cm; }
+}

@@ -8,7 +8,7 @@
  *   openId / onOpen: which encounter is expanded (so the caller can bring it back after navigating away and back).
  *
  * Monsters are references to stat blocks in Monsters & Spells (FogCompendium: SRD 5.2.1 and the DM's homebrew), chosen from
- * a search — never copied. The map is one of the adventure's map assets; the music a track from the licensed catalog.
+ * a search — never copied. "Stats" (in the search results and the encounter's list) opens the full stat block in a dialog. The map is one of the adventure's map assets; the music a track from the licensed catalog.
  * The component edits the adventure object in place and calls onChange; saving is the caller's job.
  */
 (function (global) {
@@ -46,6 +46,53 @@
       var main = opts.refLink ? '<a class="cw-ref-in" href="' + esc(opts.refLink('monster', m.ref, adv.title)) + '">' + esc(m.name) + '</a>' : esc(m.name);
       return main + (opts.refHref ? ' <a class="cw-newtab" href="' + esc(opts.refHref('monster', m.ref, adv.title)) + '" target="_blank" rel="noopener" title="Open ' + esc(m.name) + ' in a new tab" aria-label="Open ' + esc(m.name) + ' in a new tab">↗</a>' : '');
     }
+    // ---- a monster's full stat block, in a dialog (FogCompendiumRender, the renderer Monsters & Spells uses) ----
+    function entryFor(key) { return monsters().find(function (m) { return m.key === key; }) || null; }
+    function statsBtn(key, name) { return '<button type="button" class="link-btn" data-enc-act="stats" data-key="' + esc(key) + '" aria-haspopup="dialog" aria-label="Stat block: ' + esc(name) + '">Stats</button>'; }
+    var addedStyle = null; // the stat block's stylesheet (scoped to .compendium-page), added only when a stat block is opened
+    var styleReady = null;
+    function ensureStatStyle() {
+      if (styleReady) return styleReady;
+      if (document.querySelector('link[href$="Dashboard/compendium.css"]')) return (styleReady = Promise.resolve());
+      addedStyle = document.createElement('link');
+      addedStyle.rel = 'stylesheet';
+      addedStyle.href = '../Styles/Dashboard/compendium.css';
+      addedStyle.setAttribute('data-enc-style', '');
+      styleReady = new Promise(function (done) { addedStyle.onload = done; addedStyle.onerror = done; setTimeout(done, 1500); }); // never blocks for long
+      document.head.appendChild(addedStyle);
+      return styleReady;
+    }
+    async function showStats(key, opener) {
+      var entry = entryFor(key);
+      if (!entry) return;
+      if (!global.FogCompendiumRender) {
+        var loader = global.FogDashboardRouter || global.FogCampaignRouter;
+        try { if (loader) await loader.loadScripts(['Dashboard/compendium/compendium-render.js']); } catch (e) { /* reported below */ }
+      }
+      if (!global.FogCompendiumRender || !alive) { if (global.FodUI) global.FodUI.alert('The stat block couldn\'t be loaded. Check your connection and try again.'); return; }
+      await ensureStatStyle();
+      if (!alive || document.querySelector('dialog.enc-statdlg')) return;
+      var d = document.createElement('dialog');
+      d.className = 'fod-dialog enc-statdlg';
+      d.setAttribute('aria-label', entry.name + ' stat block');
+      if (global.innerWidth >= 480) d.style.width = 'min(var(--fod-w-dialog-lg), calc(100vw - 32px))'; // phones keep the bottom sheet
+      d.innerHTML = '<div class="fod-dialog-body compendium-page">' + global.FogCompendiumRender.monster(entry) + '</div>' +
+        '<div class="fod-dialog-actions"><button type="button" class="btn btn-primary" data-enc-close>Close</button></div>';
+      document.body.appendChild(d);
+      var done = false;
+      function close() {
+        if (done) return;
+        done = true;
+        try { d.close(); } catch (e) { /* already closed */ }
+        d.remove();
+        if (opener && document.contains(opener)) opener.focus();
+      }
+      d.addEventListener('cancel', function (ev) { ev.preventDefault(); close(); }); // Escape
+      d.addEventListener('click', function (ev) { if (ev.target === d || ev.target.closest('[data-enc-close]')) close(); });
+      if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+      d.querySelector('[data-enc-close]').focus();
+    }
+
     function summary(e) {
       return e.monsters.length ? e.monsters.map(function (m) { return m.count + ' × ' + monsterLink(m); }).join(', ') : '<span class="adv-muted">No monsters yet</span>';
     }
@@ -60,10 +107,11 @@
         '<fieldset class="enc-monsters"><legend>Monsters <em>from Monsters &amp; Spells: the stat blocks are used, not copied</em></legend>' +
         (e.monsters.length ? '<ul>' + e.monsters.map(function (m, i) {
           return '<li><input class="cw-num enc-count" type="number" min="1" max="20" value="' + m.count + '" data-enc-count="' + i + '" aria-label="How many ' + esc(m.name) + '"> × ' + monsterLink(m) + (m.ref ? '' : ' <span class="adv-muted">(not linked to a stat block)</span>') +
+            (m.ref && entryFor(m.ref) ? ' ' + statsBtn(m.ref, m.name) : '') +
             ' <button type="button" class="link-btn" data-enc-act="drop-monster" data-i="' + i + '" aria-label="Remove ' + esc(m.name) + '">Remove</button></li>';
         }).join('') + '</ul>' : '') +
         '<input type="search" class="form-control-dark" data-enc-search placeholder="Add a monster: type a name…" value="' + esc(query) + '" aria-label="Search monsters">' +
-        (hits.length ? '<ul class="enc-hits">' + hits.map(function (m) { return '<li><button type="button" class="link-btn" data-enc-act="add-monster" data-key="' + esc(m.key) + '">' + esc(m.name) + ' <span class="adv-muted">CR ' + esc(m.cr) + (m.dataset && m.dataset.origin === 'homebrew' ? ' · homebrew' : '') + '</span></button></li>'; }).join('') + '</ul>' : (query.trim().length >= 2 ? '<p class="adv-muted">No monster matches.</p>' : '')) + '</fieldset>' +
+        (hits.length ? '<ul class="enc-hits">' + hits.map(function (m) { return '<li><button type="button" class="link-btn" data-enc-act="add-monster" data-key="' + esc(m.key) + '">' + esc(m.name) + ' <span class="adv-muted">CR ' + esc(m.cr) + (m.dataset && m.dataset.origin === 'homebrew' ? ' · homebrew' : '') + '</span></button> ' + statsBtn(m.key, m.name) + '</li>'; }).join('') + '</ul>' : (query.trim().length >= 2 ? '<p class="adv-muted">No monster matches.</p>' : '')) + '</fieldset>' +
         '<label class="adv-field adv-field-wide"><span class="adv-label">NPCs involved <em>one per line</em></span><textarea class="form-control-dark" rows="2" data-enc="npcs">' + esc(e.npcs.join('\n')) + '</textarea></label>' +
         '<div class="enc-row"><label class="adv-field"><span class="adv-label">Map <em>a map asset of this adventure</em></span><select class="form-control-dark" data-enc="mapAssetId">' + mapOptions(e) + '</select></label>' +
         '<label class="adv-field"><span class="adv-label">Music</span><select class="form-control-dark" data-enc="musicRef">' + musicOptions(e) + '</select></label>' +
@@ -97,9 +145,14 @@
       if (a === 'add') { var n = M().newEncounter('Encounter ' + (L.length + 1)); L.push(n); setOpen(n.id); query = ''; changed(); draw(); }
       else if (a === 'toggle') { setOpen(openId === e.id ? null : e.id); query = ''; draw(); }
       else if (a === 'start' && e) opts.onStart(e);
+      else if (a === 'stats') showStats(b.getAttribute('data-key'), b);
       else if ((a === 'up' || a === 'down') && e) { var i = L.indexOf(e), j = a === 'up' ? i - 1 : i + 1; L.splice(i, 1); L.splice(j, 0, e); changed(); draw(); }
       else if (a === 'dup' && e) { var c = JSON.parse(JSON.stringify(e)); c.id = M().newEncounter().id; c.name = (e.name + ' (copy)').slice(0, 120); L.splice(L.indexOf(e) + 1, 0, c); changed(); draw(); }
-      else if (a === 'remove' && e) { if (!global.confirm('Remove the encounter "' + e.name + '"?')) return; L.splice(L.indexOf(e), 1); changed(); draw(); }
+      else if (a === 'remove' && e) {
+        // The shared app dialog (JS/fod-ui.js); the browser's own box only if that script is missing.
+        var sure = global.FodUI ? global.FodUI.confirm({ title: 'Remove the encounter "' + e.name + '"?', confirmLabel: 'Remove', danger: true }) : Promise.resolve(global.confirm('Remove the encounter "' + e.name + '"?'));
+        sure.then(function (ok) { if (!ok) return; var Ln = list(), k = Ln.indexOf(e); if (k < 0) return; Ln.splice(k, 1); changed(); draw(); });
+      }
       else if (a === 'add-monster' || a === 'drop-monster') {
         var cur = find(b.closest('[data-enc-id]').getAttribute('data-enc-id'));
         if (a === 'add-monster') {
@@ -128,7 +181,7 @@
     var alive = true;
     Promise.all([global.FogCompendium && global.FogCompendium.ready ? global.FogCompendium.ready() : null, global.FogAudioCatalog && global.FogAudioCatalog.ready ? global.FogAudioCatalog.ready() : null])
       .then(function () { if (alive && host.isConnected && !host.contains(document.activeElement)) draw(); }, function () { /* lists stay empty; typing still works */ });
-    return function () { alive = false; host.removeEventListener('click', onClick); host.removeEventListener('input', onInput); host.removeEventListener('change', onInput); };
+    return function () { alive = false; if (addedStyle) { addedStyle.remove(); addedStyle = null; styleReady = null; } host.removeEventListener('click', onClick); host.removeEventListener('input', onInput); host.removeEventListener('change', onInput); };
   }
 
   global.FogEncounterEditor = { mount: mount, MODE_LABEL: MODE_LABEL };

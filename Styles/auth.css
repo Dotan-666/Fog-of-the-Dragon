@@ -4,7 +4,7 @@
    ========================================================================== */
 
 /* Typography Imports */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 /* Reset & Variables */
 :root {
@@ -30,11 +30,11 @@
 
   /* Fonts */
   --auth-font-heading: 'Cinzel', Georgia, serif;
-  --auth-font-body: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --auth-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Geometry & Shadows */
-  --auth-radius-card: 12px;
-  --auth-radius-input: 8px;
+  --auth-radius-card: 10px; /* DS lg: the sign-in card is a dialog-like panel */
+  --auth-radius-input: 4px; /* DS sm: buttons and inputs */
   --auth-shadow-card: 0 16px 48px rgba(0, 0, 0, 0.75), 0 0 1px 1px rgba(212, 163, 115, 0.08);
   --auth-transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -151,9 +151,7 @@ html, body {
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: 0.04em;
-  background: var(--auth-brand-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--auth-text-primary);
 }
 
 /* Card */
@@ -388,7 +386,7 @@ a.auth-submit {
   width: 100%;
   height: 46px;
   margin-top: 4px;
-  background: linear-gradient(135deg, var(--auth-crimson-primary) 0%, var(--auth-crimson-hover) 100%);
+  background: var(--auth-crimson-primary);
   border: 1px solid var(--fx-border-4);
   border-radius: var(--auth-radius-input);
   color: #ffffff;
@@ -397,13 +395,10 @@ a.auth-submit {
   font-weight: 600;
   cursor: pointer;
   transition: var(--auth-transition);
-  box-shadow: 0 4px 14px var(--fx-shadow-7);
 }
 
 .auth-submit:hover {
-  background: linear-gradient(135deg, var(--auth-crimson-hover) 0%, #b8283b 100%);
-  box-shadow: 0 6px 20px var(--fx-shadow-8);
-  transform: translateY(-1px);
+  background: var(--auth-crimson-hover);
 }
 
 .auth-submit:active {
@@ -634,11 +629,10 @@ a.auth-submit {
   -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 40%, #000 30%, transparent 75%); mask-image: radial-gradient(ellipse 60% 55% at 50% 40%, #000 30%, transparent 75%);
   animation: auth-emerge 2.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .auth-art-fog { position: absolute; width: 70%; height: 40%; left: -10%; bottom: 5%; border-radius: 50%; filter: blur(60px); opacity: 0.45;
-  background: radial-gradient(closest-side, rgba(200, 180, 175, 0.18), transparent); animation: auth-drift 60s ease-in-out infinite alternate; }
-.auth-art-fog-b { left: 30%; bottom: 35%; width: 55%; height: 30%; background: radial-gradient(closest-side, rgba(170, 110, 115, 0.18), transparent); animation-duration: 85s; animation-direction: alternate-reverse; }
+  background: radial-gradient(closest-side, rgba(200, 180, 175, 0.18), transparent); }
+.auth-art-fog-b { left: 30%; bottom: 35%; width: 55%; height: 30%; background: radial-gradient(closest-side, rgba(170, 110, 115, 0.18), transparent); }
 .auth-art-line { display: none; }
 @keyframes auth-emerge { from { opacity: 0; transform: scale(1.04); filter: blur(6px); } }
-@keyframes auth-drift { to { transform: translate(18%, -6%) scale(1.1); } }
 .auth-bg-grid { display: none; }
 :root[data-theme="light"] .auth-art img { opacity: 0.08; filter: saturate(0.6); }
 :root[data-theme="light"] .auth-art-fog { opacity: 0.25; }
@@ -662,12 +656,10 @@ a.auth-submit {
 .auth-card { border-radius: var(--auth-radius-card); animation: auth-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; position: relative; }
 .auth-card::before { content: ''; position: absolute; left: 28px; right: 28px; top: -1px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--auth-crimson-hover), #d4a853, transparent); opacity: 0.85; }
 .auth-input { border-radius: var(--auth-radius-input); }
-.auth-submit, .auth-social { border-radius: 999px; transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s, background-color 0.2s, border-color 0.2s; }
-.auth-submit:hover, .auth-social:hover { transform: translateY(-1px); }
+.auth-submit, .auth-social { border-radius: var(--auth-radius-input); transition: background-color 0.2s, border-color 0.2s; }
 .auth-divider span { letter-spacing: 0.04em; text-transform: lowercase; }
 @media (prefers-reduced-motion: reduce) {
   .auth-art img, .auth-art-fog, .auth-art-line, .auth-card { animation: none; }
-  .auth-submit:hover, .auth-social:hover { transform: none; }
 }
 
 /* ---------- Residents and shapes ---------- */
@@ -676,5 +668,4 @@ a.auth-submit {
 .auth-cr-eyes { left: 24%; bottom: 27%; width: 64px; opacity: 0.85; }
 @supports (corner-shape: bevel) {
   .auth-card { corner-shape: scoop; }
-  .auth-input { corner-shape: bevel round bevel round; }
 }

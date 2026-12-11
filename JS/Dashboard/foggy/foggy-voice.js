@@ -157,7 +157,7 @@
   async function onChunk(b64) {
     if (D.status !== 'listening' || D.busy) return; // one request at a time: a slow answer never piles up
     D.busy = true;
-    var r = await global.FogFoggy.listen({ campaignId: D.campaignId, audio: b64, cues: D.cues.map(function (c) { return { id: c.id, moment: c.moment, when: c.when, keywords: c.keywords }; }), recent: D.policy.recent() });
+    var r = await global.FogFoggy.listen({ campaignId: D.campaignId, audio: b64, cues: D.cues.map(function (c) { return { id: c.id, moment: c.moment, when: c.when, keywords: c.keywords }; }), recent: D.policy.recent(), names: D.names || [] });
     D.busy = false;
     if (D.status !== 'listening') return;
     if (!r.ok) {
@@ -180,7 +180,7 @@
     var cues = (o.cues || []).filter(function (c) { return c.ref || c.when === 'stop'; });
     if (!cues.length) return { ok: false, message: 'Make a music plan for this campaign\'s adventure first (Foggy → Music plan).' };
     if (!global.navigator || !global.navigator.mediaDevices || !global.navigator.mediaDevices.getUserMedia) return { ok: false, message: 'This browser can\'t use a microphone here.' };
-    D.campaignId = o.campaignId; D.cues = cues; D.error = ''; D.log = []; D.last = null;
+    D.campaignId = o.campaignId; D.cues = cues; D.names = (o.names || []).slice(0, 40); D.error = ''; D.log = []; D.last = null;
     D.policy = createPolicy({ cues: cues });
     D.status = 'starting'; emit();
     D.recorder = (global.FogVoiceRecorderFactory || createRecorder)({ chunkMs: o.chunkMs || 8000, onChunk: onChunk });

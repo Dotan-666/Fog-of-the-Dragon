@@ -17,7 +17,7 @@
     return global.FogFoggyUI.mount(host.querySelector('#cw-foggy-root'), {
       scope: 'campaign',
       campaign: { id: ctx.id, name: c.name, adventureId: c.adventureId || null, isDm: ctx.isDm && c.status !== 'archived' },
-      navigate: function (hash) { global.location.href = ctx.dashboardUrl(hash); },
+      navigate: function (hash) { if (ctx.openDashboard) ctx.openDashboard(hash); else global.location.href = ctx.dashboardUrl(hash); },
     });
   }
   global.FogCampaignPages = global.FogCampaignPages || {};

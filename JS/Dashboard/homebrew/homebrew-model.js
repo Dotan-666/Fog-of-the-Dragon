@@ -234,6 +234,8 @@
     data.edition = src.edition === '5e-2014' ? '5e-2014' : '5e-2024';
     data.image = src.image && typeof src.image.path === 'string' && IMAGE_PATH.test(src.image.path) ? { path: src.image.path } : null;
     data.source = src.source && typeof src.source === 'object' && src.source.type === 'marketplace' ? { type: 'marketplace', listingId: line(src.source.listingId, 60), title: line(src.source.title, 120) } : null;
+    // purchased: true for content bought in the Marketplace (read-only), false for free listings; absent on older copies (see isBought).
+    if (data.source && typeof src.source.purchased === 'boolean') data.source.purchased = src.source.purchased;
     if (kind === 'monster' || kind === 'npc') normStatBlock(src, data);
     if (kind === 'npc') {
       ['role', 'appearance', 'motivation', 'voice'].forEach(function (k) { data[k] = line(src[k], 200); });
@@ -412,7 +414,7 @@
       return d[key].map(function (it) { return { name: it.name || 'Unnamed', text: itemText(it, d, dv) }; });
     };
     return {
-      id: e.id || 'draft', hbId: e.id, name: e.name || 'Unnamed', group: e.kind === 'npc' ? 'NPC' : null, source: 'Homebrew',
+      id: e.id || 'draft', hbId: e.id, hbBought: isBought(e), name: e.name || 'Unnamed', group: e.kind === 'npc' ? 'NPC' : null, source: 'Homebrew',
       alignment: d.alignment, size: d.size, type: d.type, typeTags: d.typeTags || null,
       ac: String(d.ac) + (d.acNote ? ' (' + d.acNote + ')' : ''),
       initiative: signed(dv.initMod) + ' (' + (10 + dv.initMod) + ')',
@@ -437,7 +439,7 @@
     var d = e.data;
     var comps = [d.verbal ? 'V' : '', d.somatic ? 'S' : '', d.material ? 'M (' + (d.materials || '…') + ')' : ''].filter(Boolean).join(', ');
     return {
-      id: e.id || 'draft', hbId: e.id, name: e.name || 'Unnamed', level: d.level, school: d.school, classes: d.classes.slice(),
+      id: e.id || 'draft', hbId: e.id, hbBought: isBought(e), name: e.name || 'Unnamed', level: d.level, school: d.school, classes: d.classes.slice(),
       castingTime: d.castingTime + (d.ritual ? ' or Ritual' : ''), ritual: d.ritual, range: d.range, components: comps || 'None',
       duration: (d.concentration && !/^Concentration/i.test(d.duration) ? 'Concentration, up to ' : '') + d.duration, concentration: d.concentration,
       description: d.description, higherLevels: d.higherLevels || null, complete: true,
@@ -486,7 +488,7 @@
     var e = normalize(entry);
     var d = e.data;
     return {
-      id: e.id || 'draft', hbId: e.id, name: e.name || 'Unnamed', source: 'Homebrew',
+      id: e.id || 'draft', hbId: e.id, hbBought: isBought(e), name: e.name || 'Unnamed', source: 'Homebrew',
       baseRace: d.baseRace, size: d.size, speed: d.speed, darkvision: d.darkvision,
       abilityIncreases: d.abilityIncreases, languages: d.languages.slice(),
       traits: d.traits.map(function (t) { return { name: t.name, text: t.text }; }),
@@ -498,7 +500,7 @@
     var e = normalize(entry);
     var d = e.data;
     return {
-      id: e.id || 'draft', hbId: e.id, name: e.name || 'Unnamed', source: 'Homebrew',
+      id: e.id || 'draft', hbId: e.id, hbBought: isBought(e), name: e.name || 'Unnamed', source: 'Homebrew',
       baseClass: d.baseClass, hitDie: d.hitDie,
       savingThrows: d.savingThrows.slice(),
       skillChoices: d.skillChoices,
@@ -510,6 +512,20 @@
       features: d.features.map(function (f) { return { level: f.level, name: f.name, text: f.text }; }),
       description: d.description,
     };
+  }
+
+  /**
+   * True for content bought in the Marketplace: it can be read and used (Monsters & Spells, campaigns) but not edited,
+   * renamed or duplicated. Marked source.purchased by FogMarket.importContent; copies made before that marker existed
+   * count as bought when they came from a Marketplace listing (a uuid id), while the free FOD Originals (ids "fod-…")
+   * and your own entries stay editable.
+   */
+  var LISTING_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function isBought(entry) {
+    var s = entry && entry.data && entry.data.source;
+    if (!s || s.type !== 'marketplace') return false;
+    if (typeof s.purchased === 'boolean') return s.purchased;
+    return LISTING_UUID.test(String(s.listingId || ''));
   }
 
   function duplicate(entry) {
@@ -543,7 +559,7 @@
     BASE_CLASSES: BASE_CLASSES, CLASS_HIT_DICE: CLASS_HIT_DICE, CASTING_ABILITIES: CASTING_ABILITIES, CASTING_TYPES: CASTING_TYPES, BG_FEATS: BG_FEATS,
     newEntry: newEntry, newItem: newItem, normalize: normalize, validate: validate, derive: derive, itemText: itemText,
     toMonster: toMonster, toSpell: toSpell, toRace: toRace, toClass: toClass,
-    subtitle: subtitle, itemLine: itemLine, featLine: featLine, raceLine: raceLine, classLine: classLine, backgroundLine: backgroundLine, duplicate: duplicate, rank: rank,
+    subtitle: subtitle, itemLine: itemLine, featLine: featLine, raceLine: raceLine, classLine: classLine, backgroundLine: backgroundLine, duplicate: duplicate, rank: rank, isBought: isBought,
     artUrl: artUrl, IMAGE_PATH: IMAGE_PATH,
     mod: mod, signed: signed, pbForCr: pbForCr, crValue: crValue, damageExpr: damageExpr, hasStatBlock: function (e) { return e.kind === 'monster' || (e.kind === 'npc' && !!(e.data && e.data.hasStats)); },
   };

@@ -23,7 +23,6 @@
   var FALLBACK = [
     [/^bestiary\/(monster|spell)\//, '#bestiary', 'Monsters & Spells'],
     [/^characters\/[^/]+/, '#characters', 'Characters'],
-    [/^music\/track\//, '#music', 'Music'],
   ];
   var configured = false;
   function setup() {

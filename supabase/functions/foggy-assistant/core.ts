@@ -10,6 +10,12 @@
  *               ids from that inventory (anything else is dropped), and lists what is missing; nothing is opened or changed
  *   recap       (campaign DM) a draft player recap, DM summary, open threads and hooks from the DM's session notes and
  *               encounter results; the DM reviews and edits it, and it is saved only when they choose to
+ *   character   "Create with Foggie": a player character proposal in a fixed shape (or 1–2 follow-up questions) for the
+ *               character creator, which checks every pick against the rules engine. Nothing is saved as a draft.
+ *
+ * Cost: every call is charged in Foggie credits from its real token use (usageMetadata) at the model's price, see
+ * CREDIT_USD / MODEL_PRICES / dailyCredits(). The daily allowance is a cost budget, so a short chat costs 1 credit and a
+ * long chapter several.
  */
 
 export const MAX_BODY_BYTES = 120_000;
@@ -18,7 +24,8 @@ const ctl = /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g;
 export const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(ctl, '').trim().slice(0, max) : '');
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
-export type Action = 'chat' | 'adventure' | 'generate' | 'music_plan' | 'combat' | 'prepare' | 'recap';
+export type Action = 'chat' | 'adventure' | 'generate' | 'music_plan' | 'combat' | 'prepare' | 'recap' | 'character';
+export const ACTIONS: Action[] = ['chat', 'adventure', 'generate', 'music_plan', 'combat', 'prepare', 'recap', 'character'];
 export interface Req {
   action: Action; scope: 'dashboard' | 'campaign'; campaignId: string | null; threadId: string | null; adventureId: string | null;
   message: string; step: string; payload: Record<string, unknown>;
@@ -27,7 +34,8 @@ export interface Req {
 export function validateRequest(body: unknown): { ok: true; req: Req } | { ok: false; error: string } {
   if (!isObj(body)) return { ok: false, error: 'Expected a JSON object.' };
   const action = body.action as Action;
-  if (!['chat', 'adventure', 'generate', 'music_plan', 'combat', 'prepare', 'recap'].includes(action)) return { ok: false, error: 'Unknown action.' };
+  if (!ACTIONS.includes(action)) return { ok: false, error: 'Unknown action.' };
+  if (action === 'character' && body.scope === 'campaign') return { ok: false, error: 'Characters are built in the character creator (standalone Foggie).' };
   if ((action === 'prepare' || action === 'recap') && body.scope !== 'campaign') return { ok: false, error: 'This is for a campaign.' };
   const scope = body.scope === 'campaign' ? 'campaign' : 'dashboard';
   const campaignId = body.campaignId == null ? null : String(body.campaignId);
@@ -38,7 +46,7 @@ export function validateRequest(body: unknown): { ok: true; req: Req } | { ok: f
   const adventureId = body.adventureId == null ? null : String(body.adventureId);
   if (adventureId && !UUID.test(adventureId)) return { ok: false, error: 'Invalid adventure id.' };
   const message = clean(body.message, 4000);
-  if ((action === 'chat' || action === 'generate') && message.length < 2) return { ok: false, error: 'Write a message first.' };
+  if ((action === 'chat' || action === 'generate' || action === 'character') && message.length < 2) return { ok: false, error: 'Write a message first.' };
   const step = clean(body.step, 20);
   if (action === 'adventure' && !['questions', 'outline', 'chapter', 'section'].includes(step)) return { ok: false, error: 'Unknown writing step.' };
   const payload = isObj(body.payload) ? body.payload : {};
@@ -108,8 +116,9 @@ export function chatRequest(history: { role: string; content: string }[], messag
     'Do not turn every message into an artifact. Keep replies focused. Give a short title for the conversation (3–6 words).',
     'Answer with one JSON object: {"intent","reply","title","artifacts","edits"}.',
   ].join(' ');
-  const parts = [contextBlock(ctx), editable.length ? '## Editable content (id: what it is)\n' + editable.join('\n') : '', '## Message\n' + message].filter(Boolean).join('\n\n');
-  return req(system, history.slice(-16), parts, CHAT_SCHEMA);
+  // Bounded input: at most 400 editable entries (~30k characters) and 40k characters of earlier conversation.
+  const parts = [contextBlock(ctx), editable.length ? '## Editable content (id: what it is)\n' + editable.slice(0, 400).join('\n').slice(0, 30_000) : '', '## Message\n' + message].filter(Boolean).join('\n\n');
+  return req(system, trimHistory(history.slice(-16), 40_000), parts, CHAT_SCHEMA);
 }
 
 export interface ChatAnswer { intent: string; reply: string; title: string; artifacts: { kind: string; title: string; summary: string; dmNotes: string; fields: Record<string, string> }[]; edits: { target: string; field: string; newText: string; why: string }[] }
@@ -158,6 +167,10 @@ const OUTLINE_SCHEMA = S({
   sideQuests: ARR(STR), twists: ARR(STR), endings: ARR(STR),
 }, ['title', 'chapters']);
 
+/** Characters of chapter text the server keeps: a brief for a new chapter, or a whole existing chapter to rewrite. */
+export const CHAPTER_BRIEF_MAX = 8_000;
+export const CHAPTER_REWRITE_MAX = 24_000; // ~6k tokens in, and the rewritten chapter still fits the 8,192-token answer
+
 export function adventureRequest(step: string, payload: Record<string, unknown>, ctx: Context, history: { role: string; content: string }[]) {
   const idea = clean(payload.idea, 4000);
   const answers = clean(payload.answers, 4000);
@@ -172,8 +185,10 @@ export function adventureRequest(step: string, payload: Record<string, unknown>,
       history, contextBlock(ctx) + '\n\n## Idea\n' + idea + (answers ? '\n\n## Answers to your questions\n' + answers : '') + (instruction ? '\n\n## Changes requested\n' + instruction : ''), OUTLINE_SCHEMA, 0.85);
   }
   if (step === 'chapter') {
+    // "Rewrite this chapter" (payload.how = 'rewrite') sends the whole existing chapter; a new chapter only needs a brief.
+    const chapterMax = payload.how === 'rewrite' ? CHAPTER_REWRITE_MAX : CHAPTER_BRIEF_MAX;
     return req(base + ' Write the chapter in full: each planned section with read-aloud playerText (what the players see and hear) and dmNotes (secrets, how it works, consequences, DCs, creatures by SRD name). Encounters list creatures and difficulty in fields; NPCs have role, appearance, motivation and voice in fields. Answer with JSON {"title","summary","dmNotes","sections":[...]}.',
-      history, contextBlock(ctx) + '\n\n## Chapter to write\n' + clean(payload.chapter, 8000) + (instruction ? '\n\n## Instructions\n' + instruction : ''),
+      history, contextBlock(ctx) + '\n\n## Chapter to write\n' + clean(payload.chapter, chapterMax) + (instruction ? '\n\n## Instructions\n' + instruction : ''),
       S({ title: STR, summary: STR, dmNotes: STR, sections: ARR(SECTION) }, ['title', 'sections']), 0.85);
   }
   // section: rewrite, expand or regenerate one section
@@ -393,4 +408,112 @@ export function parseRecap(json: unknown) {
     threads: (Array.isArray(d.threads) ? d.threads : []).map((x) => clean(x, 300)).filter(Boolean).slice(0, 15),
     hooks: (Array.isArray(d.hooks) ? d.hooks : []).map((x) => clean(x, 300)).filter(Boolean).slice(0, 15),
   };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Create with Foggie: a player character proposal in a fixed shape (read by JS/Dashboard/characters/guide-ai.js,
+// FogCharacterFoggie.resolve(), which checks every pick against the rules engine). No draft is saved.
+// ---------------------------------------------------------------------------------------------------------------
+export const CHARACTER_FIELDS = ['species', 'speciesOption', 'class', 'subclass', 'features', 'background', 'abilityMethod', 'abilities',
+  'backgroundIncrease', 'skills', 'cantrips', 'spells', 'languages', 'alignment', 'appearance', 'personality', 'backstory'] as const;
+export const CHARACTER_MAX_OUTPUT = 1536; // a full proposal is ~700 tokens
+const CHARACTER_SCHEMA = S({
+  intent: { type: 'STRING', enum: ['question', 'character'] },
+  reply: STR,
+  character: S(Object.fromEntries([['name', STR], ['summary', STR], ...CHARACTER_FIELDS.map((f) => [f, STR])]), ['name', 'species', 'class', 'background']),
+}, ['intent', 'reply']);
+
+export function characterRequest(history: { role: string; content: string }[], message: string) {
+  const system = RULES + ' ' + [
+    'You help a player build a player character for the character creator of the app. The app checks every pick against its rules data and explains anything that is not allowed, so use exact SRD names.',
+    'The message names the rules edition, the character level and the options available; never change the edition or the level.',
+    'If something important is missing, use intent "question" and ask at most 2 short questions in reply.',
+    'Otherwise use intent "character": reply = one or two sentences introducing the character, and fill character with the fields the message asks for (plain strings; "none" when nothing applies). Ability scores are base scores before increases, using the Standard Array or Point Buy only.',
+    'Keep appearance and personality to 1–2 sentences each and the backstory to at most 120 words. Answer with one JSON object {"intent","reply","character"}.',
+  ].join(' ');
+  return req(system, trimHistory(history.slice(-6), 12_000), message, CHARACTER_SCHEMA, 0.8);
+}
+
+export interface CharacterAnswer { intent: 'question' | 'proposal'; reply: string; character: Record<string, string> | null }
+export function parseCharacter(json: unknown): CharacterAnswer | null {
+  const d = parseJson(json);
+  if (!d) return null;
+  const reply = clean(d.reply, 2000);
+  const c = isObj(d.character) ? d.character : null;
+  const character: Record<string, string> = {};
+  if (c) {
+    character.name = clean(c.name, 80).replace(/\n+/g, ' ');
+    character.summary = clean(c.summary, 600);
+    for (const f of CHARACTER_FIELDS) character[f] = clean(c[f], f === 'backstory' ? 2000 : f === 'appearance' || f === 'personality' ? 600 : 400);
+  }
+  const complete = !!(c && character.name && character.species && character.class && character.background);
+  if (complete) return { intent: 'proposal', reply, character };
+  if (!reply) return null;
+  return { intent: 'question', reply, character: null };
+}
+
+/** What is stored as the assistant's message, so a follow-up ("make her an elf instead") sees the last proposal. */
+export function characterMemory(a: CharacterAnswer): string {
+  if (!a.character) return a.reply;
+  return (a.reply + '\nProposed character: ' + JSON.stringify(a.character)).slice(0, 6000);
+}
+
+/** Keeps the most recent turns whose text fits in maxChars (older ones are dropped first). */
+export function trimHistory(history: { role: string; content: string }[], maxChars: number) {
+  const out: { role: string; content: string }[] = [];
+  let used = 0;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const len = String(history[i].content || '').length;
+    if (used + len > maxChars) break;
+    used += len;
+    out.unshift(history[i]);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Cost: Foggie credits
+// ---------------------------------------------------------------------------------------------------------------
+/** One Foggie credit = this much Gemini spend (US$). 1 credit ≈ a short chat or one character proposal. */
+export const CREDIT_USD = 0.0005;
+/**
+ * Paid-tier Gemini prices in US$ per 1M tokens (input, output incl. thinking), from ai.google.dev pricing, 2026-12.
+ * A model that is not listed is charged at UNKNOWN_PRICE, so switching GEMINI_MODEL can never make calls cheaper on paper.
+ */
+export const MODEL_PRICES: Record<string, { input: number; output: number }> = {
+  'gemini-2.5-flash-lite': { input: 0.10, output: 0.40 },
+  'gemini-3.1-flash-lite': { input: 0.25, output: 1.50 },
+  'gemini-3.5-flash-lite': { input: 0.30, output: 2.50 },
+};
+export const UNKNOWN_PRICE = { input: 2.50, output: 15.00 };
+export function priceOf(model: string) { return MODEL_PRICES[String(model || '').replace(/^models\//, '').replace(/-(latest|preview.*|\d{3})$/, '')] || UNKNOWN_PRICE; }
+export function costUsd(model: string, inputTokens: number, outputTokens: number): number {
+  const p = priceOf(model);
+  return (Math.max(0, inputTokens) * p.input + Math.max(0, outputTokens) * p.output) / 1_000_000;
+}
+export function creditsFor(usd: number): number { return Math.max(1, Math.ceil(usd / CREDIT_USD - 1e-9)); }
+/** Tokens counted by Gemini (usageMetadata); null when the answer has none. */
+export function usageOf(json: unknown): { input: number; output: number } | null {
+  const u = (json as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } } | null)?.usageMetadata;
+  if (!u || typeof u.promptTokenCount !== 'number') return null;
+  return { input: u.promptTokenCount, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) };
+}
+/** A safe upper estimate of a request's input tokens (about 3 characters per token; real English is ~4). */
+export function estimateInputTokens(body: Record<string, unknown>): number { return Math.ceil(JSON.stringify(body).length / 3); }
+/** Max output tokens per action (passed to callGemini). */
+export function maxOutputFor(action: Action): number { return action === 'adventure' ? 8192 : action === 'character' ? CHARACTER_MAX_OUTPUT : 4096; }
+
+/**
+ * Daily Foggie credits per plan tier. Budget: worst-case Gemini spend at most ~18% of the plan's yearly-billed monthly
+ * price when every credit is used every day (Adventurer $39.99/yr → 40 credits = $0.60/month; Dungeon Master $59.99/yr →
+ * 60 credits = $0.90/month). Demo-checkout plans cost the owner real credit and bring no revenue, so they get less.
+ * Overridable with FOGGY_DAILY_CREDITS_FOGGIE / _FOGGIE_PLUS / _DEMO / _DEMO_PLUS.
+ */
+export function dailyCredits(tier: string | null, demo = false, env: Record<string, string | undefined> = {}): number {
+  const n = (v: string | undefined, d: number) => { const x = Number(v); return v != null && v !== '' && Number.isInteger(x) && x >= 0 && x <= 100000 ? x : d; };
+  if (demo && tier === 'foggie_plus') return n(env.FOGGY_DAILY_CREDITS_DEMO_PLUS, 20);
+  if (demo && tier === 'foggie') return n(env.FOGGY_DAILY_CREDITS_DEMO, 10);
+  if (tier === 'foggie_plus') return n(env.FOGGY_DAILY_CREDITS_FOGGIE_PLUS, 60);
+  if (tier === 'foggie') return n(env.FOGGY_DAILY_CREDITS_FOGGIE, 40);
+  return 0;
 }

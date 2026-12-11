@@ -173,13 +173,16 @@
       canvas.setPointerCapture(e.pointerId);
 
       if (state.tool === 'text') {
-        var text = global.prompt('Enter text:');
-        if (text) {
+        state.drawing = false;
+        var ask = global.FogCampaignUI && global.FogCampaignUI.prompt
+          ? global.FogCampaignUI.prompt({ title: 'Add text', label: 'Text on the map', confirmLabel: 'Add' })
+          : Promise.resolve(global.prompt('Enter text:'));
+        ask.then(function (text) {
+          if (!text) return;
           state.objects.push({ type: 'text', text: text, x: pos[0], y: pos[1], color: state.color, size: state.size });
           state.undone = [];
           redraw();
-        }
-        state.drawing = false;
+        });
         return;
       }
 
@@ -235,9 +238,11 @@
         return;
       }
       if (e.target.closest('[data-md-clear]')) {
-        if (state.objects.length && global.confirm('Clear everything?')) {
-          state.objects = []; state.undone = []; redraw();
-        }
+        if (!state.objects.length) return;
+        (global.FogCampaignUI ? global.FogCampaignUI.confirm({ title: 'Clear the drawing?', message: 'Everything drawn on the map is removed.', confirmLabel: 'Clear', danger: true })
+          : Promise.resolve(global.confirm('Clear everything?'))).then(function (ok) {
+          if (ok) { state.objects = []; state.undone = []; redraw(); }
+        });
         return;
       }
       if (e.target.closest('[data-md-bg]')) {

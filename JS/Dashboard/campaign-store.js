@@ -139,7 +139,6 @@
     var max = plan().maxPeople;
     if (!(players >= 1)) return 'At least 1 person (the DM) is required.';
     if (players > max) return 'Your ' + plan().name + ' plan allows up to ' + max + ' people per campaign, including the DM.';
-    if (['public', 'private'].indexOf(data.privacy) < 0) return 'Choose who can see the campaign.';
     return null;
   }
 
@@ -150,7 +149,7 @@
       content_source: data.source === 'existing' ? 'existing' : 'homebrew',
       starting_level: Number(data.startingLevel),
       required_players: Number(data.requiredPlayers),
-      visibility: data.privacy,
+      visibility: 'private', // every campaign is private: players join with the invite code (owner, 2026-12-06)
     };
   }
   // The edition is only sent when it isn't the default, so creating a 2024 campaign also works before the editions
@@ -220,6 +219,16 @@
     if (err) return { ok: false, message: err };
     if (Number(merged.requiredPlayers) < c.memberCount) return { ok: false, message: c.memberCount + ' people are already in this campaign; the number needed can\'t be lower than that.' };
     var row = toRow(merged);
+    // The rules edition is sent only when it changes. The database refuses a change once any character has been set in
+    // the campaign (20261126120000_rules_editions.sql); the same rule is checked here for a clear message.
+    if (patch.rulesEdition !== undefined && global.FogEditions) {
+      var ed = global.FogEditions.normalize(patch.rulesEdition);
+      if (ed !== c.rulesEdition) {
+        if (!global.FogEditions.isAvailable(ed)) return { ok: false, message: 'That rules edition isn\'t available yet.' };
+        if ((c.roster || []).some(function (m) { return m.character; })) return { ok: false, message: 'The rules edition can\'t change after characters have joined the campaign.' };
+        row.rules_edition = ed;
+      }
+    }
     if (patch.coverDataUrl === null) {
       row.image_url = null;
       await removeCovers(id, null);

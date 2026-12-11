@@ -1,0 +1,402 @@
+/*
+ * Combat (Campaign SPA, #combat): the "Live table" working surface (Tier 0: dense, no ornament, no ambient motion).
+ * The setup checklist (one column of numbered steps with their state in words, a summary line and one Start).
+ * One bar (round, whose turn, every control in sight: Undo, Previous, Pause, Map, End combat, Next turn), the encounter's
+ * settings row, one strip (the turn order, then "Add creature"), one turn card with three steps (action → target → roll),
+ * a creature's tools when its name is opened, the floating map (a side panel from 1280px), the result of a finished fight
+ * and the folded log.
+ * Loaded only by the combat route (JS/Campaign/campaign-routes.js). Colours come from the theme variables (--cw-*, --fog-*),
+ * so Light and Dark Mode follow theme.css.
+ */
+
+.cw-combat { --cf-gap: 1rem; --cf-radius: 14px; }
+.cw-combat #cb-body { display: grid; gap: var(--cf-gap); }
+.cw-combat #cb-body > * { min-width: 0; }
+.cw-combat #cb-body > *:empty { display: none; }
+
+.cf-eyebrow { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-accent-text); }
+.cf-hint { margin: 0; font-size: 0.82rem; color: var(--cw-muted); }
+.cf-note { margin: 0.4rem 0 0; padding: 0.65rem 0.85rem; border-left: 3px solid var(--cw-border); color: var(--cw-text); font-size: 0.92rem; }
+.cf-note.is-soon { border-left-color: var(--fog-brass, var(--cw-warn)); }
+.cf-subhead { display: block; margin: 0 0 0.45rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-muted); }
+.cf-kind { display: block; font-size: 0.82rem; color: var(--cw-muted); }
+.cf-kind a { color: var(--cw-accent-text); }
+.cf-x { flex: none; width: 2.1rem; height: 2.1rem; border: 1px solid var(--cw-border); border-radius: 50%; background: none; color: var(--cw-muted); font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.cf-x:hover, .cf-x:focus-visible { color: var(--cw-text); border-color: var(--cw-accent); outline: none; }
+
+/* ---- the bar ------------------------------------------------------------------------------------------------------ */
+.cf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1.1rem; padding: 0.75rem 1rem; border: 1px solid var(--cw-border); border-left: 3px solid var(--cw-accent); border-radius: var(--fod-radius-lg, 10px); background: var(--cw-surface); }
+.cf-bar.is-mine { border-color: color-mix(in srgb, var(--cw-accent) 60%, var(--cw-border)); }
+.cf-bar.is-paused { border-style: dashed; }
+.cf-round { display: grid; justify-items: center; min-width: 3.4rem; padding-right: 1.1rem; border-right: 1px solid var(--cw-border); }
+.cf-round span { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cw-muted); }
+.cf-round strong { font-family: var(--fod-font-display); font-size: 1.9rem; line-height: 1; color: var(--fog-brass, var(--cw-accent-text)); }
+.cf-now { flex: 1 1 12rem; min-width: 12rem; display: grid; gap: 0.1rem; }
+.cf-now-name { font-family: var(--fod-font-display); font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.15; color: var(--cw-text); overflow-wrap: break-word; }
+.cf-next { font-size: 0.85rem; color: var(--cw-muted); }
+.cf-bar-tools { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+.cf-bar-tools .cw-nextbtn { min-height: 2.5rem; padding-inline: 1.2rem; font-size: 0.98rem; }
+.cf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 1rem; margin-top: 0.15rem; font-size: 0.8rem; }
+.cf-meta-link { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--cw-accent-text); font-size: 0.8rem; }
+.cf-meta .cf-ico { width: 0.95em; height: 0.95em; }
+
+/* icons inside buttons (an icon never stands alone on a destructive button: it always has its word) */
+.cf-ico { width: 1.05em; height: 1.05em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cf-ibtn { display: inline-flex; align-items: center; gap: 0.4rem; }
+.cf-ibtn[aria-pressed="true"] { border-color: var(--cw-accent); color: var(--cw-accent-text); background: var(--fod-accent-soft, color-mix(in srgb, var(--cw-accent) 14%, transparent)); }
+
+/* the encounter's settings: where the party plays, who plays the monsters (in sight during the fight, no menu) */
+.cf-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.4rem; padding: 0 0.2rem; }
+.cf-setting { display: inline-flex; align-items: center; gap: 0.6rem; }
+.cf-setting-l { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-muted); }
+.cf-settings .cf-seg-btn { min-height: 2rem; padding: 0.2rem 0.75rem; font-size: 0.82rem; }
+.cf-modes.is-compact { grid-auto-columns: auto; }
+.cf-modes.is-compact .cf-mode.cw-modebtn { flex-direction: row; align-items: center; min-height: 2rem; padding: 0.2rem 0.75rem; font-size: 0.82rem; }
+.cf-modes.is-compact .cf-mode-name { font-weight: 600; }
+
+/* who plays the monsters */
+.cf-modes { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.cf-mode.cw-modebtn { flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.55rem 0.9rem; text-align: left; }
+.cf-mode-name { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--cw-text); font-weight: 700; }
+.cf-mode.is-on .cf-mode-name { color: #fff; }
+.cf-mode-sub { font-size: 0.75rem; font-weight: 500; color: var(--cw-muted); }
+.cf-mode.is-on .cf-mode-sub { color: rgba(255, 255, 255, 0.82); }
+
+/* ---- the strip: the turn order ------------------------------------------------------------------------------------- */
+.cf-strip ol { list-style: none; margin: 0; padding: 0.15rem 0.1rem 0.35rem; display: flex; gap: 0.45rem; overflow-x: auto; scrollbar-width: thin; }
+.cf-chip { flex: none; }
+.cf-chip > button, .cf-chip > .cf-chip-in { position: relative; display: grid; gap: 0.3rem; min-width: 7.5rem; max-width: 11rem; padding: 0.5rem 0.75rem 0.55rem; border: 1px solid var(--cw-border); border-radius: 10px; background: var(--cw-surface); color: var(--cw-text); font: inherit; text-align: left; }
+.cf-chip > button { cursor: pointer; }
+.cf-chip > button:hover, .cf-chip > button:focus-visible { border-color: color-mix(in srgb, var(--cw-accent) 55%, var(--cw-border)); outline: none; }
+.cf-chip-name { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-chip-sub { font-size: 0.72rem; color: var(--cw-muted); }
+.cf-chip.is-foe .cf-chip-name::before { content: ''; display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.4rem; border-radius: 2px; background: color-mix(in srgb, var(--cw-accent) 75%, transparent); transform: rotate(45deg) translateY(-0.1rem); }
+.cf-chip.is-now > button, .cf-chip.is-now > .cf-chip-in { border-color: var(--cw-accent); background: color-mix(in srgb, var(--cw-accent) 18%, var(--cw-surface)); box-shadow: 0 0 0 1px var(--cw-accent) inset; }
+.cf-chip.is-now > *::after { content: 'Now'; position: absolute; top: -0.55rem; right: 0.5rem; padding: 0 0.4rem; border-radius: 99px; background: var(--cw-accent); color: #fff; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.1rem; }
+.cf-chip.is-next > *::after { content: 'Next'; position: absolute; top: -0.55rem; right: 0.5rem; padding: 0 0.4rem; border-radius: 99px; background: var(--cw-surface-2); border: 1px solid var(--cw-border); color: var(--cw-muted); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1rem; }
+.cf-chip.is-open > button { border-color: var(--fog-brass, var(--cw-accent-text)); }
+.cf-chip.is-out { opacity: 0.45; }
+.cf-chip.is-out .cf-chip-name { text-decoration: line-through; }
+.cf-chip.is-hidden > * { border-style: dashed; }
+.cf-chip.is-mine .cf-chip-name { color: var(--cw-accent-text); }
+.cf-chip-dot { position: absolute; top: 0.45rem; right: 0.45rem; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--fog-arcane, var(--cw-warn)); }
+.cf-chip.is-now .cf-chip-dot, .cf-chip.is-next .cf-chip-dot { top: auto; bottom: 0.45rem; }
+.cf-chip.is-add > button { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; height: 100%; min-height: 2.6rem; border-style: dashed; color: var(--cw-muted); font-size: 0.84rem; font-weight: 600; }
+.cf-chip.is-add > button:hover, .cf-chip.is-add > button[aria-expanded="true"] { color: var(--cw-text); }
+
+.cf-life { display: block; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--cw-border) 80%, transparent); overflow: hidden; }
+.cf-life i { display: block; height: 100%; border-radius: inherit; background: var(--cw-ok); transition: width 0.5s var(--fog-ease, ease); }
+.cf-life i.is-low { background: var(--fog-brass, #c99a3b); }
+.cf-life i.is-crit { background: var(--cw-warn); }
+
+/* ---- the turn card ------------------------------------------------------------------------------------------------- */
+.cf-turn { padding: 1.15rem 1.3rem 1.2rem; border: 1px solid var(--cw-border); border-radius: var(--cf-radius); background: var(--cw-surface); box-shadow: 0 14px 34px -24px rgba(0, 0, 0, 0.7); }
+.cf-turn.is-mine { border-color: color-mix(in srgb, var(--cw-accent) 55%, var(--cw-border)); }
+.cf-turn.is-empty, .cf-turn.is-waiting { box-shadow: none; }
+.cf-turn-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-bottom: 0.85rem; border-bottom: 1px solid var(--cw-border); }
+.cf-who { min-width: 0; }
+.cf-name { margin: 0.1rem 0 0.15rem; font-family: var(--fod-font-display); font-size: clamp(1.25rem, 2.6vw, 1.7rem); line-height: 1.15; color: var(--cw-text); overflow-wrap: anywhere; }
+.cf-name-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--cw-accent) 45%, transparent); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+.cf-name-btn:hover, .cf-name-btn:focus-visible { text-decoration-color: var(--cw-accent); outline: none; }
+.cf-vitals { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+.cf-hp { display: inline-flex; align-items: baseline; gap: 0.3rem; font-variant-numeric: tabular-nums; }
+.cf-hp strong { font-family: var(--fod-font-display); font-size: 1.45rem; line-height: 1; color: var(--cw-text); }
+.cf-hp > span { font-size: 0.82rem; color: var(--cw-muted); }
+.cf-vitals .cw-hpbar { width: 7.5rem; }
+.cf-conds { margin-top: 0.7rem; }
+.cf-turn .cw-stags, .cf-turn .cw-deathbox, .cf-turn .cw-advice, .cf-turn .cw-autorun { margin-top: 0.75rem; }
+
+/* the three steps: a numbered line, not nested boxes */
+.cf-steps { display: grid; margin-top: 0.9rem; }
+.cf-step { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.85rem; position: relative; padding-bottom: 1.05rem; }
+.cf-step:last-child { padding-bottom: 0; }
+.cf-step:not(:last-child)::before { content: ''; position: absolute; left: calc(1rem - 1px); top: 2.1rem; bottom: 0.2rem; width: 2px; background: var(--cw-border); }
+.cf-step.is-done:not(:last-child)::before { background: color-mix(in srgb, var(--cw-accent) 55%, var(--cw-border)); }
+.cf-step-n { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; border: 1px solid var(--cw-border); background: var(--cw-surface-2); color: var(--cw-muted); font-weight: 800; font-size: 0.9rem; }
+.cf-step.is-now .cf-step-n { border-color: var(--cw-accent); background: var(--cw-accent); color: #fff; }
+.cf-step.is-done .cf-step-n { border-color: color-mix(in srgb, var(--cw-accent) 55%, var(--cw-border)); color: var(--cw-accent-text); }
+.cf-step-body { min-width: 0; display: grid; gap: 0.55rem; align-content: start; }
+.cf-step-title { margin: 0.3rem 0 0; font-size: 0.98rem; font-weight: 700; color: var(--cw-text); }
+.cf-step.is-later .cf-step-title { color: var(--cw-muted); font-weight: 600; }
+
+/* step 1: actions */
+.cf-acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.5rem; }
+.cf-act { position: relative; display: grid; gap: 0.15rem; min-height: 3.6rem; padding: 0.6rem 0.8rem 0.6rem 0.95rem; border: 1px solid var(--cw-border); border-left: 3px solid color-mix(in srgb, var(--cw-accent) 70%, var(--cw-border)); border-radius: 10px; background: var(--cw-surface-2); color: var(--cw-text); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background-color 0.15s, transform 0.15s var(--fog-ease, ease); }
+.cf-act.is-save { border-left-color: color-mix(in srgb, var(--fog-arcane, var(--cw-warn)) 75%, var(--cw-border)); }
+.cf-act strong { font-size: 0.98rem; }
+.cf-act > span { font-size: 0.78rem; color: var(--cw-muted); }
+.cf-act:hover:not(:disabled), .cf-act:focus-visible { border-color: var(--cw-accent); outline: none; }
+.cf-act.is-on { border-color: var(--cw-accent); background: color-mix(in srgb, var(--cw-accent) 20%, var(--cw-surface-2)); box-shadow: 0 0 0 1px var(--cw-accent) inset; }
+.cf-act.is-spent { opacity: 0.6; }
+.cf-act:disabled { opacity: 0.5; cursor: not-allowed; }
+.cf-tag { justify-self: start; margin-top: 0.15rem; padding: 0 0.4rem; border: 1px solid var(--cw-border); border-radius: 99px; font-size: 0.68rem; font-style: normal; font-weight: 700; color: var(--cw-muted); }
+.cf-act-tools { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
+.cf-more > summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--cw-accent-text); }
+.cf-more[open] > summary { margin-bottom: 0.45rem; }
+.cf-more ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.4rem; font-size: 0.85rem; }
+
+/* step 2: targets */
+.cf-targets { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.cf-target { display: grid; gap: 0.3rem; min-width: 8.5rem; max-width: 14rem; padding: 0.55rem 0.8rem; border: 1px solid var(--cw-border); border-radius: 10px; background: var(--cw-surface-2); color: var(--cw-text); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.cf-target:hover, .cf-target:focus-visible { border-color: var(--cw-accent); outline: none; }
+.cf-target.is-on { border-color: var(--cw-accent); background: color-mix(in srgb, var(--cw-accent) 20%, var(--cw-surface-2)); box-shadow: 0 0 0 1px var(--cw-accent) inset; }
+.cf-target.is-dying { border-style: dashed; }
+.cf-target-name { font-weight: 600; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-target-sub { font-size: 0.72rem; color: var(--cw-muted); }
+.cf-targets.is-own .cf-target { background: none; }
+
+/* step 3: do it */
+.cf-seg { display: inline-flex; border: 1px solid var(--cw-border); border-radius: 10px; overflow: hidden; background: var(--cw-surface-2); justify-self: start; }
+.cf-seg-btn { min-height: 2.3rem; padding: 0.35rem 0.85rem; border: 0; background: none; color: var(--cw-muted); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.cf-seg-btn + .cf-seg-btn { border-left: 1px solid var(--cw-border); }
+.cf-seg-btn:hover { color: var(--cw-text); }
+.cf-seg-btn.is-on { background: var(--cw-accent); color: #fff; }
+.cf-seg-btn:focus-visible { outline: 2px solid var(--cw-accent-text); outline-offset: -2px; }
+.cf-seg.is-small .cf-seg-btn { min-height: 2rem; padding: 0.2rem 0.7rem; }
+.cf-condopt { font-size: 0.88rem; }
+.cf-go { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.1rem; }
+.cf-go-btn { min-height: 2.9rem; padding-inline: 1.6rem; font-size: 1.02rem; }
+.cf-table { display: grid; gap: 0.5rem; padding: 0.75rem 0.9rem; border-left: 2px solid var(--cw-border); }
+.cf-tablerow { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.8rem; }
+.cf-tablerow.is-sub { padding-left: 0.6rem; font-size: 0.88rem; }
+.cf-tablename { min-width: 9rem; font-weight: 600; font-size: 0.9rem; }
+.cf-field { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--cw-muted); }
+.cf-field .cw-num { width: 5rem; }
+.cf-total { font-size: 0.92rem; }
+.cf-total strong { font-size: 1.1rem; color: var(--cw-text); }
+
+/* the result of the last action */
+.cf-result { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding: 0.75rem 0.95rem; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--fog-brass, var(--cw-accent-text)) 45%, var(--cw-border)); background: color-mix(in srgb, var(--fog-brass, var(--cw-accent-text)) 9%, var(--cw-surface)); animation: cf-in var(--fod-dur-base, 0.22s) var(--fod-ease-enter, ease); }
+.cf-result ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; font-size: 0.92rem; }
+.cf-result li:first-child { font-weight: 600; }
+@keyframes cf-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cf-result, .cf-final { animation: none; } .cf-act, .cf-life i { transition: none; } }
+
+.cf-turn-foot { display: flex; justify-content: flex-end; margin-top: 1.05rem; padding-top: 0.9rem; border-top: 1px solid var(--cw-border); }
+.cf-end { min-height: 2.6rem; padding-inline: 1.3rem; }
+.cf-manual { margin-top: 0.9rem; }
+.cf-manual-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.4rem; }
+.cf-guide { margin-top: 0.9rem; }
+.cf-foot-note { text-align: center; }
+
+/* ---- a creature's tools, reinforcements ----------------------------------------------------------------------------- */
+.cf-inspect, .cf-addmid { padding: 1rem 1.15rem; border: 1px solid color-mix(in srgb, var(--fog-brass, var(--cw-accent-text)) 40%, var(--cw-border)); border-radius: var(--cf-radius); background: var(--cw-surface-2); display: grid; gap: 0.75rem; }
+.cf-inspect-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.cf-inspect-head .cf-name { font-size: 1.2rem; }
+.cf-inspect-head .cf-kind { display: flex; flex-wrap: wrap; gap: 0 0.6rem; }
+.cf-inspect-body { display: grid; gap: 0.65rem; }
+.cf-hpquick { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.cf-hpquick .cw-num { width: 5.5rem; }
+.cf-inspect-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--cw-border); }
+.cf-field.is-inline .cw-num { width: 4.5rem; }
+.cf-addmid .cw-field { display: grid; gap: 0.3rem; }
+.cf-addparty { justify-self: start; }
+
+/* ---- set up: one column, a numbered checklist (1 Party, 2 Monsters, 3 How you play, 4 Initiative, 5 Map), then Start --- */
+.cf-setup { display: grid; gap: 1rem; padding: 1.1rem 1.25rem 1.2rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-md, 6px); background: var(--cw-surface); }
+.cf-setup-head { display: grid; gap: 0.15rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--cw-border); }
+.cf-setup-title { margin: 0.1rem 0 0.2rem; font-family: var(--fod-font-display); font-size: 1.45rem; color: var(--cw-text); overflow-wrap: anywhere; }
+.cf-setup .cf-eyebrow { font-size: 0.75rem; }
+/* controls in the setup: 4px corners; a chosen option is outlined, so Start stays the one crimson button */
+.cf-setup .cw-num, .cf-setup .cw-mini-btn, .cf-setup .form-control, .cf-setup .cw-select, .cf-setup .cf-seg, .cf-setup .cw-turnmodes { border-radius: var(--fod-radius-sm, 4px); }
+.cf-setup .cw-picker-list li { border-radius: var(--fod-radius-md, 6px); }
+.cf-setup .cf-seg-btn.is-on, .cf-setup .cw-modebtn.is-on { background: color-mix(in srgb, var(--cw-accent) 16%, transparent); color: var(--cw-accent-text); box-shadow: inset 0 0 0 1px var(--cw-accent); }
+.cf-setup .cf-mode.is-on .cf-mode-name { color: var(--cw-text); }
+.cf-setup .cf-mode.is-on .cf-mode-sub { color: var(--cw-muted); }
+.cf-setup .cw-modebtn.is-on .cw-plan-tag { color: var(--cw-accent-text); border-color: currentColor; }
+
+.cf-checklist { list-style: none; margin: 0; padding: 0; display: grid; }
+.cf-cstep { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.85rem; padding-bottom: 1.35rem; }
+.cf-cstep:last-child { padding-bottom: 0.2rem; }
+.cf-cstep:not(:last-child)::before { content: ''; position: absolute; left: calc(1rem - 1px); top: 2.25rem; bottom: 0.3rem; width: 2px; background: var(--cw-border); }
+.cf-cstep-n { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; border: 1px solid var(--cw-border); background: var(--cw-surface-2); color: var(--cw-muted); font-weight: 800; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.cf-cstep.is-done .cf-cstep-n { border-color: color-mix(in srgb, var(--fod-success, var(--cw-ok)) 65%, var(--cw-border)); color: var(--fod-success, var(--cw-ok)); }
+.cf-cstep.is-todo .cf-cstep-n { border: 2px solid var(--fod-warning, var(--cw-warn)); color: var(--fod-warning, var(--cw-warn)); }
+.cf-cstep-body { min-width: 0; display: grid; gap: 0.6rem; align-content: start; }
+.cf-cstep-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; min-height: 2rem; }
+.cf-cstep-title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--cw-text); }
+/* the state in words: Done / Needs attention / Optional (colour only repeats it) */
+.cf-cstate { display: inline-block; padding: 0.05rem 0.5rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-xs, 2px); font-size: 0.75rem; font-weight: 700; line-height: 1.5; color: var(--cw-muted); }
+.cf-cstate-t { font-weight: 500; }
+.cf-cstate.is-done { color: var(--fod-success, var(--cw-ok)); border-color: color-mix(in srgb, var(--fod-success, var(--cw-ok)) 50%, transparent); }
+.cf-cstate.is-todo { color: var(--fod-warning, var(--cw-warn)); border-color: color-mix(in srgb, var(--fod-warning, var(--cw-warn)) 55%, transparent); background: var(--fod-warning-soft, transparent); }
+
+/* 1. the party: one toggle per character */
+.cf-toggles { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.cf-toggle { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; max-width: 100%; padding: 0.35rem 0.85rem 0.35rem 0.65rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-sm, 4px); background: var(--cw-surface-2); color: var(--cw-text); font: inherit; text-align: left; cursor: pointer; }
+.cf-toggle:hover:not(:disabled) { border-color: color-mix(in srgb, var(--cw-accent) 60%, var(--cw-border)); }
+.cf-toggle:focus-visible { outline: 2px solid var(--cw-accent-text); outline-offset: 1px; }
+.cf-toggle:disabled { cursor: default; opacity: 0.7; }
+.cf-toggle.is-on { border-color: color-mix(in srgb, var(--cw-accent) 60%, var(--cw-border)); }
+.cf-toggle-box { flex: none; display: grid; place-items: center; width: 1.05rem; height: 1.05rem; border: 1.5px solid var(--cw-muted); border-radius: var(--fod-radius-xs, 2px); }
+.cf-toggle.is-on .cf-toggle-box { border-color: var(--cw-accent); background: var(--cw-accent); }
+.cf-toggle.is-on .cf-toggle-box::after { content: ''; width: 0.3rem; height: 0.55rem; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.cf-toggle-t { display: grid; min-width: 0; line-height: 1.25; }
+.cf-toggle-t strong { font-size: 0.9rem; overflow-wrap: anywhere; }
+.cf-toggle-t span { font-size: 0.75rem; color: var(--cw-muted); }
+
+/* 2. the monsters, grouped by stat block */
+.cf-groups { list-style: none; margin: 0; padding: 0; display: grid; }
+.cf-group { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0; border-bottom: 1px solid color-mix(in srgb, var(--cw-border) 70%, transparent); }
+.cf-group:last-child { border-bottom: 0; }
+.cf-group-n { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; color: var(--cw-text); }
+.cf-group-who { min-width: 0; }
+.cf-group-who strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-group-tools { display: inline-flex; gap: 0.3rem; }
+.cf-group-tools .cw-mini-btn { min-width: 2.25rem; min-height: 2.25rem; font-size: 1rem; line-height: 1; }
+.cf-addmon[open] { display: grid; gap: 0.55rem; }
+.cf-addmon .cw-field { display: grid; gap: 0.3rem; }
+.cf-cstep-body .cf-hint a { color: var(--cw-accent-text); }
+
+/* 3. how you play */
+.cf-howrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.9rem; }
+.cf-howl { min-width: 11.5rem; font-size: 0.86rem; color: var(--cw-muted); }
+.cf-cstep-body .cw-locknote { margin: 0; }
+
+/* 4. initiative */
+.cf-initools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; }
+.cf-srows { list-style: none; margin: 0; padding: 0; display: grid; }
+.cf-srow { display: grid; grid-template-columns: 4.2rem auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0; border-bottom: 1px solid color-mix(in srgb, var(--cw-border) 70%, transparent); }
+.cf-srow:last-child { border-bottom: 0; }
+.cf-ini { width: 100%; text-align: center; font-weight: 700; }
+.cf-ini.is-missing { border-style: dashed; border-color: var(--fod-warning, var(--cw-warn)); }
+.cf-srow-who { min-width: 0; }
+.cf-srow-who strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-miss { color: var(--fod-warning, var(--cw-warn)); font-weight: 600; }
+.cf-miss-line { margin: 0; padding: 0.45rem 0.7rem; border-left: 3px solid var(--fod-warning, var(--cw-warn)); background: var(--fod-warning-soft, transparent); font-size: 0.86rem; color: var(--cw-text); }
+
+/* the summary and the one Start */
+.cf-setup-go { display: grid; gap: 0.6rem; padding-top: 1rem; border-top: 1px solid var(--cw-border); }
+.cf-setup-sum { margin: 0; font-weight: 600; color: var(--cw-text); font-variant-numeric: tabular-nums; }
+.cf-setup-start { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.cf-start { min-height: 2.9rem; padding-inline: 1.8rem; font-size: 1.05rem; }
+.cf-setup-links { display: inline-flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+
+/* ---- the log --------------------------------------------------------------------------------------------------------- */
+.cf-log { padding: 0.7rem 1rem; border: 1px solid var(--cw-border); border-radius: var(--cf-radius); background: var(--cw-surface); }
+.cf-log > summary { display: flex; align-items: baseline; gap: 0.8rem; cursor: pointer; list-style: none; }
+.cf-log > summary::-webkit-details-marker { display: none; }
+.cf-log > summary::before { content: ''; flex: none; width: 0.45em; height: 0.45em; border-right: 2px solid var(--cw-muted); border-bottom: 2px solid var(--cw-muted); transform: rotate(-45deg); transition: transform 0.2s; }
+.cf-log[open] > summary::before { transform: rotate(45deg); }
+.cf-log-t { flex: none; font-weight: 700; font-size: 0.9rem; }
+.cf-log-last { min-width: 0; font-size: 0.85rem; color: var(--cw-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-log[open] .cf-log-last { visibility: hidden; }
+.cf-log ol { margin: 0.2rem 0 0.4rem; padding-left: 1.2rem; display: grid; gap: 0.2rem; font-size: 0.86rem; }
+.cf-log li.is-auto { color: var(--cw-accent-text); }
+
+/* ---- phones ---------------------------------------------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  .cf-bar { flex-wrap: wrap; gap: 0.7rem; padding: 0.75rem 0.85rem; }
+  .cf-round { min-width: 2.8rem; padding-right: 0.7rem; }
+  .cf-round strong { font-size: 1.5rem; }
+  .cf-bar-tools { width: 100%; justify-content: stretch; }
+  .cf-bar-tools > .btn { flex: 1 1 auto; justify-content: center; }
+  .cf-bar-tools .cw-nextbtn { flex: 1 1 100%; order: 9; }
+  .cf-settings { gap: 0.5rem 1rem; }
+  .cf-setting { flex-wrap: wrap; width: 100%; }
+  .cf-setting > .cf-seg, .cf-setting > .cf-modes { flex: 1 1 100%; }
+  .cf-setting > .cf-seg .cf-seg-btn { flex: 1 1 0; }
+  .cf-turn { padding: 0.95rem 0.9rem 1rem; }
+  .cf-step { grid-template-columns: 1.7rem minmax(0, 1fr); gap: 0.65rem; }
+  .cf-step-n { width: 1.7rem; height: 1.7rem; font-size: 0.8rem; }
+  .cf-step:not(:last-child)::before { left: calc(0.85rem - 1px); top: 1.8rem; }
+  .cf-acts { grid-template-columns: 1fr; }
+  .cf-target { min-width: 0; flex: 1 1 8rem; }
+  .cf-go-btn { flex: 1 1 100%; }
+  .cf-setup { padding: 1rem 0.9rem; }
+  .cf-cstep { grid-template-columns: 1.7rem minmax(0, 1fr); gap: 0.65rem; }
+  .cf-cstep-n { width: 1.7rem; height: 1.7rem; font-size: 0.8rem; }
+  .cf-cstep:not(:last-child)::before { left: calc(0.85rem - 1px); top: 1.95rem; }
+  .cf-cstep-head { min-height: 1.7rem; }
+  .cf-toggle { flex: 1 1 100%; }
+  .cf-howl { min-width: 0; width: 100%; }
+  .cf-howrow > .cf-seg { width: 100%; }
+  .cf-howrow > .cf-seg .cf-seg-btn { flex: 1 1 0; }
+  .cf-start { flex: 1 1 100%; }
+  /* a phone: the name on its own line, the initiative box and the roll under it */
+  .cf-srow { grid-template-columns: 4rem auto minmax(0, 1fr) auto; gap: 0.35rem 0.45rem; }
+  .cf-srow-who { grid-column: 1 / 4; grid-row: 1; }
+  .cf-srow .cf-x { grid-column: 4; grid-row: 1; }
+  .cf-srow .cf-ini { grid-column: 1; grid-row: 2; }
+  .cf-srow .cf-roll { grid-column: 2; grid-row: 2; }
+  .cf-modes { grid-auto-flow: row; width: 100%; }
+  .cf-modes .cf-mode + .cf-mode { border-left: 0; border-top: 1px solid var(--cw-border); }
+}
+
+/* ---- this turn: action used, feet left, the way to the map --------------------------------------------------------- */
+.cf-tracker { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 0.75rem; padding: 0.45rem 0.6rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-md, 6px); background: var(--fod-surface-sunken, var(--cw-surface-2)); }
+.cf-tracker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; font-size: 0.86rem; }
+.cf-tracker-list li { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 1.6rem; color: var(--cw-text); }
+.cf-tracker-list li::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--fod-success, var(--cw-ok)); flex: none; }
+.cf-tracker-list li.is-used { color: var(--cw-muted); }
+.cf-tracker-list li.is-used::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--cw-muted); }
+.cf-tracker-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cf-num { font-variant-numeric: tabular-nums; font-weight: 700; }
+.cf-passed { margin: 0 0 0.85rem; padding: 0.5rem 0.75rem; border-left: 3px solid var(--fod-gold, var(--cw-accent-text)); background: var(--fod-gold-soft, var(--cw-surface-2)); font-size: 0.86rem; }
+.cf-passed ul { margin: 0 0 0.25rem; padding: 0; list-style: none; display: grid; gap: 0.1rem; }
+.cf-passed p { margin: 0; color: var(--cw-muted); }
+.cf-note.is-online { border-left-color: var(--fod-info, var(--cw-accent)); margin-top: 0.75rem; }
+.cf-go.is-quiet { gap: 0.5rem 1rem; }
+.cf-deathask { display: grid; gap: 0.6rem; justify-items: start; margin-top: 0.75rem; }
+
+/* ---- the floating map: a popover over Combat, a side panel from 1280px ---------------------------------------------- */
+.cf-layout { display: grid; gap: var(--cf-gap); align-items: start; }
+.cf-layout > * { min-width: 0; }
+#cb-map:empty { display: none; }
+.cf-mapdock { display: grid; gap: 0.55rem; padding: 0.75rem; border: 1px solid var(--fod-border-strong, var(--cw-border)); border-radius: var(--fod-radius-lg, 10px); background: var(--cw-surface); box-shadow: var(--fod-elev-3, 0 12px 32px rgba(0, 0, 0, 0.55)); }
+.cf-mapdock-head { display: flex; align-items: center; gap: 0.6rem; }
+.cf-mapdock-title { flex: 1; min-width: 0; display: grid; }
+.cf-mapdock-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.95rem; }
+.cf-mapdock-link { font-size: 0.8rem; white-space: nowrap; }
+.cf-moveline { margin: 0; font-size: 0.86rem; color: var(--cw-text); }
+.cf-mapshow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.cf-mappick { max-width: 100%; min-height: 2rem; border-radius: var(--fod-radius-sm, 4px); font-weight: 600; }
+.cf-movectrls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.cf-movectrls .cw-select { min-height: 2rem; }
+.cf-mapview.mp-viewport { max-height: none; border-radius: var(--fod-radius-md, 6px); }
+.cf-mapdock .mp-token.is-mine { animation: none; }
+.cf-mapdock .mp-token.is-now { box-shadow: 0 0 0 3px var(--fod-gold, #d4a853); z-index: 3; }
+.cf-reach { position: absolute; pointer-events: none; border: 2px dashed var(--fod-gold, #d4a853); background: var(--fod-gold-soft, rgba(212, 168, 83, 0.14)); border-radius: 2px; }
+.cf-mapdock > .cf-hint { font-size: 0.76rem; }
+
+@media (min-width: 1280px) {
+  .cw-combat.has-map .cf-layout { grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem); }
+  .cw-combat.has-map #cb-map { position: sticky; top: calc(var(--header-height, 64px) + 1rem); }
+  .cw-combat.has-map .cf-mapdock { box-shadow: none; max-height: calc(100vh - var(--header-height, 64px) - 2rem); overflow: auto; }
+}
+/* The page's one-time entrance animation keeps a transform, which would pin a fixed panel to the page instead of the screen. */
+.cw-page.cw-combat.has-map { animation: none; }
+@media (max-width: 1279.98px) {
+  .cw-combat #cb-map .cf-mapdock { position: fixed; right: 1rem; bottom: 1rem; z-index: var(--fod-z-dropdown, 1100); width: min(32rem, calc(100vw - 2rem)); max-height: min(80vh, 46rem); overflow: auto; }
+}
+@media (max-width: 767.98px) {
+  .cw-combat #cb-map .cf-mapdock { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; width: auto; max-height: 78vh; }
+}
+
+/* ---- the end of the fight: the result and its rewards ----------------------------------------------------------------- */
+.cf-final { display: grid; gap: 0.9rem; padding: 1rem 1.15rem; border: 1px solid var(--cw-border); border-left: 3px solid var(--cw-border); border-radius: var(--fod-radius-lg, 10px); background: var(--cw-surface); animation: cf-in var(--fod-dur-slow, 0.32s) var(--fod-ease-enter, ease); }
+.cf-final.is-victory { border-left-color: var(--fod-gold, #d4a853); }
+.cf-final.is-defeat { border-left-color: var(--fod-danger, var(--cw-warn)); }
+.cf-final-head { display: grid; gap: 0.15rem; }
+.cf-final-title { margin: 0; font-family: var(--fod-font-display, var(--fod-font-display)); font-size: 1.5rem; line-height: 1.15; color: var(--cw-text); }
+.cf-final-title.is-victory { color: var(--fod-gold, var(--cw-accent-text)); }
+.cf-final-title.is-defeat { color: var(--fod-danger, var(--cw-warn)); }
+.cf-final-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem 1.5rem; }
+.cf-xp-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.cf-xp-table th, .cf-xp-table td { height: 36px; padding: 0 0.5rem; border-bottom: 1px solid var(--cw-border); text-align: left; }
+.cf-xp-table thead th { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cw-muted); }
+.cf-xp-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
+.cf-xp-table tfoot th, .cf-xp-table tfoot td { border-bottom: 0; font-weight: 700; }
+.cf-xp-field { margin-top: 0.6rem; }
+.cf-final-loot textarea { width: 100%; resize: vertical; }
+.cf-final-loot .cf-subhead label { cursor: pointer; }
+.cf-result-go, .cf-result-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--cw-border); }
+.cf-rewards { margin: 0; display: grid; gap: 0.5rem; }
+.cf-rewards > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.8rem; }
+.cf-rewards dt { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cw-muted); padding-top: 0.15rem; }
+.cf-rewards dd { margin: 0; white-space: pre-line; font-variant-numeric: tabular-nums; }
+@media (max-width: 767.98px) {
+  .cf-final-grid { grid-template-columns: 1fr; }
+  .cf-rewards > div { grid-template-columns: 1fr; gap: 0.1rem; }
+  .cf-tracker { flex-direction: column; align-items: stretch; }
+}

@@ -37,7 +37,6 @@
 }
 .legal-spa-hero-fog-b {
   background: linear-gradient(135deg, transparent 30%, rgba(140, 20, 30, 0.12) 60%, transparent 80%);
-  animation: legal-fog-drift 12s ease-in-out infinite alternate;
 }
 :root[data-theme="light"] .legal-spa-hero-fog {
   background: linear-gradient(to top, var(--bg-primary, var(--bg-base, #fff)), transparent 60%);
@@ -52,7 +51,6 @@
   inset: 0;
   background: radial-gradient(ellipse 60% 80% at 30% 40%, rgba(214, 40, 57, 0.10), transparent 70%);
   pointer-events: none;
-  animation: legal-glow-pulse 8s ease-in-out infinite alternate;
 }
 .legal-spa-hero-glow-b {
   background: radial-gradient(ellipse 50% 70% at 70% 50%, rgba(212, 168, 83, 0.08), transparent 70%);
@@ -67,46 +65,9 @@
 }
 
 /* Creature spots inside hero */
-.legal-spa-hero-cr {
-  position: absolute;
-  pointer-events: none;
-}
-.legal-spa-hero-cr:first-of-type {
-  right: 8%;
-  top: 10%;
-  width: 80px;
-  height: 40px;
-  opacity: 0.35;
-  animation: legal-bats-float 6s ease-in-out infinite alternate;
-}
-.legal-spa-hero-eyes {
-  left: 6%;
-  bottom: 25%;
-  width: 50px;
-  height: 30px;
-  opacity: 0;
-  animation: legal-eyes-watch 10s ease-in-out infinite;
-}
-
 /* ── Keyframes ── */
 @keyframes legal-hero-emerge {
   from { opacity: 0; transform: scale(1.06); filter: blur(6px); }
-}
-@keyframes legal-fog-drift {
-  from { opacity: 0.6; transform: translateX(-3%); }
-  to   { opacity: 1;   transform: translateX(3%); }
-}
-@keyframes legal-glow-pulse {
-  from { opacity: 0.5; }
-  to   { opacity: 1; }
-}
-@keyframes legal-bats-float {
-  from { transform: translate(0, 0) rotate(-2deg); }
-  to   { transform: translate(-6px, -4px) rotate(2deg); }
-}
-@keyframes legal-eyes-watch {
-  0%, 70%, 100% { opacity: 0; }
-  75%, 95%      { opacity: 0.4; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -114,10 +75,6 @@
   .legal-spa-hero-fog-b,
   .legal-spa-hero-glow,
   .legal-spa-hero-glow-b,
-  .legal-spa-hero-cr,
-  .legal-spa-hero-eyes { animation: none; }
-  .legal-spa-hero-cr:first-of-type { opacity: 0.25; }
-  .legal-spa-hero-eyes { opacity: 0; }
 }
 
 /* ── Header with accent color ── */

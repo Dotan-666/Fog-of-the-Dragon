@@ -76,7 +76,8 @@
   function visibleRow(m) { return { id: m.id, campaignId: m.campaignId, key: m.key, title: m.title, imagePath: m.imagePath, grid: I.clone(m.grid), tokens: I.clone(m.tokens), playersMove: m.playersMove, version: m.version, updatedAt: m.updatedAt }; }
   data.getMaps = function (cid, asDm) {
     if (!I.isMember(cid)) return I.ok({ maps: [], shownId: null, hidden: {} });
-    var maps = S().maps.filter(function (m) { return m.campaignId === cid; }).map(visibleRow);
+    // newest first, like FogCampaignData.getMaps (order by updated_at desc)
+    var maps = S().maps.filter(function (m) { return m.campaignId === cid; }).map(visibleRow).sort(function (a, b) { return String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')); });
     var hidden = {};
     if (asDm && I.isOwner(cid)) maps.forEach(function (m) { hidden[m.id] = I.clone(S().mapHidden[m.id] || []); });
     return I.ok({ maps: maps, shownId: S().mapView[cid] || null, hidden: hidden });
@@ -118,7 +119,7 @@
     if (!t) return I.no('Token not found.');
     if (!dm && !(m.playersMove && t.userId === I.me && I.active(m.campaignId))) return I.no(m.playersMove ? 'You can only move your own token.' : 'The Dungeon Master moves the tokens.');
     t.x = Math.max(0, Math.min(m.grid.cols - 1, Math.round(x * 2) / 2)); t.y = Math.max(0, Math.min(m.grid.rows - 1, Math.round(y * 2) / 2));
-    m.version++; I.save(); pushMap(visibleRow(m));
+    m.version++; if (m.tokens.indexOf(t) >= 0) m.updatedAt = now(); I.save(); pushMap(visibleRow(m)); // like move_map_token, moving a visible token updates updated_at
     return I.ok();
   };
 

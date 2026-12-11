@@ -928,8 +928,16 @@ test('campaign homebrew: only the DM shares their own entries; members read; one
 test('memories: gated by the DM’s plan; players only read published player-visible ones; images follow the same split', async () => {
   const w = await started('mem');
   const add = (uid, o = {}) => as(uid, `insert into public.campaign_memories (campaign_id, title, content, visibility, status, kind) values ($1, $2, 'x', $3, $4, 'event') returning id`, [w.id, o.title || 'The fall of the gate', o.vis || 'players', o.status || 'published']);
-  assert.match((await add(w.dm)).error, /row-level security/, 'free plan: locked');
-  assert.equal((await as(w.dm, `select (public.campaign_feature_access($1)) ->> 'memories' as m`, [w.id])).rows[0].m, 'false');
+  // Free plan: the basic Logbook (text memories) works; pictures and video blocks need the plan (20261201130000)
+  const freeId = (await add(w.dm, { title: 'Free text memory' })).rows[0].id;
+  assert.ok(freeId, 'free plan: text memories can be written');
+  assert.match((await as(w.dm, `insert into public.campaign_memories (campaign_id, title, image_path, visibility, status) values ($1, 'With picture', $2, 'players', 'published')`, [w.id, w.id + '/players/a.jpg'])).error, /row-level security/, 'free plan: no main picture');
+  assert.match((await as(w.dm, `insert into public.campaign_memories (campaign_id, title, content, visibility, status) values ($1, 'Inline', $2, 'players', 'published')`, [w.id, '<figure class="le-figure"><img data-mem-path="' + w.id + '/players/a.jpg"></figure>'])).error, /row-level security/, 'free plan: no inline pictures');
+  assert.match((await as(w.dm, `insert into public.campaign_memories (campaign_id, title, content, visibility, status) values ($1, 'Video', $2, 'players', 'published')`, [w.id, '<div class="le-video" data-video="youtube:abcdefghijk"></div>'])).error, /row-level security/, 'free plan: no video blocks');
+  assert.match((await as(w.dm, `update public.campaign_memories set image_path = $2 where id = $1`, [freeId, w.id + '/players/a.jpg'])).error, /row-level security/, 'free plan: a picture cannot be added by editing');
+  assert.equal((await as(w.dm, `update public.campaign_memories set content = 'edited' where id = $1`, [freeId])).affected, 1, 'free plan: text can be edited');
+  await as(w.dm, 'delete from public.campaign_memories where id = $1', [freeId]);
+  assert.equal((await as(w.dm, `select (public.campaign_feature_access($1)) ->> 'memories' as m`, [w.id])).rows[0].m, 'false', 'the full Logbook still needs the plan');
   await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'dungeon-master')`, [w.dm]);
   assert.equal((await as(w.dm, `select (public.campaign_feature_access($1)) ->> 'memories' as m`, [w.id])).rows[0].m, 'true');
   assert.match((await add(w.p)).error, /row-level security/, 'players cannot write');
@@ -945,10 +953,13 @@ test('memories: gated by the DM’s plan; players only read published player-vis
   assert.match((await as(w.dm, `update public.campaign_memories set published_at = null where title = 'Public memory'`)).error, /permission denied/);
   assert.equal((await as(w.p, `update public.campaign_memories set title = 'hacked'`)).affected, 0);
   assert.equal((await as(w.p, 'delete from public.campaign_memories')).affected, 0);
-  // downgrade: the archive stays readable, but nothing new can be written
+  // downgrade: the archive stays readable; only the basic Logbook (text) can be written, no pictures
   await db.query(`update public.account_plans set status = 'canceled' where user_id = $1`, [w.dm]);
   assert.equal((await as(w.p, 'select title from public.campaign_memories')).rows.length, 1);
-  assert.match((await add(w.dm, { title: 'Too late' })).error, /row-level security/);
+  const basicId = (await add(w.dm, { title: 'Still basic', vis: 'dm' })).rows[0].id;
+  assert.ok(basicId, 'downgraded: text memories still work');
+  assert.match((await as(w.dm, `insert into public.campaign_memories (campaign_id, title, image_path, visibility, status) values ($1, 'Too late', $2, 'players', 'published')`, [w.id, w.id + '/players/late.jpg'])).error, /row-level security/, 'downgraded: no pictures');
+  await as(w.dm, 'delete from public.campaign_memories where id = $1', [basicId]);
   await db.query(`update public.account_plans set status = 'active' where user_id = $1`, [w.dm]);
   // images
   const img = (folder) => `${w.id}/${folder}/pic1.jpg`;
@@ -1009,6 +1020,44 @@ test('entitlements: plans and purchases cannot be written by clients; one paid p
   assert.equal((await as(p1, 'select 1 from public.campaign_book_orders')).rows.length, 0);
   assert.equal((await as(w.dm, 'select 1 from public.campaign_book_orders')).rows.length, 0, 'not even the DM sees shipping details');
   assert.match((await as(p2, `insert into public.campaign_book_orders (campaign_id, purchased_by) values ($1, $2)`, [w.id, p2])).error, /permission denied/);
+});
+
+test('campaign book designs (20261201120000): one design per campaign, written by the DM, read by members when the book is unlocked', async () => {
+  const w = await started('bkdesign', 2);
+  const [p1] = w.ps;
+  const get = async (uid) => as(uid, 'select public.campaign_book_design($1) as d', [w.id]);
+  const save = async (uid, html, version) => as(uid, 'select public.save_campaign_book_design($1, $2, $3, $4) as v', [w.id, html, 'src1', version]);
+  // the book isn't unlocked yet (the DM has no plan): nobody can read or save a design
+  assert.match((await get(p1)).error, /isn't unlocked/);
+  assert.match((await save(w.dm, '<h1>Book</h1>', 0)).error, /isn't unlocked/);
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'fogger-of-the-dragons')`, [w.dm]);
+  assert.equal((await get(p1)).rows[0].d, null, 'no design yet');
+  // the DM saves; members read it; outsiders and players can't touch it
+  assert.equal((await save(w.dm, '<section class="bk-title-page"><h1>The Ashen Crown</h1></section>', 0)).rows[0].v, 1);
+  const d = (await get(p1)).rows[0].d;
+  assert.equal(d.version, 1);
+  assert.match(d.html, /The Ashen Crown/);
+  assert.equal(d.source, 'src1');
+  assert.match((await get(w.outsider)).error, /Campaign not found/);
+  assert.match((await save(p1, '<h1>Mine</h1>', 1)).error, /Only the campaign's Dungeon Master/);
+  assert.match((await as(p1, 'select public.delete_campaign_book_design($1)', [w.id])).error, /Only the campaign's Dungeon Master/);
+  assert.match((await as(p1, 'select * from public.campaign_book_designs')).error, /permission denied/, 'the table is only reachable through the functions');
+  assert.match((await as(w.dm, 'update public.campaign_book_designs set html = $1', ['<h1>x</h1>'])).error, /permission denied/);
+  // an edit from a stale tab is refused; the right version wins
+  assert.match((await save(w.dm, '<h1>Old tab</h1>', 0)).error, /changed on another device/);
+  assert.equal((await save(w.dm, '<h1>Second</h1>', 1)).rows[0].v, 2);
+  assert.match((await save(w.dm, '<h1>Stale</h1>', 1)).error, /changed on another device/);
+  // script-like content and oversized books are refused
+  for (const bad of ['<p>x</p><script>alert(1)</script>', '<img src=x onerror="alert(1)">', '<a href="javascript:alert(1)">x</a>', '<style>body{}</style>']) {
+    assert.match((await save(w.dm, bad, 2)).error, /isn't allowed/, bad);
+  }
+  assert.match((await save(w.dm, 'x'.repeat(600001), 2)).error, /too large|violates check/);
+  // removing the design brings back the latest book
+  assert.ok(!(await as(w.dm, 'select public.delete_campaign_book_design($1)', [w.id])).error);
+  assert.equal((await get(p1)).rows[0].d, null);
+  // archived campaigns keep their book as it is
+  await db.query(`update public.campaigns set status = 'archived' where id = $1`, [w.id]);
+  assert.match((await save(w.dm, '<h1>Late</h1>', 0)).error, /archived/);
 });
 
 // ---------------------------------------------------------------------------
@@ -1443,18 +1492,22 @@ test('marketplace: reports; three open reports send a listing back to review; ow
   assert.ok(!(await as(u.creator, 'delete from public.marketplace_listings where id = $1', [id])).affected, 'a listing others own can’t be deleted');
 });
 
-test('marketplace: demo checkout of a campaign book unlocks it through the same code as the payment webhook', async () => {
+test('marketplace: demo checkout of a campaign book gives the buyer their own copy (binding prices)', async () => {
   const w = await workspace('mkbook');
   await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'dungeon-master')`, [w.dm]);
   await db.query(`update public.app_flags set enabled = true where key = 'demo_payments'`);
   try {
-    const o = (await as(w.p, `select public.create_order($1::jsonb) as o`, [JSON.stringify([{ type: 'campaign_book', ref: w.id }])])).rows[0].o;
-    assert.equal(o.total, 499);
+    const item = (opts) => JSON.stringify([{ type: 'campaign_book', ref: w.id, options: opts }]);
+    const o = (await as(w.p, `select public.create_order($1::jsonb) as o`, [item({ format: 'digital', cover: 'cloth' })])).rows[0].o;
+    assert.equal(o.total, 999, 'digital copy: $9.99');
     await as(w.p, 'select public.pay_order_demo($1, $2)', [o.id, 'success']);
-    const e = (await db.query(`select status, provider from public.campaign_entitlements where campaign_id = $1`, [w.id])).rows[0];
-    assert.deepEqual([e.status, e.provider], ['paid', 'demo']);
-    assert.match((await as(w.dm, `select public.create_order($1::jsonb)`, [JSON.stringify([{ type: 'campaign_book', ref: w.id }])])).error, /already unlocked/);
-    assert.match((await as(w.outsider, `select public.create_order($1::jsonb)`, [JSON.stringify([{ type: 'campaign_book', ref: w.id }])])).error, /Only members/);
+    const k = (await db.query(`select user_id, format, cover, provider from public.campaign_book_copies where campaign_id = $1`, [w.id])).rows;
+    assert.deepEqual(k.map((r) => [r.user_id, r.format, r.cover, r.provider]), [[w.p, 'digital', 'cloth', 'demo']]);
+    assert.match((await as(w.p, `select public.create_order($1::jsonb)`, [item({ format: 'digital' })])).error, /already have this copy/);
+    assert.match((await as(w.p, `select public.create_order($1::jsonb)`, [item({ format: 'printed' })])).error, /printing and shipping partner/);
+    const d = (await as(w.dm, `select public.create_order($1::jsonb) as o`, [item({ format: 'digital' })])).rows[0].o;
+    assert.equal(d.total, 999, 'one purchase doesn’t unlock a copy for the others');
+    assert.match((await as(w.outsider, `select public.create_order($1::jsonb)`, [item({})])).error, /Only members/);
   } finally {
     await db.query(`update public.app_flags set enabled = false where key = 'demo_payments'`);
   }
@@ -2010,4 +2063,181 @@ test('Map images: members read the campaign’s maps folder, only the DM uploads
   assert.equal((await as(w.p, `select count(*)::int as n from storage.objects where name = $1`, [name])).rows[0].n, 1);
   assert.equal((await as(w.outsider, `select count(*)::int as n from storage.objects where name = $1`, [name])).rows[0].n, 0);
   assert.match((await as(w.dm, `insert into storage.objects (bucket_id, name) values ('campaign-memories', $1)`, [`${w.id}/maps/../x.jpg`])).error, /row-level security/);
+});
+
+test('Scheduler: a member is asked about one time at a time; "no" waits an hour for the next; "yes" or the last "no" is final', async () => {
+  const grid = (v) => JSON.stringify(Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, { morning: v, afternoon: v, evening: v, night: v }])));
+  const setUp = async (tag) => {
+    const w = await workspace(tag);
+    assert.ok(!(await as(w.dm, 'select public.save_schedule_times($1, $2::jsonb, $3::jsonb, $4)', [w.id, grid('free'), '[]', 'UTC'])).error);
+    assert.ok(!(await as(w.p, 'select public.save_schedule_times($1, $2::jsonb, $3::jsonb, $4)', [w.id, grid('no'), '[]', 'UTC'])).error);
+    assert.ok(!(await as(w.dm, 'select public.set_schedule_rhythm($1, $2::jsonb)', [w.id, JSON.stringify({ every: 1, length: 240, ahead: 14, notice: 3, where: 'fog' })])).error);
+    await db.query('select private.schedule_rhythm_tick($1, true)', [w.id]);
+    return w;
+  };
+  const ask = async (w) => (await db.query('select ask from public.campaign_member_times where campaign_id = $1 and user_id = $2', [w.id, w.p])).rows[0].ask;
+  const asks = async (w) => (await db.query(`select title, body from public.campaign_notifications where campaign_id = $1 and user_id = $2 and title like 'Could you make%' order by created_at, title`, [w.id, w.p])).rows;
+  const answer = (w, rid, slots) => as(w.p, 'select public.answer_schedule_ask($1, $2) as s', [rid, slots]);
+  const responded = async (w, rid) => (await db.query('select availability from public.campaign_schedule_responses where request_id = $1 and user_id = $2', [rid, w.p])).rows[0] || null;
+  const due = (w) => db.query(`update public.campaign_member_times set ask = jsonb_set(ask, '{next_at}', to_jsonb(now() - interval '1 minute')) where campaign_id = $1 and user_id = $2`, [w.id, w.p]);
+
+  // "No", then "yes" to the next time.
+  const w = await setUp('ask1');
+  let a = await ask(w);
+  const rid = a.request_id;
+  assert.equal(a.slots.length, 1, 'one time per question');
+  assert.ok(a.queue.length >= 1, 'the other times wait in the queue');
+  const all = [a.slots[0], ...a.queue];
+  let n = await asks(w);
+  assert.equal(n.length, 1, 'one message');
+  assert.match(n[0].title, /^Could you make it\? /);
+  assert.match(n[0].body, /works for everyone else\. Could you make it\?$/);
+  assert.equal((await answer(w, rid, [])).error, undefined);
+  a = await ask(w);
+  assert.deepEqual(a.slots, [], 'waiting for the next question');
+  assert.deepEqual(a.declined, [all[0]]);
+  assert.ok(a.next_at && !a.answered_at, 'the next question is due later; not answered yet');
+  assert.equal(await responded(w, rid), null, 'nothing recorded while times are left');
+  await answer(w, rid, []);
+  assert.deepEqual((await ask(w)).declined, [all[0]], 'a second "no" while waiting changes nothing');
+  assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 0, 'not before the hour has passed');
+  await due(w);
+  assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 1);
+  a = await ask(w);
+  assert.deepEqual(a.slots, [all[1]], 'the next best time');
+  assert.equal(a.next_at, undefined);
+  n = await asks(w);
+  assert.equal(n.length, 2, 'a second message, an hour later');
+  assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 0, 'asked once');
+  assert.equal((await answer(w, rid, [all[1]])).error, undefined);
+  a = await ask(w);
+  assert.ok(a.answered_at && a.queue.length === 0, '"yes" is final');
+  assert.deepEqual(Object.keys((await responded(w, rid)).availability), [all[1]]);
+  await due(w);
+  assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 0, 'nothing more after "yes"');
+  assert.equal((await asks(w)).length, 2);
+
+  // "No" to every time: the last "no" is final; a time already past is skipped.
+  const v = await setUp('ask2');
+  let b = await ask(v);
+  const rid2 = b.request_id;
+  const left = b.queue.length;
+  for (let i = 0; i < left; i += 1) {
+    await answer(v, rid2, []);
+    await due(v);
+    assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 1);
+  }
+  await answer(v, rid2, []);
+  b = await ask(v);
+  assert.ok(b.answered_at, 'the last "no" is final');
+  assert.deepEqual((await responded(v, rid2)).availability, {}, 'no time recorded as possible');
+
+  // Closed or archived: no more questions. Old-style asks (no queue) answer several times at once, as before.
+  const u = await setUp('ask3');
+  const c = await ask(u);
+  await answer(u, c.request_id, []);
+  await db.query(`update public.campaign_schedule_requests set status = 'cancelled' where id = $1`, [c.request_id]);
+  await due(u);
+  assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 0, 'a cancelled plan asks nothing more');
+  await db.query(`update public.campaign_schedule_requests set status = 'waiting' where id = $1`, [c.request_id]);
+  const ids = [c.slots[0] || c.declined[0], ...c.queue];
+  await db.query(`update public.campaign_member_times set ask = jsonb_build_object('request_id', $3::text, 'round', 1, 'slots', $4::jsonb, 'fits', '[]'::jsonb, 'only_me', true, 'asked_at', now()) where campaign_id = $1 and user_id = $2`, [u.id, u.p, c.request_id, JSON.stringify(ids)]);
+  assert.equal((await answer(u, c.request_id, ids.slice(0, 2))).error, undefined);
+  assert.equal(Object.keys((await responded(u, c.request_id)).availability).length, 2, 'old-style asks answer several times at once');
+  assert.match((await as(u.p, 'select private.schedule_ask_next()')).error, /permission denied/, 'the background step is not callable by people');
+});
+
+test('Meeting allowances: the owner pays; metering comes from the server only; video and voice pools; grace then end; idle rooms close; quotas survive deleting a campaign; free-plan guard', async () => {
+  const w = await workspace('meter1');
+  const rid = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
+  const grant = async (uid) => as(uid, 'select public.meeting_join_grant($1) as g', [rid]);
+  const apply = (present) => db.query('select public.meeting_meter_apply($1, $2::jsonb) as a', [rid, JSON.stringify(present)]).then((r) => r.rows[0].a);
+  const ago = (sec) => db.query(`update public.meeting_rooms set metered_at = now() - make_interval(secs => $2) where id = $1`, [rid, sec]);
+  // Free plan: voice only, 5 h; the grant says so and the token will not allow the camera
+  const g = (await grant(w.p)).rows[0].g;
+  assert.deepEqual([g.video, g.partyCap, g.allowance.voiceAllowed, g.allowance.videoAllowed], [false, 6, 5 * 3600, 0]);
+  // Only the server meters; people can't call it or write the ledger
+  assert.match((await as(w.dm, `select public.meeting_meter_apply($1, '[]'::jsonb)`, [rid])).error, /permission denied/);
+  assert.match((await as(w.dm, `insert into public.meeting_usage (owner_id, period, campaign_id, user_id) values ($1, current_date, $2, $1)`, [w.dm, w.id])).error, /permission denied/);
+  for (const fn of ['public.meeting_meter_apply(uuid, jsonb)', 'public.meeting_meter_rooms()']) {
+    const pr = (await db.query(`select has_function_privilege('service_role', '${fn}', 'execute') as s, has_function_privilege('authenticated', '${fn}', 'execute') as a`)).rows[0];
+    assert.deepEqual([pr.s, pr.a], [true, false], fn);
+  }
+  // First meter starts the clock; a minute later both people are billed a minute to the DM (the owner)
+  await apply([{ userId: w.dm }, { userId: w.p }]);
+  assert.deepEqual((await apply([{ userId: w.dm }])).actions, ['skip'], 'a second meter within 20 s does nothing (several clients ask)');
+  await ago(60);
+  await apply([{ userId: w.dm }, { userId: w.p }]);
+  const used = (await db.query('select sum(voice_seconds)::int as v, count(distinct owner_id)::int as o, min(owner_id::text) as owner from public.meeting_usage where campaign_id = $1', [w.id])).rows[0];
+  assert.ok(used.v >= 118 && used.v <= 124, 'two people x one minute: ' + used.v);
+  assert.deepEqual([used.o, used.owner], [1, w.dm], 'billed to the campaign owner only');
+  await ago(600);
+  await apply([{ userId: w.dm }]);
+  assert.ok((await db.query('select sum(voice_seconds)::int as v from public.meeting_usage where campaign_id = $1', [w.id])).rows[0].v < 124 + 181, 'a gap is billed at most 3 minutes');
+  // Ledger: the payer reads it, the player does not
+  assert.equal((await as(w.dm, 'select count(*)::int as n from public.meeting_usage')).rows[0].n > 0, true);
+  assert.equal((await as(w.p, 'select count(*)::int as n from public.meeting_usage')).rows[0].n, 0);
+  const al = (await as(w.p, 'select public.meeting_allowance($1) as a', [w.id])).rows[0].a;
+  assert.equal(al.voiceAllowed, 5 * 3600, 'members see the campaign\u2019s Meeting time left');
+  assert.match((await as(w.outsider, 'select public.meeting_allowance($1)', [w.id])).error, /not found/);
+  // Voice used up: 10 minutes of grace, then the call ends and new joins are refused
+  await db.query(`insert into public.meeting_usage (owner_id, period, campaign_id, user_id, voice_seconds) values ($1, private.meeting_period(), $2, $1, 20000)`, [w.dm, '00000000-0000-4000-8000-0000000000aa']);
+  await ago(60);
+  const gr = await apply([{ userId: w.dm }, { userId: w.p }]);
+  assert.ok(gr.actions.includes('grace') && gr.graceUntil, 'grace starts');
+  await db.query(`update public.meeting_rooms set grace_until = now() - interval '1 second' where id = $1`, [rid]);
+  await ago(60);
+  assert.ok((await apply([{ userId: w.dm }, { userId: w.p }])).actions.includes('end'));
+  assert.equal((await db.query('select status from public.meeting_rooms where id = $1', [rid])).rows[0].status, 'closed');
+  const rid2 = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
+  assert.match((await as(w.p, 'select public.meeting_join_grant($1)', [rid2])).error, /used up/);
+  // Deleting the campaign does not give the time back (the ledger has no foreign key to it)
+  await as(w.dm, 'delete from public.campaigns where id = $1', [w.id]);
+  assert.ok((await db.query('select sum(voice_seconds)::int as v from public.meeting_usage where owner_id = $1 and period = private.meeting_period()', [w.dm])).rows[0].v > 20000);
+});
+
+test('Meeting allowances: Dungeon Master video pool blocks cameras when used; someone alone 15 min is removed; empty rooms close after 30 min, also from heartbeats alone; free-plan guard stops joins', async () => {
+  const w = await workspace('meter2');
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'fogger-of-the-dragons') on conflict (user_id) do update set plan_id = excluded.plan_id, status = 'active', current_period_end = null`, [w.dm]);
+  const rid = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
+  const apply = (present) => db.query('select public.meeting_meter_apply($1, $2::jsonb) as a', [rid, JSON.stringify(present)]).then((r) => r.rows[0].a);
+  const ago = (sec) => db.query(`update public.meeting_rooms set metered_at = now() - make_interval(secs => $2) where id = $1`, [rid, sec]);
+  const g = (await as(w.p, 'select public.meeting_join_grant($1) as g', [rid])).rows[0].g;
+  assert.deepEqual([g.video, g.partyCap, g.allowance.voiceAllowed, g.allowance.videoAllowed], [true, 8, 50 * 3600, 15 * 3600]);
+  await apply([{ userId: w.dm, video: true }, { userId: w.p, video: true }]);
+  await ago(60);
+  await apply([{ userId: w.dm, video: true }, { userId: w.p, video: false }]);
+  const u = (await db.query('select sum(voice_seconds)::int as v, sum(video_seconds)::int as x from public.meeting_usage where campaign_id = $1', [w.id])).rows[0];
+  assert.ok(u.x >= 59 && u.x <= 62 && u.v >= 59 && u.v <= 62, 'video and voice counted separately: ' + JSON.stringify(u));
+  await db.query(`insert into public.meeting_usage (owner_id, period, campaign_id, user_id, video_seconds) values ($1, private.meeting_period(), $2, $1, 54000)`, [w.dm, '00000000-0000-4000-8000-0000000000bb']);
+  await ago(60);
+  const b = await apply([{ userId: w.dm, video: true }, { userId: w.p, video: true }]);
+  assert.ok(b.actions.includes('block_video') && b.videoBlocked, 'video used up: cameras are taken away, voice continues');
+  assert.equal((await as(w.p, 'select public.meeting_join_grant($1) as g', [rid])).rows[0].g.video, false, 'a new join gets no camera');
+  // alone for 15 minutes
+  await ago(60);
+  await apply([{ userId: w.dm }]);
+  await db.query(`update public.meeting_rooms set alone_since = now() - interval '16 minutes' where id = $1`, [rid]);
+  await ago(60);
+  const lone = await apply([{ userId: w.dm }]);
+  assert.ok(lone.actions.includes('remove_alone') && lone.removeUser === w.dm);
+  // empty for 30 minutes
+  await ago(60);
+  await apply([]);
+  await db.query(`update public.meeting_rooms set empty_since = now() - interval '31 minutes' where id = $1`, [rid]);
+  await ago(60);
+  assert.deepEqual((await apply([])).actions, ['closed_empty']);
+  // without any meter: a room nobody has been seen in for 30 minutes closes from heartbeats alone (the 145 h room)
+  const rid3 = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
+  await as(w.dm, 'select public.meeting_join_grant($1)', [rid3]);
+  await db.query(`update public.meeting_rooms set opened_at = now() - interval '6 days' where id = $1`, [rid3]);
+  await db.query(`update public.meeting_room_participants set last_seen_at = now() - interval '5 days' where room_id = $1`, [rid3]);
+  assert.equal((await db.query('select private.meeting_close_idle_rooms() as n')).rows[0].n >= 1, true);
+  assert.equal((await db.query('select status from public.meeting_rooms where id = $1', [rid3])).rows[0].status, 'closed');
+  assert.match((await as(w.dm, 'select private.meeting_close_idle_rooms()')).error, /permission denied/);
+  // the provider's free monthly quota: joins stop at 90%
+  const rid4 = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
+  await db.query(`insert into public.meeting_usage (owner_id, period, campaign_id, user_id, voice_seconds) values ($1, private.meeting_period(), $2, $1, 4500 * 60)`, [w.p, '00000000-0000-4000-8000-0000000000cc']);
+  assert.match((await as(w.p, 'select public.meeting_join_grant($1)', [rid4])).error, /capacity for this month/);
+  await db.query(`delete from public.meeting_usage where campaign_id = '00000000-0000-4000-8000-0000000000cc'`);
 });

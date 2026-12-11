@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="../../Styles/main.css" />
   <link rel="stylesheet" href="../../Styles/Dashboard/dashboard-shared.css" />
   <link rel="stylesheet" href="../../Styles/theme.css" />
+  <link rel="stylesheet" href="../../Styles/fod-tokens.css" />
   <style>body { background: var(--bg-dark-base, #080506); color: var(--text-primary, #eee); } #page-content { padding: 16px; max-width: 1400px; margin: 0 auto; }</style>
 </head>
 <body>
@@ -69,6 +70,7 @@
         if ((m = /^#adventures\/([\w-]+)\/read$/.exec(hash))) return { key: 'adventure-read', params: { id: m[1] } };
         if ((m = /^#adventures\/([\w-]+)$/.exec(hash))) return { key: 'adventure-edit', params: { id: m[1] } };
         if (/^#bestiary-spells$/.test(hash)) return { key: 'bestiary-spells', params: {} };
+        if ((m = /^#academy(?:\/([\w-]+)\/([\w.-]+))?$/.exec(hash))) return { key: 'academy', params: { view: m[1] || 'home', id: m[2] || null } };
         if ((m = /^#grimoire\/([\w-]+)$/.exec(hash))) return { key: 'homebrew-edit', params: { id: m[1] } };
         var plain = hash.replace(/^#/, '');
         if (routes[plain] && routes[plain].fragment) return { key: plain, params: {} }; // any other registered page
@@ -119,6 +121,5 @@
       show();
     })();
   </script>
-  <script src="../../JS/fog-creatures.js"></script>
 </body>
 </html>

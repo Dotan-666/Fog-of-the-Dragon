@@ -10,6 +10,9 @@
 (function (global) {
   'use strict';
 
+  /** Confirmation and error messages through the shared app dialog and toasts (JS/fod-ui.js); the browser's own boxes only if that script is missing. */
+  function tell(text) { if (global.FodUI) global.FodUI.toast(text, { kind: 'error' }); else global.alert(text); }
+
   var F = function () { return global.FogFoggy; };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /** A little Markdown (paragraphs, **bold**, _italic_, lists, headings) on ESCAPED text. */
@@ -126,17 +129,17 @@
         var r = await F().saveToAdventure(d, sel.value);
         b.disabled = false;
         b.textContent = r.ok ? 'Added ✓' : 'Add to adventure as an asset';
-        if (!r.ok) global.alert(r.message);
+        if (!r.ok) tell(r.message);
       } else if (a === 'apply-edit') {
         var mm = msgs[Number(b.getAttribute('data-m'))];
         var ed = mm && mm.data.result.edits[Number(b.getAttribute('data-i'))];
         var adv = $('#fs-chatform').adv.value || adventureId;
-        if (!ed || !adv) { global.alert('Choose the adventure first.'); return; }
+        if (!ed || !adv) { tell('Choose the adventure first.'); return; }
         if (!(await confirmBox('Replace the ' + ed.field + ' of this section in your adventure with Foggy\'s version? The old text is replaced.'))) return;
         b.disabled = true;
         var r2 = await F().applyEdit(adv, ed);
         if (!alive) return;
-        if (!r2.ok) { b.disabled = false; global.alert(r2.message); return; }
+        if (!r2.ok) { b.disabled = false; tell(r2.message); return; }
         ed.applied = true; drawMsgs();
       }
     }
@@ -356,7 +359,7 @@
         b.disabled = true; b.textContent = 'Saving…';
         var r2 = await F().saveImageToAdventure(im, sel.value);
         if (!alive) return;
-        if (!r2.ok) { b.disabled = false; b.textContent = 'Save to adventure'; global.alert(r2.message); return; }
+        if (!r2.ok) { b.disabled = false; b.textContent = 'Save to adventure'; tell(r2.message); return; }
         im.status = 'saved'; draw();
       }
     }
@@ -452,11 +455,25 @@
     return function () { alive = false; host.removeEventListener('click', onClick); host.removeEventListener('change', onChange); };
   }
 
+  /** The adventure's own names (characters, places, creatures, items), so listening spells them as the book does. */
+  function adventureNames(content) {
+    var out = [], seen = {};
+    function add(n) {
+      n = String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      var k = n.toLowerCase();
+      if (n.length < 2 || seen[k] || /^(npc|location|monster|item|new encounter)$/.test(k)) return;
+      seen[k] = 1; out.push(n);
+    }
+    (content.assets || []).forEach(function (x) { if (/^(npc|location|monster|item)$/.test(x.type)) add(x.title); });
+    (content.encounters || []).forEach(function (e) { (e.npcs || []).forEach(add); (e.monsters || []).forEach(function (m) { add(m.name); }); });
+    return out.slice(0, 40);
+  }
+
   // =================================================================================================================
   // Listen (advanced)
   // =================================================================================================================
   function listen(host, env) {
-    var alive = true, cues = [], note = '';
+    var alive = true, cues = [], names = [], note = '';
     var V = global.FogVoiceDirector;
     var allowed = env.access && env.access.tier === 'foggie_plus' && env.access.campaign;
     function draw() {
@@ -477,7 +494,7 @@
     async function load() {
       if (env.campaign && env.campaign.adventureId && global.FogAdventureStore) {
         var r = await global.FogAdventureStore.get(env.campaign.adventureId);
-        if (r.ok) cues = r.adventure.content.musicCues || [];
+        if (r.ok) { cues = r.adventure.content.musicCues || []; names = adventureNames(r.adventure.content); }
       }
       if (global.FogAudioCatalog) await global.FogAudioCatalog.ready();
       draw();
@@ -486,7 +503,7 @@
       var b = e.target.closest('[data-fs]');
       if (!b) return;
       var a = b.getAttribute('data-fs');
-      if (a === 'lstart') { note = ''; var r = await V.start({ campaignId: env.campaign.id, cues: cues }); if (!r.ok) note = r.message; draw(); }
+      if (a === 'lstart') { note = ''; var r = await V.start({ campaignId: env.campaign.id, cues: cues, names: names }); if (!r.ok) note = r.message; draw(); }
       else if (a === 'lstop') V.stop();
       else if (a === 'lpause') V.pause(!V.state().paused);
       else if (a === 'lcue') { var c = cues.find(function (x) { return x.id === b.getAttribute('data-id'); }); if (c) V.manual(c); }

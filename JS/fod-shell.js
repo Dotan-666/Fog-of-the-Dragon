@@ -16,6 +16,37 @@ function initNotifications() {
   if (!trigger || !panel || !list || !store) return;
   const esc = window.FogAccount.escapeHtml;
 
+  // Each kind of notification has its own colour and label (owner, 2026-12-05). The important kinds (meetings and the
+  // scheduler, the campaign book) also pop up as a toast: once each, when the site opens or when they arrive.
+  // The server sends every scheduling message as "schedule"; its titles are fixed, so they split it further (owner,
+  // 2026-12-06: more colours): an answer the reader owes, a confirmed meeting, and a request that fell through.
+  const KINDS = {
+    answer: "Your answer", schedule: "Schedule", confirmed: "Confirmed", problem: "Schedule change",
+    meeting: "Meeting", book: "Book", market: "Marketplace", character: "Character", account: "Account",
+    campaign: "Campaign", archive: "Archive", settings: "Settings", info: "Notice",
+  };
+  const IMPORTANT = ["answer", "schedule", "confirmed", "problem", "meeting", "book"];
+  function baseKind(n) {
+    const k = String(n.kind || "info").toLowerCase();
+    if (k === "meetings" || k === "meeting" || k === "call") return "meeting";
+    if (k === "marketplace" || k === "store") return "market";
+    if (KINDS[k] && k !== "campaign") return k;
+    // Campaign notifications saved before the kind was kept: tell meetings and scheduling apart by their words.
+    if (k === "campaign" && /meeting|session|time works|availability|schedul|confirm/i.test(`${n.title} ${n.message}`)) return "schedule";
+    return KINDS[k] ? k : "info";
+  }
+  function kindOf(n) {
+    const k = baseKind(n);
+    const title = String(n.title || "");
+    if (k === "schedule") {
+      if (/^meeting confirmed/i.test(title)) return "confirmed";
+      if (/^(please confirm|could you make|availability needed|reminder|set your usual)/i.test(title)) return "answer";
+      if (/^(a time was declined|not this time|no answers|not confirmed in time|scheduling cancelled)/i.test(title)) return "problem";
+    }
+    if (k === "campaign" && /^(campaign (archived|restored|deleted)|your campaigns were deleted)/i.test(title)) return "archive";
+    return k;
+  }
+
   function render() {
     const items = store.list();
     const unread = items.filter((n) => !n.read).length;
@@ -25,8 +56,9 @@ function initNotifications() {
     document.getElementById("notificationClear").disabled = items.length === 0;
     list.innerHTML = items.length
       ? items.map((n) => `
-          <li class="notification-item${n.read ? "" : " is-unread"}">
+          <li class="notification-item kind-${kindOf(n)}${n.read ? "" : " is-unread"}">
             <button type="button" class="notification-item-btn" data-id="${esc(n.id)}" data-link="${esc(n.link || "")}">
+              <span class="notification-item-kind">${KINDS[kindOf(n)]}</span>
               <span class="notification-item-title">${esc(n.title)}</span>
               ${n.message ? `<span class="notification-item-message">${esc(n.message)}</span>` : ""}
               <span class="notification-item-time">${esc(window.FogAccount.relativeTime(n.createdAt))}</span>
@@ -55,11 +87,8 @@ function initNotifications() {
     }
   });
 
-  list.addEventListener("click", (e) => {
-    const item = e.target.closest(".notification-item-btn");
-    if (!item) return;
-    store.markRead(item.dataset.id);
-    const link = item.dataset.link;
+  /** Opens a notification's link (only the link shapes the site itself makes). */
+  function openLink(link) {
     if (link && link.charAt(0) === "#") {
       setOpen(false);
       window.FogDashboardRouter?.navigateTo(link);
@@ -75,12 +104,47 @@ function initNotifications() {
       if (link.split("#")[0] === here && window.FogCampaign) window.location.hash = link.split("#")[1] || "overview";
       else window.location.href = link;
     }
+  }
+
+  list.addEventListener("click", (e) => {
+    const item = e.target.closest(".notification-item-btn");
+    if (!item) return;
+    store.markRead(item.dataset.id);
+    openLink(item.dataset.link);
   });
+
+  // Important notifications as toasts: each one once (remembered in this browser), at most three at a time, only
+  // unread ones from the last week. Shown when the page opens (after the server's notifications are fetched) and
+  // whenever new ones arrive.
+  const TOASTED_KEY = "fod_notifications_toasted";
+  function toasted() { try { return JSON.parse(localStorage.getItem(TOASTED_KEY) || "[]"); } catch (e) { return []; } }
+  function popImportant() {
+    if (!window.FodUI || !window.FodUI.toast) return;
+    const seen = toasted();
+    const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+    const fresh = store.list().filter((n) => !n.read && IMPORTANT.includes(kindOf(n)) && !seen.includes(n.id) && new Date(n.createdAt).getTime() > weekAgo).slice(0, 3);
+    if (!fresh.length) return;
+    fresh.reverse().forEach((n) => {
+      // The kind's label leads the toast, unless the title already says it ("Meeting confirmed: …").
+      const label = KINDS[kindOf(n)];
+      const lead = String(n.title || "").toLowerCase().includes(label.toLowerCase()) ? "" : `${label}: `;
+      window.FodUI.toast(`${lead}${n.title}${n.message ? ` — ${n.message}` : ""}`, {
+        kind: "info", tone: kindOf(n), duration: 12000,
+        actionLabel: n.link ? "Open" : null,
+        onAction: () => { store.markRead(n.id); openLink(n.link); },
+      });
+    });
+    try { localStorage.setItem(TOASTED_KEY, JSON.stringify(seen.concat(fresh.map((n) => n.id)).slice(-300))); } catch (e) { /* storage full */ }
+  }
+  let popTimer = null;
+  function schedulePop(delay) { clearTimeout(popTimer); popTimer = setTimeout(popImportant, delay); }
+
   document.getElementById("notificationMarkAll").addEventListener("click", () => store.markRead());
   document.getElementById("notificationClear").addEventListener("click", () => store.clear());
 
-  window.addEventListener("fog:notifications", render);
+  window.addEventListener("fog:notifications", () => { render(); schedulePop(400); });
   render();
+  schedulePop(1500); // after the campaign notifications have been fetched
 }
 
 

@@ -91,7 +91,7 @@
 
   function render(host, ctx, params) {
     if (!Player() || !Store()) {
-      host.innerHTML = '<div class="cw-page"><div class="cw-empty cw-empty-lg"><h2>Music isn\'t available</h2><p>The music player could not be loaded. Reload the page to try again.</p></div></div>';
+      host.innerHTML = '<div class="cw-page"><div class="cw-empty cw-empty-lg">' + UI().emptyArt('lute') + '<h2>Music isn\'t available</h2><p>The music player could not be loaded. Reload the page to try again.</p></div></div>';
       return null;
     }
     if (params && params.rest && params.rest[0] === 'track' && params.rest[1]) return renderTrack(host, ctx, params.rest[1]);

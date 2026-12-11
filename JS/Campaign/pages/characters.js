@@ -62,7 +62,7 @@
   function render(host, ctx, params) {
     var alive = true;
     var busy = false;
-    host.innerHTML = '<div class="cw-page cw-characters"><header class="cw-page-head"><div><h2 class="cw-page-title">Characters</h2>' +
+    host.innerHTML = '<div class="cw-page cw-characters"><header class="cw-page-head"><div><h2 class="cw-page-title">Party</h2>' +
       '<p class="cw-page-sub">The party\'s characters. They come from the Character System; this page shows the version shared with the campaign.</p></div></header>' +
       '<div class="create-campaign-wrapper campaign-view-page cw-legacy"><p class="create-campaign-message" id="ch-message" role="status" hidden></p><div id="ch-body"></div></div></div>';
     var body = host.querySelector('#ch-body');
@@ -72,7 +72,7 @@
     function seatCard(c, m) {
       var recruiting = c.phase === 'recruiting' && c.status === 'active';
       var s = P().summarize(m.character, c);
-      var portrait = P().portraitOf(m.character);
+      var portrait = P().portraitOf(m.character, s && s.className);
       var head = '<div class="cw-char-head">' + (portrait ? '<img class="cw-portrait" src="' + esc(portrait) + '" alt="Portrait of ' + esc(m.characterName) + '">' : '<span class="cw-portrait cw-portrait-empty" aria-hidden="true">' + esc((m.characterName || m.displayName || '?').charAt(0).toUpperCase()) + '</span>') +
         '<div><h3>' + esc(s ? m.characterName : 'No character yet') + '</h3><p class="cw-muted">Player: ' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</p></div></div>';
       var info = '';
@@ -129,7 +129,7 @@
         : '<p class="cw-muted">The party is locked: characters can\'t be swapped or removed. They can gain one level at a time, and the DM can correct a mistake with a written reason (recorded in the campaign history).</p>';
       body.innerHTML = note + (players.length
         ? '<div class="cw-grid cw-grid-cards">' + players.map(function (m) { return seatCard(c, m); }).join('') + '</div>'
-        : '<div class="cw-empty cw-empty-lg"><h3>No players yet</h3><p>Share the invite code from <a href="#members">Members</a>. Characters appear here once players join.</p></div>');
+        : '<div class="cw-empty cw-empty-lg">' + UI().emptyArt('armor') + '<h3>No players yet</h3><p>Share the invite code from <a href="#settings/members">Campaign Settings → Members</a>. Characters appear here once players join.</p></div>');
     }
 
     async function run(fn, okText) {

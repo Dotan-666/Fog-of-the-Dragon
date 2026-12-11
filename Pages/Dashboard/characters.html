@@ -10,6 +10,10 @@
         <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
         <span>Import</span>
       </button>
+      <button type="button" class="btn btn-secondary btn-with-icon" id="btn-foggie-character" data-create-foggie title="Describe your character in plain words; Foggie proposes a build you check and change in the creator">
+        <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"></path><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"></path></svg>
+        <span>Create with Foggie</span>
+      </button>
       <button type="button" class="btn btn-primary btn-with-icon" id="btn-create-character">
         <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
         <span>Create Character</span>
@@ -27,13 +31,17 @@
   </section>
 
   <section class="empty-state-panel" id="characters-empty-state">
-    <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+    <svg class="empty-icon" data-empty-art="armor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
     <h3>No characters yet</h3>
     <p>Your roster is empty. Start the guided creator to build a D&amp;D 5E character using the included 2024 rules options.</p>
     <div class="empty-state-actions">
       <button type="button" class="btn btn-primary btn-with-icon" id="btn-empty-create-character">
         <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
         <span>Create Your First Character</span>
+      </button>
+      <button type="button" class="btn btn-secondary btn-with-icon" id="btn-empty-foggie-character" data-create-foggie>
+        <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"></path><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"></path></svg>
+        <span>Create with Foggie</span>
       </button>
     </div>
   </section>

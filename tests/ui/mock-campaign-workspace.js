@@ -121,7 +121,7 @@
       var c = camp(id);
       if (!patch.name || !String(patch.name).trim()) return no('Give your campaign a name.');
       if (c.phase === 'started' && (Number(patch.startingLevel) !== c.startingLevel || Number(patch.requiredPlayers) !== c.requiredPlayers)) return no('The starting setup is locked once the campaign has started.');
-      c.name = patch.name.trim(); c.description = patch.description || ''; c.startingLevel = Number(patch.startingLevel); c.requiredPlayers = Number(patch.requiredPlayers); c.privacy = patch.privacy;
+      c.name = patch.name.trim(); c.description = patch.description || ''; c.startingLevel = Number(patch.startingLevel); c.requiredPlayers = Number(patch.requiredPlayers); c.privacy = 'private';
       save();
       return ok();
     },

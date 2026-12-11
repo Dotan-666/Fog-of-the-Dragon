@@ -1,20 +1,23 @@
 /**
  * Meeting in the Fog — the pure parts of the Edge Function (no network, no database): request checks, the media
- * provider's configuration, and the exact permissions put into a join token.
+ * provider's configuration, the exact permissions put into a join token, and how the meter reads who is connected.
  */
 
 export const MAX_BODY_BYTES = 1_000;
 export const TOKEN_TTL_SECONDS = 15 * 60; // short-lived; the app asks for a new one to reconnect
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type Action = 'status' | 'join' | 'close';
-export interface Grant { roomId: string; campaignId: string; providerRoom: string; provider: string; title: string; role: 'dm' | 'player'; name: string; userId: string }
+export type Action = 'status' | 'join' | 'close' | 'meter';
+/** video: whether the campaign owner still has video time (no camera permission in the token otherwise). */
+export interface Grant { roomId: string; campaignId: string; providerRoom: string; provider: string; title: string; role: 'dm' | 'player'; name: string; userId: string; video?: boolean; partyCap?: number }
 
+/** meter: with a roomId a participant asks for their room to be metered; without one only the scheduled job may ask. */
 export function validateRequest(body: unknown): { ok: true; action: Action; roomId: string | null } | { ok: false; error: string } {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, error: 'Expected a JSON object.' };
   const b = body as Record<string, unknown>;
-  if (b.action !== 'status' && b.action !== 'join' && b.action !== 'close') return { ok: false, error: 'Unknown action.' };
+  if (b.action !== 'status' && b.action !== 'join' && b.action !== 'close' && b.action !== 'meter') return { ok: false, error: 'Unknown action.' };
   if (b.action === 'status') return { ok: true, action: 'status', roomId: null };
+  if (b.action === 'meter' && (b.roomId === undefined || b.roomId === null)) return { ok: true, action: 'meter', roomId: null };
   const id = String(b.roomId || '');
   if (!UUID.test(id)) return { ok: false, error: 'Invalid room id.' };
   return { ok: true, action: b.action, roomId: id };
@@ -45,7 +48,7 @@ export function tokenGrant(g: Grant) {
     canPublish: true,
     canSubscribe: true,
     canPublishData: g.role === 'dm',
-    canPublishSources: ['camera', 'microphone'],
+    canPublishSources: g.video === false ? ['microphone'] : ['camera', 'microphone'],
     canUpdateOwnMetadata: false,
     hidden: false,
     recorder: false,
@@ -56,4 +59,56 @@ export function tokenGrant(g: Grant) {
 
 export function tokenIdentity(g: Grant) {
   return { identity: g.userId, name: g.name.slice(0, 60), ttl: TOKEN_TTL_SECONDS, metadata: JSON.stringify({ role: g.role, campaignId: g.campaignId }) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Metering: what LiveKit reports as connected → who is billed, and whether as voice or video
+// ---------------------------------------------------------------------------------------------------------------
+/** LiveKit protocol values (TrackSource.CAMERA = 1; ParticipantInfo.State.DISCONNECTED = 3). */
+const CAMERA = 1;
+const DISCONNECTED = 3;
+export const METER_SECRET_MIN = 24;
+
+export interface LkTrack { source?: number | string; muted?: boolean; type?: number | string }
+export interface LkParticipant { identity?: string; state?: number | string; tracks?: LkTrack[]; metadata?: string }
+
+/** Connected people only (identities are user ids; anything else, such as an agent, is never billed). A person counts
+ *  as video while at least one OTHER person has a camera on: that is what they receive. */
+export function presence(list: LkParticipant[]): { userId: string; video: boolean }[] {
+  const people = (Array.isArray(list) ? list : []).filter((p) => p && UUID.test(String(p.identity || '')) && Number(p.state) !== DISCONNECTED && p.state !== 'DISCONNECTED');
+  const cam = (p: LkParticipant) => (p.tracks || []).some((t) => (Number(t.source) === CAMERA || t.source === 'CAMERA') && !t.muted);
+  const seen = new Set<string>();
+  const out: { userId: string; video: boolean }[] = [];
+  for (const p of people) {
+    const id = String(p.identity).toLowerCase();
+    if (seen.has(id)) continue; // one identity, one connection: a second tab replaces the first
+    seen.add(id);
+    out.push({ userId: id, video: people.some((o) => String(o.identity).toLowerCase() !== id && cam(o)) });
+  }
+  return out;
+}
+
+/** The role written into the token's metadata ('dm' | 'player'). */
+export function roleOf(p: LkParticipant): 'dm' | 'player' {
+  try { return JSON.parse(p.metadata || '{}').role === 'dm' ? 'dm' : 'player'; } catch { return 'player'; }
+}
+
+/** Constant-time comparison for the scheduled job's secret. */
+export function sameSecret(given: string, secret: string): boolean {
+  if (!secret || secret.length < METER_SECRET_MIN || given.length !== secret.length) return false;
+  let diff = 0;
+  for (let i = 0; i < secret.length; i++) diff |= given.charCodeAt(i) ^ secret.charCodeAt(i);
+  return diff === 0;
+}
+
+/** What a participant's browser is told after a meter (no other campaign's data, no internals). */
+export function meterView(a: Record<string, unknown> | null) {
+  const pool = (a && (a.pool as Record<string, unknown>)) || {};
+  const n = (x: unknown) => (typeof x === 'number' ? x : Number(x) || 0);
+  return {
+    voiceLeftMinutes: Math.floor(n(pool.voiceLeft) / 60), videoLeftMinutes: Math.floor(n(pool.videoLeft) / 60),
+    video: !(a && a.videoBlocked) && n(pool.videoLeft) > 0, graceUntil: (a && (a.graceUntil as string)) || null,
+    ended: !!(a && Array.isArray(a.actions) && (a.actions.includes('end') || a.actions.includes('closed_empty') || a.actions.includes('not_open'))),
+    resetsOn: (pool.resetsOn as string) || null,
+  };
 }

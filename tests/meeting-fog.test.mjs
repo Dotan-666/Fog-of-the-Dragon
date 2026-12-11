@@ -201,3 +201,51 @@ test('session: a blocked microphone keeps you in the call and explains; the DM c
   two.s.destroy();
   assert.deepEqual(two.log.slice(-2).map((x) => x[0]), ['disconnect', 'beacon']);
 });
+
+test('allowances: no camera in the token without video time; meter requests; the meter bills only connected people, one per identity, video only while receiving a camera', () => {
+  const g = { roomId: U, campaignId: U, providerRoom: 'fod-' + U, provider: 'livekit', title: 'S', role: 'player', name: 'Pip', userId: U };
+  assert.deepEqual(core.tokenGrant({ ...g, video: false }).canPublishSources, ['microphone'], 'voice-only plans can\u2019t publish a camera at all');
+  assert.deepEqual(core.tokenGrant({ ...g, video: true }).canPublishSources, ['camera', 'microphone']);
+  assert.deepEqual(core.validateRequest({ action: 'meter' }), { ok: true, action: 'meter', roomId: null });
+  assert.deepEqual(core.validateRequest({ action: 'meter', roomId: U }), { ok: true, action: 'meter', roomId: U });
+  assert.equal(core.validateRequest({ action: 'meter', roomId: 'x' }).ok, false);
+  const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222', C = '33333333-3333-4333-8333-333333333333';
+  const cam = { source: 1, muted: false }, mic = { source: 2, muted: false };
+  assert.deepEqual(core.presence([
+    { identity: A, state: 2, tracks: [cam, mic] },
+    { identity: B, state: 2, tracks: [mic] },
+    { identity: B, state: 2, tracks: [mic] },               // a second tab: one connection is billed
+    { identity: C, state: 3, tracks: [mic] },               // disconnected
+    { identity: 'agent-recorder', state: 2, tracks: [] },   // not a person: never billed
+  ]), [{ userId: A, video: false }, { userId: B, video: true }], 'A sees no other camera (voice); B receives A\u2019s camera (video)');
+  assert.deepEqual(core.presence([{ identity: A, state: 2, tracks: [{ source: 1, muted: true }] }, { identity: B, state: 2, tracks: [] }]), [{ userId: A, video: false }, { userId: B, video: false }], 'a muted camera is not video');
+  assert.deepEqual(core.presence(null), []);
+  assert.equal(core.sameSecret('x'.repeat(30), 'x'.repeat(30)), true);
+  assert.equal(core.sameSecret('x'.repeat(30), 'y'.repeat(30)), false);
+  assert.equal(core.sameSecret('short', 'short'), false, 'a short secret is never accepted');
+  const view = core.meterView({ actions: ['grace'], pool: { voiceLeft: 125, videoLeft: 0, resetsOn: '2027-01-01' }, graceUntil: '2026-12-11T20:10:00Z', videoBlocked: true });
+  assert.deepEqual(view, { voiceLeftMinutes: 2, videoLeftMinutes: 0, video: false, graceUntil: '2026-12-11T20:10:00Z', ended: false, resetsOn: '2027-01-01' });
+  assert.equal(core.meterView({ actions: ['end'] }).ended, true);
+});
+
+test('the Edge Function meters from LiveKit (not the browser), checks the scheduled job\u2019s secret, and asks the database before acting', () => {
+  const idx = code('supabase/functions/meeting-fog/index.ts');
+  assert.match(idx, /listParticipants\(providerRoom\)/, 'who is connected comes from the provider');
+  assert.match(idx, /rpc\('meeting_meter_apply', \{ p_room: roomId, p_present: presence\(people\) \}\)/);
+  assert.match(idx, /sameSecret\(meterSecret, Deno\.env\.get\('MEETING_METER_SECRET'\)/);
+  assert.match(idx, /from\('meeting_rooms'\)\.select\('id, provider_room, status'\)\.eq\('id', v\.roomId\)/, 'a participant can only meter a room Row Level Security lets them see');
+  assert.match(idx, /canPublishSources: \[TrackSource\.MICROPHONE\]/, 'video used up: camera permission is taken away');
+  assert.match(idx, /maxParticipants: grant\.partyCap/, 'the provider room is capped at the party size');
+  assert.ok(!/console\.(log|error)\([^)]*(meterSecret|MEETING_METER_SECRET)/.test(idx), 'the meter secret is never logged');
+});
+
+test('availability polls are gone (2026-12-11): no tab, no poll screens, no poll calls; the automatic scheduler stays', () => {
+  const meet = code('JS/Campaign/pages/meetings.js'), ui = code('JS/Campaign/pages/scheduler-ui.js'), data = code('JS/Campaign/campaign-data.js'), model = code('JS/Campaign/schedule-model.js');
+  assert.doesNotMatch(meet, /Availability polls|data-mt-tab="scheduling"|FogCampaignScheduler\.render/);
+  assert.doesNotMatch(ui, /data-sc=|Quick poll|function render\(/);
+  assert.match(ui, /FogCampaignScheduler = \{ mountAuto: mountAuto \}/);
+  assert.doesNotMatch(data, /create_schedule_request|submit_schedule_response|propose_schedule|reopen_schedule|set_schedule_automation/);
+  assert.match(data, /confirm_schedule/, 'people still confirm the scheduler\'s proposal');
+  assert.match(model, /return r\.rhythm && \['waiting'/, 'only the scheduler\'s own requests are shown');
+  assert.doesNotMatch(model, /availability poll is running|start another round/);
+});

@@ -35,7 +35,7 @@
     var d = e.dataset || HOMEBREW_SET;
     return '<p class="cmp-entry-source"><span class="cmp-badge">' + esc(ORIGIN_LABEL[d.origin] || d.origin) + '</span> ' + esc(d.name || d.source || '') +
       ' · ' + esc(d.edition) + (d.license ? ' · ' + (d.licenseUrl ? '<a href="' + esc(d.licenseUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(d.license) + '</a>' : esc(d.license)) : '') +
-      (e.hbId ? ' · <a href="#grimoire/' + esc(e.hbId) + '" data-fog-nav="#grimoire/' + esc(e.hbId) + '">Edit in Homebrew</a>' : '') + '</p>';
+      (e.hbId ? ' · <a href="#grimoire/' + esc(e.hbId) + '" data-fog-nav="#grimoire/' + esc(e.hbId) + '">' + (e.hbBought ? 'View in Homebrew' : 'Edit in Homebrew') + '</a>' : '') + '</p>';
   }
 
   function monsterBody(m) {

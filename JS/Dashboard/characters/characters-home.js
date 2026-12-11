@@ -1,16 +1,24 @@
 (function (global) {
   'use strict';
 
+  /** Confirmation through the shared app dialog (JS/fod-ui.js); the browser's own box only if that script is missing. */
+  function ask(o) { return global.FodUI ? global.FodUI.confirm(o) : Promise.resolve(global.confirm(o.title + (o.message ? '\n\n' + o.message : ''))); }
+  function tell(text) { if (global.FodUI) global.FodUI.toast(text, { kind: 'error' }); else global.alert(text); }
+
   var UI = function () {
     return global.FogCharacterUI;
   };
 
   var Registry = function () { return global.FogCharacterRegistry; };
 
-  /** New character: ask the server for a slot first (Free plan: 3), then create the draft and open the creator. */
-  async function startCreate(container) {
+  /**
+   * New character: ask the server for a slot first (Free plan: 3), then create the draft and open the creator.
+   * opts.foggie: the creator opens in "Create with Foggie" (the same draft, slot and limit as any new character).
+   */
+  async function startCreate(container, opts) {
     var draft = global.FogCharacterStore.createDraft();
-    var btns = container.querySelectorAll('#btn-create-character, #btn-empty-create-character');
+    if (opts && opts.foggie) draft.wizard.openFoggie = true;
+    var btns = container.querySelectorAll('#btn-create-character, #btn-empty-create-character, [data-create-foggie]');
     btns.forEach(function (b) { b.setAttribute('aria-busy', 'true'); });
     var slot = Registry() ? await Registry().claim(draft.id) : { ok: true };
     btns.forEach(function (b) { b.removeAttribute('aria-busy'); });
@@ -87,7 +95,7 @@
 
     return (
       '<article class="character-card" data-id="' + esc(summary.id) + '">' +
-      '<div class="character-card-portrait">' + UI().portraitHtml(summary.portraitDataUrl) + '</div>' +
+      '<div class="character-card-portrait">' + UI().portraitHtml(summary.portraitDataUrl, '', summary.className) + '</div>' +
       '<div class="character-card-body">' +
       (isDraft ? '<span class="character-card-badge">Draft</span>' : '') +
       '<h3 class="character-card-name">' + esc(summary.name) + '</h3>' +
@@ -133,7 +141,7 @@
       usageEl.hidden = !u;
       usageEl.classList.toggle('is-full', !!(u && u.limit != null && u.count >= u.limit));
       var full = !!(Registry() && Registry().atLimit());
-      container.querySelectorAll('#btn-create-character, #btn-empty-create-character').forEach(function (b) {
+      container.querySelectorAll('#btn-create-character, #btn-empty-create-character, [data-create-foggie]').forEach(function (b) {
         b.setAttribute('aria-disabled', String(full));
         b.classList.toggle('is-limit', full);
         b.title = full ? 'Free plan limit reached: 3 characters' : '';
@@ -175,12 +183,15 @@
         return;
       }
       var del = e.target.closest('[data-delete]');
-      if (del && confirm('Delete "' + del.getAttribute('data-name') + '" from this browser? This cannot be undone.')) {
-        var id = del.getAttribute('data-delete');
-        var res = global.FogCharacterStore.remove(id);
-        if (!res.ok) alert(res.message);
-        else if (Registry()) Registry().release(id).then(function () { container.querySelector('#characters-limit').hidden = true; refresh(); });
-        refresh();
+      if (del) {
+        ask({ title: 'Delete "' + del.getAttribute('data-name') + '"?', message: 'The character is removed from this browser. This can’t be undone.', confirmLabel: 'Delete character', danger: true }).then(function (sure) {
+          if (!sure) return;
+          var id = del.getAttribute('data-delete');
+          var res = global.FogCharacterStore.remove(id);
+          if (!res.ok) tell(res.message);
+          else if (Registry()) Registry().release(id).then(function () { container.querySelector('#characters-limit').hidden = true; refresh(); });
+          refresh();
+        });
       }
     });
 
@@ -190,6 +201,9 @@
       if (global.FogCharacterImport) global.FogCharacterImport.open(function () { refresh(); });
     });
     container.querySelector('#btn-empty-create-character').addEventListener('click', function () { startCreate(container); });
+    container.querySelectorAll('[data-create-foggie]').forEach(function (b) {
+      b.addEventListener('click', function () { startCreate(container, { foggie: true }); });
+    });
     container.addEventListener('click', function (e) {
       var go = e.target.closest('#characters-limit [data-open]');
       if (go) { global.FogDashboardRouter.navigateTo(go.getAttribute('data-open')); return; }
@@ -197,8 +211,10 @@
         var u = Registry().usage();
         var local = global.FogCharacterStore.listSummaries().map(function (c) { return c.id; });
         var away = ((u && u.ids) || []).filter(function (id) { return local.indexOf(id) < 0; });
-        if (!away.length || !confirm('Free ' + away.length + ' slot(s)? Only do this if those characters are gone; if they still exist in another browser, that browser keeps them but they stop counting until it is used again.')) return;
-        Promise.all(away.map(function (id) { return Registry().release(id); })).then(refresh);
+        if (!away.length) return;
+        ask({ title: 'Free ' + away.length + ' slot' + (away.length === 1 ? '' : 's') + '?', message: 'Only do this if those characters are gone. If they still exist in another browser, that browser keeps them, but they stop counting until it is used again.', confirmLabel: 'Free slots' }).then(function (sure) {
+          if (sure) Promise.all(away.map(function (id) { return Registry().release(id); })).then(refresh);
+        });
       }
     });
     var onUsage = function () { drawUsage(); };

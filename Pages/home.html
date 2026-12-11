@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Fog of the Dragon: the campaign companion for Dungeon Masters and players. Log in to your table, or browse the open library of monsters, spells and rules." />
+  <title>Fog of the Dragon — Home</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'><style>path{stroke:%231a1a1a}path.red{stroke:%23d62839}@media(prefers-color-scheme:dark){path:not(.red){stroke:%23ffffff}}</style><path d='M16 3L4 9L16 15L28 9L16 3Z' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path d='M4 17L16 23L28 17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path class='red' d='M4 23L16 29L28 23' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+
+  <!-- Same header, tokens and components as the Dashboard (no sidebar: this is the public home page) -->
+  <link rel="stylesheet" href="../Styles/dashboard.css" />
+  <link rel="stylesheet" href="../Styles/main.css" />
+  <link rel="stylesheet" href="../Styles/Dashboard/dashboard-shared.css" />
+  <link rel="stylesheet" href="../Styles/theme.css" />
+  <link rel="stylesheet" href="../Styles/fod-tokens.css" />
+  <link rel="stylesheet" href="../Styles/home.css" />
+  <!-- Dark or Light Mode as chosen in Settings → Interface Theme on this browser (applied before the page paints) -->
+  <script src="../JS/fod-public.js"></script>
+</head>
+<body class="dashboard-body fod-public">
+
+  <a class="fod-skip" href="#main">Skip to content</a>
+
+  <header class="dashboard-header fod-public-header">
+    <div class="header-left">
+      <a href="home.html" class="brand-container" aria-label="Fog of the Dragon home">
+        <svg class="brand-symbol" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M16 3L4 9L16 15L28 9L16 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 17L16 23L28 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 23L16 29L28 23" stroke="#d62839" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-title">FOG OF THE DRAGON</span>
+      </a>
+    </div>
+    <nav class="fod-public-nav" aria-label="Main">
+      <a href="library.html">Library</a>
+      <a href="#dm">For Dungeon Masters</a>
+      <a href="#players">For players</a>
+      <a href="about.html">About</a>
+    </nav>
+    <div class="header-right fod-public-actions">
+      <a href="Auth/register.html" class="fod-public-link" data-fod-guest>Create account</a>
+      <a href="Auth/login.html" class="btn btn-primary btn-sm" data-fod-login>Log in</a>
+    </div>
+  </header>
+
+  <main id="main" class="fod-public-main">
+
+    <!-- Welcome -->
+    <section class="fh-hero" aria-labelledby="fh-title">
+      <div class="fh-hero-text">
+        <p class="fh-eyebrow">The campaign companion for D&amp;D tables</p>
+        <h1 id="fh-title" class="fh-title">Welcome back to the fog</h1>
+        <p class="fh-lede">Your campaigns, characters and the story so far are waiting behind the login. The library of monsters, spells and rules is open to everyone.</p>
+        <div class="fh-actions">
+          <a href="Auth/login.html" class="btn btn-primary btn-lg" data-fod-login>Log in</a>
+          <a href="library.html" class="btn btn-secondary btn-lg">Browse the library</a>
+        </div>
+        <p class="fh-note" data-fod-guest>New to Fog of the Dragon? <a href="../index.html?intro">Read the introduction</a> or <a href="Auth/register.html">create a free account</a>.</p>
+      </div>
+      <figure class="fh-hero-art">
+        <img src="../Assets/Pictures/originals/fod-last-light-of-harrowmere.webp" alt="An island beacon tower on a misty mere at night, its great lamp dark, with drowned figures walking out of the water through the fog." width="960" height="640" fetchpriority="high" />
+        <figcaption>From <cite>The Last Light of Harrowmere</cite>, a free FOD Original adventure.</figcaption>
+      </figure>
+    </section>
+
+    <!-- Library -->
+    <section class="fh-section fh-library" id="library" aria-labelledby="fh-library-title">
+      <header class="fh-section-head">
+        <p class="fh-eyebrow">Open to everyone</p>
+        <h2 id="fh-library-title" class="fh-h2">The library</h2>
+        <p class="fh-section-lede">Look something up before the session or in the middle of it. No account needed.</p>
+      </header>
+      <ol class="fh-index">
+        <li>
+          <a class="fh-index-row" href="library.html#monsters">
+            <svg class="fh-index-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3c2 5 3 11 2 18M11 2c2 6 3 13 2 20M17 3c2 5 3 11 2 18"/></svg>
+            <span class="fh-index-text"><strong>Monsters</strong><span>Full stat blocks from the System Reference Document, searchable by name, type, size and Challenge Rating.</span></span>
+            <span class="fh-index-go" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a class="fh-index-row" href="library.html#spells">
+            <svg class="fh-index-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 6.6L21 9l-5 4.6L17.5 21 12 17.3 6.5 21 8 13.6 3 9l6.6-.4z"/></svg>
+            <span class="fh-index-text"><strong>Spells</strong><span>Every spell with its level, school, casting time, range and full text. Filter by class, Concentration or ritual.</span></span>
+            <span class="fh-index-go" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a class="fh-index-row" href="library.html#glossary">
+            <svg class="fh-index-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span class="fh-index-text"><strong>Rules glossary</strong><span>Conditions, actions and game terms, word for word from the rules. Handy when a player asks “what does Prone do again?”</span></span>
+            <span class="fh-index-go" aria-hidden="true">→</span>
+          </a>
+        </li>
+        <li>
+          <a class="fh-index-row" href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener">
+            <svg class="fh-index-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></svg>
+            <span class="fh-index-text"><strong>The System Reference Document</strong><span>The free official rules text that the library is built from, published by Wizards of the Coast (opens D&amp;D Beyond).</span></span>
+            <span class="fh-index-go" aria-hidden="true">↗</span>
+          </a>
+        </li>
+      </ol>
+    </section>
+
+    <!-- For Dungeon Masters -->
+    <section class="fh-section fh-split" id="dm" aria-labelledby="fh-dm-title">
+      <figure class="fh-split-art">
+        <img src="../Assets/Pictures/originals/fod-breath-of-the-fog-wyrm.webp" alt="A sorcerer exhaling a cone of freezing dragon-like fog across a battlefield, the shape of a spectral dragon head in the mist." width="800" height="600" loading="lazy" />
+      </figure>
+      <div class="fh-split-text">
+        <p class="fh-eyebrow">For Dungeon Masters</p>
+        <h2 id="fh-dm-title" class="fh-h2">Run the whole campaign from one place</h2>
+        <dl class="fh-features">
+          <div><dt>Schedule sessions</dt><dd>Propose dates, see who can come and set the meeting for the whole party.</dd></div>
+          <div><dt>Run combat</dt><dd>Initiative, turns, hit points and conditions in one table. Players follow the fight and send their attacks from their own screen.</dd></div>
+          <div><dt>Meeting in the Fog and the Logbook</dt><dd>Meet your players in the campaign’s voice room, then keep the story so far in a logbook the whole table can read.</dd></div>
+          <div><dt>Foggy</dt><dd>An AI assistant that drafts recaps, encounters and campaign material that you review before anything is saved.</dd></div>
+          <div><dt>Campaign management</dt><dd>Invite players with a code and keep members, characters, music and adventure content in the campaign’s workspace.</dd></div>
+        </dl>
+        <a href="Auth/login.html?next=%23create-campaign" class="btn btn-primary" data-fod-login data-fod-next="#create-campaign">Start a campaign</a>
+      </div>
+    </section>
+
+    <!-- For players -->
+    <section class="fh-section fh-split is-reversed" id="players" aria-labelledby="fh-players-title">
+      <figure class="fh-split-art">
+        <img src="../Assets/Pictures/landing/table-miniatures.jpg" alt="Painted miniatures facing off across a felt battlefield on a real table." width="960" height="560" loading="lazy" />
+      </figure>
+      <div class="fh-split-text">
+        <p class="fh-eyebrow">For players</p>
+        <h2 id="fh-players-title" class="fh-h2">Bring your character to the table</h2>
+        <dl class="fh-features">
+          <div><dt>The Character Guide</dt><dd>Build a character step by step, with the rules for every choice explained as you go. The 2024 rules, and the 2014 rules where you prefer them.</dd></div>
+          <div><dt>Join with a code</dt><dd>Your Dungeon Master shares an invite code; you join and choose the character you’ll play.</dd></div>
+          <div><dt>Know when it’s your turn</dt><dd>In combat you see the order, your options and what happens when you act.</dd></div>
+          <div><dt>Catch up on the story</dt><dd>Read the campaign feed and the logbook to remember what happened last time.</dd></div>
+        </dl>
+        <a href="Auth/login.html?next=%23characters" class="btn btn-primary" data-fod-login data-fod-next="#characters">Build a character</a>
+      </div>
+    </section>
+
+    <!-- FOD Originals -->
+    <section class="fh-section fh-originals" aria-labelledby="fh-originals-title">
+      <header class="fh-section-head">
+        <p class="fh-eyebrow">FOD Originals</p>
+        <h2 id="fh-originals-title" class="fh-h2">Written for Fog of the Dragon</h2>
+        <p class="fh-section-lede">Free in the Marketplace. Log in to add them to your library and run them in a campaign.</p>
+      </header>
+      <ul class="fh-covers">
+        <li>
+          <a href="Auth/login.html?next=%23marketplace" data-fod-login data-fod-next="#marketplace">
+            <img src="../Assets/Pictures/originals/fod-veilmaw.webp" alt="" width="480" height="320" loading="lazy" />
+            <span class="fh-cover-title">Veilmaw</span>
+            <span class="fh-cover-meta">Monster</span>
+          </a>
+        </li>
+        <li>
+          <a href="Auth/login.html?next=%23marketplace" data-fod-login data-fod-next="#marketplace">
+            <img src="../Assets/Pictures/originals/fod-toll-of-the-grey-bridge.webp" alt="" width="480" height="320" loading="lazy" />
+            <span class="fh-cover-title">Toll of the Grey Bridge</span>
+            <span class="fh-cover-meta">Encounter · levels 4–5</span>
+          </a>
+        </li>
+        <li>
+          <a href="Auth/login.html?next=%23marketplace" data-fod-login data-fod-next="#marketplace">
+            <img src="../Assets/Pictures/originals/fod-the-drowned-choir.webp" alt="" width="480" height="320" loading="lazy" />
+            <span class="fh-cover-title">The Drowned Choir</span>
+            <span class="fh-cover-meta">Encounter · levels 4–5</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Closing call -->
+    <section class="fh-closing" aria-labelledby="fh-closing-title">
+      <h2 id="fh-closing-title" class="fh-h2">Your table is waiting</h2>
+      <div class="fh-actions">
+        <a href="Auth/login.html" class="btn btn-primary btn-lg" data-fod-login>Log in</a>
+        <a href="Auth/register.html" class="btn btn-secondary btn-lg" data-fod-guest>Create an account</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="../JS/fog-footer.js"></script>
+</body>
+</html>

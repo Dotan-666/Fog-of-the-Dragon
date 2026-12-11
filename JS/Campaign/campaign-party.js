@@ -57,9 +57,11 @@
     }
   }
 
-  function portraitOf(snap) {
+  /** The character's own portrait; without one, the painted portrait of its class (FodPlates) when className is given. */
+  function portraitOf(snap, className) {
     var url = snap && snap.narrative && snap.narrative.portraitDataUrl;
-    return url && global.FogAccount.isSafeImageUrl(url) ? url : null;
+    if (url && global.FogAccount.isSafeImageUrl(url)) return url;
+    return className && global.FodPlates ? global.FodPlates.portrait(className) : null;
   }
 
   function avatarHtml(m, cls) {
@@ -101,7 +103,7 @@
     global.FogValidateCharacter.sanitizeChoices(d);
     var res = Store.save(d);
     if (!res.ok) return res;
-    global.location.href = ctx.dashboardUrl('#characters/new/' + d.id);
+    if (ctx.openDashboard) ctx.openDashboard('#characters/new/' + d.id); else global.location.href = ctx.dashboardUrl('#characters/new/' + d.id);
     return { ok: true };
   }
 

@@ -5,7 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Fog of the Dragon — The tabletop RPG campaign companion for DMs and players. Make the table better.">
   <title>Fog of the Dragon — Make the table better.</title>
-  
+  <!-- Visitor routing (runs before the page paints):
+       first visit on this browser → this introduction (and it is remembered, across browser sessions);
+       returning and signed in → the Dashboard (which still checks the session itself);
+       returning and signed out → the public home page (Pages/home.html).
+       index.html?intro, or any #section link, always shows the introduction. -->
+  <script>
+    (function () {
+      try {
+        var ls = window.localStorage, ss = window.sessionStorage;
+        var visited = ls.getItem('fod_visited') === '1';
+        ls.setItem('fod_visited', '1');
+        if (/[?&]intro\b/.test(location.search) || location.hash.length > 1) return;
+        var token = Object.keys(ls).some(function (k) { return /^sb-.+-auth-token$/.test(k); });
+        var ephemeralGone = ls.getItem('fog_session_ephemeral') === '1' && ss.getItem('fog_session_active') !== '1';
+        if (token && !ephemeralGone) location.replace('Pages/dashboard.html#campaigns');
+        else if (visited) location.replace('Pages/home.html');
+      } catch (e) { /* storage blocked: show the introduction */ }
+    })();
+  </script>
+
   <!-- Favicon -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'><style>path{stroke:%231a1a1a}path.red{stroke:%23d62839}@media(prefers-color-scheme:dark){path:not(.red){stroke:%23ffffff}}</style><path d='M16 3L4 9L16 15L28 9L16 3Z' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path d='M4 17L16 23L28 17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path class='red' d='M4 23L16 29L28 23' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
   <!-- Fonts -->
@@ -34,6 +53,7 @@
       <nav class="nav-links" id="navLinks" aria-label="Main Navigation">
         <a href="#problem">Why Fog</a>
         <a href="#features">Features</a>
+        <a href="#logbook">Logbook</a>
         <a href="#philosophy">Philosophy</a>
         <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
@@ -117,7 +137,7 @@
     <div class="container">
       <div class="lp-head-row fade-in">
         <h2 class="lp-h2">Designed to assist, never to distract.</h2>
-        <p class="lp-body">Six core tools that take care of the bookkeeping before, during, and after game night — for physical and remote tables alike.</p>
+        <p class="lp-body">Seven core tools that take care of the bookkeeping before, during, and after game night — for physical and remote tables alike.</p>
       </div>
 
       <div class="lp-night">
@@ -158,7 +178,8 @@
 
         <article class="lp-phase lp-phase-mist fade-in">
           <header class="lp-phase-mark"><span class="lp-numeral" aria-hidden="true">III</span><h3>After the session</h3></header>
-          <div class="lp-feature lp-feature-lead"><h4>Session History &amp; Foggie</h4><p>Automated recaps, decision logs, and AI campaign writing assistance keep your story alive long term.</p></div>
+          <div class="lp-feature lp-feature-lead"><h4>Campaign Logbook</h4><p>Recaps, memorable moments, quotes, pictures and videos, kept for the whole party and bound into a campaign book. <a href="#logbook" class="lp-link">See the Logbook</a></p></div>
+          <div class="lp-feature"><h4>Foggy, your writing assistant</h4><p>AI help to draft recaps, decision logs and campaign material, which you review before anything is saved.</p></div>
         </article>
       </div>
 
@@ -191,6 +212,73 @@
       </div>
     </div>
   </section>
+
+  <!-- Campaign Logbook: the campaign's memories -->
+  <section class="lp-section lp-logbook" id="logbook" aria-labelledby="lp-logbook-title">
+    <div class="container lp-logbook-grid">
+      <div class="lp-logbook-copy fade-in">
+        <p class="lp-eyebrow">Campaign Logbook</p>
+        <h2 class="lp-h2" id="lp-logbook-title">Every session becomes part of the legend.</h2>
+        <p class="lp-body lp-body-lg">The Logbook keeps the story your table tells: a recap after every meeting, the moments worth remembering, the lines nobody should forget, and the pictures and maps that go with them. Then it binds everything into a campaign book.</p>
+        <ul class="lp-logbook-list">
+          <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><div><h3>Recaps after every meeting</h3><p>What happened, who was there and what is still unresolved, ready before the next session starts.</p></div></li>
+          <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.9L22 9.5l-5.5 4.8L18.2 22 12 18.3 5.8 22l1.7-7.7L2 9.5l7.1-.6z"/></svg><div><h3>Moments, quotes, NPCs and discoveries</h3><p>Keep the critical hit, the deal with the devil and the joke the whole table still repeats.</p></div></li>
+          <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><div><h3>Text boxes, pictures, maps and videos</h3><p>Build each memory the way you want to remember it, with read-aloud boxes, images and video clips in the online Logbook.</p></div></li>
+          <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><div><h3>Shared with players, or kept for the DM</h3><p>Publish memories to the party, keep secret notes private, and read it all back as a book you can print.</p></div></li>
+        </ul>
+        <div class="lp-cta lp-logbook-cta">
+          <a href="Pages/Auth/register.html" class="btn btn-primary">Start your campaign's Logbook</a>
+        </div>
+      </div>
+
+      <figure class="lp-logbook-art fade-in" aria-label="Illustration of a Logbook entry">
+        <div class="lp-lb-page lp-lb-page-back" aria-hidden="true"></div>
+        <div class="lp-lb-page">
+          <figcaption class="lp-lb-head"><span class="lp-lb-chip">Session 12</span><span>The Ashen Crown</span><time>14 March</time></figcaption>
+          <h3 class="lp-lb-title">The night the bell tolled twice</h3>
+          <div class="lp-lb-media">
+            <img src="Assets/Pictures/originals/fod-drowned-bellringer.webp" alt="The drowned bellringer rising from the flooded belfry" loading="lazy" width="520" height="520">
+            <span class="lp-lb-cap">The bellringer, moments before the second toll</span>
+          </div>
+          <div class="lp-lb-box">
+            <span class="lp-lb-box-label">Read aloud</span>
+            <p>Salt water pours from the rafters. Somewhere above you, a rope creaks, and the bell answers.</p>
+          </div>
+          <blockquote class="lp-lb-quote"><p>“I said <em>don't</em> pull the rope.”</p><cite>Brann, dwarf fighter</cite></blockquote>
+          <div class="lp-lb-video">
+            <span class="lp-lb-play" aria-hidden="true"><svg viewBox="0 0 24 24"><polygon points="8 5 19 12 8 19 8 5"/></svg></span>
+            <span><strong>Table highlight</strong><em>Video · online Logbook</em></span>
+          </div>
+          <p class="lp-lb-foot"><span class="lp-lb-dot" aria-hidden="true"></span>Published to the party</p>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Dungeon Master Academy: hidden from the site for now (the course lives in code: #academy route,
+       Pages/Dashboard/academy.html, docs/academy/). Restore this section and the nav link to relaunch it.
+  <section class="lp-section lp-academy" id="academy" aria-labelledby="lp-academy-title">
+    <div class="container">
+      <div class="lp-academy-band fade-in">
+        <div class="lp-academy-copy">
+          <p class="lp-eyebrow">New · Dungeon Master Academy</p>
+          <h2 class="lp-h2" id="lp-academy-title">Never been the Dungeon Master? Start here.</h2>
+          <p class="lp-body">A free, practical course that takes you from your first rules question to running a real session: short lessons, examples of what works and what falls flat, knowledge checks, printable worksheets, and a starter adventure written for new DMs.</p>
+          <div class="lp-cta lp-academy-cta">
+            <a href="Pages/Auth/register.html?next=%23academy" class="btn btn-primary">Start the Academy free</a>
+          </div>
+        </div>
+        <ul class="lp-academy-facts" aria-label="What Stage 1 includes">
+          <li><strong>18</strong><span>short lessons in Stage 1</span></li>
+          <li><strong>5</strong><span>knowledge checks</span></li>
+          <li><strong>1</strong><span>starter adventure, ready to run</span></li>
+          <li><strong>4</strong><span>ready-made characters</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  -->
 
   <!-- Philosophy -->
   <section class="lp-section lp-philosophy" id="philosophy">
@@ -379,8 +467,8 @@
             <ul>
               <li>Unlimited characters</li>
               <li>Full Character Builder &amp; Guide</li>
-              <li>Combat tracker &amp; Music player</li>
-              <li>Manual Logbook quotes</li>
+              <li>Basic combat tracker &amp; Music player</li>
+              <li>Basic Logbook (text memories &amp; quotes)</li>
               <li>Bestiary &amp; Spells (5e 2024)</li>
               <li>PDF / print export</li>
             </ul>
@@ -434,6 +522,8 @@
               <li><strong>Foggy</strong> — AI campaign assistant</li>
               <li><strong>Custom Homebrew</strong> creation</li>
               <li>AI-assisted Logbook chapters</li>
+              <li>Logbook pictures, maps &amp; videos</li>
+              <li>Foggy Assist in combat</li>
             </ul>
 
             <div class="feature-group-title">Everything in Free, plus:</div>
@@ -492,6 +582,7 @@
             <ul>
               <li><strong>Foggy+</strong> — full AI assistant (Dashboard &amp; Campaign)</li>
               <li><strong>Full automated Logbook</strong> + print-ready PDF export</li>
+              <li>Full Auto combat</li>
               <li><strong>Full Gemini-powered generation</strong></li>
             </ul>
 
@@ -626,7 +717,7 @@
             <ul>
               <li>Unlimited characters</li>
               <li>Full Character Builder &amp; Guide</li>
-              <li>Combat tracker &amp; Music player</li>
+              <li>Basic combat tracker &amp; Music player</li>
               <li>Unlimited voice, basic video</li>
               <li>PDF / print export</li>
             </ul>
@@ -680,6 +771,8 @@
               <li><strong>Foggy</strong> — AI campaign assistant</li>
               <li><strong>Custom Homebrew</strong> creation</li>
               <li>AI-assisted Logbook chapters</li>
+              <li>Logbook pictures, maps &amp; videos</li>
+              <li>Foggy Assist in combat</li>
             </ul>
 
           </div>
@@ -727,6 +820,7 @@
               <li><strong>Full HD video</strong></li>
               <li><strong>Foggy+</strong> — full AI assistant</li>
               <li><strong>Full automated Logbook</strong> + print-ready PDF</li>
+              <li>Full Auto combat</li>
               <li><strong>Content sharing</strong> with your party</li>
               <li>Full Gemini-powered generation</li>
             </ul>
@@ -855,16 +949,11 @@
         <div class="footer-col">
           <h4>Platform</h4>
           <a href="Pages/dashboard.html#marketplace">Marketplace</a>
-          <a href="Pages/dashboard.html#bestiary-spells">Bestiary</a>
+          <a href="Pages/library.html">Monsters &amp; Spells</a>
           <a href="#pricing">Pricing</a>
           <a href="#features">Meeting in the Fog</a>
         </div>
 
-        <div class="footer-col">
-          <h4>Creators</h4>
-          <a href="Pages/creators.html">Become a Creator</a>
-          <a href="Pages/creators.html#guidelines">Creator Guidelines</a>
-        </div>
 
         <div class="footer-col">
           <h4>Legal &amp; Support</h4>

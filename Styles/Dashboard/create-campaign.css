@@ -59,7 +59,7 @@
 .form-card {
   background: var(--fx-bg-50);
   border: 1px solid var(--fx-border-7);
-  border-radius: 16px;
+  border-radius: var(--fod-radius-md);
   backdrop-filter: blur(12px);
   box-shadow: 0 8px 32px var(--fx-shadow-9);
   overflow: hidden;
@@ -208,7 +208,7 @@
 .access-option-content {
   background: var(--fx-bg-53);
   border: 1px solid var(--fx-border-4);
-  border-radius: 12px;
+  border-radius: var(--fod-radius-md);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -226,9 +226,15 @@
 
 .type-radio:checked + .type-option-content,
 .access-radio:checked + .access-option-content {
-  border-color: #e63946;
-  background: rgba(140, 29, 44, 0.12);
-  box-shadow: 0 0 12px var(--fx-shadow-23);
+  /* selected: the border carries the state (no coloured glow, DESIGN_SYSTEM_VISUAL.html 5) */
+  border-color: var(--fod-accent-hover);
+  background: var(--fod-accent-soft);
+}
+
+.type-radio:focus-visible + .type-option-content,
+.access-radio:focus-visible + .access-option-content {
+  outline: 2px solid var(--fod-focus);
+  outline-offset: 2px;
 }
 
 .type-option-header,
@@ -269,7 +275,7 @@
 .upload-dropzone {
   border: 2px dashed var(--fx-border-1);
   background: var(--fx-bg-55);
-  border-radius: 14px;
+  border-radius: var(--fod-radius-md);
   padding: 30px 20px;
   display: flex;
   flex-direction: column;
@@ -323,48 +329,6 @@
   font-size: 0.78rem;
   color: var(--fx-text-27);
   margin-top: 4px;
-}
-
-/* Access Code Preview Box */
-.code-preview-box {
-  background: var(--fx-bg-36);
-  border: 1px solid var(--fx-border-7);
-  border-radius: 10px;
-  padding: 14px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 4px;
-}
-
-.code-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.code-label {
-  font-size: 0.76rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--fx-text-28);
-}
-
-.code-value-placeholder {
-  font-size: 0.88rem;
-  color: var(--fx-text-6);
-  font-style: italic;
-}
-
-.badge-tag {
-  background: rgba(140, 29, 44, 0.25);
-  color: var(--fx-text-8);
-  border: 1px solid rgba(230, 57, 70, 0.3);
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0;
 }
 
 /* Form Actions Footer */
@@ -474,52 +438,19 @@
   display: none !important;
 }
 
-/* Setup notice (was an inline style in create-campaign.html) */
-.notice-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
-  padding: 16px;
-  border: 2px solid rgba(245, 158, 11, 0.8);
-  border-radius: 8px;
-  background: rgba(245, 158, 11, 0.15);
-  color: var(--fx-text-42);
-}
-.notice-banner-icon { font-size: 1.5rem; }
-.notice-banner p { margin: 0; font-weight: 700; font-size: 0.95rem; line-height: 1.4; }
-
-/* Game system badges, existing-campaign options and tier note (were inline styles in create-campaign.html) */
-.badge-tag.badge-tag-selected,
-.badge-tag.badge-tag-soon {
-  padding: 2px 8px;
-  font-size: 0.75rem;
-  margin-left: auto;
-}
-.badge-tag.badge-tag-selected { background: #6366f1; color: var(--fx-text-23); border-radius: 12px; }
-.badge-tag.badge-tag-soon { background: var(--fx-bg-57); color: var(--fx-text-5); border-radius: 4px; font-family: monospace; }
-.existing-campaign-options {
-  margin-top: 12px;
-  padding: 16px;
-  background: var(--fx-bg-58);
-  border: 1px solid var(--fx-border-17);
-  border-radius: 8px;
-}
-.existing-campaign-intro { font-size: 0.85rem; font-weight: 600; color: var(--fx-text-5); margin-bottom: 10px; }
-.existing-campaign-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.existing-campaign-actions .btn { font-size: 0.8rem; padding: 8px 14px; }
-.tier-player-info { margin-top: 10px; font-size: 0.8rem; }
+/* Party size note */
 .tier-note { margin: 0 0 6px 0; color: var(--fx-text-43); font-weight: 600; display: flex; align-items: center; gap: 4px; }
-.tier-limits { background: var(--fx-bg-59); padding: 10px; border-radius: 6px; border: 1px solid var(--fx-border-17); color: var(--fx-text-44); }
-.tier-limits-title { display: block; font-weight: 700; color: var(--fx-text-5); margin-bottom: 4px; font-size: 0.76rem; letter-spacing: 0; }
-.tier-limits ul { margin: 0; padding-left: 18px; line-height: 1.5; font-size: 0.75rem; }
-.tier-limits strong { color: var(--fx-text-7); }
 
-/* Adventure picker (required: every campaign runs one of the DM's adventures) */
-.create-campaign-wrapper .campaign-adventure-help { margin: 0 0 0.5rem; font-size: 0.85rem; line-height: 1.45; color: var(--text-secondary); }
-.create-campaign-wrapper .campaign-adventure-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.create-campaign-wrapper .campaign-adventure-row .form-control { flex: 1 1 240px; width: auto; min-width: 0; }
-.create-campaign-wrapper .campaign-adventure-new { margin-top: 0.75rem; padding: 0.9rem 1rem; border: 1px dashed var(--primary-crimson-border); border-radius: 10px; }
-.create-campaign-wrapper .campaign-adventure-new[hidden], .create-campaign-wrapper .campaign-adventure-message[hidden] { display: none; }
-.create-campaign-wrapper .campaign-adventure-new .campaign-adventure-help { margin: 0.5rem 0 0; }
-.create-campaign-wrapper .campaign-adventure-message { margin: 0.5rem 0 0; font-size: 0.85rem; font-weight: 600; color: var(--fod-accent-text); }
+/* Create campaign: name, party size and cover only; the rest starts from defaults (changed later in Campaign Settings) */
+.create-campaign-form .form-req { font-weight: 500; color: var(--fod-text-faint, var(--text-secondary)); font-size: 0.8rem; }
+.create-campaign-form #required-players-help { display: block; margin: 6px 0 0; font-weight: 400; font-size: 0.8rem; color: var(--fod-text-faint, var(--text-secondary)); }
+.create-campaign-form .cc-party .form-control { max-width: 12rem; }
+.create-campaign-form .cc-defaults-note { margin: 0; padding-top: var(--fod-space-4, 16px); border-top: 1px solid var(--fx-border-9); font-size: 0.85rem; line-height: 1.5;
+  color: var(--fod-text-muted, var(--text-secondary)); }
+
+/* Form layout (DESIGN_SYSTEM_VISUAL.html 9, "Form · Tier 0"): the back link on its own line, then the left-aligned H1 with
+   its description, then the form in one column at the form width. */
+.create-campaign-wrapper { max-width: calc(var(--fod-w-form) + 48px); }
+.create-campaign-wrapper .page-header { display: block; }
+.create-campaign-wrapper .page-header .btn-back { display: flex; width: fit-content; margin-bottom: var(--fod-space-3); }
+.create-campaign-wrapper .page-title { text-align: left; }

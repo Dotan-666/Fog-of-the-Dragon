@@ -341,7 +341,7 @@
 
 
   // ---------------------------------------------------------------------------
-  // Availability scheduler (functions in the refinements migration enforce every rule)
+  // Scheduler requests (the automatic scheduler's; availability polls by hand were removed 2026-12-11)
   // ---------------------------------------------------------------------------
   function scheduleFromRow(r) {
     return {
@@ -352,6 +352,8 @@
       // Ranked options made by the database when answering ended (migration 20261117120100_scheduler_background.sql).
       suggestions: Array.isArray(r.suggestions) ? r.suggestions.map(function (x) { return { slotId: x.slot_id, start: x.start, end: x.end, yes: x.yes, total: x.total, preferred: x.preferred, maybe: x.maybe, everyone: !!x.everyone, missing: x.missing || [], hosts: x.hosts || [], fits: x.fits !== false, format: x.format }; }) : null,
       answersClosed: !!r.answers_closed, excludedUsers: r.excluded_users || [],
+      // A plan the scheduler made itself from everyone's usual times (migration 20261204120000_schedule_usual_times.sql).
+      rhythm: !!r.rhythm, rhythmInfo: r.rhythm_info || null,
     };
   }
 
@@ -383,19 +385,6 @@
     return { ok: true, schedules: reqs };
   }
 
-  async function createSchedule(campaignId, o, publish) {
-    var nr = notReady();
-    if (nr) return nr;
-    if (!String(o.title || '').trim()) return { ok: false, message: 'Give the request a title.' };
-    if (!o.slots || !o.slots.length) return { ok: false, message: 'Pick at least one date and time range.' };
-    var res = await sb().rpc('create_schedule_request', {
-      target_campaign: campaignId, p_title: o.title, p_notes: o.notes || '', p_format: o.format, p_duration: o.durationMinutes || null,
-      p_slots: o.slots, p_due: o.due || null, p_publish: !!publish,
-    });
-    if (res.error) return fail(res.error, 'Could not create the request.');
-    return { ok: true, id: res.data };
-  }
-
   function rpcOk(name, args, fallback) {
     return async function () {
       var nr = notReady();
@@ -406,18 +395,90 @@
     };
   }
 
-  var publishSchedule = rpcOk('publish_schedule_request', function (id) { return { rid: id }; }, 'Could not send the request.');
-  var cancelSchedule = rpcOk('cancel_schedule', function (id) { return { rid: id }; }, 'Could not cancel the request.');
   var declineSchedule = rpcOk('decline_schedule', function (id) { return { rid: id }; }, 'Could not decline.');
-  var setScheduleAutomation = rpcOk('set_schedule_automation', function (id, auto, link) { return { rid: id, p_auto: !!auto, p_link: link || null }; }, 'Could not change the automatic proposal.');
-  var reopenSchedule = rpcOk('reopen_schedule', function (id, slots, due) { return { rid: id, p_slots: slots || null, p_due: due || null }; }, 'Could not start another round.');
   var confirmSchedule = rpcOk('confirm_schedule', function (id, version, slot) { return { rid: id, p_version: version, p_slot: slot }; }, 'Could not confirm.');
-  var proposeSchedule = rpcOk('propose_schedule', function (id, o) { return { rid: id, p_slot: o.slotId, p_format: o.format, p_host: o.hostId || null, p_link: o.link || null, p_link_kind: o.linkKind || null }; }, 'Could not propose that time.');
-  // A suggested time, optionally leaving named people out of this meeting (they are told; everyone else confirms).
-  var proposeScheduleOption = rpcOk('propose_schedule_option', function (id, o) { return { rid: id, p_slot: o.slotId, p_format: o.format, p_host: o.hostId || null, p_link: o.link || null, p_link_kind: o.linkKind || null, p_without: o.without || [] }; }, 'Could not propose that time.');
-  var submitAvailability = rpcOk('submit_schedule_response', function (id, o) {
-    return { rid: id, p_availability: o.availability, p_can_host: !!o.canHost, p_host_location: o.hostLocation || null, p_share_location: !!o.shareLocation, p_host_note: o.hostNote || null, p_suggest_format: o.suggestFormat || null, p_suggestion: o.suggestion || null };
-  }, 'Could not save your answer.');
+
+  // ---------------------------------------------------------------------------
+  // Usual times and the rhythm (migration 20261204120000_schedule_usual_times.sql). A person reads only their own row
+  // (Row Level Security); the database ranks times with everyone's rows in its own functions and plans by itself.
+  // ---------------------------------------------------------------------------
+  var TIMES_MIGRATION = 'supabase/migrations/20261204120000_schedule_usual_times.sql';
+  function timesFail(error, fallback) {
+    var msg = error && error.message ? error.message : '';
+    if (/campaign_member_times|schedule_rhythm|save_schedule_times|add_schedule_busy|set_schedule_rhythm|answer_schedule_ask|does not exist|schema cache|Could not find the (table|function|column)/i.test(msg)) {
+      return { ok: false, notSetUp: true, message: 'Automatic scheduling isn\'t set up on the server yet. The site owner needs to run ' + TIMES_MIGRATION + ' in Supabase → SQL Editor.' };
+    }
+    return fail(error, fallback);
+  }
+  function timesFromRow(r) {
+    if (!r) return null;
+    return { weekly: r.weekly || {}, busy: Array.isArray(r.busy) ? r.busy : [], timeZone: r.time_zone || null, setAt: r.set_at || null, isSet: !!r.set_at, ask: r.ask || null, updatedAt: r.updated_at };
+  }
+  /** The signed-in person's own usual times in this campaign (null when never saved). */
+  async function getScheduleTimes(campaignId) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().from('campaign_member_times').select('*').eq('campaign_id', campaignId).eq('user_id', me()).maybeSingle();
+    if (res.error) return timesFail(res.error, 'Could not load your usual times.');
+    return { ok: true, times: timesFromRow(res.data) };
+  }
+  /** o: { weekly: { mon: { evening: 'free' | 'sometimes' | 'no', … }, … }, busy: [{ from, to, note }], timeZone } */
+  async function saveScheduleTimes(campaignId, o) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('save_schedule_times', { target_campaign: campaignId, p_weekly: o.weekly || {}, p_busy: o.busy || [], p_time_zone: o.timeZone || null });
+    if (res.error) return timesFail(res.error, 'Could not save your usual times.');
+    return { ok: true, savedAt: res.data };
+  }
+  /** One busy day or period (from / to are 'YYYY-MM-DD'); added: false when it was already covered. */
+  async function addBusyDates(campaignId, from, to, note) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('add_schedule_busy', { target_campaign: campaignId, p_from: from, p_to: to || from, p_note: note || null });
+    if (res.error) return timesFail(res.error, 'Could not add the busy dates.');
+    return { ok: true, added: res.data !== false };
+  }
+  /**
+   * Automatic scheduling is ON by default (owner, 2026-12-05; migration 20261205120000_schedule_rhythm_default_on.sql):
+   * a campaign whose DM never chose a rhythm (nothing stored, or only the scheduler's status fields) follows these
+   * defaults, exactly like private.schedule_rhythm_effective in the database. A DM's explicit "Off" (every: 0) stays off.
+   * early (migration 20261205150000_schedule_plan_early.sql): plan the next session as soon as one is booked. Absent =
+   * off, so the default and every rhythm saved before it keep waiting until the booked session has been played.
+   */
+  var SCHEDULE_RHYTHM_DEFAULT = { every: 2, length: 240, ahead: 21, notice: 3, where: 'fog', title: 'Next session', early: false };
+  /** stored rhythm (or null) → the rhythm in effect, with isDefault: true when the DM never chose one. */
+  function effectiveScheduleRhythm(stored) {
+    var rh = stored && typeof stored === 'object' ? stored : null;
+    if (rh && typeof rh.every === 'number' && isFinite(rh.every)) return Object.assign({}, rh, { isDefault: false });
+    var out = Object.assign({}, SCHEDULE_RHYTHM_DEFAULT, rh || {});
+    out.every = SCHEDULE_RHYTHM_DEFAULT.every;
+    out.isDefault = true;
+    return out;
+  }
+  /** The rhythm in effect (see above), with the scheduler's last outcome. Every member can read it. */
+  async function getScheduleRhythm(campaignId) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().from('campaigns').select('schedule_rhythm').eq('id', campaignId).maybeSingle();
+    if (res.error) return timesFail(res.error, 'Could not load the rhythm.');
+    return { ok: true, rhythm: effectiveScheduleRhythm(res.data ? res.data.schedule_rhythm : null) };
+  }
+  /** r: { every: 0 | 1 | 2 | 4, length (minutes), ahead (days), notice (days), where: 'fog' | 'link' | 'in_person', link, place, title, early (boolean) } */
+  async function setScheduleRhythm(campaignId, r) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('set_schedule_rhythm', { target_campaign: campaignId, p_rhythm: r });
+    if (res.error) return timesFail(res.error, 'Could not save the rhythm.');
+    return { ok: true, result: res.data || null };
+  }
+  /** One-tap answer to the scheduler's personal question: the slot ids the person can make ([] = none of them). */
+  async function answerScheduleAsk(requestId, slotIds) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('answer_schedule_ask', { rid: requestId, p_slots: slotIds || [] });
+    if (res.error) return timesFail(res.error, 'Could not save your answer.');
+    return { ok: true, status: res.data };
+  }
 
   // ---------------------------------------------------------------------------
   // Campaign homebrew (the DM's copy shared with the campaign)
@@ -467,7 +528,8 @@
     var res = await sb().rpc('campaign_feature_access', { target_campaign: campaignId });
     if (res.error) return fail(res.error, 'Could not check this campaign\'s features.');
     var a = res.data || {};
-    return { ok: true, access: { ownerPlan: a.owner_plan, memories: !!a.memories, bookUnlocked: !!a.book_unlocked, bookIncludedByPlan: !!a.book_included_by_plan, bookPurchased: !!a.book_purchased, bookPurchasedBy: a.book_purchased_by || null } };
+    return { ok: true, access: { ownerPlan: a.owner_plan, memories: !!a.memories, bookUnlocked: !!a.book_unlocked, bookIncludedByPlan: !!a.book_included_by_plan, bookPurchased: !!a.book_purchased, bookPurchasedBy: a.book_purchased_by || null,
+      bookPricing: Number(a.book_pricing) || 1, bookPrintReady: !!a.book_print_ready } };
   }
 
   async function listMemories(campaignId) {
@@ -556,6 +618,38 @@
     return { ok: true, book: res.data };
   }
 
+  // The DM's designed version of the book, shared with the whole campaign (migration 20261201120000_campaign_book_designs.sql).
+  function bookDesignFail(error, fallback) {
+    var msg = (error && error.message) || '';
+    if (/campaign_book_design|save_campaign_book_design|delete_campaign_book_design/.test(msg) && /does not exist|Could not find|schema cache/i.test(msg)) {
+      return { ok: false, notSetUp: true, message: 'Shared book designs aren\'t set up on the server yet (migration 20261201120000_campaign_book_designs.sql).' };
+    }
+    var r = fail(error, fallback);
+    if (/another device/.test(msg)) r.conflict = true;
+    return r;
+  }
+  async function getBookDesign(campaignId) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('campaign_book_design', { target_campaign: campaignId });
+    if (res.error) return bookDesignFail(res.error, 'Could not load the book design.');
+    return { ok: true, design: res.data || null };
+  }
+  async function saveBookDesign(campaignId, html, source, expectedVersion) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('save_campaign_book_design', { target_campaign: campaignId, p_html: html, p_source: source || null, expected_version: expectedVersion || 0 });
+    if (res.error) return bookDesignFail(res.error, 'Could not save the book design.');
+    return { ok: true, version: res.data };
+  }
+  async function deleteBookDesign(campaignId) {
+    var nr = notReady();
+    if (nr) return nr;
+    var res = await sb().rpc('delete_campaign_book_design', { target_campaign: campaignId });
+    if (res.error) return bookDesignFail(res.error, 'Could not remove the book design.');
+    return { ok: true };
+  }
+
   async function listHistory(campaignId) {
     var nr = notReady();
     if (nr) return nr;
@@ -642,7 +736,13 @@
     var r = await meetingFn({ action: 'join', roomId: roomId });
     if (!r.ok) { if (r.code === 'not_configured') mediaStatusCache = { ok: true, configured: false, reason: 'not_configured' }; return r; }
     if (!r.data.token || !r.data.url) return { ok: false, code: 'error', message: 'The meeting service answered without a token.' };
-    return { ok: true, token: r.data.token, url: r.data.url, expiresAt: r.data.expiresAt, room: r.data.room };
+    return { ok: true, token: r.data.token, url: r.data.url, expiresAt: r.data.expiresAt, room: r.data.room, allowance: r.data.allowance || null };
+  }
+  /** Meters the room now (the server asks LiveKit who is connected; at most every 20 s) and returns the campaign
+   *  owner's Meeting time left: { voiceLeftMinutes, videoLeftMinutes, video, graceUntil, ended, resetsOn }. */
+  async function meterRoom(roomId) {
+    var r = await meetingFn({ action: 'meter', roomId: roomId });
+    return r.ok ? { ok: true, allowance: r.data } : r;
   }
   /** Closes the room: through the Edge Function (which also ends the call for everyone) when it exists, else in the database. */
   async function closeRoom(roomId) {
@@ -860,14 +960,14 @@
     addReveal: addReveal,
     removeReveal: removeReveal,
     regenerateInviteCode: regenerateInviteCode,
-    listSchedules: listSchedules, createSchedule: createSchedule, publishSchedule: publishSchedule, cancelSchedule: cancelSchedule,
-    declineSchedule: declineSchedule, reopenSchedule: reopenSchedule, setScheduleAutomation: setScheduleAutomation, confirmSchedule: confirmSchedule, proposeSchedule: proposeSchedule, proposeScheduleOption: proposeScheduleOption,
-    submitAvailability: submitAvailability,
+    listSchedules: listSchedules, declineSchedule: declineSchedule, confirmSchedule: confirmSchedule,
+    getScheduleTimes: getScheduleTimes, saveScheduleTimes: saveScheduleTimes, addBusyDates: addBusyDates,
+    getScheduleRhythm: getScheduleRhythm, setScheduleRhythm: setScheduleRhythm, effectiveScheduleRhythm: effectiveScheduleRhythm, SCHEDULE_RHYTHM_DEFAULT: SCHEDULE_RHYTHM_DEFAULT, answerScheduleAsk: answerScheduleAsk,
     listCampaignHomebrew: listCampaignHomebrew, shareHomebrew: shareHomebrew, unshareHomebrew: unshareHomebrew,
     featureAccess: featureAccess, listMemories: listMemories, saveMemory: saveMemory, deleteMemory: deleteMemory,
     uploadMemoryImage: uploadMemoryImage, removeMemoryImage: removeMemoryImage, memoryImageUrls: memoryImageUrls,
-    getBook: getBook, listHistory: listHistory,
-    getRooms: getRooms, getRoom: getRoom, openRoom: openRoom, closeRoom: closeRoom, joinRoom: joinRoom, leaveRoom: leaveRoom, leaveRoomOnUnload: leaveRoomOnUnload,
+    getBook: getBook, listHistory: listHistory, getBookDesign: getBookDesign, saveBookDesign: saveBookDesign, deleteBookDesign: deleteBookDesign,
+    getRooms: getRooms, getRoom: getRoom, openRoom: openRoom, closeRoom: closeRoom, joinRoom: joinRoom, meterRoom: meterRoom, leaveRoom: leaveRoom, leaveRoomOnUnload: leaveRoomOnUnload,
     heartbeat: heartbeat, rememberSession: rememberSession, setRoomAudio: setRoomAudio, serverClockOffset: serverClockOffset, mediaStatus: mediaStatus, connectedNow: connectedNow,
     roomFromRow: roomFromRow,
     listSessions: listSessions, startSession: startSession, updateSession: updateSession, endSession: endSession, getSessionNotes: getSessionNotes, saveSessionNotes: saveSessionNotes, sessionFromRow: sessionFromRow,

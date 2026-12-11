@@ -3,12 +3,14 @@
  *
  * FogCampaignUI.confirm({ title, message, confirmLabel, danger, requireText }) → Promise<boolean>
  *     requireText: the person must type this text first (used before deleting a whole campaign)
+ * FogCampaignUI.prompt({ title, label, value, placeholder, confirmLabel }) → Promise<string | null>   one line of text (null = cancelled)
  * FogCampaignUI.dialog(html, { label, onClose }) → { el, close() }   the caller binds events inside el
  * FogCampaignUI.notice(text, kind)                                    brief message (kind: 'ok' | 'error'), announced to screen readers
  * FogCampaignUI.reasonDialog({ title, message, extraHtml, confirmLabel }) → Promise<{ reason, form } | null>
  *     the DM's correction of something locked: a written reason (10+ characters) and an explicit acknowledgement that it is recorded
  * FogCampaignUI.countdown(iso) → "in 2 days, 3 hours" | "starting now" | "started 20 minutes ago"
  * FogCampaignUI.toLocalInput(iso) / fromLocalInput(value)             datetime-local <input> ⇄ ISO string
+ * FogCampaignUI.emptyArt(topic) → the painted vignette (<img>) for a large empty state, or '' without FodPlates
  */
 (function (global) {
   'use strict';
@@ -82,6 +84,33 @@
     });
   }
 
+  function promptDialog(o) {
+    return new Promise(function (resolve) {
+      var answer = null;
+      var d = dialog('<form method="dialog" class="cw-dialog-body" novalidate>' +
+        '<h2 class="cw-dialog-title">' + esc(o.title || 'Name it') + '</h2>' +
+        '<label class="cw-field"><span>' + esc(o.label || o.title || 'Text') + '</span><input type="text" class="form-control" data-prompt-text autocomplete="off" maxlength="120" value="' + esc(o.value || '') + '" placeholder="' + esc(o.placeholder || '') + '"></label>' +
+        '<div class="cw-dialog-actions"><button type="button" class="btn btn-secondary btn-sm" data-dialog-close>Cancel</button>' +
+        '<button type="submit" class="btn btn-primary btn-sm" data-prompt-ok disabled>' + esc(o.confirmLabel || 'OK') + '</button></div></form>', {
+        label: o.title,
+        onClose: function () { resolve(answer); },
+      });
+      var input = d.el.querySelector('[data-prompt-text]');
+      var ok = d.el.querySelector('[data-prompt-ok]');
+      function sync() { ok.disabled = !input.value.trim(); }
+      input.addEventListener('input', sync);
+      sync();
+      d.el.querySelector('form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!input.value.trim()) return;
+        answer = input.value.trim();
+        d.close();
+      });
+      input.focus();
+      input.select();
+    });
+  }
+
   function reasonDialog(o) {
     return new Promise(function (resolve) {
       var answer = null;
@@ -138,5 +167,16 @@
     return isNaN(d.getTime()) ? null : d.toISOString();
   }
 
-  global.FogCampaignUI = { confirm: confirmDialog, reasonDialog: reasonDialog, dialog: dialog, notice: notice, countdown: countdown, toLocalInput: toLocalInput, fromLocalInput: fromLocalInput, esc: esc };
+  /** The painted vignette of a large empty state (FodPlates, DESIGN_SYSTEM §8.15), or '' when the plates aren't loaded: the engraved emblem stays. */
+  function emptyArt(topic) {
+    var P = global.FodPlates;
+    return P && typeof P.emptyArt === 'function' ? P.emptyArt(topic) : '';
+  }
+  // A vignette that can't load leaves the page, so the empty state falls back to its engraved emblem instead of a broken image.
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.classList && t.classList.contains('fod-empty-art')) t.remove();
+  }, true);
+
+  global.FogCampaignUI = { confirm: confirmDialog, prompt: promptDialog, reasonDialog: reasonDialog, dialog: dialog, notice: notice, countdown: countdown, toLocalInput: toLocalInput, fromLocalInput: fromLocalInput, esc: esc, emptyArt: emptyArt };
 })(window);

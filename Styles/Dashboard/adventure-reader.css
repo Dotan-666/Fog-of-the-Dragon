@@ -23,13 +23,13 @@
 .adventure-reader-page .rd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-bottom: 1rem; }
 .adventure-reader-page .rd-back { white-space: nowrap; }
 .adventure-reader-page .rd-bar-titles { flex: 1 1 240px; min-width: 0; }
-.adventure-reader-page .rd-kicker { margin: 0; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fod-accent-text); font-weight: 700; }
+.adventure-reader-page .rd-kicker { margin: 0; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fod-accent-text); font-weight: 700; }
 .adventure-reader-page .rd-bar-title { margin: 0.1rem 0 0; overflow-wrap: anywhere; }
 .adventure-reader-page .rd-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .adventure-reader-page .rd-tools[hidden] { display: none; }
-.adventure-reader-page .rd-mode, .adventure-reader-page .rd-size { display: inline-flex; border: 1px solid var(--bg-dark-border); border-radius: 999px; overflow: hidden; background: var(--bg-dark-surface); }
+.adventure-reader-page .rd-mode, .adventure-reader-page .rd-size { display: inline-flex; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-sm); overflow: hidden; background: var(--bg-dark-surface); }
 .adventure-reader-page .rd-mode-btn, .adventure-reader-page .rd-tool { padding: 0.42rem 0.85rem; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-.adventure-reader-page .rd-tool { border: 1px solid var(--bg-dark-border); border-radius: 999px; background: var(--bg-dark-surface); }
+.adventure-reader-page .rd-tool { border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-sm); background: var(--bg-dark-surface); }
 .adventure-reader-page .rd-size .rd-tool { border: 0; border-radius: 0; }
 .adventure-reader-page .rd-mode-btn[aria-pressed="true"] { background: var(--primary-crimson); color: #fff; }
 .adventure-reader-page .rd-mode-btn:hover:not([aria-pressed="true"]), .adventure-reader-page .rd-tool:hover { color: var(--text-primary); }
@@ -40,7 +40,7 @@
 /* ---------- Desk: contents + book ---------- */
 .adventure-reader-page .rd-stage { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .adventure-reader-page .rd-stage[hidden] { display: none; }
-.adventure-reader-page .rd-toc { position: sticky; top: calc(var(--header-height, 0px) + 16px); max-height: calc(100vh - var(--header-height, 0px) - 32px); overflow-y: auto; padding: 1rem 0.75rem; border: 1px solid var(--bg-dark-border); border-radius: 14px; background: var(--bg-dark-surface); }
+.adventure-reader-page .rd-toc { position: sticky; top: calc(var(--header-height, 0px) + 16px); max-height: calc(100vh - var(--header-height, 0px) - 32px); overflow-y: auto; padding: 1rem 0.75rem; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-md); background: var(--bg-dark-surface); }
 .adventure-reader-page .rd-toc-title { margin: 0 0.4rem 0.6rem; font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fod-accent-text); }
 .adventure-reader-page .rd-toc-list, .adventure-reader-page .rd-toc-sub { list-style: none; margin: 0; padding: 0; }
 .adventure-reader-page .rd-toc-item { display: flex; align-items: baseline; gap: 0.55rem; width: 100%; padding: 0.45rem 0.55rem; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text-primary); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
@@ -52,12 +52,21 @@
 .adventure-reader-page .rd-toc-sub { margin: 0.15rem 0 0.4rem 2.4rem; border-left: 1px solid var(--primary-crimson-border); }
 .adventure-reader-page .rd-toc-sub a { display: block; padding: 0.22rem 0.6rem; color: var(--text-secondary); font-size: 0.82rem; text-decoration: none; }
 .adventure-reader-page .rd-toc-sub a:hover { color: var(--text-primary); }
-.adventure-reader-page .rd-jump { display: none; margin-bottom: 0.8rem; }
-.adventure-reader-page .rd-jump select { width: 100%; }
+/* Chapter bar: ❮ chapter list ❯ above the page, kept in view while reading (every screen size) */
+.adventure-reader-page .rd-chapbar { position: sticky; top: calc(var(--header-height, 0px) + 8px); z-index: 5; display: flex; align-items: center; gap: 0.5rem; max-width: 980px; margin: 0 auto 0.8rem; padding: 0.4rem; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-md); background: var(--bg-dark-surface); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.adventure-reader-page .rd-chapbar-pick { flex: 1 1 auto; min-width: 0; }
+.adventure-reader-page .rd-chapbar-pick select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.adventure-reader-page .rd-chapbar-count { flex: none; padding: 0 0.35rem; font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap; }
+.adventure-reader-page .rd-chapbar-btn { flex: none; width: 40px; height: 40px; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-sm); background: var(--bg-dark-elevated); color: var(--text-primary); font: inherit; cursor: pointer; }
+.adventure-reader-page .rd-chapbar-btn:hover:not(:disabled) { border-color: var(--primary-crimson-hover); }
+.adventure-reader-page .rd-chapbar-btn:disabled { opacity: 0.4; cursor: default; }
+.adventure-reader-page .rd-chapbar-btn:focus-visible { outline: 2px solid var(--primary-crimson-hover); outline-offset: 2px; }
+.adventure-reader-page .rd-tool-primary { border-color: var(--primary-crimson); background: var(--primary-crimson); color: #fff; }
+.adventure-reader-page .rd-tool-primary:hover { background: var(--primary-crimson-hover); color: #fff; }
 
 .adventure-reader-page .rd-book { min-width: 0; perspective: 2200px; }
 .adventure-reader-page .rd-book:fullscreen { overflow-y: auto; padding: 2rem; background: radial-gradient(ellipse at 50% 30%, #3a2416, #120a06 75%); }
-.adventure-reader-page .rd-book:fullscreen .rd-jump { display: block; max-width: 980px; margin: 0 auto 0.8rem; }
+.adventure-reader-page .rd-book:fullscreen .rd-chapbar { top: 0; }
 
 /* ---------- The parchment page ---------- */
 .adventure-reader-page .rd-page {
@@ -150,18 +159,14 @@
   background: radial-gradient(circle at 30% 30%, rgba(255, 246, 220, 0.8), rgba(232, 208, 160, 0.6));
   box-shadow: inset 0 0 0 3px rgba(241, 225, 188, 0.9), inset 0 0 0 4px rgba(154, 26, 26, 0.35);
 }
-.adventure-reader-page .rd-chapter-body { margin-top: 0.6rem; }
-@media (min-width: 1280px) {
-  .adventure-reader-page .rd-chapter-body { column-count: 2; column-gap: 2.6rem; column-rule: 1px solid rgba(154, 26, 26, 0.22); }
-  .adventure-reader-page:not(.is-players) .rd-chapter-body:has(> .rd-section:only-child) { column-count: 1; }
-}
+.adventure-reader-page .rd-chapter-body { max-width: 46em; margin: 0.6rem auto 0; } /* one column, read top to bottom */
 
 /* Sections */
-.adventure-reader-page .rd-section { margin: 0 0 1.5rem; break-inside: avoid-column; scroll-margin-top: calc(var(--header-height, 0px) + 20px); border-radius: 6px; transition: box-shadow 0.4s; }
+.adventure-reader-page .rd-section { margin: 0 0 1.5rem; scroll-margin-top: calc(var(--header-height, 0px) + 76px); /* under the chapter bar */ border-radius: 6px; transition: box-shadow 0.4s; }
 .adventure-reader-page .rd-section.is-flash { box-shadow: 0 0 0 6px rgba(154, 26, 26, 0.18); }
 .adventure-reader-page .rd-section-head { display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 0.45rem; padding-bottom: 0.3rem; border-bottom: 2px solid var(--rd-rubric); }
 .adventure-reader-page .rd-glyph { flex: none; display: grid; place-items: center; width: 1.9em; height: 1.9em; margin-top: 0.1em; border-radius: 50%; border: 1px solid rgba(154, 26, 26, 0.55); color: var(--rd-rubric); font-size: 0.9em; background: rgba(255, 248, 228, 0.55); }
-.adventure-reader-page .rd-section-kind { margin: 0; font-size: 0.72em; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--rd-ink-soft); }
+.adventure-reader-page .rd-section-kind { margin: 0; font-size: max(0.75rem, 0.72em); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--rd-ink-soft); }
 .adventure-reader-page .rd-section-title { margin: 0; font-family: var(--rd-display); font-size: 1.32em; font-weight: 700; line-height: 1.2; color: var(--rd-rubric); overflow-wrap: anywhere; }
 .adventure-reader-page .rd-stats { margin: 0.4rem 0 0.7rem; }
 .adventure-reader-page .rd-stat { margin: 0 0 0.25em; }
@@ -180,7 +185,7 @@
   break-inside: avoid;
 }
 .adventure-reader-page .rd-readaloud::after { content: ''; position: absolute; right: 8px; bottom: 8px; width: 14px; height: 14px; border-right: 2px solid rgba(154, 26, 26, 0.45); border-bottom: 2px solid rgba(154, 26, 26, 0.45); }
-.adventure-reader-page .rd-readaloud-label { display: block; margin-bottom: 0.2rem; font-style: normal; font-family: var(--rd-display); font-size: 0.68em; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--rd-rubric); }
+.adventure-reader-page .rd-readaloud-label { display: block; margin-bottom: 0.2rem; font-style: normal; font-family: var(--rd-display); font-size: max(0.75rem, 0.68em); font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--rd-rubric); }
 .adventure-reader-page.is-players .rd-readaloud { font-size: 1.08em; }
 
 /* DM-only, sealed */
@@ -203,7 +208,7 @@
   height: 38px;
   border-radius: 50%;
   font-family: var(--rd-display);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   color: #f6dcc8;
@@ -211,7 +216,7 @@
   box-shadow: 0 2px 4px rgba(40, 8, 8, 0.45), inset 0 0 0 3px rgba(94, 11, 11, 0.6), inset 0 0 0 5px rgba(220, 90, 90, 0.35);
   transform: rotate(-12deg);
 }
-.adventure-reader-page .rd-dm-title { margin: 0 0 0.3rem; font-family: var(--rd-display); font-size: 0.78em; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--rd-rubric-deep); }
+.adventure-reader-page .rd-dm-title { margin: 0 0 0.3rem; font-family: var(--rd-display); font-size: max(0.75rem, 0.78em); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--rd-rubric-deep); }
 
 /* Illustrations: tipped-in plates */
 .adventure-reader-page .rd-figure { margin: 0.8rem auto 1.1rem; break-inside: avoid; text-align: center; }
@@ -222,7 +227,7 @@
 .adventure-reader-page .rd-plate.is-loaded .rd-plate-wait, .adventure-reader-page .rd-plate.is-missing .rd-plate-wait { display: none; }
 .adventure-reader-page .rd-plate.is-missing::after { content: 'Image unavailable'; position: absolute; inset: 0; display: grid; place-items: center; font-style: italic; color: var(--rd-ink-soft); }
 .adventure-reader-page .rd-figure figcaption { margin-top: 0.45rem; font-style: italic; font-size: 0.92em; color: var(--rd-ink-soft); }
-.adventure-reader-page .rd-handout-tag { display: inline-block; margin-left: 0.3rem; padding: 0 0.45rem; border: 1px solid var(--rd-rubric); border-radius: 999px; font-style: normal; font-size: 0.7em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rd-rubric); }
+.adventure-reader-page .rd-handout-tag { display: inline-block; margin-left: 0.3rem; padding: 0 0.45rem; border: 1px solid var(--rd-rubric); border-radius: var(--fod-radius-xs); font-style: normal; font-size: max(0.75rem, 0.7em); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rd-rubric); }
 .adventure-reader-page .rd-cover .rd-plate { transform: rotate(-0.6deg); }
 .adventure-reader-page .rd-cover img { max-height: 340px; }
 .adventure-reader-page .rd-chapter-plates { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.4rem 1.2rem; margin: 0.4rem 0 0.8rem; }
@@ -241,7 +246,7 @@
 
 /* Page turning controls (theme) */
 .adventure-reader-page .rd-turn { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; max-width: 980px; margin: 1rem auto 0; }
-.adventure-reader-page .rd-turn-btn { display: inline-flex; align-items: center; gap: 0.45rem; max-width: 42%; padding: 0.55rem 1rem; border: 1px solid var(--primary-crimson-border); border-radius: 999px; background: var(--bg-dark-surface); color: var(--text-primary); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.adventure-reader-page .rd-turn-btn { display: inline-flex; align-items: center; gap: 0.45rem; max-width: 42%; padding: 0.55rem 1rem; border: 1px solid var(--primary-crimson-border); border-radius: var(--fod-radius-sm); background: var(--bg-dark-surface); color: var(--text-primary); font: inherit; font-size: 0.9rem; cursor: pointer; }
 .adventure-reader-page .rd-turn-btn:hover:not(:disabled) { border-color: var(--primary-crimson-hover); background: var(--bg-dark-elevated); }
 .adventure-reader-page .rd-turn-btn:disabled { opacity: 0.4; cursor: default; }
 .adventure-reader-page .rd-turn-btn:focus-visible { outline: 2px solid var(--primary-crimson-hover); outline-offset: 2px; }
@@ -255,11 +260,11 @@
 @media (max-width: 1000px) {
   .adventure-reader-page .rd-stage { grid-template-columns: 1fr; }
   .adventure-reader-page .rd-toc { display: none; }
-  .adventure-reader-page .rd-jump { display: block; }
 }
 @media (max-width: 600px) {
   .adventure-reader-page .rd-page { font-size: calc(1.04rem * var(--rd-scale)); }
   .adventure-reader-page .rd-turn-label { display: none; }
+  .adventure-reader-page .rd-chapbar-count { display: none; }
   .adventure-reader-page .rd-tools { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -275,7 +280,7 @@
   .adventure-reader-page .rd-print-page { max-width: none; margin: 0; padding: 1.4cm 1.6cm; box-shadow: none; background: #fbf3df; break-after: page; animation: none; }
   .adventure-reader-page .rd-print-page::before { inset: 0.5cm; }
   .adventure-reader-page .rd-print .rd-plate img { opacity: 1; max-height: 12cm; }
-  .adventure-reader-page .rd-print .rd-chapter-body { column-count: 2; column-gap: 1cm; }
+  .adventure-reader-page .rd-print .rd-chapter-body { max-width: none; }
 }
 
 /* Adventure assets in context (maps, portraits, NPCs, monsters, items, spells, locations, handouts) */
@@ -290,7 +295,7 @@
 .adventure-reader-page .rd-asset.is-wide .rd-plate img { max-height: 520px; }
 .adventure-reader-page .rd-asset-text > p:first-child { margin-top: 0; }
 .adventure-reader-page .rd-asset-ref { font-size: 0.92em; font-style: italic; color: var(--rd-ink-soft); }
-.adventure-reader-page .rd-asset-private { font-family: inherit; font-size: 0.6em; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.05rem 0.4rem; border: 1px solid var(--rd-rubric); border-radius: 3px; vertical-align: middle; }
+.adventure-reader-page .rd-asset-private { font-family: inherit; font-size: max(0.75rem, 0.6em); letter-spacing: 0.08em; text-transform: uppercase; padding: 0.05rem 0.4rem; border: 1px solid var(--rd-rubric); border-radius: 3px; vertical-align: middle; }
 .adventure-reader-page .rd-asset.is-handout { background: #f4e7c4; box-shadow: 2px 3px 0 rgba(84, 52, 22, 0.25); transform: rotate(-0.4deg); }
 .adventure-reader-page .rd-handout-text { font-style: italic; font-size: 1.05em; }
 .adventure-reader-page .rd-zoom { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; font: inherit; color: inherit; }

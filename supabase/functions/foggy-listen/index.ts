@@ -1,14 +1,16 @@
 /**
  * Supabase Edge Function: foggy-listen — advanced Foggy (Fogger of the Dragons, the campaign's DM): one short audio chunk in,
  * { transcript, cueId, confidence } out. The audio and the transcript are NOT stored or logged.
- * Secrets: GEMINI_API_KEY; optional FOGGY_AUDIO_MODEL (default: GEMINI_MODEL, then gemini-2.5-flash-lite — it accepts audio),
+ * Secrets: GEMINI_API_KEY; optional FOGGY_AUDIO_MODEL (default: GEMINI_MODEL, then gemini-3.5-flash-lite; both accept audio).
+ *   gemini-3.1-flash-lite tested best for listening (2026-12-11: every cue found, no false cues, names spelled right, with
+ *   the names list and a 256-token answer) and is cheaper; set FOGGY_AUDIO_MODEL to it only after a real-session test.
  * FOGGY_DAILY_AUDIO_CHUNKS (default 1500, about 3 hours of 8-second chunks). Deploy: supabase functions deploy foggy-listen --no-verify-jwt
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { callGemini, cleanKey } from '../_shared/gemini.ts';
 import { validateRequest, listenRequest, parseListen } from './core.ts';
 
-const MODEL = (Deno.env.get('FOGGY_AUDIO_MODEL') || Deno.env.get('GEMINI_MODEL') || '').trim() || 'gemini-2.5-flash-lite';
+const MODEL = (Deno.env.get('FOGGY_AUDIO_MODEL') || Deno.env.get('GEMINI_MODEL') || '').trim() || 'gemini-3.5-flash-lite';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
@@ -46,7 +48,7 @@ Deno.serve(async (request) => {
   const used = (await admin.from('foggy_usage').select('id', { count: 'exact', head: true }).eq('owner_id', uid).eq('kind', 'audio').gte('created_at', since.toISOString())).count || 0;
   if (used >= limit) return reply(429, { error: 'Today’s listening limit is used up. Music stays manual until midnight UTC.', code: 'daily_limit' });
 
-  const g = await callGemini(key, MODEL, listenRequest(v.audio, v.cues, v.recent), 30_000, 1024);
+  const g = await callGemini(key, MODEL, listenRequest(v.audio, v.cues, v.recent, v.names), 30_000, 256);
   await admin.from('foggy_usage').insert({ owner_id: uid, kind: 'audio' });
   if (!g.ok) return reply(g.status === 429 ? 429 : 502, { error: g.message, code: g.code });
   const out = parseListen(g.json, v.cues);

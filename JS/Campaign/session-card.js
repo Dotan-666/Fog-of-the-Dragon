@@ -10,7 +10,6 @@
  * It shows: the session number, the next scheduled meeting, where the adventure stands (the campaign's current section,
  * or the active session's saved position), and the way in:
  *   - Start / Continue session → opens the adventure at that place (with "← Back to the Overview")
- *   - Prepare with Foggy+     → Foggy's session preparation (#foggy/prepare): nothing opens without the DM's approval
  *   - Meeting in the Fog      → joins the open room, or goes to the Campaign Feed card where the room is opened
  *   - End session             → closes it and points to the Logbook, where the recap is written
  */
@@ -67,7 +66,7 @@
       host.innerHTML = '<section class="cw-card cw-session-card" aria-label="Session">' + head + place + (st.error ? '<p class="cw-banner is-warn" role="alert">' + esc(st.error) + '</p>' : '') +
         '<div class="cw-actions">' + (archived ? '<span class="cw-muted">This campaign is archived.</span>' :
           (a ? '<button type="button" class="btn btn-primary" data-ss="continue"' + (busy ? ' disabled' : '') + '>Continue the session</button>' : '<button type="button" class="btn btn-primary" data-ss="start"' + (busy ? ' disabled' : '') + '>Start session ' + ((l ? l.number : 0) + 1) + '</button>') +
-          '<a class="btn btn-secondary btn-sm" href="#foggy/prepare">Prepare with Foggy+</a>' + call +
+          call +
           (a ? '<button type="button" class="cv-link-btn" data-ss="end">End session</button>' : '')) + '</div>' +
         '<p class="cw-muted cw-fine">' + (a ? 'Encounter results are added to this session automatically when a fight ends.' : 'Starting a session records it in the Logbook; nothing starts by itself.') + '</p></section>';
     }
@@ -125,7 +124,9 @@
         if (!alive) return;
         if (!en.ok) { st.error = en.message; draw(); return; }
         await load();
-        UI().notice(a.title + ' ended. Write the recap in the Logbook → Sessions.');
+        var dr = global.FogClipThat ? await global.FogClipThat.draftRecap(ctx, a) : { made: false };
+        if (!alive) return;
+        UI().notice(dr.made ? a.title + ' ended. A recap draft was made from its battles and clips: read it and publish it in the Logbook → Sessions.' : a.title + ' ended. Write the recap in the Logbook → Sessions.');
       }
     });
 

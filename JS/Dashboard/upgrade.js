@@ -35,6 +35,25 @@
     }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
     container.querySelectorAll('.fade-in').forEach((el) => observer.observe(el));
 
+    // Each plan's painted emblem (JS/fod-plates.js) at the top of its card: decorative, so alt="". Without the plates,
+    // or if a picture fails to load, the card simply has no emblem.
+    if (global.FodPlates && typeof global.FodPlates.planEmblem === 'function') {
+      container.querySelectorAll('.pricing-card-header').forEach((head) => {
+        const name = head.querySelector('.plan-name');
+        const src = name && global.FodPlates.planEmblem(name.textContent);
+        if (!src || head.querySelector('.plan-emblem')) return;
+        const img = document.createElement('img');
+        img.className = 'plan-emblem';
+        img.src = src;
+        img.alt = '';
+        img.width = 72;
+        img.height = 72;
+        img.decoding = 'async';
+        img.addEventListener('error', () => img.remove(), { once: true });
+        head.prepend(img);
+      });
+    }
+
     // Plan buttons. With payments switched on (FOG_PAYMENTS) a paid plan opens Lemon Squeezy's checkout; the plan is
     // activated only when the provider's signed webhook reaches the server, never by this button.
     const status = document.createElement('p');

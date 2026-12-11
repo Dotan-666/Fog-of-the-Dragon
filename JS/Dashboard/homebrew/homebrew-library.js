@@ -1,6 +1,8 @@
 /**
  * Homebrew library (#grimoire): your monsters, NPCs, spells, magic items, feats and other rules, with type tabs,
  * search, sorting, create, duplicate and delete. Data comes from FogHomebrewStore; the editor is #grimoire/<id>.
+ * Content bought in the Marketplace (FogHomebrewModel.isBought) is read-only: a "Bought" badge, no Duplicate, and
+ * Remove instead of Delete (it can be added again from My library).
  */
 (function (global) {
   'use strict';
@@ -60,7 +62,7 @@
       // Your own private library: search covers all of your text, including an NPC's personality and secrets.
       return [e.name, e.summary, M().KINDS[e.kind].label, M().subtitle(e), d.description, d.role, d.type, d.typeTags, d.category,
         d.appearance, d.motivation, d.personality, d.secrets, d.baseItem, d.higherLevels,
-        d.source && d.source.type === 'marketplace' ? 'marketplace' : ''].join(' ').toLowerCase();
+        d.source && d.source.type === 'marketplace' ? 'marketplace' : '', M().isBought(e) ? 'bought' : ''].join(' ').toLowerCase();
     }
 
     function filtered() {
@@ -78,19 +80,22 @@
 
     function card(e) {
       var K = M().KINDS[e.kind];
+      var bought = M().isBought(e);
+      var tag = bought ? ' <span class="hb-tag-marketplace hb-tag-bought" title="Bought in the Marketplace: read-only">Bought</span>'
+        : e.data.source && e.data.source.type === 'marketplace' ? ' <span class="hb-tag-marketplace">Marketplace</span>' : '';
       return '<article class="hb-card hb-kind-' + esc(e.kind) + '" data-id="' + esc(e.id) + '">' +
         '<a class="hb-card-main" href="#grimoire/' + esc(e.id) + '" data-hb-open="' + esc(e.id) + '">' +
         '<span class="hb-card-art' + (e.data.image ? ' has-picture' : '') + '">' +
         '<img class="hb-card-type-art" src="' + esc(M().artUrl(e.kind)) + '" alt="" width="72" height="72">' +
         (e.data.image ? '<img class="hb-card-picture" data-img-path="' + esc(e.data.image.path) + '" alt="">' : '') + '</span>' +
-        '<span class="hb-card-text"><span class="hb-card-kind">' + esc(K.label) + (e.data.source && e.data.source.type === 'marketplace' ? ' <span class="hb-tag-marketplace">Marketplace</span>' : '') + '</span>' +
+        '<span class="hb-card-text"><span class="hb-card-kind">' + esc(K.label) + tag + '</span>' +
         '<strong class="hb-card-title">' + esc(e.name) + '</strong>' +
         '<span class="hb-card-sub">' + esc(M().subtitle(e)) + '</span>' +
         (e.summary ? '<span class="hb-card-summary">' + esc(e.summary) + '</span>' : '') + '</span></a>' +
-        '<div class="hb-card-foot"><span class="hb-card-date" title="' + esc(e.updatedAt ? new Date(e.updatedAt).toLocaleString() : '') + '">Edited ' + esc(fmtDate(e.updatedAt)) + '</span>' +
+        '<div class="hb-card-foot"><span class="hb-card-date" title="' + esc(e.updatedAt ? new Date(e.updatedAt).toLocaleString() : '') + '">' + (bought ? 'Added ' : 'Edited ') + esc(fmtDate(e.updatedAt)) + '</span>' +
         '<span class="hb-card-actions">' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-hb-act="duplicate" data-id="' + esc(e.id) + '">Duplicate</button>' +
-        '<button type="button" class="btn btn-outline-crimson btn-sm" data-hb-act="delete" data-id="' + esc(e.id) + '" aria-label="Delete ' + esc(e.name) + '">Delete</button>' +
+        (bought ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-hb-act="duplicate" data-id="' + esc(e.id) + '">Duplicate</button>') +
+        '<button type="button" class="btn btn-outline-crimson btn-sm" data-hb-act="delete" data-id="' + esc(e.id) + '" aria-label="' + (bought ? 'Remove ' : 'Delete ') + esc(e.name) + '">' + (bought ? 'Remove' : 'Delete') + '</button>' +
         '</span></div></article>';
     }
 
@@ -114,7 +119,7 @@
       $('#hb-count').textContent = hasAny ? list.length + ' of ' + entries.length + ' entr' + (entries.length === 1 ? 'y' : 'ies') : '';
       var grid = $('#hb-grid');
       grid.innerHTML = hasAny
-        ? (list.length ? list.map(card).join('') : '<div class="hb-no-results">' + (prefs.q ? 'Nothing matches your search. <button type="button" class="link-btn" data-hb-act="clear-filters">Clear the search</button>' : 'No ' + esc(M().KINDS[prefs.kind].plural.toLowerCase()) + ' yet. <button type="button" class="link-btn" data-hb-new="' + esc(prefs.kind) + '">Create one</button>') + '</div>')
+        ? (list.length ? list.map(card).join('') : '<div class="hb-no-results">' + (global.FodPlates ? global.FodPlates.emptyArt(prefs.q ? 'lantern' : 'quill') : '') + (prefs.q ? 'Nothing matches your search. <button type="button" class="link-btn" data-hb-act="clear-filters">Clear the search</button>' : 'No ' + esc(M().KINDS[prefs.kind].plural.toLowerCase()) + ' yet. <button type="button" class="link-btn" data-hb-new="' + esc(prefs.kind) + '">Create one</button>') + '</div>')
         : '';
       hydratePictures(grid);
     }
@@ -216,12 +221,17 @@
         openCreate(prefs.kind);
       } else if (act === 'close-modal') {
         closeModals();
-      } else if (act === 'duplicate') {
+      } else if (act === 'duplicate' && !(entry && M().isBought(entry))) {
         var d = await run(function () { return Store().duplicate(id); });
         if (d && d.ok) { entries.unshift(d.entry); showStatus(''); render(); }
       } else if (act === 'delete' && entry) {
         pendingDelete = entry;
-        $('#hb-delete-text').textContent = 'This permanently deletes the ' + M().KINDS[entry.kind].label.toLowerCase() + ' "' + entry.name + '". Adventures that mention it by name keep their text. This cannot be undone.';
+        var bought = M().isBought(entry);
+        $('#hb-delete-title').textContent = bought ? 'Remove from your Homebrew?' : 'Delete homebrew?';
+        $('#hb-delete-text').textContent = bought
+          ? 'This removes the ' + M().KINDS[entry.kind].label.toLowerCase() + ' "' + entry.name + '" from your Homebrew. You keep the purchase: add it again any time from My library in the Marketplace.'
+          : 'This permanently deletes the ' + M().KINDS[entry.kind].label.toLowerCase() + ' "' + entry.name + '". Adventures that mention it by name keep their text. This cannot be undone.';
+        root.querySelector('[data-hb-act="confirm-delete"]').textContent = bought ? 'Remove' : 'Delete permanently';
         $('#hb-delete-error').hidden = true;
         openModal('#hb-delete-modal');
       } else if (act === 'confirm-delete' && pendingDelete) {
@@ -290,8 +300,16 @@
     $('#hb-grid').innerHTML = '<p class="hb-loading">Loading your homebrew…</p>';
     load();
 
+    // "Make with Foggie" opens this page's own Foggie (JS/Dashboard/foggy/foggie-homebrew.js) beside the library.
+    var foggieBtn = $('[data-foggie-open]');
+    var unbindFoggie = global.FogFoggie && global.FogFoggie.homebrew
+      ? global.FogFoggie.bind(foggieBtn, function () { return global.FogFoggie.homebrew(root, { navigate: function (h) { router.navigateTo(h); }, onSaved: function () { if (alive) load(); } }); })
+      : function () {};
+    if (foggieBtn && !(global.FogFoggie && global.FogFoggie.homebrew)) foggieBtn.hidden = true;
+
     return function cleanup() {
       alive = false;
+      unbindFoggie();
       document.removeEventListener('keydown', onKey);
     };
   }

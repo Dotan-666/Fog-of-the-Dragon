@@ -16,7 +16,7 @@
 
 .campaign-view-page .campaign-view-status {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--fod-radius-xs);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0;
@@ -218,8 +218,8 @@
 .campaign-view-page .cv-pill {
   display: inline-block;
   padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 0.72rem;
+  border-radius: var(--fod-radius-xs);
+  font-size: 0.75rem;
   font-weight: 600;
   border: 1px solid var(--fx-border-1);
 }
@@ -330,7 +330,7 @@
 .cv-session-music .sm-scene.is-on { border-color: var(--primary-crimson-hover); box-shadow: 0 0 0 1px var(--primary-crimson-hover) inset; }
 .cv-session-music .sm-scene:disabled { opacity: 0.5; cursor: default; }
 .cv-session-music .sm-fx { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.cv-session-music .sm-fx-btn { padding: 0.4rem 0.7rem; border: 1px solid var(--bg-dark-border); border-radius: 999px; background: var(--bg-dark-surface); color: var(--text-primary); font: inherit; font-size: 0.8rem; cursor: pointer; }
+.cv-session-music .sm-fx-btn { padding: 0.4rem 0.7rem; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-sm); background: var(--bg-dark-surface); color: var(--text-primary); font: inherit; font-size: 0.8rem; cursor: pointer; }
 .cv-session-music .sm-fx-btn:hover { border-color: var(--primary-crimson-hover); }
 
 /* Adventure link (DM only) */
@@ -338,3 +338,16 @@
 .cv-adventure-card .cv-adventure-linked a { color: var(--text-primary); text-decoration: underline; }
 .cv-adventure-card .cv-adventure-pick { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .cv-adventure-card .cv-adventure-pick select { flex: 1 1 220px; width: auto; }
+
+/* Schedule → Next session: the quiet line between a "no" and the scheduler's next one-time question (scheduler-ui.js) */
+.cw-auto .cw-auto-wait { margin: 0.9rem 0 0; padding: 0.1rem 0 0.1rem 0.9rem; border-left: 3px solid var(--cw-border); color: var(--cw-muted); font-size: 0.92rem; }
+.cw-auto .cw-auto-wait:focus:not(:focus-visible), .cw-auto .cw-auto-state:focus:not(:focus-visible) { outline: none; }
+
+/* Campaign Settings: the one-time note after creating a campaign (settings.js) */
+.campaign-view-page .cs-welcome { display: flex; align-items: flex-start; gap: 0.75rem; margin: 0 0 1rem; padding: 0.85rem 1rem; border: 1px solid var(--cw-border, var(--bg-dark-border)); border-left: 3px solid var(--cw-accent-text, var(--primary-crimson-hover)); border-radius: var(--fod-radius-md, 8px); background: var(--cw-surface-2, var(--bg-dark-elevated)); }
+.campaign-view-page .cs-welcome:focus:not(:focus-visible) { outline: none; }
+.campaign-view-page .cs-welcome-text { flex: 1; min-width: 0; }
+.campaign-view-page .cs-welcome-title { margin: 0 0 0.2rem; font-size: 1rem; font-weight: 700; }
+.campaign-view-page .cs-welcome-text p { margin: 0; font-size: 0.92rem; }
+.campaign-view-page .cs-welcome-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin-top: 0.6rem; }
+.campaign-view-page .cs-welcome .cw-icon-btn { flex: none; }

@@ -789,4 +789,475 @@
     ],
     adventure: null,
   });
+
+  // ---------------------------------------------------------------------------
+  // 8. Adventure: The Lantern Thief of Brindle Ford (Dungeon Master Academy starter one-shot, levels 1–2)
+  //    Source text: docs/academy/practice/starter-one-shot.md (keep the two in step).
+  // ---------------------------------------------------------------------------
+
+  /** A stat-less NPC entry (the scene's people; they never fight). */
+  function ltTownsfolk(name, summary, d) {
+    return {
+      kind: 'npc',
+      name: name,
+      summary: summary,
+      data: {
+        description: d.description,
+        size: d.size || 'Medium', type: 'Humanoid', typeTags: d.typeTags || '', alignment: d.alignment || 'Neutral Good',
+        ac: 10, acNote: '', hitDice: 1, hpOverride: null, speed: '30 ft.',
+        abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+        saves: [], skills: {}, initiativeProf: 0,
+        vulnerabilities: '', resistances: '', immunities: '', gear: '', senses: '', languages: d.languages || 'Common',
+        cr: '0', legendaryUses: 3, traits: [], actions: [], bonusActions: [], reactions: [], legendaryActions: [],
+        role: d.role, appearance: d.appearance, personality: d.personality, motivation: d.motivation, voice: d.voice, secrets: d.secrets || '',
+        hasStats: false,
+      },
+    };
+  }
+
+  var LT_GLINT = {
+    kind: 'npc',
+    name: 'Glint',
+    summary: 'A lonely young brass dragon who hoards the Lantern Road’s stolen lanterns in an old lime kiln, waiting for its mother to come back.',
+    data: {
+      description: 'Glint hatched last spring in the warm, abandoned lime kiln at Cobb’s Quarry. Its mother left it there, promising she would come back “when the valley is full of lights.” She hasn’t returned. Glint is lonely, cold and afraid of the fog and of the wolves that howl in it, and it loves warm, bright things. A band of kobolds has adopted it as their “Great Bright One” and brings it the lanterns they steal from the road.\n\nGlint speaks only Draconic. It is young, scared and good at heart: if it comes to a fight, it opens with Sleep Breath, uses Fire Breath only after it has been hurt, and flies off up the chimney when Bloodied (11 Hit Points or fewer). This is the Brass Dragon Wyrmling stat block from the SRD 5.2.1.',
+      size: 'Medium', type: 'Dragon', typeTags: 'Metallic', alignment: 'Chaotic Good',
+      ac: 15, acNote: '', hitDice: 4, hpOverride: null, speed: '30 ft., Burrow 15 ft., Fly 60 ft.',
+      abilities: { str: 15, dex: 10, con: 13, int: 10, wis: 11, cha: 13 },
+      saves: ['dex', 'wis'], skills: { perception: 2, stealth: 1 }, initiativeProf: 1,
+      vulnerabilities: '', resistances: '', immunities: 'Fire', gear: '',
+      senses: 'Blindsight 10 ft., Darkvision 60 ft.', languages: 'Draconic',
+      cr: '1', legendaryUses: 3,
+      traits: [],
+      actions: [
+        { name: 'Rend', mode: 'attack', attackType: 'melee', ability: 'str', reach: 5, dice: 1, die: 10, damageType: 'Slashing' },
+        { name: 'Fire Breath (Recharge 5–6)', mode: 'save', save: 'dex', dcAbility: 'con', targets: 'each creature in a 20-foot-long, 5-foot-wide Line', dice: 4, die: 6, damageType: 'Fire', failure: '', success: 'Half damage.' },
+        { name: 'Sleep Breath', mode: 'save', save: 'con', dcAbility: 'con', targets: 'each creature in a 15-foot Cone', dice: 0, die: 6, damageType: 'Force', failure: 'The target has the Incapacitated condition until the end of its next turn, at which point it repeats the save. _Second Failure:_ The target has the Unconscious condition for 1 minute. This effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it.', success: '' },
+      ],
+      bonusActions: [], reactions: [], legendaryActions: [],
+      role: 'Brass dragon wyrmling; the lantern thieves’ “Great Bright One”',
+      appearance: 'No bigger than a large dog; brass-gold scales, too-big wings it keeps tripping over, a fan-like frill that rises when excited and flattens when scared.',
+      personality: 'Grand and childish by turns: long, lofty sentences, then a sudden small question. It loves being called grand, talks to its lanterns, and keeps glancing at the chimney and the sky.',
+      motivation: 'To be warm, to have company, and to be seen from the sky by its mother.',
+      voice: 'Speaks only Draconic. Grand speeches, then a tiny question (“…and are you staying?”). Puffs warm smoke when it huffs.',
+      secrets: 'Its mother left it in the kiln in spring, saying: “Stay where it’s warm. When the valley is full of lights, I will find you.” It has been gathering lights so she can find it, and believes the kiln is now the brightest place in the valley. Offering to light the whole Lantern Road, which can be seen from the sky for miles, makes it willing to give the lanterns back.',
+      hasStats: true,
+    },
+  };
+
+  var LT_SNIP = ltTownsfolk('Snip', 'The kobold leader of the lantern thieves, who wears a copper thimble as a helmet and talks about himself as “Snip.”', {
+    description: 'Snip leads a little band of kobolds (Tok, Pim and Grizzle) who adopted a lonely young brass dragon as their “Great Bright One.” They steal the lanterns from the posts on the high road as gifts, to keep their dragon happy so it stays with them and protects them from the wolves. Snip has no idea that travellers need those lights.\n\nIn a fight, Snip and his band use the Kobold Warrior stat block (SRD 5.2.1). They surrender or flee at the first sign of real danger.',
+    size: 'Small', typeTags: 'Kobold', alignment: 'Neutral', languages: 'Common, Draconic',
+    role: 'Kobold leader; translator for the dragon',
+    appearance: 'Rust-red scales, a too-big copper thimble worn as a helmet, a tiny dagger.',
+    personality: 'Very fast, very proud, very easily frightened. Grateful to anyone who saves him, and loyal to the Great Bright One above all. The others: Tok (big for a kobold, says nothing), Pim (giggles nervously) and Grizzle (old, grumpy, sneezes a lot).',
+    motivation: 'Keep the Great Bright One happy, so it stays with the kobolds and protects them from the wolves.',
+    voice: 'Third person, fast and boastful: “Snip is brave. Snip was not crying. That was fog in Snip’s eyes.”',
+    secrets: 'He knows the dragon “is waiting for somebody” and “watches the sky a lot.” When he translates for it, he makes everyone sound politer and grander than they are, and adds compliments of his own.',
+  });
+
+  var LT_ROSALIND = ltTownsfolk('Elder Rosalind Fairweather', 'The brisk elder of Brindle Ford, who runs Lantern Night and hires the heroes to bring the lanterns home before midnight.', {
+    description: 'Rosalind Fairweather has been elder of Brindle Ford for years and runs Lantern Night, the festival of the first fog. The village lives on travellers’ trade, and travellers only use the Lantern Road because its lanterns keep them safe in the fog.',
+    typeTags: 'Human', alignment: 'Lawful Good',
+    role: 'Village elder; quest giver',
+    appearance: 'A small, upright woman in a red festival shawl, a ring of keys at her belt.',
+    personality: 'Brisk and practical. Short sentences. Taps her keys when she’s worried, and she is worried tonight.',
+    motivation: 'The festival must go ahead, and travellers must keep trusting the road.',
+    voice: '“You look like people who can handle a dark road. Find out who’s taking our lanterns and bring them back before midnight.”',
+    secrets: 'Offers 15 gp each when the lanterns are back (up to 20 gp with a good bargain, Persuasion DC 12), two Potions of Healing from the shrine now, and free meals at the Lit Wick.',
+  });
+
+  var LT_TAMSIN = ltTownsfolk('Tamsin Oakhollow', 'Brindle Ford’s seventy-year-old lamplighter, who has kept the Lantern Road lit for forty years and is hiding something.', {
+    description: 'Tamsin Oakhollow keeps the lantern posts along the Lantern Road. She knows the thief is careful: the hooks aren’t cut or broken, the lanterns have been lifted off, and there are claw scratches low down on the posts, as if small creatures climbed on each other’s shoulders.',
+    typeTags: 'Human', alignment: 'Neutral Good',
+    role: 'Lamplighter',
+    appearance: 'Seventy, bent, soot on her fingers, leaning on a long hooked lantern-pole she uses as a walking stick.',
+    personality: 'Slow, kind and motherly. Goes quiet and looks away when she feels guilty.',
+    motivation: 'Get her lanterns back, and not be blamed for losing them.',
+    voice: 'Calls everyone “duckling.” “Bring my lights home, ducklings.”',
+    secrets: 'Two nights ago her knees and her fear of the fog made her turn back at the first bend of the high road. Through a gap in the fog she saw a golden glow with wings far up the hill, where the old kiln chimney stands at Cobb’s Quarry, and she told no one. She admits it if treated gently or on a DC 12 Wisdom (Insight) check.',
+  });
+
+  var LT_DACE = ltTownsfolk('Dace Millbank', 'A loud, muddy carter who drove his cart into a ditch on the dark high road and blames “goblins.”', {
+    description: 'Dace Millbank’s cart crashing out of the fog into the square opens the adventure. Near the turn-off to the old quarry he heard squeaky voices chanting and smelled something like a hot kettle (the kobolds, and the dragon’s warm breath).',
+    typeTags: 'Human', alignment: 'Neutral',
+    role: 'Carter (optional NPC)',
+    appearance: 'Big, red-faced, mud to the knees, a bandaged hand.',
+    personality: 'Loud, exaggerates everything, quick to blame.',
+    motivation: 'Someone to pay for his broken wheel.',
+    voice: '“Squeaky little voices, chanting. Goblins, I tell you!”',
+    secrets: 'He’d had a few cups of cider at the last farm and doesn’t want anyone to know.',
+  });
+
+  var LT_WREN = ltTownsfolk('Wren Fairweather', 'The elder’s fierce ten-year-old granddaughter, who saw the lantern thieves and a golden winged shape and wants to be believed.', {
+    description: 'Wren minds the village sheep on the hills. She saw “little lizard people, this high, carrying sacks that glowed” going up the quarry track, and “something big and gold on the kiln chimney, with wings, and it sneezed sparks.” Taken seriously, she scratches a map of the high road and the quarry track on a piece of bark.',
+    size: 'Small', typeTags: 'Human', alignment: 'Neutral Good',
+    role: 'Shepherd girl, 10 (optional NPC)',
+    appearance: 'Muddy boots, a sheepdog’s whistle on a string, a fierce frown.',
+    personality: 'Talks fast, all at once; cross that the grown-ups don’t believe her.',
+    motivation: 'To be believed, and to come along (her grandmother forbids it).',
+    voice: '“I SAW them!”',
+    secrets: 'If the heroes sneak her along, use the Commoner stat block (AC 10, 4 HP) and keep her out of harm’s way unless the players are careless.',
+  });
+
+  var LT_CH1 = {
+    id: 'c1',
+    title: 'Chapter 1: Lantern Night in Brindle Ford',
+    summary: 'Dusk on Lantern Night. A carter’s broken cart crashes out of the fog: every lantern on the high road is gone. Elder Rosalind hires the heroes to bring the lanterns back before the midnight toast, and the villagers point them up the high road toward Cobb’s Quarry. About 40 minutes, plus 15 minutes of welcome and characters before it.',
+    dmNotes: 'THE STORY IN ONE MINUTE\nEvery autumn the valley around Brindle Ford fills with fog, and the village keeps lanterns burning on tall posts along the Lantern Road. Tonight is Lantern Night: at midnight the elder lights the First Lantern on the bridge and everyone drinks to “light the way home.” For six nights, lanterns have vanished from the posts on the high road. The truth: a lonely young brass dragon, Glint, lives in the old lime kiln at Cobb’s Quarry, waiting for its mother, who promised to return “when the valley is full of lights.” A band of kobolds adopted it and steals the lanterns as gifts. The best solution is a conversation, not a sword.\n\nWHO WANTS WHAT (come back here when the players surprise you)\n• The village: its road lit and its festival saved. Fears travellers stopping coming.\n• The kobolds: to keep their dragon so it protects them. Fear the wolves.\n• Glint: warmth, company, and to be seen from the sky by its mother. Fears the dark fog, the wolves, being alone.\n• The wolves: an easy meal. Fear fire, loud noise, losing half the pack.\n\nRUNNING THE TIME\n• Welcome (15 min): each player reads their character’s “Who you are”; ask each one question; remind everyone of your safety tool.\n• At 1 hour in the party should be leaving the village. If not, Wren runs up: she’s seen the little lizard-folk on the high road right now.\n• Climax by 2 hours in (for a 7:00–10:00 game, “Climax by 9:00”): the party should be at the kiln. If not, Snip leads them straight there.\n• At 2 hours 30 minutes, start the ending, whatever has happened.\n• ✂ = can be cut if you’re behind (Dace, Wren, the trail check, the wolf fight). + = can grow if you’re ahead (see the DM Toolkit chapter).\n\nWHEN TO ROLL\nCall for a roll only when the outcome is uncertain and something interesting happens on a failure. Asking Tamsin politely what she saw needs no roll; noticing she’s hiding something does. A failure should never stop the adventure.',
+    images: [],
+    sections: [
+      {
+        id: 's1-1', kind: 'hook', title: 'The Cart in the Fog',
+        playerText: 'It’s dusk in Brindle Ford, and the fog is already rolling down the hills. The village square is busy: children string paper lanterns between the houses, someone is rolling out a barrel of cider, and an old woman on a ladder is hanging a lantern on the post by the stone bridge.\n\nThen a sound cuts through the chatter: a creaking, scraping crash. Out of the fog on the north road comes a cart with a broken wheel, dragged by a limping mule. The driver, a big man with mud up to his knees, shouts to the whole square: “Who’s stealing the lights? I nearly went over the quarry edge up there! There’s not a single lantern lit on the high road!”\n\nThe square goes quiet. Every face turns toward the fog. What do you do?',
+        dmNotes: 'Start with this, not with a history lesson. Let the players react: someone will probably help the driver (Dace Millbank) or calm him down. That’s the cue to bring in the other villagers. Elder Rosalind and Tamsin are the important ones; Dace and Wren are optional (✂).\n\nGive each NPC one physical detail and one way of talking, and play what they want.',
+        fields: {},
+      },
+      {
+        id: 's1-2', kind: 'npc', title: 'Elder Rosalind Fairweather',
+        playerText: '“You look like people who can handle a dark road. Find out who’s taking our lanterns and bring them back before midnight, and the village will pay you.”',
+        dmNotes: 'After the cart crash, the elder asks the heroes for help.\n\nWhat she offers: 15 gold pieces each when the lanterns are back; two Potions of Healing from the shrine “for the road” now (each restores 2d4 + 2 Hit Points; drinking one, or giving it to someone within 5 feet, takes a Bonus Action); and free meals at the Lit Wick inn for as long as they stay. A player who bargains well can raise it to 20 gold each: a Charisma (Persuasion) check, DC 12. On a failure she says “Fifteen is what the village can spare,” and the game moves on.\n\nWhat she knows: the thefts started six nights ago, always on the high road north of the village, never in the village itself.',
+        fields: {
+          role: 'Village elder, in charge of Lantern Night (quest giver)',
+          appearance: 'A small, upright woman in a red festival shawl, a ring of keys at her belt.',
+          motivation: 'The festival must go ahead; travellers must keep trusting the road (the village lives on their trade).',
+          voice: 'Brisk, short sentences. Taps her keys when she’s worried.',
+        },
+      },
+      {
+        id: 's1-3', kind: 'npc', title: 'Tamsin Oakhollow',
+        playerText: '“Whoever’s doing it is careful, duckling. The hooks aren’t cut or broken. The lanterns have been lifted off. And they climb: there are scratches on the posts, low down, like claws.”',
+        dmNotes: 'Her secret: her knees have been bad, and two nights ago she was too frightened of the fog to walk the high road, and turned back at the first bend. From there, through a gap in the fog, she saw a golden glow with wings far up the hill, right where the old kiln chimney stands at Cobb’s Quarry. She told no one, because she thought her eyes were going.\n\nIf a hero is gentle with her, or succeeds on a Wisdom (Insight) check (DC 12) to notice she’s hiding something, she admits it, embarrassed.',
+        fields: {
+          role: 'Lamplighter who keeps the lantern posts',
+          appearance: 'Seventy, bent, soot on her fingers, a long hooked lantern-pole she uses as a walking stick.',
+          motivation: 'Her lanterns back, and not to be blamed. She has kept the road lit for forty years.',
+          voice: 'Slow and kind; calls everyone “duckling.” Goes quiet and looks away when she feels guilty.',
+        },
+      },
+      {
+        id: 's1-4', kind: 'npc', title: 'Dace Millbank ✂',
+        playerText: '“Near the turn-off to the old quarry I heard singing. Squeaky little voices, chanting. And it smelled like a hot kettle up there. Goblins, I tell you.”',
+        dmNotes: 'Optional. What he heard was the kobolds; the smell was Glint’s warm breath. His secret: he’d had a few cups of cider at the last farm and doesn’t want anyone to know. Suspicious players may think he’s hiding something worse; when the cider comes out, he points them at the quarry.',
+        fields: {
+          role: 'Carter whose cart crashed',
+          appearance: 'Big, red-faced, mud everywhere, a bandaged hand.',
+          motivation: 'Someone to pay for his wheel.',
+          voice: 'Loud. Exaggerates everything. Blames “goblins.”',
+        },
+      },
+      {
+        id: 's1-5', kind: 'npc', title: 'Wren Fairweather ✂',
+        playerText: '“I SAW them. Little lizard people, this high, carrying sacks that glowed. They went up the quarry track. And there was something big and gold on the kiln chimney, with wings, and it sneezed sparks.”',
+        dmNotes: 'Optional. The elder’s granddaughter, ten, minds the sheep. If the heroes take her seriously, she scratches a map of the high road and the quarry track onto a piece of bark for them. She wants to come along; her grandmother forbids it (see the DM Toolkit if she sneaks after them).',
+        fields: {
+          role: 'Shepherd girl, ten, the elder’s granddaughter',
+          appearance: 'Muddy boots, a sheepdog’s whistle on a string, a fierce frown.',
+          motivation: 'To be believed, and to come along.',
+          voice: 'Fast, all at once, cross that the grown-ups don’t believe her.',
+        },
+      },
+      {
+        id: 's1-6', kind: 'clue', title: 'Up the High Road',
+        playerText: '',
+        dmNotes: 'The players need to learn one thing: go up the high road toward Cobb’s Quarry. There are several ways, so it doesn’t matter if they miss some:\n1. Tamsin: claw scratches on the posts, lanterns carefully lifted off, and (if they earn her secret) the golden glow on the kiln chimney.\n2. Dace: squeaky singing near the quarry turn-off, a smell like a hot kettle.\n3. Wren: small lizard-folk with glowing sacks on the quarry track, a gold winged shape on the chimney.\n4. A lantern post at the edge of the village: an Intelligence (Investigation) or Wisdom (Survival) check (DC 10) finds small three-toed clawed footprints, several sets, and scratch marks where little creatures climbed on each other’s shoulders to reach the hook.\n5. Putting it together: a character who hears about small scaly creatures and a golden winged shape can make an Intelligence (Arcana or History) check (DC 12): “Kobolds: small, clever, draconic folk, known to gather around dragons and serve them. A golden glow could mean a young metallic dragon. Those are rarely cruel.” (The pre-made wizard, Aelis, gets this automatically if her player asks.)\n\nIf the players seem stuck after 30 minutes, Wren tugs a sleeve: “I’ll show you where the track starts!”',
+        fields: { reveals: 'Small, scaly thieves go up the high road to the old kiln at Cobb’s Quarry; a golden winged creature lives there (kobolds serving a young dragon).', foundBy: 'Tamsin, Dace, Wren, the clawed footprints (Investigation or Survival DC 10), Arcana or History DC 12.' },
+      },
+      {
+        id: 's1-7', kind: 'scene', title: 'Leaving the Village',
+        playerText: 'Behind you, the village glows like a hearth, and the sound of fiddles fades. Ahead, the high road climbs into the fog. The first lantern post you pass is dark, its hook empty. So is the next. And the next. Somewhere up the hill, a long, thin howl rises and falls.',
+        dmNotes: 'As the heroes set off, Elder Rosalind hands them the two Potions of Healing and Tamsin gives them a hooded lantern “so you don’t get lost like Dace.” Her last words: “Bring my lights home, ducklings.”\n\nBreak time: this is a good moment for a 10-minute break. Stopping on that howl gives everyone something to talk about.',
+        fields: {},
+      },
+    ],
+  };
+
+  var LT_CH2 = {
+    id: 'c2',
+    title: 'Chapter 2: The High Road',
+    summary: 'The heroes follow the trail up the fog-bound high road to the quarry track, where four kobolds with a stolen lantern are cornered by wolves. Help them, scare the wolves off, fight, or sneak past: the choice decides whether Snip the kobold leads them to his “Great Bright One.” About 45 minutes.',
+    dmNotes: 'THE FOG\n• Things more than 30 feet away are Lightly Obscured: Disadvantage on Wisdom (Perception) checks to see them.\n• Things more than 60 feet away can’t be seen at all (Heavily Obscured).\n• Darkvision doesn’t help much: it’s the fog, not the darkness, that hides things. A lit lantern or the Light cantrip lets everyone see clearly within its bright radius, though not past 30 feet.\nDescribe the fog with more than one sense: cold beads of water on cloaks, the smell of wet stone, sounds that seem to come from everywhere at once.',
+    images: [],
+    sections: [
+      {
+        id: 's2-1', kind: 'scene', title: 'Following the Trail ✂',
+        playerText: 'Cold beads of water gather on your cloaks. The road smells of wet stone, and every sound seems to come from everywhere at once. Post after post stands dark, its hook empty.',
+        dmNotes: 'The road climbs for about a mile; the quarry track branches off to the right, half hidden by brambles. Ask the players how they’re going, then ask for one group Wisdom (Survival) check (DC 12): everyone rolls, and if at least half succeed, the group succeeds. A character can use Perception instead if they describe watching for the scratch-marked posts.\n• Success: they spot the claw prints turning onto the quarry track and hear the kobolds’ singing ahead. The kobolds and wolves are 60 feet away when the next scene starts.\n• Failure: they wander before finding the track, losing time (“the fog is getting colder”), and stumble on the next scene suddenly, with the wolves only 30 feet away.\nEither way they find the next scene; the roll only changes how it begins.',
+        fields: {},
+      },
+      {
+        id: 's2-2', kind: 'encounter', title: 'Wolves in the Fog ✂',
+        playerText: 'The singing stops and becomes squealing. Through the fog ahead you see a ring of light: four small, scaly, dog-sized creatures huddled back to back around a stolen lantern, waving tiny daggers. Circling them, low and grey, are wolves. One wolf lunges, snaps, and pulls back. The smallest lizard-creature shrieks in Common: “Go away! Go away! The Great Bright One will burn you!” The wolves don’t seem to believe it. What do you do?',
+        dmNotes: 'This is a choice, not just a fight. The kobolds are the lantern thieves, but right now they’re about to be eaten.\n• Fight the wolves: roll initiative (see the Encounters tab: Wolves in the Fog). A good, short first combat.\n• Scare the wolves off: fire, a loud bang (Thunderwave), a booming voice (Thaumaturgy) or a frightening display. Charisma (Intimidation) DC 13, or just let it work if the idea is great. The wolves slink off and you skip the fight.\n• Watch and wait: the wolves pull down one kobold (hurt, not killed, if you want it gentle) and the rest scatter. Snip runs straight to the heroes for protection; the wolves follow. Now it’s a fight anyway, or a chase.\n• Attack the kobolds: they drop their daggers and the lantern and beg for mercy in Common. The wolves attack whoever is closest.\n• Sneak around: group Dexterity (Stealth) DC 13 (wolves have a good sense of smell). The kobolds’ fate is unknown, and Snip won’t be there to vouch for the heroes in Chapter 3.\n\nRUNNING THE FIGHT\n• One Wolf per hero: Low difficulty for level 1 (2024 budget, 50 XP per character). Track each wolf’s HP (W1: 11, W2: 11…). Roll one initiative for all the wolves.\n• The wolves gang up on one target, ideally someone alone, and knock them Prone (Pack Tactics). A Prone character stands up by spending half their movement.\n• They flee when half the pack is down, or at once if anyone deals fire damage to one or a lantern smashes into flames near them. Don’t make the players chase them.\n• The kobolds cower behind the lantern and don’t take turns. If a wolf has nothing better to do, it snaps at one; describe the squealing, don’t roll.\n• If it goes badly (two heroes at 0 Hit Points, or someone might die): Glint arrives. A roar from above, a jet of flame into the sky that lights the fog gold, and the wolves scatter. Glint glares at everyone, snatches up the lantern and flies back to the kiln while the kobolds cheer. Chapter 3 begins with the heroes following.\n• Level 2 or a strong group: use the Encounters tab’s level 2 version (a Dire Wolf leads the pack; the pack flees when it falls).',
+        fields: {
+          creatures: '1 Wolf per hero (SRD 5.2.1). Level 2: 1 Dire Wolf + 4 Wolves for four heroes.',
+          difficulty: 'Low',
+          tactics: 'Wolves gang up on a lone hero and knock them Prone with their Bite (Pack Tactics). They flee when half the pack is down or at the first fire damage. Kobolds cower and take no turns. Rescue: Glint roars fire at the sky and the wolves scatter.',
+        },
+      },
+      {
+        id: 's2-3', kind: 'npc', title: 'Snip the Kobold',
+        playerText: '“Snip is brave. Snip was not crying. That was fog in Snip’s eyes.”',
+        dmNotes: 'When the wolves are gone, the kobolds are shaking, grateful and very talkative. Snip does the talking; Tok (big, silent), Pim (giggles nervously) and Grizzle (old, grumpy, sneezes) speak Common and Draconic too but leave it to him.\n\nWhat Snip tells them freely, if they saved him:\n• “The Great Bright One is small but VERY grand. It lives in the warm round house in the quarry.”\n• “It is cold all the time. It hates the fog. It hates the howling. It likes shiny-warm things. So we bring it shiny-warm things!”\n• “We take only the lights from the poles. Nobody uses those.” (He’s sincere.)\n• “It talks only in the dragon tongue. Snip talks for it. Snip is very good at talking.”\n• If asked why the dragon is alone: “It is waiting for somebody. It watches the sky a lot.”\n\nWhat Snip wants: that the heroes don’t hurt the Great Bright One. If they promise, he leads them straight to the kiln. If they threaten the dragon, he still leads them (he’s frightened), but runs ahead to warn Glint, and Chapter 3 starts with 1 Huff.\n\nIf the heroes killed or drove off the kobolds: the clawed footprints lead to the kiln (no roll needed now). Without Snip, nobody can translate unless a hero speaks Draconic or casts Comprehend Languages (which lets them understand Glint, but not speak to it).',
+        fields: {
+          role: 'Kobold leader; the only one who speaks Common well',
+          appearance: 'Rust-red scales, a too-big copper thimble worn as a helmet, a tiny dagger.',
+          motivation: 'Keep the Great Bright One happy, so it stays and protects the kobolds from the wolves.',
+          voice: 'Third person, very fast, very proud.',
+        },
+      },
+    ],
+  };
+
+  var LT_CH3 = {
+    id: 'c3',
+    title: 'Chapter 3: The Old Kiln',
+    summary: 'In the old lime kiln at Cobb’s Quarry, dozens of stolen lanterns glow around a small brass dragon. The climax is a conversation: earn Glint’s trust and find what it really wants, and it can become the road’s own lamplighter. If the talk breaks down, it flies off with some of the lanterns, or fights to escape. About 40 minutes.',
+    dmNotes: 'This is the social challenge and the climax. Run it as a conversation, using two counters on paper: Trust and Huffs (see the section The Social Challenge). If it comes to a fight, Glint’s stat block is in Monsters & Spells (Homebrew: Glint, the SRD Brass Dragon Wyrmling) and the fight is ready in the Encounters tab.',
+    images: [],
+    sections: [
+      {
+        id: 's3-1', kind: 'location', title: 'The Old Kiln',
+        playerText: 'The quarry track ends at a wide bowl of pale stone, its walls lost in fog. In the middle stands an old lime kiln: a squat, round tower of blackened brick with a tall chimney. Every crack and doorway in it is glowing gold.\n\nInside, it’s warm as a summer afternoon. Lanterns hang from every hook and nail, stand in rows on every ledge, and lie heaped on a great pile in the middle: dozens of them, all lit. And curled on top of the pile, with its chin on a lantern and its eyes half shut, is a dragon. A small one, no bigger than a large dog, with scales like polished brass and wings folded tight against the cold.\n\nIt opens one eye. Then the other. A puff of warm smoke drifts from its nose. What do you do?',
+        dmNotes: 'Who translates? If a hero speaks Draconic, they talk directly. Otherwise Snip translates, and badly: he makes everyone sound politer and grander than they are, and adds compliments of his own (“They say you are VERY shiny”). Play it for fun, but don’t let it block the conversation. If nobody speaks Draconic and the kobolds are gone, Glint understands tone and gestures: pictures in the dust, gifts and charades all work, and good ideas still earn Trust.',
+        fields: { features: 'A round brick lime kiln with a tall chimney (Glint’s way out); dozens of lit lanterns on hooks, ledges and a great central pile; warm as summer inside.' },
+      },
+      {
+        id: 's3-2', kind: 'npc', title: 'Glint',
+        playerText: '',
+        dmNotes: 'Secret: its mother left it here in spring, saying: “Stay where it’s warm. When the valley is full of lights, I will find you.” It has been gathering lights so its mother can find it, and believes the kiln is now the brightest place in the valley.\n\nGlint begins Indifferent: it doesn’t want to hurt anyone, but it isn’t giving up its hoard because strangers ask. It loves being called grand, talks to its lanterns, and keeps glancing at the chimney and the sky.',
+        fields: {
+          role: 'Brass dragon wyrmling; the “Great Bright One”',
+          appearance: 'Brass-gold scales, too-big wings it keeps tripping over, a fan-like frill that rises when excited and flattens when scared.',
+          motivation: 'Warmth, company, and to be seen from the sky (by its mother).',
+          voice: 'Draconic only. Long, grand sentences, then a sudden small, childish question.',
+        },
+      },
+      {
+        id: 's3-3', kind: 'scene', title: 'The Social Challenge: Trust and Huffs',
+        playerText: '',
+        dmNotes: 'Keep two counters: TRUST and HUFFS. Both start at 0 (or 1 Huff if Snip ran ahead to warn Glint).\n\nEach of these earns 1 TRUST (no roll if the players come up with it and play it out; ask for a check, DC 12, only if the way they do it might go wrong):\n• Speaking to Glint in Draconic, or with respect and patience through Snip.\n• Admiring its hoard sincerely, or telling it how grand it is (Charisma (Persuasion or Performance) if it’s laid on thick).\n• Offering warmth or light: Light cast on a stone as a gift, warming its scales with Prestidigitation, a hot drink or a blanket.\n• Telling it a story, especially about dragons, travelling, or finding your way home.\n• Snip or the kobolds speaking up for the heroes because they saved them from the wolves.\n• Noticing what’s really going on: Wisdom (Insight) DC 12 reveals Glint keeps glancing at the chimney and the sky, as if waiting for someone. Asking it gently earns the Trust, and Glint tells its secret.\n\nEach of these causes 1 HUFF:\n• Threatening Glint or the kobolds.\n• Grabbing lanterns from the pile without asking.\n• Insults, mockery, or calling it small.\n• A lie that Glint catches: Charisma (Deception) against DC 10; on a failure, it notices.\n• Drawing weapons in the kiln.\n\nWHAT THE COUNTERS DO\n• Trust at least 2 more than Huffs: Glint becomes Friendly. Checks to influence it have Advantage.\n• Huffs more than Trust: Glint becomes Hostile. Checks to influence it have Disadvantage.\n• 3 Huffs: Glint has had enough. It grabs as many lanterns as it can carry in its claws and mouth and flies up the chimney into the fog. The heroes keep the rest, about two-thirds: enough to relight most of the road. The ending still happens, a little sadder; in the final scene a small golden glow watches the festival from the hill (a fine hook for a second session).',
+        fields: {},
+      },
+      {
+        id: 's3-4', kind: 'scene', title: 'Asking for the Lanterns Back',
+        playerText: '',
+        dmNotes: 'How Glint answers depends on what the heroes offer (the 2024 Influence rules):\n• WILLING (no roll): the offer gives Glint what it wants. The best offers solve its real problem.\n• HESITANT (roll): the offer is fair but doesn’t touch what Glint really wants (“please give them back, people need them”). Charisma (Persuasion) DC 15, with Advantage if Glint is Friendly or Disadvantage if Hostile. On a success it agrees; on a failure it refuses that offer and pulls the nearest lantern closer, but the heroes can try a different approach.\n• UNWILLING (no roll): asking it to leave the valley or be caged. Glint won’t leave the place its mother told it to wait.\n\nOffers that make Glint willing (any idea that gives it warmth, company or a way to be seen counts):\n• The big one, light the whole road: “A pile of lanterns in a kiln can’t be seen through the fog. A line of lights all along the Lantern Road can be seen from the sky for miles. If you want your mother to find you, help us light the road!” Glint’s frill shoots up. This is the best ending.\n• Make it the village’s lamplighter: it lights the lanterns every night with a puff of flame; the village keeps the kiln warm with firewood and gives it a lantern of its own. Tamsin would be delighted to have help.\n• Company and warmth: the heroes promise to visit, or the village invites Glint and the kobolds to the festival.\n• A gift for the hoard: one special lantern (the village’s First Lantern, or Tamsin’s hooded lantern) in exchange for the rest.',
+        fields: {},
+      },
+      {
+        id: 's3-5', kind: 'encounter', title: 'If It Comes to a Fight',
+        playerText: '',
+        dmNotes: 'Only if the heroes attack Glint. It is young, scared and good at heart; it fights to escape, not to kill. Fire Breath is dangerous at level 1, so:\n• Round 1: Glint uses Sleep Breath on as many heroes as it can. It wants them to stop, not to die.\n• It uses Fire Breath only after it has been hurt, aimed at whoever hurt it most or at the heaviest-armoured hero.\n• When Glint is Bloodied (11 HP or fewer), it flies up the chimney and escapes, wailing in Draconic. The heroes keep the lanterns.\n• The kobolds flee as soon as one of them is down or Glint escapes.\n• At any time, if a hero lowers their weapon and speaks to Glint, let the fight stop and go back to the conversation, keeping the Huffs where they were.\n\nKilling Glint is possible but grim, and it isn’t the story this adventure is built for. If your players head that way, ask out of character: “You know it’s a scared baby dragon, right? Is that what your characters want to do?” Then respect their answer.',
+        fields: {
+          creatures: 'Glint (Brass Dragon Wyrmling, SRD 5.2.1; Homebrew: Glint) and up to 4 Kobold Warriors (SRD 5.2.1)',
+          difficulty: 'Moderate',
+          tactics: 'Sleep Breath first; Fire Breath only after Glint is hurt; flies up the chimney when Bloodied (11 HP). Kobolds flee at the first casualty. Glint alone is Low for four level 1 characters (200 XP); with four kobolds, Moderate (300 XP).',
+        },
+      },
+    ],
+  };
+
+  var LT_CH4 = {
+    id: 'c4',
+    title: 'Ending: Light the Way Home',
+    summary: 'Back to the village for the midnight toast, however the kiln ended: the lanterns go back on their posts, the First Lantern is lit on the bridge, and everyone drinks to “light the way home.” About 15 minutes, plus a short wrap-up.',
+    dmNotes: 'Pick the version of the ending that fits what happened. End the game on time, even if it’s in the middle of something.',
+    images: [],
+    sections: [
+      {
+        id: 's4-1', kind: 'scene', title: 'Glint Lights the Road (the best ending)',
+        playerText: 'You come down the high road with the kobolds struggling under sacks of lanterns, and a small brass dragon riding on [hero]’s shoulders, much too heavy and very pleased with itself. At each dark post you stop, hang a lantern, and Glint leans down and breathes a tiny, careful flame. One by one, the lights come back on behind you, a gold thread unwinding down the hill.\n\nThe village sees you coming. The fiddles stop. Then a cheer goes up, and Tamsin hobbles up the road with tears on her sooty face. At the bridge, Elder Rosalind holds out the unlit First Lantern, looks at the dragon, and, after a long moment, offers it to Glint instead.\n\nGlint lights it. The whole square raises its cups. “Light the way home!”\n\nHigh above the fog, for just a moment, something large and golden crosses the moon.',
+        dmNotes: 'Before you read: decide which hero Glint likes best, and say that character’s name where the text says [hero]. Use the last line (something golden crossing the moon) only if you’d like a hook for another session; otherwise end on the toast.',
+        fields: {},
+      },
+      {
+        id: 's4-2', kind: 'scene', title: 'The Lanterns Come Home (after a bargain or a fight)',
+        playerText: 'You hang the last lantern on the post by the bridge just as the bell begins to ring midnight. The road behind you glows, post after post, all the way up the hill into the fog. Elder Rosalind lights the First Lantern, and the square raises its cups: “Light the way home!” Somewhere up on the dark hillside, if you look carefully, a small golden glow is watching.',
+        dmNotes: 'Use this version if the heroes bargained for the lanterns, Glint flew off, or there was a fight.',
+        fields: {},
+      },
+      {
+        id: 's4-3', kind: 'reward', title: 'Rewards',
+        playerText: '',
+        dmNotes: 'Players love keepsakes: the brass scale and the thimble helmet often matter more to them than the gold.',
+        fields: {
+          treasure: 'From the village: 15 gp each (20 if they bargained), free meals at the Lit Wick, and a lantern each with their name painted on it. From Glint (if Friendly): a shed brass scale for each hero, warm to the touch; not magical, but it never feels cold. From the kobolds (if saved): Snip’s copper thimble helmet, solemnly presented to the hero he admires most.',
+          milestone: 'Each character reaches level 2 (level 3 if you started at level 2).',
+        },
+      },
+      {
+        id: 's4-4', kind: 'note', title: 'Wrap-up',
+        playerText: '',
+        dmNotes: 'Ask the players two questions and write their answers down for your reflection:\n1. “What was your favourite moment?”\n2. “What would you like more of next time?”',
+        fields: {},
+      },
+    ],
+  };
+
+  var LT_CH5 = {
+    id: 'c5',
+    title: 'DM Toolkit',
+    summary: 'For the Dungeon Master only: what to do when the players surprise you, how to shorten or extend the adventure, and how to run it for two to six players.',
+    dmNotes: 'Every section in this chapter is a DM note: it never appears in the Player view.',
+    images: [],
+    sections: [
+      {
+        id: 's5-1', kind: 'note', title: 'When the Players Do Something Unexpected',
+        playerText: '',
+        dmNotes: 'They will; it means they’re engaged. Ask what each side wants (see Chapter 1’s notes) and let them act on it.\n• Stake out a lantern post: great idea. Tamsin re-hung a lantern on the post nearest the village this afternoon. Around ten o’clock the kobolds come for it, and the wolves follow. Run Wolves in the Fog right there and skip the trail.\n• Go straight up the road without talking to anyone: fine. Snip can tell them everything they missed.\n• Suspect Tamsin or Dace: let them investigate. Both have secrets (Tamsin’s fear, Dace’s cider) that make them look guilty. When those come out, they point at the quarry.\n• Split up: allow it, keep each part short, switch between groups every few minutes, and bring them back together before the kiln.\n• Sneak in and steal the lanterns back: only while Glint is dozing. Group Dexterity (Stealth) DC 14 (Glint has Blindsight 10 ft. and Passive Perception 14). On a success each hero gets out with about four lanterns before Glint notices; then it flies out after them in a huff and the conversation starts with 1 Huff.\n• Capture Glint, sell it or keep it as a pet: Glint won’t be caged (Unwilling). Remind them it’s a thinking, talking creature; the pre-made fighter, Ashka, has a personal reason to object.\n• Bring Wren along: the elder forbids it. If they sneak her along, she knows the track, but she’s a ten-year-old in a wolf fight: Commoner (AC 10, 4 HP), kept out of harm’s way unless the players are careless.\n• No Draconic speaker and the kobolds are gone: Glint understands tone and gestures. Pictures in the dust, gifts and charades; good ideas earn Trust.\n• A rules question you can’t answer: make a fair ruling, say “we’ll check after the game,” and keep going.\n• Rest: a Short Rest takes an hour. There’s time for one before midnight, but the elder’s deadline makes it feel costly. Let them.',
+        fields: {},
+      },
+      {
+        id: 's5-2', kind: 'note', title: 'Shortening (✂) and Extending (+)',
+        playerText: '',
+        dmNotes: 'RUNNING SHORT (2-hour version)\n• Cut Dace and Wren: Elder Rosalind and Tamsin give all the clues.\n• Skip the trail check: the heroes meet the kobolds and wolves as soon as they leave the village.\n• Scare the wolves off with the first good idea instead of fighting.\n• In the kiln, let any good offer make Glint willing.\n\nRUNNING LONG (4-hour version)\n• The Ditch: on the high road the heroes find Dace’s spilled cargo (barrels of lamp oil) and his lost dog, a Mastiff (AC 12, HP 5), frightened and snapping in the brambles. Calming it: Wisdom (Animal Handling) DC 12. The oil can scare wolves or refill lanterns.\n• The Footbridge: the quarry track crosses a stream on a rotten plank bridge. Each hero makes a Dexterity (Acrobatics) check (DC 10); on a failure they slip into cold, waist-deep water: no damage, but soaked, and their lanterns go out.\n• Wren follows them: halfway up the road the heroes hear a dog whistle behind them. Wren has snuck after them, and the wolves have heard her too.\n• A second pack: if the heroes scared the first wolves off, they come back during the walk home, hungrier (see the Encounters tab).',
+        fields: {},
+      },
+      {
+        id: 's5-3', kind: 'note', title: 'Different Group Sizes and Levels',
+        playerText: '',
+        dmNotes: '• 2 players: a pre-made character each, and Snip joins the party as a helpful (if cowardly) companion after Chapter 2. Use 2 wolves.\n• 3–5 players: one wolf per hero (Low difficulty at level 1).\n• 6 players: 6 wolves, or 4 wolves and a Dire Wolf. If your players are very good talkers, Glint needs Trust at least 3 more than Huffs (instead of 2) to become Friendly.\n• Level 2: add a Dire Wolf as the pack leader (one Dire Wolf plus four wolves is Low for four level 2 characters, 400 XP); the pack flees when it falls.',
+        fields: {},
+      },
+    ],
+  };
+
+  var LT_ENCOUNTERS = [
+    {
+      id: 'e1', name: 'Wolves in the Fog',
+      intro: 'The singing stops and becomes squealing. Through the fog ahead you see a ring of light: four small, scaly, dog-sized creatures huddled back to back around a stolen lantern, waving tiny daggers. Circling them, low and grey, are wolves. The smallest lizard-creature shrieks in Common: “Go away! Go away! The Great Bright One will burn you!”',
+      description: 'On the quarry track, in fog (Lightly Obscured beyond 30 feet, unseen beyond 60). Four kobolds cower around a stolen lantern while the wolves circle; they take no turns. Wolves gang up on a lone hero and knock them Prone with their Bite (Pack Tactics). Set for four heroes: use one wolf per hero (change the count before you start).',
+      difficulty: 'Low',
+      monsters: [{ ref: '', name: 'Wolf', count: 4 }],
+      npcs: ['Snip'],
+      mapAssetId: '', musicRef: 'rec:battle-theme-a',
+      rewards: 'Snip’s gratitude: he leads the heroes to the kiln and vouches for them (1 Trust with Glint).',
+      dmNotes: 'Morale: the wolves flee when half the pack is down, or at once at the first fire damage or a lantern smashing into flames. Don’t make the players chase them. Rescue if it goes badly (two heroes at 0 Hit Points): Glint roars fire into the sky and the wolves scatter. 200 XP: Low for four level 1 characters (2024 budget).',
+      triggers: 'When the heroes reach the quarry track (60 feet away after a successful trail check, 30 feet after a failed one), or at the lantern post if they stake it out.',
+      chapterId: 'c2', sectionId: 's2-2', autoMode: 'manual',
+    },
+    {
+      id: 'e2', name: 'Wolves in the Fog (level 2: Dire Wolf leader)',
+      intro: 'The singing stops and becomes squealing. Through the fog ahead you see a ring of light: four small, scaly creatures huddled around a stolen lantern. Circling them are wolves, and behind them, a huge grey shape with a torn ear: the leader of the pack.',
+      description: 'The level 2 (or strong group) version of Wolves in the Fog: one Dire Wolf leads four Wolves. Same scene, same choices, same kobolds cowering around the lantern.',
+      difficulty: 'Low',
+      monsters: [{ ref: '', name: 'Dire Wolf', count: 1 }, { ref: '', name: 'Wolf', count: 4 }],
+      npcs: ['Snip'],
+      mapAssetId: '', musicRef: 'rec:battle-theme-a',
+      rewards: 'As Wolves in the Fog.',
+      dmNotes: 'The whole pack flees when the Dire Wolf falls, or at the first fire damage. 400 XP: Low for four level 2 characters (2024 budget).',
+      triggers: 'Instead of Wolves in the Fog, for level 2 characters.',
+      chapterId: 'c2', sectionId: 's2-2', autoMode: 'manual',
+    },
+    {
+      id: 'e3', name: 'If It Comes to a Fight: Glint',
+      intro: 'Glint’s frill flattens. It rises on the pile of lanterns, wings half open, and a long, frightened hiss fills the kiln.',
+      description: 'Inside the old kiln, lit gold by dozens of lanterns. Only if the heroes attack. Glint fights to escape, not to kill: Sleep Breath first; Fire Breath only after it has been hurt; up the chimney when Bloodied (11 HP or fewer). The kobolds flee as soon as one of them is down or Glint escapes.',
+      difficulty: 'Moderate',
+      monsters: [{ ref: '', name: 'Glint', count: 1 }, { ref: '', name: 'Kobold Warrior', count: 4 }],
+      npcs: ['Snip'],
+      mapAssetId: '', musicRef: 'rec:battle-rpg-theme-var',
+      rewards: 'The heroes keep the lanterns.',
+      dmNotes: 'Remove the kobolds if they were killed, driven off or left behind. If a hero lowers their weapon and speaks to Glint, stop the fight and return to the conversation (keep the Huffs). Glint alone: 200 XP, Low for four level 1 characters; with four kobolds, 300 XP, Moderate. Glint’s stat block is the SRD 5.2.1 Brass Dragon Wyrmling (Homebrew: Glint).',
+      triggers: 'Only if the heroes attack Glint.',
+      chapterId: 'c3', sectionId: 's3-5', autoMode: 'manual',
+    },
+    {
+      id: 'e4', name: 'A Second Pack (optional, +)',
+      intro: 'On the walk home, a howl rises behind you, then another, closer. Grey shapes slip between the lantern posts.',
+      description: 'An extension for a long session: if the heroes scared the wolves off in Chapter 2, the pack comes back during the walk home, hungrier. Set for four heroes: one wolf per hero.',
+      difficulty: 'Low',
+      monsters: [{ ref: '', name: 'Wolf', count: 4 }],
+      npcs: [],
+      mapAssetId: '', musicRef: 'rec:battle-theme-a',
+      rewards: '',
+      dmNotes: 'Relit lanterns help: in the Bright Light of a relit post the fog doesn’t hide anyone. If Glint is with the heroes, a single puff of flame into the sky ends the fight. Same morale as before: half the pack down, or fire.',
+      triggers: 'On the walk home, only if the heroes avoided the first fight and you have time.',
+      chapterId: 'c4', sectionId: '', autoMode: 'manual',
+    },
+  ];
+
+  var LT_ASSETS = [
+    { id: 'a-npc-rosalind', type: 'npc', title: 'Elder Rosalind Fairweather', summary: 'The brisk village elder who runs Lantern Night and hires the heroes.', dmNotes: 'Pays 15 gp each (20 with Persuasion DC 12), two Potions of Healing now, free meals at the Lit Wick.', fields: { role: 'Village elder; quest giver', appearance: 'Small, upright, red festival shawl, ring of keys.', motivation: 'The festival must go on; travellers must trust the road.', voice: 'Brisk; taps her keys.' }, images: [], link: { chapterId: 'c1', sectionId: 's1-2' }, ref: { source: 'homebrew', name: 'Elder Rosalind Fairweather' }, printable: true, playerVisible: true, origin: 'manual' },
+    { id: 'a-npc-tamsin', type: 'npc', title: 'Tamsin Oakhollow', summary: 'The old lamplighter who has kept the Lantern Road lit for forty years.', dmNotes: 'Secret: turned back on the high road and saw a golden glow with wings at the kiln (Insight DC 12).', fields: { role: 'Lamplighter', appearance: 'Seventy, bent, soot on her fingers, hooked lantern-pole.', motivation: 'Her lanterns back; not to be blamed.', voice: '“Duckling.”' }, images: [], link: { chapterId: 'c1', sectionId: 's1-3' }, ref: { source: 'homebrew', name: 'Tamsin Oakhollow' }, printable: true, playerVisible: true, origin: 'manual' },
+    { id: 'a-npc-dace', type: 'npc', title: 'Dace Millbank', summary: 'The loud carter whose cart crashed on the dark high road.', dmNotes: 'Heard squeaky singing near the quarry turn-off; secret: cider.', fields: { role: 'Carter', appearance: 'Big, red-faced, muddy, bandaged hand.', motivation: 'Someone to pay for his wheel.', voice: 'Loud; “Goblins!”' }, images: [], link: { chapterId: 'c1', sectionId: 's1-4' }, ref: { source: 'homebrew', name: 'Dace Millbank' }, printable: true, playerVisible: true, origin: 'manual' },
+    { id: 'a-npc-wren', type: 'npc', title: 'Wren Fairweather', summary: 'The elder’s ten-year-old granddaughter, who saw the thieves.', dmNotes: 'Saw lizard-folk and a gold winged shape on the kiln chimney; scratches a bark map.', fields: { role: 'Shepherd girl, 10', appearance: 'Muddy boots, sheepdog whistle, fierce frown.', motivation: 'To be believed; to come along.', voice: 'Fast, cross, all at once.' }, images: [], link: { chapterId: 'c1', sectionId: 's1-5' }, ref: { source: 'homebrew', name: 'Wren Fairweather' }, printable: true, playerVisible: true, origin: 'manual' },
+    { id: 'a-npc-snip', type: 'npc', title: 'Snip', summary: 'The kobold leader of the lantern thieves, in a copper thimble helmet.', dmNotes: 'Translates for Glint (badly, grandly). Uses the Kobold Warrior stat block if it comes to blows.', fields: { role: 'Kobold leader; translator', appearance: 'Rust-red scales, copper thimble helmet, tiny dagger.', motivation: 'Keep the Great Bright One happy.', voice: 'Third person: “Snip is brave.”' }, images: [], link: { chapterId: 'c2', sectionId: 's2-3' }, ref: { source: 'homebrew', name: 'Snip' }, printable: true, playerVisible: true, origin: 'manual' },
+    { id: 'a-npc-glint', type: 'npc', title: 'Glint', summary: 'A small brass dragon curled on a pile of glowing lanterns.', dmNotes: 'Waiting for its mother “when the valley is full of lights.” Trust and Huffs decide the climax. Stat block in Monsters & Spells (Homebrew: Glint; the SRD Brass Dragon Wyrmling).', fields: { role: 'Brass dragon wyrmling', appearance: 'Brass scales, too-big wings, a frill that rises and falls.', motivation: 'Warmth, company, to be seen from the sky.', voice: 'Draconic only; grand, then childish.' }, images: [], link: { chapterId: 'c3', sectionId: 's3-2' }, ref: { source: 'homebrew', name: 'Glint' }, printable: true, playerVisible: true, origin: 'manual' },
+    { id: 'a-mon-wolf', type: 'monster', title: 'Wolf', summary: 'A grey hunter of the foggy hills.', dmNotes: 'AC 12, HP 11, Speed 40 ft. Bite +4, 1d6 + 2 Piercing and Prone. Pack Tactics. Flees at half the pack or at fire.', fields: { creatures: 'Wolf (CR 1/4, 50 XP), one per hero', difficulty: 'Low', tactics: 'Gang up on a lone hero; knock them Prone.' }, images: [], link: { chapterId: 'c2', sectionId: 's2-2' }, ref: { source: 'srd', name: 'Wolf' }, printable: true, playerVisible: false, origin: 'manual' },
+    { id: 'a-mon-direwolf', type: 'monster', title: 'Dire Wolf', summary: 'The pack leader, for level 2 groups.', dmNotes: 'AC 14, HP 22, Speed 50 ft. Bite +5, 1d10 + 3 Piercing and Prone. The pack flees when it falls.', fields: { creatures: 'Dire Wolf (CR 1, 200 XP)', tactics: 'Leads the pack; when it falls, the wolves run.' }, images: [], link: { chapterId: 'c2', sectionId: 's2-2' }, ref: { source: 'srd', name: 'Dire Wolf' }, printable: true, playerVisible: false, origin: 'manual' },
+    { id: 'a-mon-kobold', type: 'monster', title: 'Kobold Warrior', summary: 'Snip’s band: small, scaly and easily frightened.', dmNotes: 'AC 14, HP 7. Dagger +4, 1d4 + 2 Piercing. Pack Tactics; Sunlight Sensitivity. Flee at the first casualty.', fields: { creatures: 'Kobold Warrior (CR 1/8, 25 XP), up to 4', tactics: 'Cower behind the lantern; fight only beside Glint.' }, images: [], link: { chapterId: 'c3', sectionId: 's3-5' }, ref: { source: 'srd', name: 'Kobold Warrior' }, printable: true, playerVisible: false, origin: 'manual' },
+    { id: 'a-loc-brindle', type: 'location', title: 'Brindle Ford', summary: 'A village of about 200 people where the Lantern Road crosses the River Brindle at a ford beside an old stone bridge.', dmNotes: 'The Lit Wick inn (warm, loud, run by a family of bakers); lantern posts every few hundred feet along the Lantern Road; the high road climbs north past Cobb’s Quarry, a mile up, where the old lime kiln stands.', fields: { features: 'Village square and stone bridge (the First Lantern); the Lit Wick inn; the high road north into the fog; Cobb’s Quarry and its old lime kiln.' }, images: [], link: { chapterId: 'c1', sectionId: null }, ref: null, printable: true, playerVisible: true, origin: 'manual' },
+  ];
+
+  // Music cue sheet (docs/academy/practice/music-cues-starter-one-shot.md): refs are FOD's licensed audio catalog.
+  var LT_CUES = [
+    { id: 'lt-cue-1', moment: 'Opening: festival preparations in the square', when: 'start', ref: 'rec:market-day-loop', chapterId: 'c1', sectionId: 's1-1', keywords: ['festival', 'square'], note: 'Start it as you read the opening.' },
+    { id: 'lt-cue-2', moment: 'The cart crashes out of the fog', when: 'sfx', ref: 'rec:wood-breaks', chapterId: 'c1', sectionId: 's1-1', keywords: ['cart', 'crash'], note: 'Lower the music for Dace’s shout.' },
+    { id: 'lt-cue-3', moment: 'Talking with the villagers at the Lit Wick', when: 'change', ref: 'rec:the-old-tower-inn', chapterId: 'c1', sectionId: 's1-2', keywords: ['inn', 'villagers'], note: 'Or Town Theme RPG.' },
+    { id: 'lt-cue-4', moment: 'Leaving the village: the dark lantern posts', when: 'change', ref: 'rec:wind', chapterId: 'c1', sectionId: 's1-7', keywords: ['fog', 'road'], note: 'Ambience only.' },
+    { id: 'lt-cue-5', moment: 'The howl before the break', when: 'sfx', ref: 'rec:howl', chapterId: 'c1', sectionId: 's1-7', keywords: ['howl', 'wolf'], note: 'Then a moment of silence.' },
+    { id: 'lt-cue-6', moment: 'The high road in the fog', when: 'change', ref: 'rec:dark-forest-theme', chapterId: 'c2', sectionId: 's2-1', keywords: ['fog', 'trail'], note: 'Quietly, or keep Wind going.' },
+    { id: 'lt-cue-7', moment: 'Wolves in the Fog', when: 'change', ref: 'rec:battle-theme-a', chapterId: 'c2', sectionId: 's2-2', keywords: ['wolves', 'fight', 'initiative'], note: 'Start it when you call for initiative.' },
+    { id: 'lt-cue-8', moment: 'Arriving at the Old Kiln', when: 'change', ref: 'rec:crystal-cave', chapterId: 'c3', sectionId: 's3-1', keywords: ['kiln', 'lanterns'], note: '' },
+    { id: 'lt-cue-9', moment: 'Glint wakes', when: 'sfx', ref: 'rec:creature-breath', chapterId: 'c3', sectionId: 's3-1', keywords: ['dragon', 'glint'], note: 'Then Dragon Wing Flap; pause before “What do you do?”' },
+    { id: 'lt-cue-10', moment: 'The conversation with Glint', when: 'change', ref: 'rec:shrine', chapterId: 'c3', sectionId: 's3-3', keywords: ['trust', 'talk'], note: 'Low enough to be heard over.' },
+    { id: 'lt-cue-11', moment: 'Glint’s secret', when: 'change', ref: 'rec:eye-of-the-storm', chapterId: 'c3', sectionId: 's3-4', keywords: ['mother', 'secret'], note: 'Or turn the music off.' },
+    { id: 'lt-cue-12', moment: 'If it comes to a fight with Glint', when: 'change', ref: 'rec:battle-rpg-theme-var', chapterId: 'c3', sectionId: 's3-5', keywords: ['fight', 'dragon'], note: 'Only if the talk breaks down.' },
+    { id: 'lt-cue-13', moment: 'Walking home, relighting the posts', when: 'change', ref: 'rec:the-field-of-dreams', chapterId: 'c4', sectionId: 's4-1', keywords: ['home', 'lanterns'], note: 'Add Fire Crackle as each lantern lights.' },
+    { id: 'lt-cue-14', moment: 'Midnight', when: 'sfx', ref: 'rec:bell-chime', chapterId: 'c4', sectionId: 's4-1', keywords: ['midnight', 'bell', 'toast'], note: 'As the toast begins.' },
+    { id: 'lt-cue-15', moment: 'The toast and the celebration', when: 'change', ref: 'rec:market-day-loop', chapterId: 'c4', sectionId: 's4-1', keywords: ['toast', 'celebration'], note: 'The opening track closes the circle.' },
+  ];
+
+  var LT_NOTES = 'STARTER ADVENTURE FOR NEW DUNGEON MASTERS\n' +
+    'The Lantern Thief of Brindle Ford is Fog of the Dragon’s starter one-shot for first-time Dungeon Masters. It is written for someone running their very first game: three scenes and an ending, read-aloud text for every key moment, what each NPC wants, ready encounter numbers, and advice for when the players surprise you.\n\n' +
+    'AT A GLANCE\n' +
+    '3–5 characters of level 1–2, about 3 hours (5e 2024 rules, SRD 5.2.1).\n' +
+    '• Welcome and characters (15 min).\n' +
+    '• Chapter 1: Lantern Night in Brindle Ford (40 min): the hook; talking and asking questions.\n' +
+    '• Break (10 min).\n' +
+    '• Chapter 2: The High Road (45 min): exploring in fog; optional combat (Wolves in the Fog).\n' +
+    '• Chapter 3: The Old Kiln (40 min): the social challenge and climax (Trust and Huffs).\n' +
+    '• Ending: Light the Way Home (15 min), then a 5–10 minute wrap-up.\n\n' +
+    'THE STORY\n' +
+    'Every autumn the valley around Brindle Ford fills with fog, and the village keeps lanterns burning on tall posts along the Lantern Road so travellers don’t wander into the marsh or off the quarry edge. Tonight is Lantern Night: every family hangs a new lantern, and at midnight the elder lights the First Lantern on the bridge and everyone drinks to “light the way home.” For six nights, lanterns have vanished from the high road north of the village.\n' +
+    'The truth: a young brass dragon, Glint, hatched last spring in the warm, abandoned lime kiln at Cobb’s Quarry. Its mother left it there, promising to return “when the valley is full of lights,” and hasn’t. A band of kobolds adopted Glint as their “Great Bright One” and steals the road’s lanterns as gifts. The best solution is a conversation: if the heroes understand what Glint wants, it can become the road’s own lamplighter.\n\n' +
+    'CONTENT NOTE (for session zero)\n' +
+    'Wolves attack small creatures, a frightened young creature misses its mother, and there’s mild peril in fog and darkness. Nothing gory. The wolves can be scared off without a fight.\n\n' +
+    'ENCOUNTERS AT A GLANCE (2024 rules XP budgets)\n' +
+    '1. Wolves in the Fog: one Wolf per hero (200 XP for four, Low at level 1). Level 2: 1 Dire Wolf + 4 Wolves (400 XP, Low).\n' +
+    '2. The Old Kiln (social): Trust and Huffs; the 2024 Influence rules (willing, hesitant DC 15, unwilling).\n' +
+    '3. If it comes to a fight: Glint (Brass Dragon Wyrmling) and up to 4 Kobold Warriors (300 XP, Moderate at level 1).\n' +
+    '4. Optional: a second pack of wolves on the walk home.\n\n' +
+    'NEW RULES CONTENT\n' +
+    'The NPCs (Elder Rosalind, Tamsin, Dace, Wren, Snip and Glint) are added to your Homebrew with this adventure. Glint carries the SRD 5.2.1 Brass Dragon Wyrmling stat block, so the fight starts Combat with the right numbers; the Wolf, Dire Wolf and Kobold Warrior come from Monsters & Spells (5e 2024 rules).\n\n' +
+    'This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.';
+
+  list.push({
+    id: 'fod-lantern-thief-of-brindle-ford',
+    type: 'adventure',
+    title: 'The Lantern Thief of Brindle Ford',
+    summary: 'A starter one-shot for new Dungeon Masters and 3–5 level 1–2 heroes: lanterns are vanishing from a foggy road on festival night, and the trail leads to a lonely dragon.',
+    description: 'Every autumn the fog fills the valley around Brindle Ford, and the village keeps its lanterns burning along the Lantern Road so no traveller is lost. Tonight is Lantern Night, the festival of the first fog. But for six nights the lanterns on the high road have been vanishing, a carter has crashed in the dark, and the midnight toast is in doubt. The trail leads up into the fog, past wolves and frightened kobolds, to an old kiln where something small, golden and lonely is waiting.\n\nThe Lantern Thief of Brindle Ford is a starter adventure written for brand-new Dungeon Masters: a complete one-shot for three to five characters of level 1–2, playable in about three hours. Three scenes, an optional fight, a social challenge as the climax, and an ending that finishes on time.\n\nIncluded: read-aloud text for every key moment, what each NPC wants, a Trust-and-Huffs conversation built on the 2024 Influence rules, ready encounters (wolves, kobolds and a brass dragon wyrmling from the 5e 2024 rules), advice for unexpected choices, ways to shorten or extend it, and a music cue sheet. The six NPCs, with the dragon’s stat block, are added to your Homebrew.',
+    levelMin: 1, levelMax: 2,
+    tags: ['one-shot', 'beginner', 'new dm', 'dragon', 'fog', 'social'],
+    entries: [LT_GLINT, LT_SNIP, LT_ROSALIND, LT_TAMSIN, LT_DACE, LT_WREN],
+    adventure: {
+      title: 'The Lantern Thief of Brindle Ford',
+      description: 'A starter one-shot for new Dungeon Masters. On Lantern Night the lanterns of a foggy road are vanishing; the trail leads past wolves and frightened kobolds to a lonely young brass dragon. A gentle first adventure with an optional fight and a conversation as its climax.',
+      genre: 'One-shot',
+      theme: 'Lanterns, fog and a lonely young dragon',
+      levelMin: 1, levelMax: 2,
+      playtime: '3 hours',
+      notes: LT_NOTES,
+      content: {
+        schema: 1,
+        chapters: [LT_CH1, LT_CH2, LT_CH3, LT_CH4, LT_CH5],
+        assets: LT_ASSETS,
+        encounters: LT_ENCOUNTERS,
+        musicCues: LT_CUES,
+      },
+    },
+  });
 })(typeof window !== 'undefined' ? window : globalThis);

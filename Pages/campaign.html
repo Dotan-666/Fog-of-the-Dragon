@@ -7,7 +7,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'><style>path{stroke:%231a1a1a}path.red{stroke:%23d62839}@media(prefers-color-scheme:dark){path:not(.red){stroke:%23ffffff}}</style><path d='M16 3L4 9L16 15L28 9L16 3Z' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path d='M4 17L16 23L28 17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path class='red' d='M4 23L16 29L28 23' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 
@@ -16,8 +16,12 @@
   <link rel="stylesheet" href="../Styles/main.css" />
   <link rel="stylesheet" href="../Styles/Dashboard/dashboard-shared.css" />
   <link rel="stylesheet" href="../Styles/theme.css" />
+  <!-- Design System tokens (DESIGN_SYSTEM.md): adds to theme.css, never changes its values -->
+  <link rel="stylesheet" href="../Styles/fod-tokens.css" />
   <link rel="stylesheet" href="../Styles/Campaign/campaign.css" />
   <link rel="stylesheet" href="../Styles/Campaign/meeting-panels.css" />
+  <link rel="stylesheet" href="../Styles/Campaign/meeting-window.css" />
+  <link rel="stylesheet" href="../Styles/Campaign/clip-that.css" />
 
   <!-- Protected page: hidden until the Supabase session is restored (see JS/Campaign/campaign-shell.js). -->
   <style>html.fog-auth-pending body { visibility: hidden; }</style>
@@ -85,6 +89,10 @@
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             Back to the Dashboard
           </a>
+          <a href="home.html" class="dropdown-item" role="menuitem">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg>
+            Fog of the Dragon home
+          </a>
           <div class="dropdown-divider"></div>
           <a href="Auth/login.html" class="dropdown-item text-danger" role="menuitem" id="logoutLink">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -122,9 +130,9 @@
       </div>
       <span class="cw-pill" id="cw-status" hidden></span>
       <span class="cw-pill cw-pill-role" id="cw-role" hidden></span>
-      <a href="#settings" class="btn btn-secondary btn-sm cw-settings-btn" id="cw-settings-btn" hidden>
+      <div class="cw-cbar-live" id="cw-cbar-live" role="status" aria-live="polite" hidden></div>
+      <a href="#settings" class="btn btn-secondary btn-sm cw-settings-btn" id="cw-settings-btn" aria-label="Campaign settings" title="Campaign settings" hidden>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>Campaign Settings</span>
       </a>
     </div>
     <div class="cw-main" id="campaign-content" tabindex="-1"></div>
@@ -133,8 +141,10 @@
   <script src="../JS/Dashboard/routes-config.js"></script><!-- shared script lists (character engine, music) -->
   <script src="../JS/Campaign/campaign-routes.js"></script>
   <script src="../JS/campaign-notifications.js"></script>
+  <script src="../JS/fod-ui.js"></script><!-- shared dialogs and toasts (Design System) -->
+  <script src="../JS/fod-plates.js"></script><!-- painted plates for things without a picture (Design System §8) -->
+  <script src="../JS/fod-perch.js" defer></script><!-- creatures perched around the page (decoration) -->
   <script src="../JS/fod-shell.js"></script>
-  <script src="../JS/fog-creatures.js"></script><!-- decorative: the creatures that live in each section -->
   <script src="../JS/fog-footer.js"></script>
   <script src="../JS/Campaign/campaign-ui.js"></script>
   <script src="../JS/Campaign/campaign-router.js"></script>

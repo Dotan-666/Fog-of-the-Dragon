@@ -5,6 +5,53 @@
 (function (global) {
   'use strict';
 
+  /** Confirmation and error messages through the shared app dialog and toasts (JS/fod-ui.js); the browser's own boxes only if that script is missing. */
+  function ask(o) { return global.FodUI ? global.FodUI.confirm(o) : Promise.resolve(global.confirm(o.title + (o.message ? '\n\n' + o.message : ''))); }
+  function tell(text) { if (global.FodUI) global.FodUI.toast(text, { kind: 'error' }); else global.alert(text); }
+  /**
+   * A text question in the same app dialog (the .fod-dialog markup JS/fod-ui.js builds), with a labelled field.
+   * Resolves to the text typed, or null when cancelled (as the browser's prompt() does, which is used only if fod-ui.js is missing).
+   */
+  function askText(o) {
+    if (!global.FodUI) return Promise.resolve(global.prompt(o.label));
+    return new Promise(function (resolve) {
+      var opener = document.activeElement;
+      var el = document.createElement('dialog');
+      el.className = 'fod-dialog music-ask-dialog';
+      el.setAttribute('aria-label', o.title);
+      el.innerHTML =
+        '<form method="dialog">' +
+          '<div class="fod-dialog-body">' +
+            '<h2 class="fod-dialog-title">' + esc(o.title) + '</h2>' +
+            '<label class="form-label" for="music-ask-text">' + esc(o.label) + '</label>' +
+            '<input type="text" class="form-control-dark" id="music-ask-text" maxlength="60" autocomplete="off" />' +
+          '</div>' +
+          '<div class="fod-dialog-actions">' +
+            '<button type="button" class="btn btn-secondary" data-fod-cancel>Cancel</button>' +
+            '<button type="submit" class="btn btn-primary">' + esc(o.okLabel || 'OK') + '</button>' +
+          '</div>' +
+        '</form>';
+      document.body.appendChild(el);
+      var input = el.querySelector('input');
+      var closed = false;
+      function close(value) {
+        if (closed) return;
+        closed = true;
+        try { el.close(); } catch (e) { /* already closed */ }
+        el.remove();
+        if (opener && typeof opener.focus === 'function' && document.contains(opener)) opener.focus();
+        resolve(value);
+      }
+      el.addEventListener('cancel', function (e) { e.preventDefault(); close(null); });
+      el.addEventListener('click', function (e) {
+        if (e.target === el || e.target.closest('[data-fod-cancel]')) close(null);
+      });
+      el.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); close(input.value); });
+      if (typeof el.showModal === 'function') el.showModal(); else el.setAttribute('open', '');
+      input.focus();
+    });
+  }
+
   var Store = function () { return global.FogMusicStore; };
   var Player = function () { return global.FogMusicPlayer; };
   var Cat = function () { return global.FogAudioCatalog; };
@@ -45,6 +92,9 @@
   function libraryCategories() {
     return global.FogAudioCatalog ? global.FogAudioCatalog.categories() : [];
   }
+
+  /** A painted vignette for a whole-panel empty state (JS/fod-plates.js); nothing when the plates aren't loaded. */
+  function emptyArt(topic) { return global.FodPlates ? global.FodPlates.emptyArt(topic) : ''; }
 
   function init(container) {
     var root = container.querySelector('#music-root');
@@ -132,7 +182,7 @@
       return '<article class="music-item' + (cur ? ' is-current' : '') + '" data-ref="' + esc(it.ref) + '">' +
         '<button type="button" class="music-play' + (playing ? ' is-playing' : '') + '" data-music-act="' + (sfx ? 'effect' : playing ? 'pause' : 'play') + '" data-ref="' + esc(it.ref) + '" aria-label="' + (sfx ? 'Play effect ' : playing ? 'Pause ' : 'Play ') + esc(it.name) + '">' + (playing ? '❚❚' : '▶') + '</button>' +
         '<div class="music-item-body">' +
-        '<h3 class="music-item-title">' + esc(it.name) + '</h3>' +
+        '<h4 class="music-item-title">' + esc(it.name) + '</h4>' +
         '<p class="music-item-meta"><span class="music-badge music-badge-' + esc(it.kind) + '">' + esc(KIND_LABEL[it.kind] || it.kind) + '</span>' +
         '<button type="button" class="music-cat-link" data-music-cat="' + esc(it.category) + '">' + esc(categoryLabel(it.category)) + '</button>' +
         (it.tags.length ? '<span class="music-tags">' + it.tags.slice(0, 5).map(function (t) { return '#' + esc(t); }).join(' ') + '</span>' : '') + '</p>' +
@@ -167,7 +217,7 @@
         (filter.mood && C ? ' · ' + C.moodLabel(filter.mood) : '') + (filter.scene && C ? ' · ' + C.sceneLabel(filter.scene) : '') + (filter.intensity && C ? ' · ' + C.intensityLabel(Number(filter.intensity)) + ' intensity' : '');
       $('#music-clear-filters').hidden = !(filter.mood || filter.scene || filter.intensity || filter.category || filter.q);
       $('#music-list').innerHTML = list.length ? list.map(function (it) { return row(it); }).join('') :
-        '<div class="music-empty">Nothing matches. Try another word or category' + (filter.kind === 'fav' ? ', or add favorites with ☆' : '') + '.</div>';
+        '<div class="music-empty">' + emptyArt('lantern') + 'Nothing matches. Try another word or category' + (filter.kind === 'fav' ? ', or add favorites with ☆' : '') + '.</div>';
     }
 
     function renderBoard() {
@@ -221,7 +271,7 @@
       var main = $('#music-pl-main');
       var p = sel && Store().getPlaylist(sel);
       if (!p) {
-        main.innerHTML = '<div class="music-empty">Create a playlist for a scene, like "Tavern night" or "Dragon fight", and add music, ambience and sound effects to it.</div>';
+        main.innerHTML = '<div class="music-empty">' + emptyArt('lute') + 'Create a playlist for a scene, like "Tavern night" or "Dragon fight", and add music, ambience and sound effects to it.</div>';
         return;
       }
       var pr = Store().prefs();
@@ -265,7 +315,7 @@
           '<label>Tags <input type="text" class="form-control-dark" data-music-up-tags="' + esc(u.id) + '" value="' + esc((u.tags || []).join(', ')) + '" placeholder="comma, separated"></label>' +
           '<button type="button" class="btn btn-outline-crimson btn-sm" data-music-act="delete-upload" data-id="' + esc(u.id) + '">Delete file</button></div></details>';
         return row(it, edit);
-      }).join('') : '<div class="music-empty">No uploads yet. Your files are stored only in this browser and appear in the Library under "My uploads".</div>';
+      }).join('') : '<div class="music-empty">' + emptyArt('lute') + 'No uploads yet. Your files are stored only in this browser and appear in the Library under "My uploads".</div>';
     }
 
     function renderHistory() {
@@ -444,23 +494,25 @@
         case 'pl-remove': Store().removeFromPlaylist(pl, i); break;
         case 'delete-pl': {
           var p = Store().getPlaylist(pl);
-          if (p && confirm('Delete the playlist "' + p.name + '"? The tracks themselves are not deleted.')) {
+          if (p) ask({ title: 'Delete the playlist "' + p.name + '"?', message: 'The tracks themselves are not deleted.', confirmLabel: 'Delete playlist', danger: true }).then(function (sure) {
+            if (!sure) return;
             if (snap.queue && snap.queue.playlistId === pl) Player().stop();
             Store().deletePlaylist(pl);
-          }
+          });
           break;
         }
         case 'delete-upload': {
           var u = uploads.filter(function (x) { return x.id === t.getAttribute('data-id'); })[0];
-          if (u && confirm('Delete "' + u.name + '" from this browser? It is also removed from your playlists.')) {
+          if (u) ask({ title: 'Delete "' + u.name + '"?', message: 'It is removed from this browser and from your playlists. This can’t be undone.', confirmLabel: 'Delete track', danger: true }).then(function (sure) {
+            if (!sure) return;
             if (snap.current && snap.current.ref === 'up:' + u.id) Player().stop();
             Store().deleteUpload(u.id).then(function () { return loadUploads(); }).then(function () { if (alive) renderAll(); });
-          }
+          });
           break;
         }
         case 'stop-effects': Player().stopEffects(); break;
         case 'clear-history':
-          if (confirm('Clear your play history?')) Store().clearHistory();
+          ask({ title: 'Clear your play history?', message: 'Your playlists and favorites are kept.', confirmLabel: 'Clear history' }).then(function (sure) { if (sure) Store().clearHistory(); });
           break;
         default:
       }
@@ -473,16 +525,21 @@
         var v = t.value;
         t.value = '';
         if (!v) return;
+        var addTo = function (plId) {
+          var r = Store().addToPlaylist(plId, ref);
+          if (!r.ok) tell(r.message);
+          else flash(t.closest('.music-item'), 'Added to "' + r.playlist.name + '"');
+        };
         if (v === '__new') {
-          var name = prompt('Name the new playlist');
-          if (!name) return;
-          var cr = Store().createPlaylist(name);
-          if (!cr.ok) { alert(cr.message); return; }
-          v = cr.playlist.id;
+          askText({ title: 'New playlist', label: 'Name the new playlist', okLabel: 'Create playlist' }).then(function (name) {
+            if (!name) return;
+            var cr = Store().createPlaylist(name);
+            if (!cr.ok) { tell(cr.message); return; }
+            addTo(cr.playlist.id);
+          });
+          return;
         }
-        var r = Store().addToPlaylist(v, ref);
-        if (!r.ok) alert(r.message);
-        else flash(t.closest('.music-item'), 'Added to "' + r.playlist.name + '"');
+        addTo(v);
         return;
       }
       if (t.id === 'music-kind') { filter.kind = t.value; renderLibrary(); return; }
@@ -491,7 +548,7 @@
       if (t.hasAttribute('data-music-pref')) { Player().setPrefs({ generatedMinutes: Number(t.value) }); return; }
       if (t.hasAttribute('data-music-rename')) {
         var rr = Store().renamePlaylist(t.getAttribute('data-music-rename'), t.value);
-        if (!rr.ok) alert(rr.message);
+        if (!rr.ok) tell(rr.message);
         return;
       }
       if (t.hasAttribute('data-music-up-name') || t.hasAttribute('data-music-up-cat') || t.hasAttribute('data-music-up-tags')) {
@@ -540,7 +597,7 @@
       e.preventDefault();
       var input = $('#music-pl-name');
       var r = Store().createPlaylist(input.value);
-      if (!r.ok) { alert(r.message); return; }
+      if (!r.ok) { tell(r.message); return; }
       input.value = '';
       session(PL_KEY, r.playlist.id);
     });
@@ -594,8 +651,21 @@
       renderAll();
     });
 
+    // "Plan with Foggie" opens this page's own Foggie (JS/Dashboard/foggy/foggie-music.js); a playlist it creates opens here.
+    var foggieBtn = $('[data-foggie-open]');
+    var unbindFoggie = global.FogFoggie && global.FogFoggie.music
+      ? global.FogFoggie.bind(foggieBtn, function () {
+        return global.FogFoggie.music(root, {
+          navigate: function (h) { global.FogDashboardRouter.navigateTo(h); },
+          onCreated: function (id) { if (!alive) return; session(PL_KEY, id); showTab('playlists'); renderPlaylists(); },
+        });
+      })
+      : function () {};
+    if (foggieBtn && !(global.FogFoggie && global.FogFoggie.music)) foggieBtn.hidden = true;
+
     return function cleanup() {
       alive = false;
+      unbindFoggie();
       unsubPlayer();
       unsubStore();
       document.removeEventListener('keydown', onKey);

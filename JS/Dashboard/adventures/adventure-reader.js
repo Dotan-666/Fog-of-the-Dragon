@@ -1,12 +1,14 @@
 /**
  * Adventure reader (#adventures/<id>/read): the adventure laid out as pages of an illuminated book on parchment.
  *
- * Page 1 is the title page (cover, pitch, details, contents); every chapter is a page after it. Turn pages with the
- * arrows, the arrow keys or the contents. Two ways to read:
+ * Page 1 is the title page (cover, pitch, details, contents); every chapter is a page after it. Move between chapters with
+ * the chapter bar at the top (❮ chapter list ❯, it stays in view), the buttons under the page, the arrow keys or the
+ * contents. Sections read in one column, top to bottom. Two ways to read:
  *   DM view      everything, with private notes in sealed boxes;
  *   Player view  only what the players may see: "For the players" text and images marked as handouts — for showing
  *                on a second screen or in full screen at the table.
- * Print renders every page (or save as PDF from the print dialog). Text is plain text; nothing is read as HTML.
+ * Export PDF downloads a real PDF (DM copy or player copy, adventure-pdf.js); Print renders every page for the printer.
+ * Text is plain text; nothing is read as HTML.
  *
  * The Campaign workspace shows this same reader (Adventures → Reading mode). It passes params.adventure to show a
  * given adventure instead of loading one by id; with params.playersOnly the reader stays in Player view and hides the
@@ -219,7 +221,7 @@
         return '<li><button type="button" class="rd-toc-item' + (on ? ' is-current' : '') + '" data-rd-page="' + it.n + '"' + (on ? ' aria-current="page"' : '') + '>' +
           (it.num ? '<span class="rd-toc-num">' + it.num + '</span>' : '<span class="rd-toc-num">❧</span>') + '<span class="rd-toc-label">' + esc(it.label) + '</span></button>' + subs + '</li>';
       }).join('') + '</ol>';
-      $('#rd-jump').innerHTML = items.map(function (it) { return '<option value="' + it.n + '"' + (it.n === page ? ' selected' : '') + '>' + (it.num ? 'Chapter ' + it.num + ': ' : '') + esc(it.label) + '</option>'; }).join('');
+      $('#rd-jump').innerHTML = items.map(function (it) { return '<option value="' + it.n + '"' + (it.n === page ? ' selected' : '') + '>' + (it.num ? it.num + ' · ' : '') + esc(it.label) + '</option>'; }).join('');
     }
 
     function renderPage(direction) {
@@ -231,10 +233,14 @@
         el.classList.add(direction > 0 ? 'rd-turn-next' : 'rd-turn-prev');
       }
       var n = pageCount();
-      $('#rd-count').textContent = 'Page ' + (page + 1) + ' of ' + n;
-      $('#rd-prev').disabled = page === 0;
-      $('#rd-next').disabled = page >= n - 1;
-      var label = function (k) { return k === 0 ? 'Title page' : k <= doc.content.chapters.length ? doc.content.chapters[k - 1].title : 'Appendix'; };
+      var chs = doc.content.chapters.length;
+      // Chapters, not pages: "Chapter 2 of 5" (the title page and the appendix are named).
+      var where = page === 0 ? 'Title page' : page <= chs ? 'Chapter ' + page + ' of ' + chs : 'Appendix';
+      $('#rd-count').textContent = where;
+      $('#rd-count-top').textContent = where;
+      root.querySelectorAll('[data-rd-act="prev"]').forEach(function (b) { b.disabled = page === 0; });
+      root.querySelectorAll('[data-rd-act="next"]').forEach(function (b) { b.disabled = page >= n - 1; });
+      var label = function (k) { return k === 0 ? 'Title page' : k <= chs ? doc.content.chapters[k - 1].title : 'Appendix'; };
       $('#rd-prev-label').textContent = page === 0 ? 'Previous' : label(page - 1);
       $('#rd-next-label').textContent = page >= n - 1 ? 'The end' : label(page + 1);
       renderToc();
@@ -345,6 +351,9 @@
         var book = $('#rd-book');
         if (document.fullscreenElement) document.exitFullscreen();
         else if (book.requestFullscreen) book.requestFullscreen().catch(function () { /* not allowed here */ });
+      } else if (act === 'pdf') {
+        if (global.FogAdventurePdf) global.FogAdventurePdf.openDialog(doc, { playersOnly: playersOnly, view: mode, chapter: page > 0 && page <= doc.content.chapters.length ? page - 1 : null, opener: a });
+        else if (global.FodUI) global.FodUI.alert('The PDF export couldn\'t be loaded. Reload the page and try again.');
       } else if (act === 'print') {
         printAll().then(function () { global.print(); });
       }

@@ -92,7 +92,7 @@
   top: auto;
   width: 100%;
   max-height: 75vh;
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--fod-radius-lg) var(--fod-radius-lg) 0 0;
   border-bottom: none;
 }
 
@@ -177,7 +177,7 @@
 
 .fog-tip-source,
 .fog-tip-license {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted, #6b5a51);
   padding: 0 0.65rem;
 }
@@ -203,7 +203,7 @@
 }
 
 .character-guide .guide-source {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted, #6b5a51);
 }
 
@@ -270,7 +270,7 @@
   display: inline-block;
   margin: 0 0.35rem 0.35rem 0;
   padding: 0.15rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--fod-radius-sm);
   border: 1px solid var(--primary-crimson-border, rgba(184, 29, 50, 0.35));
   font-size: 0.75rem;
   color: var(--text-primary, var(--fx-text-29));
@@ -323,7 +323,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .character-guide .guide-meta span {
@@ -380,7 +380,7 @@
 .character-guide .guide-progression .guide-hp {
   grid-column: 2;
   grid-row: 2;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted, #6b5a51);
 }
 
@@ -493,7 +493,7 @@
   border: 1px solid var(--fx-border-4);
   background: var(--fx-bg-41);
   color: var(--text-primary, var(--fx-text-29));
-  border-radius: 999px;
+  border-radius: var(--fod-radius-sm);
   padding: 0.2rem 0.65rem;
   font: 600 0.75rem/1.4 var(--font-body, sans-serif);
   cursor: pointer;

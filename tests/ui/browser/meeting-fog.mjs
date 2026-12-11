@@ -156,17 +156,9 @@ await run('scheduler-and-meetings', async () => {
   await tap('#mf-controls [data-mf="leave"]'); await sleep(200);
   const html = await page.evaluate(() => document.documentElement.innerHTML);
   check('Never a Google Meet link anywhere', !/meet\.google/i.test(html));
-  // the availability poll's labels
+  // availability polls were removed (2026-12-11)
   await go(page, q('dm'), 'meetings');
-  await page.evaluate(() => { const t = [...document.querySelectorAll('button, a')].find((x) => /Availability/i.test(x.textContent)); if (t) t.click(); });
-  await sleep(400);
-  await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /Ask for availability|New poll|Ask the party/i.test(x.textContent)); if (b) b.click(); });
-  await sleep(400);
-  if (await has('.cw-dialog [name=format]')) {
-    const opts = await page.$eval('.cw-dialog [name=format]', (s) => [...s.options].map((o) => o.textContent));
-    check('Availability poll formats: In person, Meeting in the Fog, Either', opts.some((o) => /^Meeting in the Fog$/.test(o)) && opts.some((o) => /^In person$/.test(o)) && opts.some((o) => /^Either/.test(o)) && !opts.some((o) => /Online|Google/.test(o)), opts.join('|'));
-    check('No meeting-link field in the poll', !(await has('.cw-dialog [name=autoLink]')));
-  } else check('Availability poll dialog opened', false, 'dialog not found');
+  check('No availability polls on the Schedule page', !(await page.evaluate(() => [...document.querySelectorAll('button, a')].some((x) => /Availability polls|Quick poll|Ask for availability/i.test(x.textContent)))));
 });
 
 await run('archived', async () => {

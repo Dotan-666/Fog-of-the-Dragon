@@ -420,9 +420,42 @@ button {
 }
 
 .notification-item-time {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
+
+/* Notification kinds: one colour each (owner, 2026-12-05; more of them 2026-12-06), for the bell and for the toasts.
+   Spread around the colour wheel so neighbours differ; gold, green and blue come from fod-tokens.css, the rest are local
+   (lighter in Dark Mode, darker in Light Mode, so the labels stay readable on both). */
+.notification-item, .fod-toast {
+  --nk: var(--text-muted, #9a8f86);
+  --nk-answer: #f0883e; --nk-problem: #e8615a; --nk-account: #e27bb0; --nk-book: #b48ce0;
+  --nk-campaign: #8e95f2; --nk-meeting: #45c4d6; --nk-character: #b5c24a; --nk-archive: #9aa6b8;
+}
+:root[data-theme="light"] .notification-item, :root[data-theme="light"] .fod-toast {
+  --nk-answer: #a84f0c; --nk-problem: #b3261e; --nk-account: #a3336d; --nk-book: #6d4a9e;
+  --nk-campaign: #3e47b0; --nk-meeting: #0b6e7f; --nk-character: #5c6a0e; --nk-archive: #56627a;
+}
+.kind-answer, .tone-answer { --nk: var(--nk-answer); }
+.kind-schedule, .tone-schedule { --nk: var(--fod-gold); }
+.kind-confirmed, .tone-confirmed { --nk: var(--fod-success); }
+.kind-problem, .tone-problem { --nk: var(--nk-problem); }
+.kind-meeting, .tone-meeting { --nk: var(--nk-meeting); }
+.kind-book, .tone-book { --nk: var(--nk-book); }
+.kind-market, .tone-market { --nk: var(--fod-info); }
+.kind-character, .tone-character { --nk: var(--nk-character); }
+.kind-account, .tone-account { --nk: var(--nk-account); }
+.kind-campaign, .tone-campaign { --nk: var(--nk-campaign); }
+.kind-archive, .tone-archive { --nk: var(--nk-archive); }
+.notification-item { border-left: 3px solid var(--nk); }
+.notification-item-kind {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--nk);
+}
+.notification-item.is-unread .notification-item-btn::before { background-color: var(--nk); box-shadow: none; }
 
 .notification-empty {
   padding: 18px 16px;
@@ -439,6 +472,12 @@ button {
     right: 16px;
     width: auto;
   }
+}
+
+/* Narrow phones (DESIGN_SYSTEM_VISUAL header mock): the brand keeps its mark, the name and the cart step back, so nothing wraps or clips. */
+@media (max-width: 559px) {
+  .dashboard-body .brand-title, .dashboard-body .user-name, .dashboard-body .user-menu-trigger .chevron-icon, .dashboard-body #cartLink { display: none; }
+  .dashboard-body .header-right { gap: 8px; }
 }
 
 /* --------------------------------------------------------------------------
@@ -517,11 +556,13 @@ button {
 .nav-group-toggle:hover .nav-group-title { color: var(--text-secondary); }
 .nav-group-title {
   font-family: var(--font-heading);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--text-muted);
 }
+/* a bare group title (Dashboard sidebar) sits above the dragon art of the item below it */
+.nav-group > .nav-group-title { position: relative; z-index: 3; display: block; padding: 0 10px 2px; }
 .nav-group-chevron {
   width: 14px;
   height: 14px;
@@ -546,7 +587,7 @@ button {
   position: relative;
   z-index: 2;
   margin-left: auto;
-  font-size: 0.58rem;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 1px 5px;
   border-radius: 3px;
@@ -1059,6 +1100,6 @@ button {
 }
 /* Marketplace and cart links in the header (next to the notification bell) */
 a.header-action-btn { display: inline-flex; align-items: center; justify-content: center; color: inherit; text-decoration: none; }
-.cart-count { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #d62839; color: #fff; font-size: 0.68rem; font-weight: 700; line-height: 18px; text-align: center; }
+.cart-count { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #d62839; color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 18px; text-align: center; }
 .cart-count[hidden] { display: none; }
 .header-action-btn.is-active { color: #ff6b78; }

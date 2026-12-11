@@ -21,7 +21,9 @@ for (const theme of ['', '&theme=light']) {
   check('Outline has an Assets & book entry' + T, /Assets & book/.test(await page.$eval('#adv-outline', (e) => e.innerText)));
   // a chapter with a section, then attach an NPC from the section
   await tap('[data-ed-act="add-chapter"]'); await sleep(300);
-  await tap('.adv-add-kinds [data-ed-act="add-section"][data-kind="scene"]'); await sleep(300);
+  check('Chapter page: one "Add section" control (a type list and one button), not a button per type' + T, (await page.$$('#adv-main [data-ed-act="add-section"]')).length === 1 && await page.$('#adv-main [data-ed-newkind]') !== null);
+  await page.select('#adv-main [data-ed-newkind]', 'scene'); await tap('#adv-main [data-ed-act="add-section"]'); await sleep(300);
+  await page.evaluate(() => document.querySelectorAll('#adv-main details.adv-extras').forEach((d) => { d.open = true; })); await sleep(100);
   check('Section shows "Assets used here" with one button per asset type' + T, /Assets used here/.test(await main()) && (await page.$$('.adv-linked-assets [data-ed-act="add-asset"]')).length === 8);
   await tap('.adv-linked-assets [data-ed-act="add-asset"][data-type="npc"]'); await sleep(300);
   check('Attaching from a section opens the new asset, placed in that section' + T, /NPC/.test(await main()) && /Chapter 1 › New scene/.test(await page.$eval('[data-bind="asset.link"]', (s) => s.options[s.selectedIndex].text)));
@@ -32,7 +34,7 @@ for (const theme of ['', '&theme=light']) {
   check('Asset page has images (4 max), book and player toggles' + T, /Images \(0 of 4\)/.test(await main()) && await page.$('[data-bind="asset.printable"]') !== null);
   // a magic item with a rules reference
   await tap('[data-ed-sel="assets"]'); await sleep(300);
-  check('Assets & book: book settings say plainly that PDF export is not available yet' + T, /not available yet/.test(await main()) && /Coming later/i.test(await main()));
+  check('Assets & book: the PDF book settings say Export PDF uses them' + T, /PDF book/.test(await main()) && /Used by Export PDF/.test(await main()) && !/not available yet/.test(await main()));
   await tap('.adv-panel > .adv-add-kinds [data-type="item"]'); await sleep(300);
   await page.select('[data-bind="afield.rarity"]', 'Rare'); await sleep(100);
   await page.select('[data-bind="asset.refSource"]', 'srd'); await sleep(100);

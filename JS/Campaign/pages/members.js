@@ -1,6 +1,10 @@
 /**
  * Members: who is in the campaign, the invite code, and starting the campaign.
  *
+ * Shown inside Campaign Settings (FogCampaignPages.members.mountSection; the separate Members section was removed
+ * from the campaign navigation on 2026-12-04, and #members now opens Settings at this section). render() still builds
+ * the stand-alone page if the section is ever brought back.
+ *
  * People join with the campaign's invite code (join_campaign in the database); there is no e-mail invitation. The DM
  * can replace the code while the party is gathering, remove players before the campaign starts (afterwards the party is
  * locked by the database) and start the campaign. The only roles are Dungeon Master and Player.
@@ -21,10 +25,16 @@
   }
 
   function render(host, ctx) {
-    var alive = true;
     host.innerHTML = '<div class="cw-page cw-members"><header class="cw-page-head"><div><h2 class="cw-page-title">Members</h2>' +
       '<p class="cw-page-sub">Everyone in this campaign and what they can do.</p></div></header>' +
-      '<div class="create-campaign-wrapper campaign-view-page cw-legacy"><p class="create-campaign-message" id="mb-message" role="status" hidden></p><div id="mb-body"></div></div></div>';
+      '<div class="create-campaign-wrapper campaign-view-page cw-legacy" id="mb-section"></div></div>';
+    return mountSection(host.querySelector('#mb-section'), ctx);
+  }
+
+  /** The party, the invite code and Start Campaign, drawn into `host` (an element inside a .cw-legacy wrapper). */
+  function mountSection(host, ctx) {
+    var alive = true;
+    host.innerHTML = '<p class="create-campaign-message" id="mb-message" role="status" hidden></p><div id="mb-body"></div>';
     var body = host.querySelector('#mb-body');
     var message = host.querySelector('#mb-message');
     var busy = false;
@@ -135,5 +145,5 @@
   }
 
   global.FogCampaignPages = global.FogCampaignPages || {};
-  global.FogCampaignPages.members = { render: render };
+  global.FogCampaignPages.members = { render: render, mountSection: mountSection };
 })(window);
