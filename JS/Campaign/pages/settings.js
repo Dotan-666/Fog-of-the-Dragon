@@ -217,7 +217,7 @@
 
   function featuresCard(plan) {
     var rows = [
-      ['Schedule', 'Schedule sessions and run availability polls; the best times are worked out for you and everyone confirms.'],
+      ['Schedule', 'Schedule sessions; the scheduler finds a time that suits everyone from their usual times, and everyone confirms.'],
       ['Meeting in the Fog', 'Voice and video for the campaign\'s members, opened by the Dungeon Master from the Campaign Feed.'],
       ['Music', 'The shared music player; in Meeting in the Fog the Dungeon Master can share what is playing.'],
       ['Combat', 'An encounter tracker with initiative, conditions and dice.'],

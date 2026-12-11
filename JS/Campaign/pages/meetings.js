@@ -32,20 +32,18 @@
     var tab = 'upcoming';
     var selected = params.rest[0] || null;
     var error = null;
-    var schedulerCleanup = null;
 
     host.innerHTML = '<div class="cw-page cw-meetings"><header class="cw-page-head"><div><h2 class="cw-page-title">Schedule</h2>' +
       '<p class="cw-page-sub">Plan the next session, find a time that works for everyone, and keep a record of every one that happened.</p></div>' +
       (isDm && !archived ? '<button type="button" class="btn btn-primary btn-sm" data-mt="new">Schedule a meeting</button>' : '') + '</header>' +
       '<div id="mt-auto"></div>' +
-      '<div class="cw-tabs" role="tablist"><button type="button" role="tab" class="cw-tab" data-mt-tab="upcoming" id="mt-tab-upcoming"></button><button type="button" role="tab" class="cw-tab" data-mt-tab="history" id="mt-tab-history"></button><button type="button" role="tab" class="cw-tab" data-mt-tab="scheduling" id="mt-tab-scheduling">Availability polls <span class="nav-pro-tag">PRO</span></button></div>' +
+      '<div class="cw-tabs" role="tablist"><button type="button" role="tab" class="cw-tab" data-mt-tab="upcoming" id="mt-tab-upcoming"></button><button type="button" role="tab" class="cw-tab" data-mt-tab="history" id="mt-tab-history"></button></div>' +
       '<div id="mt-list" role="tabpanel"></div></div>';
     var list = host.querySelector('#mt-list');
     // Automatic scheduling (usual times, the rhythm, the state in words): scheduler-ui.js
     var auto = global.FogCampaignScheduler && global.FogCampaignScheduler.mountAuto
       ? global.FogCampaignScheduler.mountAuto(host.querySelector('#mt-auto'), ctx, {
-        onChanged: function () { if (!alive) return; refreshMeetings(); if (tab === 'scheduling') mountScheduler(); },
-        onShow: function (id) { if (!alive) return; selected = id; tab = 'scheduling'; draw(); },
+        onChanged: function () { if (alive) refreshMeetings(); },
       })
       : null;
     var autoTimer = null;
@@ -106,7 +104,7 @@
         (actions.length ? '<div class="cw-actions">' + actions.join('') + '</div>' : '') + '</article>';
     }
 
-    // Reload the meeting lists without redrawing the scheduling tab that is on screen.
+    // Reload the meeting lists (the tab counts) without redrawing the list on screen.
     async function refreshMeetings() {
       var res = await D().listMeetings(campaignId);
       if (!alive || !res.ok) return;
@@ -116,28 +114,16 @@
       host.querySelector('#mt-tab-history').textContent = 'History (' + groups.history.length + ')';
     }
 
-    function mountScheduler() {
-      var token = {};
-      list.innerHTML = '';
-      schedulerCleanup = function () { token.dead = true; };
-      Promise.resolve(global.FogCampaignScheduler.render(list, ctx, { selected: selected, onChanged: function () { if (alive) { refreshMeetings(); refreshAuto(); } } })).then(function (cleanup) {
-        if (token.dead || !alive) { if (typeof cleanup === 'function') cleanup(); return; }
-        schedulerCleanup = cleanup;
-      });
-    }
-
     function draw() {
       if (!alive) return;
       var groups = split();
       host.querySelector('#mt-tab-upcoming').textContent = 'Upcoming (' + groups.upcoming.length + ')';
       host.querySelector('#mt-tab-history').textContent = 'History (' + groups.history.length + ')';
-      ['upcoming', 'history', 'scheduling'].forEach(function (t) {
+      ['upcoming', 'history'].forEach(function (t) {
         var b = host.querySelector('#mt-tab-' + t);
         b.classList.toggle('is-active', t === tab);
         b.setAttribute('aria-selected', String(t === tab));
       });
-      if (schedulerCleanup) { schedulerCleanup(); schedulerCleanup = null; }
-      if (tab === 'scheduling') { mountScheduler(); return; }
       if (error) { list.innerHTML = '<div class="cw-empty"><p>' + esc(error) + '</p><button type="button" class="btn btn-secondary btn-sm" data-mt="retry">Try again</button></div>'; return; }
       var items = groups[tab];
       if (!items.length) {
@@ -149,7 +135,6 @@
       list.innerHTML = '<div class="cw-stack">' + items.map(card).join('') + '</div>';
     }
 
-    var first = true;
     async function load(scroll) {
       var res = await D().listMeetings(campaignId);
       if (!alive) return;
@@ -159,11 +144,9 @@
       if (selected) {
         var sel = meetings.find(function (m) { return m.id === selected; });
         if (sel) tab = D().meetingIsPast(sel) ? 'history' : 'upcoming';
-        else if (first) tab = 'scheduling'; // a link to an availability request, not to a meeting
       }
       draw();
-      first = false;
-      if (scroll && selected && tab !== 'scheduling') {
+      if (scroll && selected) {
         var el = host.querySelector('#mt-' + (global.CSS && CSS.escape ? CSS.escape(selected) : selected));
         if (el) el.scrollIntoView({ block: 'center' });
       }
@@ -277,7 +260,6 @@
         if (loadTimer) clearTimeout(loadTimer);
         if (autoTimer) clearTimeout(autoTimer);
         if (auto) auto.cleanup();
-        if (schedulerCleanup) schedulerCleanup();
         offs.forEach(function (off) { off(); });
       };
     });

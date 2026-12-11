@@ -105,9 +105,7 @@ await run('fits', async () => {
   check('Rhythm: answers were filled in for everyone (Usually free = available), nobody had to vote', r.responses.length === 3 && r.responses.every(x => Object.values(x.availability).every(v => v === 'available')));
   check('Rhythm: the pill and the state describe it in words', /Every week/.test(await text(page, '#mt-auto .cw-pill')) && (await stateKind()) === 'proposed', await autoText());
   check('Rhythm (DM): Confirm is secondary for the DM', await exists('[data-sa="confirm"].btn-secondary') && await exists('[data-sa="decline"]'));
-  await click('[data-mt-tab="scheduling"]', 600);
-  const sched = await text(page, '#campaign-content');
-  check('Rhythm: the request card shows outcomes, never who is free when (only who has confirmed)', !(await exists('.cw-matrix')) && /Only outcomes are shown/.test(sched) && !/Riley Brook (Available|Maybe|No)\b/.test(sched), sched.slice(0, 400));
+  check('Rhythm: no Availability polls tab and no Details link into one (polls were removed)', !(await exists('[data-mt-tab="scheduling"]')) && !(await exists('[data-sa="show"]')));
   // screenshots: DM, desktop, dark and light
   await openMeetings('dm');
   await page.screenshot({ path: SHOTS + '/auto-dm-1440-dark.png', fullPage: true });
@@ -288,23 +286,12 @@ await run('ask-old', async () => {
   check('Old-style ask: “None of these” is final at once (no waiting, no queue added)', !!a.answered_at && !('queue' in a) && !a.next_at && s2.schedules.find(x => x.id === r.id).responses.some(x => x.userId === 'u-p2') && !(await exists('[data-sa-wait]')), JSON.stringify(a));
 });
 
-// ================= Rhythm off; the manual request flow keeps working =================
+// ================= Rhythm off (availability polls by hand were removed 2026-12-11) =================
 await run('off-manual', async () => {
   await openScheduling('dm', '&reset=1');
   await page.evaluate(async w => { await FogCampaignData.saveScheduleTimes(FogCampaign.id, { weekly: w, busy: [], timeZone: 'UTC' }); __mock.setTimes('p1', { weekly: w, timeZone: 'UTC' }); __mock.setTimes('p2', { weekly: w, timeZone: 'UTC' }); }, EVENINGS);
-  // a manual request is running: the rhythm waits for it and does not touch it
-  const id = await page.evaluate(async () => { const d = n => new Date(Date.now() + n * 86400000).toISOString(); const r = await FogCampaignData.createSchedule(FogCampaign.id, { title: 'Session 12 by hand', format: 'online', slots: [{ id: 's1', start: d(5), end: d(5.1) }, { id: 's2', start: d(6), end: d(6.1) }], due: d(2) }, false); await FogCampaignData.publishSchedule(r.id); return r.id; });
-  await saveRhythm(1);
-  await openMeetings('dm');
-  let s = await state();
-  check('Manual flow: while a DM request runs, the rhythm waits (no automatic plan)', !s.schedules.some(x => x.rhythm) && s.rhythms[A].status === 'running', JSON.stringify(s.rhythms[A]));
-  check('Manual flow: the card points at the running poll', (await stateKind()) === 'poll' && /Session 12 by hand/.test(await autoText()));
-  await click('[data-sa="show"]', 800);
-  check('Manual flow: Details opens the request on the Scheduling tab, names and the matrix as before', /Session 12 by hand/.test(await text(page, '#campaign-content')) && /Waiting for/.test(await text(page, '#campaign-content')) && (await page.$$('.cw-resp-list li')).length === 3);
-  await openMeetings('p1'); await click('[data-mt-tab="scheduling"]', 600);
-  check('Manual flow (player): the usual answer form is there', await exists('.cw-answer-form'));
+  let s;
   // rhythm off: nothing happens by itself
-  await page.evaluate(async id => FogCampaignData.cancelSchedule(id), id).catch(() => {});
   await openScheduling('dm');
   await saveRhythm(0);
   s = await state();

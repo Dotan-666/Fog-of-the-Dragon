@@ -341,7 +341,7 @@
 
 
   // ---------------------------------------------------------------------------
-  // Availability scheduler (functions in the refinements migration enforce every rule)
+  // Scheduler requests (the automatic scheduler's; availability polls by hand were removed 2026-12-11)
   // ---------------------------------------------------------------------------
   function scheduleFromRow(r) {
     return {
@@ -385,19 +385,6 @@
     return { ok: true, schedules: reqs };
   }
 
-  async function createSchedule(campaignId, o, publish) {
-    var nr = notReady();
-    if (nr) return nr;
-    if (!String(o.title || '').trim()) return { ok: false, message: 'Give the request a title.' };
-    if (!o.slots || !o.slots.length) return { ok: false, message: 'Pick at least one date and time range.' };
-    var res = await sb().rpc('create_schedule_request', {
-      target_campaign: campaignId, p_title: o.title, p_notes: o.notes || '', p_format: o.format, p_duration: o.durationMinutes || null,
-      p_slots: o.slots, p_due: o.due || null, p_publish: !!publish,
-    });
-    if (res.error) return fail(res.error, 'Could not create the request.');
-    return { ok: true, id: res.data };
-  }
-
   function rpcOk(name, args, fallback) {
     return async function () {
       var nr = notReady();
@@ -408,18 +395,8 @@
     };
   }
 
-  var publishSchedule = rpcOk('publish_schedule_request', function (id) { return { rid: id }; }, 'Could not send the request.');
-  var cancelSchedule = rpcOk('cancel_schedule', function (id) { return { rid: id }; }, 'Could not cancel the request.');
   var declineSchedule = rpcOk('decline_schedule', function (id) { return { rid: id }; }, 'Could not decline.');
-  var setScheduleAutomation = rpcOk('set_schedule_automation', function (id, auto, link) { return { rid: id, p_auto: !!auto, p_link: link || null }; }, 'Could not change the automatic proposal.');
-  var reopenSchedule = rpcOk('reopen_schedule', function (id, slots, due) { return { rid: id, p_slots: slots || null, p_due: due || null }; }, 'Could not start another round.');
   var confirmSchedule = rpcOk('confirm_schedule', function (id, version, slot) { return { rid: id, p_version: version, p_slot: slot }; }, 'Could not confirm.');
-  var proposeSchedule = rpcOk('propose_schedule', function (id, o) { return { rid: id, p_slot: o.slotId, p_format: o.format, p_host: o.hostId || null, p_link: o.link || null, p_link_kind: o.linkKind || null }; }, 'Could not propose that time.');
-  // A suggested time, optionally leaving named people out of this meeting (they are told; everyone else confirms).
-  var proposeScheduleOption = rpcOk('propose_schedule_option', function (id, o) { return { rid: id, p_slot: o.slotId, p_format: o.format, p_host: o.hostId || null, p_link: o.link || null, p_link_kind: o.linkKind || null, p_without: o.without || [] }; }, 'Could not propose that time.');
-  var submitAvailability = rpcOk('submit_schedule_response', function (id, o) {
-    return { rid: id, p_availability: o.availability, p_can_host: !!o.canHost, p_host_location: o.hostLocation || null, p_share_location: !!o.shareLocation, p_host_note: o.hostNote || null, p_suggest_format: o.suggestFormat || null, p_suggestion: o.suggestion || null };
-  }, 'Could not save your answer.');
 
   // ---------------------------------------------------------------------------
   // Usual times and the rhythm (migration 20261204120000_schedule_usual_times.sql). A person reads only their own row
@@ -983,9 +960,7 @@
     addReveal: addReveal,
     removeReveal: removeReveal,
     regenerateInviteCode: regenerateInviteCode,
-    listSchedules: listSchedules, createSchedule: createSchedule, publishSchedule: publishSchedule, cancelSchedule: cancelSchedule,
-    declineSchedule: declineSchedule, reopenSchedule: reopenSchedule, setScheduleAutomation: setScheduleAutomation, confirmSchedule: confirmSchedule, proposeSchedule: proposeSchedule, proposeScheduleOption: proposeScheduleOption,
-    submitAvailability: submitAvailability,
+    listSchedules: listSchedules, declineSchedule: declineSchedule, confirmSchedule: confirmSchedule,
     getScheduleTimes: getScheduleTimes, saveScheduleTimes: saveScheduleTimes, addBusyDates: addBusyDates,
     getScheduleRhythm: getScheduleRhythm, setScheduleRhythm: setScheduleRhythm, effectiveScheduleRhythm: effectiveScheduleRhythm, SCHEDULE_RHYTHM_DEFAULT: SCHEDULE_RHYTHM_DEFAULT, answerScheduleAsk: answerScheduleAsk,
     listCampaignHomebrew: listCampaignHomebrew, shareHomebrew: shareHomebrew, unshareHomebrew: unshareHomebrew,

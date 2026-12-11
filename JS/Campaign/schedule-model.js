@@ -319,7 +319,8 @@
   function autoState(o) {
     var now = o.now ? new Date(o.now) : new Date();
     var schedules = o.schedules || [];
-    var open = schedules.filter(function (r) { return ['waiting', 'consensus', 'awaiting_confirmation'].indexOf(r.status) >= 0; })
+    // Only the scheduler's own requests: availability polls by hand were removed (2026-12-11).
+    var open = schedules.filter(function (r) { return r.rhythm && ['waiting', 'consensus', 'awaiting_confirmation'].indexOf(r.status) >= 0; })
       .sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; })[0] || null;
     var upcoming = (o.meetings || []).filter(function (m) {
       var end = m.endsAt ? new Date(m.endsAt) : new Date(new Date(m.startsAt).getTime() + 3 * 3600000);
@@ -361,14 +362,13 @@
           text: (upcoming ? booked + ' The session after it: ' : 'Next session: ') + 'proposed for ' + (slot ? whenLabel(slot.start, end) : 'a time') + ', waiting for ' + left + ' confirmation' + (left === 1 ? '' : 's') + '.',
         };
       }
-      if (!open.rhythm) return { kind: 'poll', request: open, ask: ask, text: (upcoming ? booked + ' ' : '') + 'An availability poll is running: ' + open.title + '.' };
       var info = open.rhythmInfo || {};
       if (open.status === 'waiting' && info.kind === 'ask') {
         var n = Number(info.asked) || 0;
         var range = info.from && info.to ? ' between ' + dayMonth(new Date(info.from)) + ' and ' + dayMonth(new Date(info.to)) : '';
         return { kind: 'asking', request: open, ask: ask, text: lead('Nothing fits everyone' + range + ', so the scheduler asked the ' + (n === 1 ? 'person' : n + ' people') + ' who could unlock a time.') };
       }
-      return { kind: 'stuck', request: open, ask: ask, text: lead('Nothing fits everyone yet. ' + (o.isDm ? 'You can pick the closest time without someone, or start another round.' : 'The DM decides what happens next.')) };
+      return { kind: 'stuck', request: open, ask: ask, text: lead('Nothing fits everyone yet. ' + (o.isDm ? 'Ask the party to update their usual times, or set the session yourself with "Schedule a meeting".' : 'The DM decides what happens next.')) };
     }
     if (!rhythmOn(rh)) return { kind: 'off', ask: null, text: o.isDm ? 'Automatic scheduling is off. Switch it on in the scheduling settings and the next session is found from everyone\'s usual times.' : 'Automatic scheduling is off. Your usual times are still useful: the DM can switch it on.' };
     if ((rh.status === 'later' || rh.status === 'paused') && rh.plan_from) return { kind: 'later', ask: null, text: 'The scheduler starts looking for the next session on ' + shortDate(dateKey(new Date(rh.plan_from))) + '.' };

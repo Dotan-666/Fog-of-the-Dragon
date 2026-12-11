@@ -238,3 +238,14 @@ test('the Edge Function meters from LiveKit (not the browser), checks the schedu
   assert.match(idx, /maxParticipants: grant\.partyCap/, 'the provider room is capped at the party size');
   assert.ok(!/console\.(log|error)\([^)]*(meterSecret|MEETING_METER_SECRET)/.test(idx), 'the meter secret is never logged');
 });
+
+test('availability polls are gone (2026-12-11): no tab, no poll screens, no poll calls; the automatic scheduler stays', () => {
+  const meet = code('JS/Campaign/pages/meetings.js'), ui = code('JS/Campaign/pages/scheduler-ui.js'), data = code('JS/Campaign/campaign-data.js'), model = code('JS/Campaign/schedule-model.js');
+  assert.doesNotMatch(meet, /Availability polls|data-mt-tab="scheduling"|FogCampaignScheduler\.render/);
+  assert.doesNotMatch(ui, /data-sc=|Quick poll|function render\(/);
+  assert.match(ui, /FogCampaignScheduler = \{ mountAuto: mountAuto \}/);
+  assert.doesNotMatch(data, /create_schedule_request|submit_schedule_response|propose_schedule|reopen_schedule|set_schedule_automation/);
+  assert.match(data, /confirm_schedule/, 'people still confirm the scheduler\'s proposal');
+  assert.match(model, /return r\.rhythm && \['waiting'/, 'only the scheduler\'s own requests are shown');
+  assert.doesNotMatch(model, /availability poll is running|start another round/);
+});
