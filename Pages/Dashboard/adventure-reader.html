@@ -15,7 +15,8 @@
         <button type="button" class="rd-tool" data-rd-act="larger" aria-label="Larger text">A+</button>
       </div>
       <button type="button" class="rd-tool" data-rd-act="fullscreen" aria-label="Full screen" title="Full screen">⛶</button>
-      <button type="button" class="rd-tool" data-rd-act="print" title="Print or save as PDF">Print</button>
+      <button type="button" class="rd-tool" data-rd-act="print" title="Print every page">Print</button>
+      <button type="button" class="rd-tool rd-tool-primary" data-rd-act="pdf" title="Download a PDF (DM copy or player copy)">Export PDF</button>
     </div>
   </header>
 
@@ -24,7 +25,12 @@
   <div class="rd-stage" id="rd-stage" hidden>
     <nav class="rd-toc" id="rd-toc" aria-label="Contents"></nav>
     <div class="rd-book" id="rd-book">
-      <label class="rd-jump"><span class="visually-hidden">Go to</span><select class="form-control-dark" id="rd-jump" aria-label="Go to page"></select></label>
+      <nav class="rd-chapbar" aria-label="Chapters">
+        <button type="button" class="rd-chapbar-btn" data-rd-act="prev" aria-label="Previous chapter"><span aria-hidden="true">❮</span></button>
+        <label class="rd-chapbar-pick"><span class="visually-hidden">Go to</span><select class="form-control-dark" id="rd-jump" aria-label="Go to chapter"></select></label>
+        <span class="rd-chapbar-count" id="rd-count-top"></span>
+        <button type="button" class="rd-chapbar-btn" data-rd-act="next" aria-label="Next chapter"><span aria-hidden="true">❯</span></button>
+      </nav>
       <article class="rd-page" id="rd-page" tabindex="-1" aria-live="polite"></article>
       <nav class="rd-turn" aria-label="Pages">
         <button type="button" class="rd-turn-btn" data-rd-act="prev" id="rd-prev"><span aria-hidden="true">❮</span> <span class="rd-turn-label" id="rd-prev-label">Previous</span></button>

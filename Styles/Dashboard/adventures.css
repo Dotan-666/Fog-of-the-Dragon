@@ -206,7 +206,7 @@
 .adventure-editor-page .adv-sections { margin-top: 1.4rem; }
 .adventure-editor-page .adv-sections-head h3 { margin: 0 0 0.6rem; font-size: 1.05rem; }
 .adventure-editor-page .adv-section-list { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; gap: 0.5rem; }
-.adventure-editor-page .adv-section-card { display: flex; align-items: stretch; gap: 0.4rem; border: 1px solid var(--bg-dark-border); border-radius: 10px; background: var(--bg-dark-elevated); }
+.adventure-editor-page .adv-section-card { display: flex; align-items: stretch; gap: 0.4rem; min-width: 0; border: 1px solid var(--bg-dark-border); border-radius: 10px; background: var(--bg-dark-elevated); }
 .adventure-editor-page .adv-section-card:hover { border-color: var(--primary-crimson-border); }
 .adventure-editor-page .adv-section-open { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.65rem 0.8rem; border: 0; background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
 .adventure-editor-page .adv-section-preview { font-size: 0.82rem; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -346,3 +346,30 @@
 .adventure-editor-page .adv-ref-row { display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr); gap: 0.4rem; }
 @media (max-width: 560px) { .adventure-editor-page .adv-ref-row { grid-template-columns: 1fr; } }
 .adventure-editor-page .adv-ol-sections.adv-ol-assetlist { display: block; }
+
+/* Simpler editing (2026-12-11): order tools as quiet links, chapter arrows by the crumb, one "Add section" control,
+   pictures and assets folded away, optional details folded away. */
+.adventure-editor-page .adv-order-tools { gap: 0.2rem 1rem; align-items: center; }
+.adventure-editor-page .adv-order-tools .link-btn { padding: 0.25rem 0; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.adventure-editor-page .adv-order-tools .link-btn:hover:not(:disabled) { color: var(--text-primary); text-decoration: underline; }
+.adventure-editor-page .adv-order-tools .link-btn:disabled { opacity: 0.4; cursor: default; }
+.adventure-editor-page .adv-order-tools .adv-danger-link { color: var(--fod-accent-text); }
+.adventure-editor-page .adv-crumb-chapters { display: flex; align-items: center; gap: 0.35rem; }
+.adventure-editor-page .adv-crumb-nav { display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-sm); background: var(--bg-dark-elevated); color: var(--text-primary); font-size: 1.05rem; line-height: 1; cursor: pointer; }
+.adventure-editor-page .adv-crumb-nav:hover { border-color: var(--primary-crimson-hover); }
+.adventure-editor-page .adv-crumb-nav.is-off { opacity: 0.3; cursor: default; }
+.adventure-editor-page .adv-crumb-nav:focus-visible { outline: 2px solid var(--primary-crimson-hover); outline-offset: 2px; }
+.adventure-editor-page .adv-add-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem; margin-top: 1rem; }
+.adventure-editor-page .adv-add-pick { display: grid; gap: 0.35rem; flex: 0 1 280px; min-width: 0; }
+.adventure-editor-page .adv-extras, .adventure-editor-page .adv-more { margin-top: 1.3rem; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-md); background: var(--bg-dark-elevated); }
+.adventure-editor-page .adv-more { margin-top: 0; }
+.adventure-editor-page .adv-extras > summary, .adventure-editor-page .adv-more > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.6rem; padding: 0.8rem 1rem; cursor: pointer; font-weight: 600; color: var(--text-primary); list-style: none; }
+.adventure-editor-page .adv-extras > summary::-webkit-details-marker, .adventure-editor-page .adv-more > summary::-webkit-details-marker { display: none; }
+.adventure-editor-page .adv-extras > summary::before, .adventure-editor-page .adv-more > summary::before { content: '▸'; color: var(--fod-accent-text); transition: transform var(--fod-dur-fast, 0.15s); }
+.adventure-editor-page .adv-extras[open] > summary::before, .adventure-editor-page .adv-more[open] > summary::before { transform: rotate(90deg); }
+.adventure-editor-page .adv-extras > summary .adv-muted, .adventure-editor-page .adv-more > summary .adv-muted { font-weight: 400; font-size: 0.85rem; }
+.adventure-editor-page .adv-extras > summary:focus-visible, .adventure-editor-page .adv-more > summary:focus-visible { outline: 2px solid var(--primary-crimson-hover); outline-offset: -2px; }
+.adventure-editor-page .adv-extras > .adv-images { margin: 0 1rem 1rem; }
+.adventure-editor-page .adv-extras > .adv-linked-assets { margin: 0 1rem 1rem; }
+.adventure-editor-page .adv-more > .adv-fields { padding: 0 1rem 1rem; }
+@media (prefers-reduced-motion: reduce) { .adventure-editor-page .adv-extras > summary::before, .adventure-editor-page .adv-more > summary::before { transition: none; } }

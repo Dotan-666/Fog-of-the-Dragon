@@ -91,7 +91,7 @@
       label: 'Adventure', group: 'Story', navOrder: 9, access: 'dm', page: 'content',
       icon: icon('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'),
       // (the DM's encounter tools load their own scripts after the page appears: see pages/content.js)
-      scripts: PARTY.concat(ADVENTURE, ['Dashboard/adventures/adventure-reader.js', 'Campaign/pages/content.js']),
+      scripts: PARTY.concat(ADVENTURE, ['Dashboard/adventures/adventure-pdf.js', 'Dashboard/adventures/adventure-reader.js', 'Campaign/pages/content.js']),
       styles: ['Dashboard/adventure-reader.css'],
     },
     encounterBuilder: {

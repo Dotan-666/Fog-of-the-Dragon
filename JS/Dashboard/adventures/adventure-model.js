@@ -25,8 +25,8 @@
  *   (never copied); starting one prepares Combat (JS/Campaign/encounter-launcher.js).
  * Music plan (content.musicCues): [ { id, moment, when: start|change|stop|sfx, ref: 'rec:<catalog id>' | '', chapterId, sectionId,
  *   keywords: [..], note } ] — a cue sheet (made with Foggy or by hand); refs point at the licensed music catalog only.
- * Book layout (content.book): { pageSize: letter|a4, appendix: bool, includeHandouts: bool } — settings for a FUTURE
- *   printable book. There is no PDF export of adventures yet; nothing reads these settings to print.
+ * Book layout (content.book): { pageSize: letter|a4, appendix: bool, includeHandouts: bool } — used by Export PDF
+ *   (adventure-pdf.js): the default paper, the appendix of unplaced assets and handouts as separate pages.
  * Foggie's work (content.foggie, only present when Foggie helped; JS/Dashboard/foggy/foggie-adventures.js):
  *   { threadId, status: building|paused|done, next, plan: { title, pitch, levelMin, levelMax, genre, theme,
  *       chapters: [ { title, summary, dmNotes, sections: [ { kind, title, summary } ], chapterId } ] },

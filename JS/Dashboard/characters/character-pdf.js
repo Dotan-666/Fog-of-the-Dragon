@@ -44,14 +44,14 @@
   /** The standard PDF fonts only cover Latin-1: replace typographic characters, drop the rest. */
   function clean(s) {
     return String(s == null ? '' : s)
-      .replace(/[''ʼ]/g, "'")
-      .replace(/[""]/g, '"')
-      .replace(/[–—−]/g, '-')
-      .replace(/→/g, '->')
-      .replace(/…/g, '...')
-      .replace(/[•●]/g, '-')
-      .replace(/ /g, ' ')
-      .replace(/[^\x09\x0A\x0D\x20-\x7E¡-ÿ]/g, '');
+      .replace(/[\u2018\u2019\u02BC]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/[\u2013\u2014\u2212]/g, '-')
+      .replace(/\u2192/g, '->')
+      .replace(/\u2026/g, '...')
+      .replace(/[\u2022\u25CF]/g, '-')
+      .replace(/\u00A0/g, ' ')
+      .replace(/[^\x09\x0A\x0D\x20-\x7E\u00A1-\u00FF]/g, '');
   }
 
   /** SRD markdown → plain paragraphs (bold/italic markers removed, list items kept as "- "). */
