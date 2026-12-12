@@ -4,6 +4,12 @@
    restyles them inside .upgrade-page-container, with theme tokens so both themes work.
    ========================================================================== */
 .upgrade-page-container .pricing-section { background: transparent; padding-top: 0.5rem; }
+/* Four plans, sized by the space beside the sidebar (not the window): four in a row when they fit, else two by two, one on phones. */
+.upgrade-page-container { container-type: inline-size; }
+@container (min-width: 1120px) { .upgrade-page-container .pricing-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (min-width: 600px) and (max-width: 1119.98px) { .upgrade-page-container .pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 599.98px) { .upgrade-page-container .pricing-grid { grid-template-columns: minmax(0, 1fr); } }
+.upgrade-page-container .popular-badge { white-space: nowrap; }
 /* Commerce layout (DESIGN_SYSTEM_VISUAL.html 9): the H1, its description under it, then the billing period and the plans */
 .upgrade-page-container .pricing-section .section-header { text-align: left; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; justify-items: start; max-width: none; margin: 0 0 1.75rem;
   padding-bottom: 1.25rem; background-image: linear-gradient(to right, var(--fod-accent-hover) 0 56px, transparent 56px), linear-gradient(to right, var(--fod-border), transparent 92%); background-size: 100% 2px, 100% 1px; background-position: left bottom; background-repeat: no-repeat; }

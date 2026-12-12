@@ -60,7 +60,7 @@
   function setupBanner(ctx) {
     var c = ctx.campaign;
     if (c.status === 'archived') return '<p class="cw-banner">This campaign is archived and read-only. ' + (ctx.isDm ? '<a href="#settings">Restore it in Campaign Settings</a> to continue.' : 'The Dungeon Master can restore it.') +
-      ' Its Logbook stays open: <a href="#logbook/book">choose your binding</a> to keep the chronicle as a book.</p>';
+      ' Its Logbook stays open, and <a href="#logbook/book">its book</a> keeps the chronicle for the whole group.</p>';
     if (c.phase !== 'recruiting') return '';
     var issues = P().readiness(c);
     if (!issues.length) {

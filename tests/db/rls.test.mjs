@@ -331,6 +331,7 @@ test('characters: player sets own, DM sets for a player, others cannot; DM has n
 test('rules editions: campaigns default to 2024, characters only join a campaign of their edition, the edition locks once characters join', async () => {
   const dm = await newUser('dm-ed@example.com');
   const p1 = await newUser('p-ed1@example.com');
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'guildmaster')`, [dm]); // room for 3 campaigns (Free runs 2)
   const mk = async (name, edition) => (await as(dm, `insert into public.campaigns (name, required_players, adventure_id${edition ? ', rules_edition' : ''}) values ($1, 3, (select id from public.adventures where owner_id = auth.uid() and title = 'Default adventure')${edition ? ', $2' : ''}) returning id, invite_code, rules_edition`, edition ? [name, edition] : [name])).rows[0];
   const old = await mk('Classic');
   assert.equal(old.rules_edition, '5e-2024', 'existing and new campaigns default to 2024');
@@ -382,7 +383,7 @@ test('cover bucket: public read, users write only their own folder', async () =>
   assert.match((await as(users.a, `insert into storage.objects (bucket_id, name) values ('campaign-covers', $1)`, [`${users.b}/c1.jpg`])).error, /row-level security/);
 });
 
-test('a player can be in at most 3 active campaigns; archived ones and campaigns you run do not count', async () => {
+test('a Free player can be in at most 3 active campaigns; archived ones and campaigns you run do not count', async () => {
   const p = await newUser('quota-player@example.com');
   const codes = [];
   for (let i = 0; i < 5; i++) {
@@ -391,7 +392,7 @@ test('a player can be in at most 3 active campaigns; archived ones and campaigns
     codes.push({ dm, ...c });
   }
   for (let i = 0; i < 3; i++) assert.ok(!(await as(p, 'select public.join_campaign($1)', [codes[i].invite_code])).error, 'join ' + i);
-  assert.match((await as(p, 'select public.join_campaign($1)', [codes[3].invite_code])).error, /already a player in 3 active campaigns/);
+  assert.match((await as(p, 'select public.join_campaign($1)', [codes[3].invite_code])).error, /Free plan lets you play in 3 active campaigns/);
   assert.equal((await as(p, 'select public.join_campaign($1) as id', [codes[0].invite_code])).rows[0].id, codes[0].id, 'rejoining one you are in still works');
   // Running your own campaign doesn't use a player slot
   assert.ok(!(await as(p, `insert into public.campaigns (name, adventure_id) values ('My own', (select id from public.adventures where owner_id = auth.uid() and title = 'Default adventure'))`)).error);
@@ -925,19 +926,20 @@ test('campaign homebrew: only the DM shares their own entries; members read; one
   assert.equal((await as(w.dm, 'delete from public.campaign_homebrew')).affected, 1);
 });
 
-test('memories: gated by the DM’s plan; players only read published player-visible ones; images follow the same split', async () => {
+test('memories: the full Logbook on every plan (pictures within storage); players only read published player-visible ones; images follow the same split', async () => {
   const w = await started('mem');
   const add = (uid, o = {}) => as(uid, `insert into public.campaign_memories (campaign_id, title, content, visibility, status, kind) values ($1, $2, 'x', $3, $4, 'event') returning id`, [w.id, o.title || 'The fall of the gate', o.vis || 'players', o.status || 'published']);
-  // Free plan: the basic Logbook (text memories) works; pictures and video blocks need the plan (20261201130000)
+  // Free plan: the full Logbook (text, pictures, video links); pictures count toward storage (20261212140000)
   const freeId = (await add(w.dm, { title: 'Free text memory' })).rows[0].id;
   assert.ok(freeId, 'free plan: text memories can be written');
-  assert.match((await as(w.dm, `insert into public.campaign_memories (campaign_id, title, image_path, visibility, status) values ($1, 'With picture', $2, 'players', 'published')`, [w.id, w.id + '/players/a.jpg'])).error, /row-level security/, 'free plan: no main picture');
-  assert.match((await as(w.dm, `insert into public.campaign_memories (campaign_id, title, content, visibility, status) values ($1, 'Inline', $2, 'players', 'published')`, [w.id, '<figure class="le-figure"><img data-mem-path="' + w.id + '/players/a.jpg"></figure>'])).error, /row-level security/, 'free plan: no inline pictures');
-  assert.match((await as(w.dm, `insert into public.campaign_memories (campaign_id, title, content, visibility, status) values ($1, 'Video', $2, 'players', 'published')`, [w.id, '<div class="le-video" data-video="youtube:abcdefghijk"></div>'])).error, /row-level security/, 'free plan: no video blocks');
-  assert.match((await as(w.dm, `update public.campaign_memories set image_path = $2 where id = $1`, [freeId, w.id + '/players/a.jpg'])).error, /row-level security/, 'free plan: a picture cannot be added by editing');
+  assert.ok(!(await as(w.dm, `insert into public.campaign_memories (campaign_id, title, image_path, visibility, status) values ($1, 'With picture', $2, 'players', 'published')`, [w.id, w.id + '/players/a.jpg'])).error, 'free plan: a main picture');
+  assert.ok(!(await as(w.dm, `insert into public.campaign_memories (campaign_id, title, content, visibility, status) values ($1, 'Inline', $2, 'players', 'published')`, [w.id, '<figure class="le-figure"><img data-mem-path="' + w.id + '/players/a.jpg"></figure>'])).error, 'free plan: pictures inside the text');
+  assert.ok(!(await as(w.dm, `insert into public.campaign_memories (campaign_id, title, content, visibility, status) values ($1, 'Video', $2, 'players', 'published')`, [w.id, '<div class="le-video" data-video="youtube:abcdefghijk"></div>'])).error, 'free plan: video links');
+  assert.equal((await as(w.dm, `update public.campaign_memories set image_path = $2 where id = $1`, [freeId, w.id + '/players/a.jpg'])).affected, 1, 'free plan: a picture can be added by editing');
   assert.equal((await as(w.dm, `update public.campaign_memories set content = 'edited' where id = $1`, [freeId])).affected, 1, 'free plan: text can be edited');
   await as(w.dm, 'delete from public.campaign_memories where id = $1', [freeId]);
-  assert.equal((await as(w.dm, `select (public.campaign_feature_access($1)) ->> 'memories' as m`, [w.id])).rows[0].m, 'false', 'the full Logbook still needs the plan');
+  await as(w.dm, `delete from public.campaign_memories where title in ('With picture', 'Inline', 'Video')`);
+  assert.equal((await as(w.dm, `select (public.campaign_feature_access($1)) ->> 'memories' as m`, [w.id])).rows[0].m, 'true', 'the full Logbook on every plan');
   await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'dungeon-master')`, [w.dm]);
   assert.equal((await as(w.dm, `select (public.campaign_feature_access($1)) ->> 'memories' as m`, [w.id])).rows[0].m, 'true');
   assert.match((await add(w.p)).error, /row-level security/, 'players cannot write');
@@ -953,12 +955,14 @@ test('memories: gated by the DM’s plan; players only read published player-vis
   assert.match((await as(w.dm, `update public.campaign_memories set published_at = null where title = 'Public memory'`)).error, /permission denied/);
   assert.equal((await as(w.p, `update public.campaign_memories set title = 'hacked'`)).affected, 0);
   assert.equal((await as(w.p, 'delete from public.campaign_memories')).affected, 0);
-  // downgrade: the archive stays readable; only the basic Logbook (text) can be written, no pictures
+  // downgrade: the archive stays readable; text and pictures can still be written (pictures within the Free storage)
   await db.query(`update public.account_plans set status = 'canceled' where user_id = $1`, [w.dm]);
   assert.equal((await as(w.p, 'select title from public.campaign_memories')).rows.length, 1);
   const basicId = (await add(w.dm, { title: 'Still basic', vis: 'dm' })).rows[0].id;
   assert.ok(basicId, 'downgraded: text memories still work');
-  assert.match((await as(w.dm, `insert into public.campaign_memories (campaign_id, title, image_path, visibility, status) values ($1, 'Too late', $2, 'players', 'published')`, [w.id, w.id + '/players/late.jpg'])).error, /row-level security/, 'downgraded: no pictures');
+  const lateId = (await as(w.dm, `insert into public.campaign_memories (campaign_id, title, image_path, visibility, status) values ($1, 'Still a picture', $2, 'dm', 'published') returning id`, [w.id, w.id + '/dm/late.jpg'])).rows[0].id;
+  assert.ok(lateId, 'downgraded: pictures still work within storage');
+  await as(w.dm, 'delete from public.campaign_memories where id = $1', [lateId]);
   await as(w.dm, 'delete from public.campaign_memories where id = $1', [basicId]);
   await db.query(`update public.account_plans set status = 'active' where user_id = $1`, [w.dm]);
   // images
@@ -1009,9 +1013,9 @@ test('entitlements: plans and purchases cannot be written by clients; one paid p
   assert.equal(book.campaign.name, 'Locked');
   // a second paid copy for the same campaign is refused by the database
   assert.match((await db.query(`insert into public.campaign_entitlements (campaign_id, product, status) values ($1, 'campaign_book_digital', 'paid')`, [w.id]).catch((e) => ({ error: e.message }))).error, /duplicate key/);
-  // the top tier includes the digital book without a purchase
+  // the top tier (Guildmaster since 20261212150000_paddle_payments.sql) includes the digital book without a purchase
   const w2 = await started('book2');
-  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'fogger-of-the-dragons')`, [w2.dm]);
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'guildmaster')`, [w2.dm]);
   assert.equal((await as(w2.p, 'select public.campaign_feature_access($1) as a', [w2.id])).rows[0].a.book_included_by_plan, true);
   assert.ok(!(await as(w2.p, 'select public.campaign_book($1)', [w2.id])).error);
   // physical orders are private to the purchaser
@@ -1030,7 +1034,7 @@ test('campaign book designs (20261201120000): one design per campaign, written b
   // the book isn't unlocked yet (the DM has no plan): nobody can read or save a design
   assert.match((await get(p1)).error, /isn't unlocked/);
   assert.match((await save(w.dm, '<h1>Book</h1>', 0)).error, /isn't unlocked/);
-  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'fogger-of-the-dragons')`, [w.dm]);
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'guildmaster')`, [w.dm]);
   assert.equal((await get(p1)).rows[0].d, null, 'no design yet');
   // the DM saves; members read it; outsiders and players can't touch it
   assert.equal((await save(w.dm, '<section class="bk-title-page"><h1>The Ashen Crown</h1></section>', 0)).rows[0].v, 1);
@@ -1099,7 +1103,9 @@ test('payments: a subscription gives its plan; late or repeated events never und
   assert.equal(await plan('dungeon-master', 'past_due', future, '2026-11-05T10:00:00Z'), 'applied');
   assert.equal(await owns(), 'dungeon-master', 'a payment being retried keeps the plan during the paid period');
   assert.equal(await plan('dungeon-master', 'past_due', past, '2026-11-06T10:00:00Z'), 'applied');
-  assert.equal(await owns(), 'warlord');
+  assert.equal(await owns(), 'dungeon-master', 'past due: 7 days of grace after the paid period while the payment is retried (2026-12-11)');
+  assert.equal(await plan('dungeon-master', 'past_due', new Date(Date.now() - 8 * 86400000).toISOString(), '2026-11-07T10:00:00Z'), 'applied');
+  assert.equal(await owns(), 'warlord', 'past due for more than 7 days after the paid period: free plan');
   assert.match((await db.query(`select public.apply_provider_plan($1, 'platinum', 'active', null, 'x', null, null, now())`, [u]).catch((e) => ({ error: e.message }))).error, /Unknown plan/);
   assert.match((await db.query(`select public.apply_provider_plan($1, 'dungeon-master', 'weird', null, 'x', null, null, now())`, [u]).catch((e) => ({ error: e.message }))).error, /Unknown plan or status/);
   assert.equal((await db.query(`select public.apply_provider_plan('00000000-0000-4000-8000-000000000000', 'dungeon-master', 'active', null, 'x', null, null, now()) as r`)).rows[0].r, 'unknown_user');
@@ -1176,28 +1182,27 @@ test('migrations from 20261112 on can be run again on a database that already ha
 // ---------------------------------------------------------------------------
 // Character limit (migration 20261115120000_character_limit.sql)
 // ---------------------------------------------------------------------------
-test('character limit: Free gets 3 slots, deleted characters free a slot, nothing else can add one', async () => {
+test('character limit: Free gets 6 slots, deleted characters free a slot, nothing else can add one', async () => {
   const u = await newUser('chars-free@example.com');
   const reg = (id) => as(u, 'select public.register_character($1) as r', [id]);
   const usage = async () => (await as(u, 'select public.character_usage() as u')).rows[0].u;
   // first check-in adopts what the browser already has
   const first = (await as(u, 'select public.sync_character_registry($1) as u', [['c_old1']])).rows[0].u;
-  assert.deepEqual([first.plan, first.limit, first.count], ['warlord', 3, 1]);
-  assert.ok(!(await reg('c_new1')).error);
-  assert.ok(!(await reg('c_new2')).error);
-  assert.equal((await usage()).count, 3);
-  const over = await reg('c_new3');
-  assert.match(over.error, /allows up to 3 characters/, 'the 4th is refused by the database');
+  assert.deepEqual([first.plan, first.limit, first.count], ['warlord', 6, 1]);
+  for (let i = 1; i <= 5; i++) assert.ok(!(await reg('c_new' + i)).error, 'character ' + (i + 1));
+  assert.equal((await usage()).count, 6);
+  const over = await reg('c_new6');
+  assert.match(over.error, /Your Free plan allows up to 6 characters/, 'the 7th is refused by the database');
   assert.equal((await reg('c_new1')).error, undefined, 'registering an existing one again is harmless');
-  assert.equal((await usage()).count, 3);
+  assert.equal((await usage()).count, 6);
   // a second sync can't adopt more (only the very first check-in adopts)
   await as(u, 'select public.sync_character_registry($1)', [['c_x1', 'c_x2', 'c_x3']]);
-  assert.equal((await usage()).count, 3, 'later syncs add nothing');
+  assert.equal((await usage()).count, 6, 'later syncs add nothing');
   // deleting frees the slot; deleted characters don't count
   await as(u, 'select public.unregister_character($1)', ['c_new2']);
-  assert.equal((await usage()).count, 2);
-  assert.ok(!(await reg('c_new3')).error, 'a freed slot can be used');
-  assert.equal((await db.query(`select count(*)::int as n from public.character_registry where user_id = $1`, [u])).rows[0].n, 4, 'the deleted one is kept, marked deleted');
+  assert.equal((await usage()).count, 5);
+  assert.ok(!(await reg('c_new6')).error, 'a freed slot can be used');
+  assert.equal((await db.query(`select count(*)::int as n from public.character_registry where user_id = $1`, [u])).rows[0].n, 7, 'the deleted one is kept, marked deleted');
   // no direct writes, no reading others
   assert.match((await as(u, `insert into public.character_registry (user_id, character_id) values ($1, 'sneaky')`, [u])).error, /permission denied/);
   assert.match((await as(u, `update public.character_registry set deleted_at = now()`)).error, /permission denied/);
@@ -1209,27 +1214,31 @@ test('character limit: Free gets 3 slots, deleted characters free a slot, nothin
   assert.ok((await as(null, 'select public.register_character($1)', ['anon1'])).error, 'anonymous visitors cannot register');
 });
 
-test('character limit: paid plans are unlimited; dropping back to Free keeps characters but blocks new ones', async () => {
+
+test('character limit: 30 / 100 / 300 on paid plans; dropping back to Free keeps characters but blocks new ones', async () => {
   const u = await newUser('chars-paid@example.com');
   await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'dungeon-master')`, [u]);
   await as(u, 'select public.sync_character_registry($1)', [[]]);
-  for (let i = 0; i < 6; i++) assert.ok(!(await as(u, 'select public.register_character($1)', ['p' + i])).error);
+  for (let i = 0; i < 8; i++) assert.ok(!(await as(u, 'select public.register_character($1)', ['p' + i])).error);
   const paid = (await as(u, 'select public.character_usage() as u')).rows[0].u;
-  assert.deepEqual([paid.plan, paid.limit, paid.count], ['dungeon-master', null, 6]);
+  assert.deepEqual([paid.plan, paid.limit, paid.count], ['dungeon-master', 30, 8], 'Adventurer: 30');
   await db.query(`update public.account_plans set plan_id = 'fogger-of-the-dragons' where user_id = $1`, [u]);
-  assert.equal((await as(u, 'select public.character_usage() as u')).rows[0].u.limit, null);
+  assert.equal((await as(u, 'select public.character_usage() as u')).rows[0].u.limit, 100, 'Dungeon Master: 100');
+  await db.query(`update public.account_plans set plan_id = 'guildmaster' where user_id = $1`, [u]);
+  assert.equal((await as(u, 'select public.character_usage() as u')).rows[0].u.limit, 300, 'Guildmaster: 300');
   await db.query(`update public.account_plans set status = 'canceled', current_period_end = now() - interval '1 day' where user_id = $1`, [u]);
   const lapsed = (await as(u, 'select public.character_usage() as u')).rows[0].u;
-  assert.deepEqual([lapsed.plan, lapsed.limit, lapsed.count], ['warlord', 3, 6], 'all 6 are kept');
-  assert.match((await as(u, 'select public.register_character($1)', ['p9'])).error, /allows up to 3/);
+  assert.deepEqual([lapsed.plan, lapsed.limit, lapsed.count], ['warlord', 6, 8], 'all 8 are kept');
+  assert.match((await as(u, 'select public.register_character($1)', ['p9'])).error, /Free plan allows up to 6/);
 });
+
 
 test('character limit: two tabs racing for the last Free slot get one slot, not two', async () => {
   const u = await newUser('chars-race@example.com');
-  await as(u, 'select public.sync_character_registry($1)', [['a', 'b']]);
+  await as(u, 'select public.sync_character_registry($1)', [['a', 'b', 'c', 'd', 'e']]);
   const results = [await as(u, 'select public.register_character($1)', ['tab1']), await as(u, 'select public.register_character($1)', ['tab2'])];
   assert.equal(results.filter((r) => !r.error).length, 1);
-  assert.equal((await as(u, 'select public.character_usage() as u')).rows[0].u.count, 3);
+  assert.equal((await as(u, 'select public.character_usage() as u')).rows[0].u.count, 6);
 });
 
 // ---------------------------------------------------------------------------
@@ -1325,10 +1334,10 @@ test('foggy access: Free none, Dungeon Master Foggie, Fogger Foggie+ and Campaig
   assert.equal((await db.query(`select enabled from public.app_flags where key = 'foggy'`)).rows[0].enabled, true, 'switched on by 20261118120100_foggy_on.sql');
   await db.query(`update public.app_flags set enabled = false where key = 'foggy'`);
   let a = await acc(w.dm);
-  assert.deepEqual([a.plan, a.tier, a.dashboard, a.campaign, a.enabled, a.canGenerate], ['warlord', null, false, false, false, false], 'Free plan: no Foggy');
+  assert.deepEqual([a.plan, a.tier, a.dashboard, a.campaign, a.enabled, a.canGenerate], ['warlord', 'foggie_free', true, false, false, false], 'Free plan: Foggie with the Free allowance (2026-12-11); off until switched on');
   await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'dungeon-master')`, [w.dm]);
   a = await acc(w.dm, w.id);
-  assert.deepEqual([a.tier, a.dashboard, a.campaign, a.canGenerate], ['foggie', true, false, false], 'Dungeon Master: Dashboard Foggie, no Campaign Foggy, nothing generates while off');
+  assert.deepEqual([a.tier, a.dashboard, a.campaign, a.canGenerate], ['foggie', true, true, false], 'Adventurer: Foggie and Campaign Foggie for its DM (allowances decide, 2026-12-11), nothing generates while off');
   await db.query(`update public.account_plans set plan_id = 'fogger-of-the-dragons' where user_id = $1`, [w.dm]);
   a = await acc(w.dm, w.id);
   assert.deepEqual([a.tier, a.dashboard, a.campaign, a.enabled, a.canGenerate], ['foggie_plus', true, true, false, false], 'Fogger: Foggie+ and Campaign Foggy, still off');
@@ -1455,7 +1464,7 @@ test('marketplace: free listings go to the library; paid ones only through a pai
     assert.match((await as(u.creator, `select public.create_order($1::jsonb)`, [JSON.stringify([{ type: 'listing', ref: free }])])).error, /free/);
     const stats = (await as(u.creator, 'select public.creator_stats() as s')).rows[0].s.find((x) => x.listing === paid);
     assert.deepEqual([stats.sales, stats.demoSales, stats.gross, stats.net], [1, 1, 1000, 900], 'creators see sales, labelled as demo');
-    assert.equal((await as(u.buyer, `select public.create_order($1::jsonb) as o`, [JSON.stringify([{ type: 'plan', ref: 'plan_dm_monthly' }])])).rows[0].o.total, 599, 'while demo payments are on, anyone can order a plan (2026-11-28)');
+    assert.equal((await as(u.buyer, `select public.create_order($1::jsonb) as o`, [JSON.stringify([{ type: 'plan', ref: 'plan_dm_monthly' }])])).rows[0].o.total, 1499, 'while demo payments are on, anyone can order a plan (2026-11-28)');
     assert.match((await as(u.buyer, `select public.demo_set_plan('fogger-of-the-dragons')`)).error, /test owners/);
     await db.query('insert into public.dev_test_owners (user_id) values ($1)', [u.buyer]);
     assert.equal((await as(u.buyer, `select public.demo_set_plan('fogger-of-the-dragons') as p`)).rows[0].p, 'fogger-of-the-dragons', 'a test owner switches tiers (the real plan table, labelled demo)');
@@ -1492,22 +1501,22 @@ test('marketplace: reports; three open reports send a listing back to review; ow
   assert.ok(!(await as(u.creator, 'delete from public.marketplace_listings where id = $1', [id])).affected, 'a listing others own can’t be deleted');
 });
 
-test('marketplace: demo checkout of a campaign book gives the buyer their own copy (binding prices)', async () => {
+test('marketplace: demo checkout of the campaign book unlocks it for the whole group, at the price for the owner\'s plan', async () => {
   const w = await workspace('mkbook');
   await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'dungeon-master')`, [w.dm]);
   await db.query(`update public.app_flags set enabled = true where key = 'demo_payments'`);
   try {
-    const item = (opts) => JSON.stringify([{ type: 'campaign_book', ref: w.id, options: opts }]);
-    const o = (await as(w.p, `select public.create_order($1::jsonb) as o`, [item({ format: 'digital', cover: 'cloth' })])).rows[0].o;
-    assert.equal(o.total, 999, 'digital copy: $9.99');
+    const item = JSON.stringify([{ type: 'campaign_book', ref: w.id, options: { format: 'digital', cover: 'cloth', party: true } }]);
+    const o = (await as(w.p, `select public.create_order($1::jsonb) as o`, [item])).rows[0].o;
+    assert.equal(o.total, 1999, 'Adventurer owner: $19.99 (options from older pages are ignored)');
     await as(w.p, 'select public.pay_order_demo($1, $2)', [o.id, 'success']);
-    const k = (await db.query(`select user_id, format, cover, provider from public.campaign_book_copies where campaign_id = $1`, [w.id])).rows;
-    assert.deepEqual(k.map((r) => [r.user_id, r.format, r.cover, r.provider]), [[w.p, 'digital', 'cloth', 'demo']]);
-    assert.match((await as(w.p, `select public.create_order($1::jsonb)`, [item({ format: 'digital' })])).error, /already have this copy/);
-    assert.match((await as(w.p, `select public.create_order($1::jsonb)`, [item({ format: 'printed' })])).error, /printing and shipping partner/);
-    const d = (await as(w.dm, `select public.create_order($1::jsonb) as o`, [item({ format: 'digital' })])).rows[0].o;
-    assert.equal(d.total, 999, 'one purchase doesn’t unlock a copy for the others');
-    assert.match((await as(w.outsider, `select public.create_order($1::jsonb)`, [item({})])).error, /Only members/);
+    const e = (await db.query(`select purchased_by, status, provider from public.campaign_entitlements where campaign_id = $1`, [w.id])).rows;
+    assert.deepEqual(e.map((r) => [r.purchased_by, r.status, r.provider]), [[w.p, 'paid', 'demo']]);
+    assert.equal((await db.query(`select count(*)::int as n from public.campaign_book_copies where campaign_id = $1`, [w.id])).rows[0].n, 0, 'no per-person copies any more');
+    for (const uid of [w.dm, w.p]) assert.equal((await as(uid, 'select public.campaign_feature_access($1) as a', [w.id])).rows[0].a.book_unlocked, true, 'the whole group reads it');
+    assert.equal((await as(w.dm, 'select public.my_campaign_book($1) as b', [w.id])).rows[0].b.has_copy, true, 'everyone may open the digital copy');
+    assert.match((await as(w.dm, `select public.create_order($1::jsonb)`, [item])).error, /already unlocked for everyone/);
+    assert.match((await as(w.outsider, `select public.create_order($1::jsonb)`, [item])).error, /Only members/);
   } finally {
     await db.query(`update public.app_flags set enabled = false where key = 'demo_payments'`);
   }
@@ -1653,13 +1662,13 @@ test('plans for everyone (demo checkout): Adventurer = dungeon-master, Dungeon M
   try {
     const buy = async (u, ref) => { const o = (await as(u, `select public.create_order($1::jsonb) as o`, [JSON.stringify([{ type: 'plan', ref }])])).rows[0].o; await as(u, 'select public.pay_order_demo($1, $2)', [o.id, 'success']); return o; };
     const oa = await buy(a, 'plan_adventurer_monthly');
-    assert.equal(oa.total, 399);
+    assert.equal(oa.total, 699);
     assert.equal((await db.query('select title from public.marketplace_order_items where order_id = $1', [oa.id])).rows[0].title, 'Adventurer (monthly)');
     assert.deepEqual(Object.values((await db.query('select plan_id, provider from public.account_plans where user_id = $1', [a])).rows[0]), ['dungeon-master', 'demo']);
     const fa = (await as(a, 'select public.foggy_access(null) as x')).rows[0].x;
     assert.deepEqual([fa.tier, fa.demo], ['foggie', true], 'Foggy knows it is a demo plan');
     const od = await buy(d, 'plan_dm_yearly');
-    assert.equal(od.total, 5999);
+    assert.equal(od.total, 14999);
     assert.equal((await db.query('select plan_id from public.account_plans where user_id = $1', [d])).rows[0].plan_id, 'fogger-of-the-dragons');
     assert.equal((await as(d, 'select public.foggy_access(null) as x')).rows[0].x.tier, 'foggie_plus');
     assert.match((await as(a, `select public.create_order($1::jsonb)`, [JSON.stringify([{ type: 'plan', ref: 'plan_gold' }])])).error, /Unknown plan/);
@@ -1675,7 +1684,7 @@ test('marketplace: a test owner buys Fogger through the demo checkout (real plan
   await db.query(`update public.app_flags set enabled = true where key = 'demo_payments'`);
   try {
     const o = (await as(u, `select public.create_order($1::jsonb) as o`, [JSON.stringify([{ type: 'plan', ref: 'plan_fogger_monthly' }])])).rows[0].o;
-    assert.equal(o.total, 599, 'the pricing page price');
+    assert.equal(o.total, 1499, 'the pricing page price');
     assert.equal((await as(u, 'select public.pay_order_demo($1, $2) as r', [o.id, 'success'])).rows[0].r.status, 'paid');
     const plan = (await db.query('select plan_id, provider, status from public.account_plans where user_id = $1', [u])).rows[0];
     assert.deepEqual([plan.plan_id, plan.provider, plan.status], ['fogger-of-the-dragons', 'demo', 'active']);
@@ -2196,24 +2205,54 @@ test('Meeting allowances: the owner pays; metering comes from the server only; v
   assert.ok((await db.query('select sum(voice_seconds)::int as v from public.meeting_usage where owner_id = $1 and period = private.meeting_period()', [w.dm])).rows[0].v > 20000);
 });
 
-test('Meeting allowances: Dungeon Master video pool blocks cameras when used; someone alone 15 min is removed; empty rooms close after 30 min, also from heartbeats alone; free-plan guard stops joins', async () => {
+test('Meeting allowances: voice from the campaign owner (video counts too); video from each person\u2019s own plan; only whoever runs out loses the camera; idle rooms close; capacity pauses new joins by plan, never running calls', async () => {
   const w = await workspace('meter2');
-  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'fogger-of-the-dragons') on conflict (user_id) do update set plan_id = excluded.plan_id, status = 'active', current_period_end = null`, [w.dm]);
+  const setPlan = (uid, p) => db.query(`insert into public.account_plans (user_id, plan_id) values ($1, $2) on conflict (user_id) do update set plan_id = excluded.plan_id, status = 'active', current_period_end = null, provider = null`, [uid, p]);
+  await setPlan(w.dm, 'fogger-of-the-dragons');
   const rid = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
-  const apply = (present) => db.query('select public.meeting_meter_apply($1, $2::jsonb) as a', [rid, JSON.stringify(present)]).then((r) => r.rows[0].a);
-  const ago = (sec) => db.query(`update public.meeting_rooms set metered_at = now() - make_interval(secs => $2) where id = $1`, [rid, sec]);
-  const g = (await as(w.p, 'select public.meeting_join_grant($1) as g', [rid])).rows[0].g;
-  assert.deepEqual([g.video, g.partyCap, g.allowance.voiceAllowed, g.allowance.videoAllowed], [true, 8, 50 * 3600, 15 * 3600]);
+  const apply = (present, room = rid) => db.query('select public.meeting_meter_apply($1, $2::jsonb) as a', [room, JSON.stringify(present)]).then((r) => r.rows[0].a);
+  const ago = (sec, room = rid) => db.query(`update public.meeting_rooms set metered_at = now() - make_interval(secs => $2) where id = $1`, [room, sec]);
+  const row = async (uid) => (await db.query('select voice_seconds::int as v, video_seconds::int as x from public.meeting_usage where campaign_id = $1 and user_id = $2', [w.id, uid])).rows[0];
+  // A Free player in a Dungeon Master's campaign: the campaign's voice (50 h), no video of their own
+  let g = (await as(w.p, 'select public.meeting_join_grant($1) as g', [rid])).rows[0].g;
+  assert.deepEqual([g.video, g.partyCap, g.allowance.voiceAllowed, g.allowance.videoAllowed], [false, 8, 50 * 3600, 0]);
+  g = (await as(w.dm, 'select public.meeting_join_grant($1) as g', [rid])).rows[0].g;
+  assert.deepEqual([g.video, g.allowance.videoAllowed], [true, 15 * 3600], 'the DM\u2019s own plan has video');
   await apply([{ userId: w.dm, video: true }, { userId: w.p, video: true }]);
   await ago(60);
-  await apply([{ userId: w.dm, video: true }, { userId: w.p, video: false }]);
-  const u = (await db.query('select sum(voice_seconds)::int as v, sum(video_seconds)::int as x from public.meeting_usage where campaign_id = $1', [w.id])).rows[0];
-  assert.ok(u.x >= 59 && u.x <= 62 && u.v >= 59 && u.v <= 62, 'video and voice counted separately: ' + JSON.stringify(u));
+  let m = await apply([{ userId: w.dm, video: true }, { userId: w.p, video: true }]);
+  const rd = await row(w.dm), rp = await row(w.p);
+  assert.ok(rd.x >= 59 && rd.x <= 62 && rd.v === 0, 'the DM\u2019s camera minute is video: ' + JSON.stringify(rd));
+  assert.ok(rp.v >= 59 && rp.v <= 62 && rp.x === 0, 'a player without video is billed voice even if a camera was reported: ' + JSON.stringify(rp));
+  assert.deepEqual(m.people.map((p) => [p.userId, p.video]).sort(), [[w.dm, true], [w.p, false]].sort());
+  const pool = (await as(w.dm, 'select public.meeting_allowance($1) as a', [w.id])).rows[0].a;
+  assert.ok(pool.voiceUsed >= 118 && pool.voiceUsed <= 124, 'video also uses the campaign\u2019s voice time: ' + pool.voiceUsed);
+  assert.deepEqual([pool.providerBusy, pool.providerWarning], [false, false]);
+  // Billing → Your allowances: the voice of the campaigns I run and my own video; nobody else's
+  const mine = (await as(w.dm, 'select public.my_meeting_time() as m')).rows[0].m;
+  assert.deepEqual([mine.voiceUsed, mine.voiceAllowed, mine.videoAllowed], [pool.voiceUsed, 50 * 3600, 15 * 3600]);
+  assert.equal((await as(w.p, 'select public.my_meeting_time() as m')).rows[0].m.voiceUsed, 0, 'a player is not billed for the campaign they join');
+  assert.ok((await as(null, 'select public.my_meeting_time()')).error, 'visitors are refused');
+  // The player upgrades to Dungeon Master: their own video, billed to their video and the campaign's voice
+  await setPlan(w.p, 'fogger-of-the-dragons');
+  assert.equal((await as(w.p, 'select public.meeting_join_grant($1) as g', [rid])).rows[0].g.video, true);
+  await ago(60);
+  await apply([{ userId: w.dm, video: true }, { userId: w.p, video: true }]);
+  assert.ok((await row(w.p)).x >= 59, 'now video');
+  // The DM's own video runs out: only the DM loses the camera; the player keeps theirs
   await db.query(`insert into public.meeting_usage (owner_id, period, campaign_id, user_id, video_seconds) values ($1, private.meeting_period(), $2, $1, 54000)`, [w.dm, '00000000-0000-4000-8000-0000000000bb']);
   await ago(60);
-  const b = await apply([{ userId: w.dm, video: true }, { userId: w.p, video: true }]);
-  assert.ok(b.actions.includes('block_video') && b.videoBlocked, 'video used up: cameras are taken away, voice continues');
-  assert.equal((await as(w.p, 'select public.meeting_join_grant($1) as g', [rid])).rows[0].g.video, false, 'a new join gets no camera');
+  m = await apply([{ userId: w.dm, video: true }, { userId: w.p, video: true }]);
+  assert.ok(m.actions.includes('block_video'), 'cameras are taken away from whoever ran out');
+  assert.deepEqual(m.blockVideo, [w.dm]);
+  assert.equal(m.people.find((p) => p.userId === w.p).video, true, 'the player keeps their camera');
+  assert.equal((await db.query('select video_blocked from public.meeting_room_participants where room_id = $1 and user_id = $2', [rid, w.dm])).rows[0].video_blocked, true);
+  assert.equal((await as(w.dm, 'select public.meeting_join_grant($1) as g', [rid])).rows[0].g.video, false, 'a new join gets no camera');
+  const before = (await row(w.dm)).x;
+  await ago(60);
+  m = await apply([{ userId: w.dm, video: true }, { userId: w.p, video: true }]);
+  assert.deepEqual([(await row(w.dm)).x, m.blockVideo], [before, []], 'after that the DM is billed voice, and blocked once');
+  await setPlan(w.p, 'warlord');
   // alone for 15 minutes
   await ago(60);
   await apply([{ userId: w.dm }]);
@@ -2235,9 +2274,518 @@ test('Meeting allowances: Dungeon Master video pool blocks cameras when used; so
   assert.equal((await db.query('select private.meeting_close_idle_rooms() as n')).rows[0].n >= 1, true);
   assert.equal((await db.query('select status from public.meeting_rooms where id = $1', [rid3])).rows[0].status, 'closed');
   assert.match((await as(w.dm, 'select private.meeting_close_idle_rooms()')).error, /permission denied/);
-  // the provider's free monthly quota: joins stop at 90%
+  // The provider's monthly quota. At 90% measured (level 4) Free, Adventurer and Dungeon Master campaigns can't start
+  // new calls; Guildmaster can; someone already in the call can reconnect; a running call is never ended.
   const rid4 = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
-  await db.query(`insert into public.meeting_usage (owner_id, period, campaign_id, user_id, voice_seconds) values ($1, private.meeting_period(), $2, $1, 4500 * 60)`, [w.p, '00000000-0000-4000-8000-0000000000cc']);
-  assert.match((await as(w.p, 'select public.meeting_join_grant($1)', [rid4])).error, /capacity for this month/);
-  await db.query(`delete from public.meeting_usage where campaign_id = '00000000-0000-4000-8000-0000000000cc'`);
+  const cc = '00000000-0000-4000-8000-0000000000cc';
+  const fill = (min) => db.query(`insert into public.meeting_usage (owner_id, period, campaign_id, user_id, voice_seconds) values ($1, private.meeting_period(), $2, $1, $3) on conflict (owner_id, period, campaign_id, user_id) do update set voice_seconds = excluded.voice_seconds`, [w.outsider, cc, min * 60]);
+  const used = Number((await db.query(`select (private.meeting_provider_state() ->> 'minutes')::numeric as m`)).rows[0].m);
+  await fill(4510 - used);
+  assert.equal((await db.query('select private.capacity_level_now() as l')).rows[0].l, 4);
+  let e = (await as(w.p, 'select public.meeting_join_grant($1)', [rid4])).error;
+  assert.match(e, /high demand right now.*plan \(Dungeon Master\) is paused for new calls.*aren't guaranteed/);
+  assert.equal((await as(w.p, 'select public.meeting_allowance($1) as a', [w.id])).rows[0].a.providerBusy, true, 'members are told before they press Join');
+  await setPlan(w.dm, 'guildmaster');
+  assert.ok(!(await as(w.p, 'select public.meeting_join_grant($1)', [rid4])).error, 'Guildmaster campaigns still start calls');
+  await setPlan(w.dm, 'fogger-of-the-dragons');
+  assert.ok(!(await as(w.p, 'select public.meeting_join_grant($1)', [rid4])).error, 'someone already in the call can reconnect');
+  await db.query(`update public.meeting_room_participants set status = 'left', left_at = now() - interval '5 minutes' where room_id = $1 and user_id = $2`, [rid4, w.p]);
+  assert.ok(!(await as(w.p, 'select public.meeting_join_grant($1)', [rid4])).error, 'a drop in the last 10 minutes is a reconnect');
+  await db.query(`update public.meeting_room_participants set status = 'left', left_at = now() - interval '11 minutes' where room_id = $1 and user_id = $2`, [rid4, w.p]);
+  assert.match((await as(w.p, 'select public.meeting_join_grant($1)', [rid4])).error, /high demand/, 'after 10 minutes it is a new join');
+  await apply([{ userId: w.dm }], rid4);
+  await ago(60, rid4);
+  const run = await apply([{ userId: w.dm }, { userId: w.p }], rid4);
+  assert.ok(!run.actions.includes('end') && run.providerWarning === false, 'the running call continues: ' + JSON.stringify(run.actions));
+  // At 95% (level 5) no new call starts on any plan, and running calls are warned (not ended)
+  await fill(4760 - used);
+  await setPlan(w.dm, 'guildmaster');
+  assert.match((await as(w.dm, 'select public.meeting_join_grant($1)', [(await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id])).error, /nearly reached this month's limit/);
+  await ago(60, rid4);
+  const warn = await apply([{ userId: w.dm }, { userId: w.p }], rid4);
+  assert.ok(warn.providerWarning === true && !warn.actions.includes('end'), 'warned, not ended');
+  await db.query('delete from public.meeting_usage where campaign_id = $1', [cc]);
+  await setPlan(w.dm, 'warlord');
+});
+
+test('capacity: snapshots, a forecast per plan, two looks before pausing, 6 h safe before each step down, a new month resets; every change is logged; nobody but the server reads or runs it', async () => {
+  await db.exec('delete from public.capacity_snapshots; delete from public.capacity_state; delete from public.capacity_transitions');
+  const setPlan = (uid, p) => db.query(`insert into public.account_plans (user_id, plan_id) values ($1, $2) on conflict (user_id) do update set plan_id = excluded.plan_id, status = 'active', current_period_end = null, provider = null`, [uid, p]);
+  const owners = {};
+  for (const p of ['warlord', 'dungeon-master', 'fogger-of-the-dragons', 'guildmaster']) {
+    owners[p] = await newUser(`cap-${p}@example.com`);
+    await setPlan(owners[p], p);
+  }
+  // A month far from today, so the real month's pools are untouched (the forecast reads the month of p_now)
+  const per = '2031-03-01';
+  const camp = '00000000-0000-4000-8000-0000000000dd';
+  const add = (plan, sec) => db.query(`insert into public.meeting_usage (owner_id, period, campaign_id, user_id, voice_seconds) values ($1, $2, $3, $1, $4) on conflict (owner_id, period, campaign_id, user_id) do update set voice_seconds = public.meeting_usage.voice_seconds + excluded.voice_seconds`, [owners[plan], per, camp, sec]);
+  const at = (h) => new Date(Date.parse('2031-03-10T00:00:00Z') + h * 3600e3).toISOString();
+  const evaluate = (h) => db.query('select private.capacity_evaluate($1::timestamptz) as r', [at(h)]).then((r) => r.rows[0].r);
+  const state = () => db.query('select level, pending_level, safe_since from public.capacity_state').then((r) => r.rows[0]);
+  const moves = () => db.query('select from_level as f, to_level as t, reason from public.capacity_transitions order by id').then((r) => r.rows);
+  // Deployed mid-month with use already recorded: the first snapshot is a baseline, not a 15-minute rate
+  await add('warlord', 100 * 60);
+  let r = await evaluate(0);
+  assert.deepEqual([r.level, r.target], [0, 0]);
+  const first = (await db.query('select deltas, tiers from public.capacity_snapshots order by at limit 1')).rows[0];
+  assert.deepEqual([first.deltas.warlord.voice, first.tiers.warlord.voice], [0, 6000]);
+  // An hour of busy Free use: everyone allowed would pass 90% (with the 15% margin) by the end of the month; without Free it fits
+  await add('warlord', 600); await add('dungeon-master', 60); await add('fogger-of-the-dragons', 60); await add('guildmaster', 60);
+  r = await evaluate(1);
+  assert.deepEqual([r.level, r.target, (await state()).pending_level], [0, 2, 2], 'seen once: not yet');
+  const f = (await db.query('select forecast from public.capacity_state')).rows[0].forecast;
+  assert.ok(f.projected['0'].minutes > 4500 && f.projected['2'].minutes <= 4500, JSON.stringify(f.projected));
+  assert.ok(f.rates.warlord.minutesPerDay > 0 && f.runsOutAt, 'rates per plan and when the quota would run out');
+  r = await evaluate(1.25);
+  assert.deepEqual([r.level, r.changed], [2, true], 'seen twice: Free is paused for new calls');
+  // The forecast falls (the busy hour leaves the 7-day window): 6 safe hours before each single step down
+  r = await evaluate(24 * 8);
+  assert.equal(r.level, 2, 'safe once: the timer starts');
+  assert.ok((await state()).safe_since);
+  r = await evaluate(24 * 8 + 5.9);
+  assert.equal(r.level, 2);
+  r = await evaluate(24 * 8 + 6);
+  assert.equal(r.level, 1, 'one step down after 6 hours');
+  r = await evaluate(24 * 8 + 6.25);
+  assert.equal(r.level, 1, 'the next step waits another 6 hours');
+  r = await evaluate(24 * 8 + 12);
+  assert.equal(r.level, 0);
+  // Measured use at 95%: straight to level 5 (one look is enough)
+  await add('guildmaster', 4700 * 60);
+  r = await evaluate(24 * 8 + 12.25);
+  assert.deepEqual([r.level, r.target], [5, 5]);
+  // A new month starts again at normal
+  r = await evaluate(24 * 23);
+  assert.equal(r.level, 0, 'April: every pool and the quota start again');
+  const april = (await db.query(`select deltas from public.capacity_snapshots where period = '2031-04-01'`)).rows[0];
+  assert.equal(april.deltas.guildmaster.voice, 0);
+  const log = await moves();
+  assert.deepEqual(log.map((x) => [x.f, x.t]), [[0, 2], [2, 1], [1, 0], [0, 5], [5, 0]]);
+  assert.match(log[0].reason, /Two forecasts in a row.*Free paused for new calls/);
+  assert.match(log[3].reason, /95%/);
+  assert.match(log[4].reason, /new month/);
+  // The stored level pauses new joins for the paying plan only
+  const w = await workspace('cap');
+  const rid = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
+  await db.query('update public.capacity_state set period = private.meeting_period(), level = 2');
+  assert.match((await as(w.p, 'select public.meeting_join_grant($1)', [rid])).error, /plan \(Free\) is paused/);
+  await setPlan(w.dm, 'dungeon-master');
+  assert.ok(!(await as(w.p, 'select public.meeting_join_grant($1)', [rid])).error, 'Adventurer is not paused at level 2');
+  const bl = (await db.query('select private.capacity_blocks(1, 3) as a, private.capacity_blocks(2, 3) as b, private.capacity_blocks(3, 4) as c, private.capacity_blocks(3, 5) as d, private.capacity_blocks(0, 1) as e')).rows[0];
+  assert.deepEqual([bl.a, bl.b, bl.c, bl.d, bl.e], [true, false, false, true, false], 'the priority ladder');
+  // Only the server
+  for (const t of ['capacity_snapshots', 'capacity_state', 'capacity_transitions']) {
+    assert.match((await as(w.dm, `select * from public.${t}`)).error, /permission denied/, t);
+    assert.match((await as(null, `select * from public.${t}`)).error, /permission denied/, t);
+  }
+  assert.match((await as(w.dm, 'select private.capacity_evaluate(now())')).error, /permission denied/);
+  await db.query('delete from public.meeting_usage where period >= $1', [per]);
+  await db.exec('delete from public.capacity_snapshots; delete from public.capacity_state; delete from public.capacity_transitions');
+});
+
+// ---------------------------------------------------------------------------
+// Entitlements and usage counters (migration 20261212120000_entitlements.sql)
+// ---------------------------------------------------------------------------
+test('entitlements: approved allowances per plan; Guildmaster is a plan; nobody can write their own plan or usage', async () => {
+  const lim = async (p) => (await db.query('select private.plan_limits($1) as l', [p])).rows[0].l;
+  const pick = (l) => [l.title, l.textCredits, l.images, l.listenCredits, l.voiceHours, l.videoHours, l.storageBytes, l.characters, l.campaignsRun, l.partySize, l.campaignsJoined];
+  const MB = 1024 * 1024, GB = 1024 * MB;
+  assert.deepEqual(pick(await lim('warlord')), ['Free', 100, 0, 0, 5, 0, 200 * MB, 6, 2, 6, 3]);
+  assert.deepEqual(pick(await lim('dungeon-master')), ['Adventurer', 1500, 10, 0, 30, 0, 1 * GB, 30, 4, 7, 6]);
+  assert.deepEqual(pick(await lim('fogger-of-the-dragons')), ['Dungeon Master', 2500, 20, 1200, 50, 15, 3 * GB, 100, 8, 8, 10]);
+  assert.deepEqual(pick(await lim('guildmaster')), ['Guildmaster', 6000, 40, 2400, 100, 30, 6 * GB, 300, 20, 10, 20]);
+  assert.deepEqual(pick(await lim('anything-else')), pick(await lim('warlord')), 'an unknown plan gets Free');
+  const prices = (await db.query(`select private.plan_price('plan_adventurer_monthly') a, private.plan_price('plan_adventurer_yearly') ay, private.plan_price('plan_dm_monthly') d, private.plan_price('plan_dm_yearly') dy, private.plan_price('plan_guild_monthly') g, private.plan_price('plan_guild_yearly') gy`)).rows[0];
+  assert.deepEqual(prices, { a: 699, ay: 6999, d: 1499, dy: 14999, g: 2999, gy: 29999 }, 'approved prices');
+
+  const u = await newUser('ent-guild@example.com');
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'guildmaster')`, [u]);
+  assert.equal((await db.query('select private.user_plan($1) p', [u])).rows[0].p, 'guildmaster');
+  const me = (await as(u, 'select public.my_entitlements() e')).rows[0].e;
+  assert.equal(me.plan, 'guildmaster');
+  assert.deepEqual([me.pools.text.monthly, me.pools.text.daily, me.pools.image.monthly, me.pools.listen.monthly, me.pools.listen.daily], [6000, 600, 40, 2400, null]);
+  assert.match(me.resetsOn, /^\d{4}-\d{2}-01$/, 'pools reset on the 1st');
+  assert.equal((await as(u, 'select public.foggy_access(null) a')).rows[0].a.tier, 'foggie_plus', 'Guildmaster has everything Dungeon Master has');
+
+  // A user can't touch plans, counters or events, nor call the service-only functions.
+  assert.ok((await as(u, `update public.account_plans set plan_id = 'guildmaster' where user_id = auth.uid()`)).error, 'plans are read-only');
+  assert.ok((await as(u, `insert into public.usage_counters (account_id, pool, window_kind, window_start) values (auth.uid(), 'text', 'month', '2026-12-01')`)).error);
+  assert.ok((await as(u, `update public.usage_counters set used = 0`)).error, 'counters are read-only');
+  assert.ok((await as(u, `select public.usage_reserve(auth.uid(), 'text', 5, 1, 'k-user-0001', 'x')`)).error, 'only the server reserves');
+  assert.ok((await as(u, `select public.usage_settle('k-user-0001', 0)`)).error, 'only the server settles');
+  assert.ok((await as(null, `select public.my_entitlements()`)).error, 'anonymous: nothing');
+  assert.equal((await as(u, 'select public.am_i_admin() a')).rows[0].a, false);
+  await db.query('insert into public.app_admins (user_id) values ($1)', [u]);
+  assert.equal((await as(u, 'select public.am_i_admin() a')).rows[0].a, true);
+  assert.ok((await as(u, 'select * from public.app_admins')).error, 'the admin list itself is never readable from the website');
+});
+
+test('usage counters: reserve takes at most what is left; monthly and daily caps; retries are charged once; settle charges the real cost', async () => {
+  const u = await newUser('ent-free@example.com');
+  const reserve = (pool, amount, min, key, acct = u) => db.query('select public.usage_reserve($1, $2, $3, $4, $5, $6) r', [acct, pool, amount, min, key, 'test']).then((r) => r.rows[0].r);
+  const settle = (key, n) => db.query('select public.usage_settle($1, $2) r', [key, n]).then((r) => r.rows[0].r);
+  const used = async (pool, kind) => (await db.query(`select coalesce(sum(used), 0)::int n from public.usage_counters where account_id = $1 and pool = $2 and window_kind = $3`, [u, pool, kind])).rows[0].n;
+
+  // Free: 100 text credits a month, 10 a day; no images, no listening.
+  assert.deepEqual([(await reserve('image', 1, 1, 'img-free-01')).ok, (await reserve('image', 1, 1, 'img-free-01')).reason], [false, 'plan']);
+  assert.equal((await reserve('listen', 5, 1, 'lis-free-01')).reason, 'plan');
+  let r = await reserve('text', 6, 1, 'txt-free-01');
+  assert.deepEqual([r.ok, r.reserved, r.dailyUsed], [true, 6, 6]);
+  r = await reserve('text', 8, 1, 'txt-free-02');
+  assert.deepEqual([r.ok, r.reserved, r.dailyUsed], [true, 4, 10], 'only what is left today is reserved');
+  r = await reserve('text', 1, 1, 'txt-free-03');
+  assert.deepEqual([r.ok, r.reason], [false, 'daily'], 'the daily cap stops the next request');
+  r = await reserve('text', 6, 1, 'txt-free-01');
+  assert.deepEqual([r.ok, r.repeat, await used('text', 'month')], [true, true, 10], 'a retry with the same key is not charged again');
+
+  // Settle: the real cost replaces the reservation, in the same month and day; settling twice changes nothing.
+  r = await settle('txt-free-01', 2);
+  assert.deepEqual([r.amount, r.monthlyUsed, r.dailyUsed], [2, 6, 6], 'a cheaper request gives the rest back');
+  r = await settle('txt-free-01', 50);
+  assert.deepEqual([r.amount, r.monthlyUsed], [2, 6], 'settling twice changes nothing');
+  r = await settle('txt-free-02', 7);
+  assert.deepEqual([r.monthlyUsed, r.dailyUsed], [9, 9], 'a dearer request is charged in full (at most one request over)');
+  assert.equal((await settle('never-reserved-key', 1)).ok, false);
+
+  // The monthly pool: simulate earlier days of this month, then the next request is refused even with daily room.
+  await db.query(`update public.usage_counters set used = 99 where account_id = $1 and pool = 'text' and window_kind = 'month'`, [u]);
+  await db.query(`update public.usage_counters set used = 0 where account_id = $1 and pool = 'text' and window_kind = 'day'`, [u]);
+  r = await reserve('text', 5, 1, 'txt-free-04');
+  assert.deepEqual([r.ok, r.reserved], [true, 1], 'the last credit of the month');
+  r = await reserve('text', 5, 1, 'txt-free-05');
+  assert.deepEqual([r.ok, r.reason], [false, 'monthly']);
+  r = await reserve('text', 5, 3, 'txt-free-06');
+  assert.equal(r.reason, 'monthly', 'a request that needs at least 3 credits is refused when fewer are left');
+
+  // Last month's usage does not count this month.
+  await db.query(`insert into public.usage_counters (account_id, pool, window_kind, window_start, used) values ($1, 'image', 'month', (private.usage_month() - interval '1 month')::date, 999)`, [u]);
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'dungeon-master')`, [u]);
+  r = await reserve('image', 1, 1, 'img-adv-01');
+  assert.deepEqual([r.ok, r.monthly, r.daily], [true, 10, 1], 'Adventurer: 10 images a month, 1 a day; last month is not counted');
+  assert.equal((await reserve('image', 1, 1, 'img-adv-02')).reason, 'daily');
+
+  // Demo-checkout plans get a quarter of the AI pools.
+  const d = await newUser('ent-demo@example.com');
+  await db.query(`insert into public.account_plans (user_id, plan_id, provider) values ($1, 'fogger-of-the-dragons', 'demo')`, [d]);
+  r = await reserve('text', 1, 1, 'txt-demo-01', d);
+  assert.deepEqual([r.monthly, r.daily], [625, 62]);
+  r = await reserve('listen', 1, 1, 'lis-demo-01', d);
+  assert.deepEqual([r.ok, r.monthly, r.daily], [true, 300, null], 'listening has no daily cap');
+
+  // Bad input is refused, not silently charged.
+  await assert.rejects(db.query(`select public.usage_reserve($1, 'gold', 1, 1, 'bad-pool-01', 'x')`, [u]), /Unknown pool/);
+  await assert.rejects(db.query(`select public.usage_reserve($1, 'text', 0, 1, 'bad-amt-01', 'x')`, [u]), /Bad reservation/);
+});
+
+// ---------------------------------------------------------------------------
+// Plan limits on the server (migration 20261212130000_server_limits.sql)
+// ---------------------------------------------------------------------------
+test('campaigns you run: Free 2 active, archiving frees a slot, bringing one back needs a slot; the browser cannot bypass it', async () => {
+  const dm = await newUser('lim-run@example.com');
+  const mk = (name, players = 4) => as(dm, `insert into public.campaigns (name, required_players, adventure_id) values ($1, $2, (select id from public.adventures where owner_id = auth.uid() and title = 'Default adventure')) returning id`, [name, players]);
+  const a = (await mk('One')).rows[0].id;
+  assert.ok(!(await mk('Two')).error);
+  assert.match((await mk('Three')).error, /Your Free plan allows up to 2 active campaigns/);
+  await as(dm, `update public.campaigns set status = 'archived' where id = $1`, [a]);
+  const c = (await mk('Three')).rows[0].id;
+  assert.ok(c, 'archiving frees a slot');
+  assert.match((await as(dm, `update public.campaigns set status = 'active' where id = $1`, [a])).error, /up to 2 active campaigns/, 'an archived campaign comes back only into a free slot');
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'dungeon-master')`, [dm]);
+  assert.ok(!(await as(dm, `update public.campaigns set status = 'active' where id = $1`, [a])).error, 'Adventurer runs 4');
+  assert.ok(!(await mk('Four')).error);
+  assert.match((await mk('Five')).error, /Adventurer plan allows up to 4 active campaigns/);
+  // A lapsed plan keeps all 4 running; only new ones are refused.
+  await db.query(`update public.account_plans set status = 'canceled', current_period_end = now() - interval '1 day' where user_id = $1`, [dm]);
+  assert.equal((await db.query(`select count(*)::int n from public.campaigns where owner_id = $1 and status = 'active'`, [dm])).rows[0].n, 4, 'nothing is archived or deleted');
+  assert.match((await mk('Six')).error, /Free plan allows up to 2/);
+});
+
+test('party size: the campaign owner\'s plan caps people per campaign (incl. the DM); existing parties keep their size; a player\'s plan never enlarges it', async () => {
+  const dm = await newUser('lim-party@example.com');
+  const mk = (players) => as(dm, `insert into public.campaigns (name, required_players, adventure_id) values ('Party', $1, (select id from public.adventures where owner_id = auth.uid() and title = 'Default adventure')) returning id, invite_code`, [players]);
+  assert.match((await mk(7)).error, /Free plan allows up to 6 people per campaign/);
+  const c = (await mk(6)).rows[0];
+  assert.match((await as(dm, `update public.campaigns set required_players = 7 where id = $1`, [c.id])).error, /up to 6 people/);
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'guildmaster')`, [dm]);
+  assert.ok(!(await as(dm, `update public.campaigns set required_players = 10 where id = $1`, [c.id])).error, 'Guildmaster: 10');
+  assert.match((await as(dm, `update public.campaigns set required_players = 11 where id = $1`, [c.id])).error, /Guildmaster plan allows up to 10/);
+  // Players fill seats; the owner's plan lapses: the campaign keeps its setting, but joins stop at the Free size (6).
+  const players = [];
+  for (let i = 0; i < 6; i++) players.push(await newUser(`lim-party-p${i}@example.com`));
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'guildmaster')`, [players[5]]);
+  await db.query(`update public.account_plans set status = 'canceled', current_period_end = now() - interval '1 day' where user_id = $1`, [dm]);
+  for (let i = 0; i < 5; i++) assert.ok(!(await as(players[i], 'select public.join_campaign($1)', [c.invite_code])).error, 'seat ' + (i + 2));
+  assert.match((await as(players[5], 'select public.join_campaign($1)', [c.invite_code])).error, /This campaign is full/, 'a Guildmaster player can\'t enlarge a Free DM\'s campaign');
+  assert.ok(!(await as(dm, `update public.campaigns set required_players = 8 where id = $1`, [c.id])).error, 'lowering (10 → 8) is always allowed');
+  assert.match((await as(dm, `update public.campaigns set required_players = 9 where id = $1`, [c.id])).error, /Free plan allows up to 6/, 'raising again needs the plan');
+});
+
+test('campaigns you can join: your own plan (Free 3, Adventurer 6)', async () => {
+  const p = await newUser('lim-join@example.com');
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'dungeon-master')`, [p]);
+  const codes = [];
+  for (let i = 0; i < 7; i++) {
+    const dm = await newUser(`lim-join-dm${i}@example.com`);
+    codes.push((await as(dm, `insert into public.campaigns (name, required_players, adventure_id) values ('J', 4, (select id from public.adventures where owner_id = auth.uid() and title = 'Default adventure')) returning invite_code`)).rows[0].invite_code);
+  }
+  for (let i = 0; i < 6; i++) assert.ok(!(await as(p, 'select public.join_campaign($1)', [codes[i]])).error, 'join ' + (i + 1));
+  assert.match((await as(p, 'select public.join_campaign($1)', [codes[6]])).error, /Adventurer plan lets you play in 6 active campaigns/);
+});
+
+// ---------------------------------------------------------------------------
+// Logbook storage (migration 20261212140000_logbook_storage.sql)
+// ---------------------------------------------------------------------------
+test('storage: pictures count for the campaign owner (Free 200 MB); a full account can\'t upload; nothing is deleted; a larger plan makes room', async () => {
+  const w = await started('stor');
+  const MB = 1024 * 1024;
+  const put = (uid, name, bucket = 'campaign-memories') => as(uid, `insert into storage.objects (bucket_id, name) values ($1, $2)`, [bucket, name]);
+  const fill = (name, bytes, bucket = 'campaign-memories') => db.query(`insert into storage.objects (bucket_id, name, metadata) values ($1, $2, jsonb_build_object('size', $3::bigint))`, [bucket, name, bytes]);
+  const mine = async (uid) => (await as(uid, 'select public.my_storage() s')).rows[0].s;
+
+  assert.ok(!(await put(w.dm, `${w.id}/players/first.jpg`)).error, 'Free plan: Logbook pictures are allowed');
+  let st = await mine(w.dm);
+  assert.deepEqual([st.allowed, st.title, st.maxPicture], [200 * MB, 'Free', 3 * MB]);
+  // 196 MB across the DM's campaign pictures, maps, cover and adventure images: a 3 MB picture still fits (199 ≤ 200).
+  await fill(`${w.id}/dm/big.jpg`, 100 * MB);
+  await fill(`${w.id}/maps/world.jpg`, 50 * MB);
+  await fill(`${w.dm}/cover.jpg`, 25 * MB, 'campaign-covers');
+  await fill(`${w.dm}/adventures/a1/pic.jpg`, 21 * MB, 'content-images');
+  assert.equal((await mine(w.dm)).used, 196 * MB);
+  assert.ok(!(await put(w.dm, `${w.id}/players/fits.jpg`)).error, '196 MB + up to 3 MB fits in 200 MB');
+  await fill(`${w.id}/dm/more.jpg`, 2.5 * MB); // now 198.5 MB
+  assert.match((await put(w.dm, `${w.id}/players/full.jpg`)).error, /row-level security/, 'Logbook picture refused when it may not fit');
+  assert.match((await put(w.dm, `${w.id}/maps/full.jpg`)).error, /row-level security/, 'map refused');
+  assert.match((await put(w.dm, `${w.dm}/adventures/a1/full.jpg`, 'content-images')).error, /row-level security/, 'adventure image refused (2 MB more doesn\'t fit)');
+  assert.ok(!(await put(w.dm, `${w.dm}/c2.jpg`, 'campaign-covers')).error, 'a cover (1 MB at most) still fits in the last 1.5 MB');
+  // Other people are not affected: a player's own folder is their own account.
+  assert.ok(!(await put(w.p, `${w.p}/homebrew/h1/pic.jpg`, 'content-images')).error, 'the player\'s own storage is separate');
+  assert.equal((await mine(w.p)).used, 0);
+  // Upgrading makes room; nothing was deleted on the way.
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'dungeon-master')`, [w.dm]);
+  assert.equal((await mine(w.dm)).allowed, 1024 * MB, 'Adventurer: 1 GB');
+  assert.ok(!(await put(w.dm, `${w.id}/players/after-upgrade.jpg`)).error);
+  // Downgrade: over the allowance, everything stays readable; new uploads wait.
+  await db.query(`update public.account_plans set status = 'canceled', current_period_end = now() - interval '1 day' where user_id = $1`, [w.dm]);
+  await fill(`${w.id}/dm/huge.jpg`, 300 * MB);
+  assert.ok((await mine(w.dm)).used > (await mine(w.dm)).allowed, 'over the Free allowance');
+  assert.match((await put(w.dm, `${w.id}/players/over.jpg`)).error, /row-level security/);
+  assert.ok((await as(w.dm, `select count(*)::int n from storage.objects where bucket_id = 'campaign-memories'`)).rows[0].n >= 6, 'nothing was deleted');
+  // Upload rights are unchanged: players and outsiders still can't upload into the campaign.
+  await db.query(`update public.account_plans set plan_id = 'guildmaster', status = 'active', current_period_end = null where user_id = $1`, [w.dm]);
+  assert.match((await put(w.p, `${w.id}/players/p.jpg`)).error, /row-level security/);
+  assert.match((await put(w.outsider || w.p, `${w.id}/maps/p.jpg`)).error, /row-level security/);
+  assert.ok((await as(w.p, 'select private.storage_used($1)', [w.dm])).error, 'nobody reads someone else\'s usage');
+  assert.ok((await as(null, 'select public.my_storage()')).error);
+});
+
+test('storage: at most 200 pictures per campaign per day (abuse guard)', async () => {
+  const w = await started('stor-rate');
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'guildmaster')`, [w.dm]);
+  await db.query(`insert into storage.objects (bucket_id, name, metadata) select 'campaign-memories', $1 || '/dm/r' || g || '.jpg', '{"size": 1000}' from generate_series(1, 200) g`, [w.id]);
+  assert.match((await as(w.dm, `insert into storage.objects (bucket_id, name) values ('campaign-memories', $1)`, [`${w.id}/dm/r201.jpg`])).error, /row-level security/);
+  await db.query(`update storage.objects set created_at = now() - interval '2 days' where bucket_id = 'campaign-memories' and name like $1`, [w.id + '/dm/r%']);
+  assert.ok(!(await as(w.dm, `insert into storage.objects (bucket_id, name) values ('campaign-memories', $1)`, [`${w.id}/dm/r201.jpg`])).error, 'the next day it works again');
+});
+
+// ---------------------------------------------------------------------------
+// Paddle payments and the campaign-wide book (migration 20261212150000_paddle_payments.sql)
+// ---------------------------------------------------------------------------
+const PADDLE_FNS = [
+  `select public.payment_event_claim('evt_aaaaaaaaaaaa', 'x', now())`,
+  `select public.payment_checkout_open(auth.uid(), 'plan_dm_monthly', null)`,
+  `select public.apply_paddle_subscription('sub_aaaaaaaaaaaa', null, null, 'guildmaster', 'active', null, null, null, now())`,
+  `select public.apply_paddle_book('txn_aaaaaaaaaaaa', null, 100, 'usd')`,
+  `select public.apply_paddle_adjustment('txn_aaaaaaaaaaaa', null, 'refund', 'full', 'approved')`,
+  `select public.paddle_account(auth.uid())`,
+];
+const sv = (sql, params = []) => db.query(sql, params).then((r) => r.rows[0] && Object.values(r.rows[0])[0]);
+
+test('paddle: browsers and visitors cannot call any payment function or read payment tables', async () => {
+  const u = await newUser('pd-client@example.com');
+  for (const sql of PADDLE_FNS) {
+    assert.match((await as(u, sql)).error, /permission denied/, sql);
+    assert.ok((await as(null, sql)).error, 'anon: ' + sql);
+  }
+  assert.match((await as(u, 'select * from public.payment_events')).error, /permission denied/);
+  assert.match((await as(u, 'select * from public.payment_checkouts')).error, /permission denied/);
+  assert.match((await as(u, `update public.account_plans set plan_id = 'guildmaster' where user_id = auth.uid()`)).error, /permission denied/, 'nobody changes their own tier');
+});
+
+test('paddle: each event is applied once; a replay is a duplicate; an event being handled is busy; a failed one can be retried', async () => {
+  const claim = (id) => sv(`select public.payment_event_claim($1, 'subscription.updated', now())`, [id]);
+  assert.equal(await claim('evt_01replay00001'), 'new');
+  assert.equal(await claim('evt_01replay00001'), 'busy', 'a second delivery while the first is running');
+  await db.query(`select public.payment_event_done($1, 'processed', 'plan: applied')`, ['evt_01replay00001']);
+  assert.equal(await claim('evt_01replay00001'), 'duplicate', 'replayed after it was handled: nothing happens');
+  assert.equal(await claim('evt_01failed00001'), 'new');
+  await db.query(`select public.payment_event_done($1, 'failed', 'db down')`, ['evt_01failed00001']);
+  assert.equal(await claim('evt_01failed00001'), 'new', 'a failed event is handled again when Paddle retries');
+  assert.equal(await sv(`select attempts from public.payment_events where event_id = $1`, ['evt_01failed00001']), 2);
+});
+
+test('paddle subscriptions: only checkouts the server opened grant a plan; order-safe; plan changes; cancel; past-due grace; refunds and chargebacks revoke for good', async () => {
+  const u = await newUser('pd-sub@example.com');
+  const other = await newUser('pd-other@example.com');
+  const plan = () => as(u, 'select private.user_plan(auth.uid()) as p').then(() => sv('select private.user_plan($1)', [u]));
+  const apply = (sub, ref, txn, p, st, end, at) => sv(`select public.apply_paddle_subscription($1, $2, $3, $4, $5, $6, 'ctm_01customer001', null, $7)`, [sub, ref, txn, p, st, end, at]);
+  const future = new Date(Date.now() + 30 * 86400000).toISOString();
+  // A subscription nobody opened through the server (custom data made up in a browser) grants nothing.
+  assert.equal(await apply('sub_01forged000001', null, 'txn_01forged000001', 'guildmaster', 'active', future, new Date().toISOString()), 'unknown_subscription');
+  assert.equal(await sv('select private.user_plan($1)', [other]), 'warlord');
+  // The server opened a checkout: the reference in custom data (or the first transaction) says whose it is.
+  const ref = await sv(`select public.payment_checkout_open($1, 'plan_dm_monthly', null)`, [u]);
+  await db.query(`select public.payment_checkout_attach($1, 'txn_01checkout0001')`, [ref]);
+  const t0 = new Date(Date.now() - 60000).toISOString();
+  const t1 = new Date().toISOString();
+  assert.equal(await apply('sub_01realsub00001', null, 'txn_01checkout0001', 'fogger-of-the-dragons', 'active', future, t1), 'applied', 'subscription.created carries the transaction');
+  assert.equal(await plan(), 'fogger-of-the-dragons');
+  assert.equal(await apply('sub_01realsub00001', ref, null, 'dungeon-master', 'active', future, t0), 'stale', 'an older event never overwrites a newer one');
+  assert.equal(await plan(), 'fogger-of-the-dragons');
+  // Plan change on the same subscription (PATCH, prorated): Guildmaster.
+  const t2 = new Date(Date.now() + 1000).toISOString();
+  assert.equal(await apply('sub_01realsub00001', ref, null, 'guildmaster', 'active', future, t2), 'applied');
+  assert.equal(await plan(), 'guildmaster');
+  // Past due: the plan stays during Paddle's retries and 7 days after the paid period.
+  const t3 = new Date(Date.now() + 2000).toISOString();
+  await apply('sub_01realsub00001', ref, null, 'guildmaster', 'past_due', new Date(Date.now() - 3 * 86400000).toISOString(), t3);
+  assert.equal(await plan(), 'guildmaster', 'within the 7-day grace');
+  // Cancelled (effective now): back to Free.
+  const t4 = new Date(Date.now() + 3000).toISOString();
+  await apply('sub_01realsub00001', ref, null, 'guildmaster', 'canceled', new Date(Date.now() - 1000).toISOString(), t4);
+  assert.equal(await plan(), 'warlord');
+  // A new subscription replaces it; the end of the old one doesn't touch the new one.
+  const ref2 = await sv(`select public.payment_checkout_open($1, 'plan_adventurer_yearly', null)`, [u]);
+  assert.equal(await apply('sub_01newsub000001', ref2, null, 'dungeon-master', 'active', future, new Date(Date.now() + 4000).toISOString()), 'applied');
+  assert.equal(await apply('sub_01realsub00001', ref, null, 'guildmaster', 'canceled', null, new Date(Date.now() + 5000).toISOString()), 'not_current');
+  assert.equal(await plan(), 'dungeon-master');
+  // Partial refund: recorded, nothing changes. Full approved refund: the plan ends now, and later events can't bring it back.
+  const adj = (action, type, status) => sv(`select public.apply_paddle_adjustment('txn_01renewal00001', 'sub_01newsub000001', $1, $2, $3)`, [action, type, status]);
+  assert.equal(await adj('refund', 'partial', 'approved'), 'logged');
+  assert.equal(await adj('refund', 'full', 'pending_approval'), 'logged', 'not approved yet');
+  assert.equal(await plan(), 'dungeon-master');
+  assert.equal(await adj('refund', 'full', 'approved'), 'plan_revoked');
+  assert.equal(await plan(), 'warlord');
+  assert.equal(await apply('sub_01newsub000001', ref2, null, 'dungeon-master', 'active', future, new Date(Date.now() + 9000).toISOString()), 'revoked', 'a revoked subscription is never re-activated');
+  assert.equal(await plan(), 'warlord');
+  // Chargeback on another account: revoked and flagged.
+  const v = await newUser('pd-cb@example.com');
+  const r3 = await sv(`select public.payment_checkout_open($1, 'plan_guild_monthly', null)`, [v]);
+  await apply('sub_01chargeback001', r3, null, 'guildmaster', 'active', future, new Date().toISOString());
+  assert.equal(await sv(`select public.apply_paddle_adjustment('txn_01cbtxn0000001', 'sub_01chargeback001', 'chargeback', null, 'approved')`), 'plan_revoked_chargeback');
+  assert.equal(await sv('select private.user_plan($1)', [v]), 'warlord');
+  assert.match((await db.query(`select public.apply_paddle_subscription('sub_01realsub00001', null, null, 'platinum', 'active', null, null, null, now())`).catch((e) => ({ rows: [{ e: e.message }] }))).rows[0].e, /Unknown plan/);
+});
+
+test('campaign book: one purchase unlocks it for the whole group at the price for the owner\'s plan; refunds lock it again; Guildmaster includes it and keeps finished campaigns\' books for good', async () => {
+  const w = await started('pdbook', 2);
+  const [p1, p2] = w.ps;
+  const acc = (uid, cid = w.id) => as(uid, 'select public.campaign_feature_access($1) as a', [cid]).then((r) => r.rows[0].a);
+  const setPlan = (uid, p) => db.query(`insert into public.account_plans (user_id, plan_id) values ($1, $2) on conflict (user_id) do update set plan_id = excluded.plan_id, status = 'active', current_period_end = null, provider = null`, [uid, p]);
+  // Price follows the campaign owner's plan.
+  let a = await acc(p1);
+  assert.deepEqual([a.book_unlocked, a.book_price_key, a.book_price_cents, a.book_pricing], [false, 'book_free_owner', 2499, 4]);
+  await setPlan(w.dm, 'dungeon-master');
+  assert.equal((await acc(p1)).book_price_cents, 1999);
+  await setPlan(w.dm, 'fogger-of-the-dragons');
+  a = await acc(p1);
+  assert.deepEqual([a.book_price_cents, a.book_included_by_plan, a.book_unlocked], [1499, false, false], 'the Dungeon Master plan no longer includes the book');
+  // A paid book transaction that matches no server checkout unlocks nothing.
+  assert.equal(await sv(`select public.apply_paddle_book('txn_01forgedbook001', null, 1499, 'usd')`), 'unknown_checkout');
+  // p1 buys it through the server's checkout: everyone reads it.
+  const ref = await sv(`select public.payment_checkout_open($1, 'book_dm_owner', $2)`, [p1, w.id]);
+  await db.query(`select public.payment_checkout_attach($1, 'txn_01bookpaid00001')`, [ref]);
+  assert.equal(await sv(`select public.apply_paddle_book('txn_01bookpaid00001', null, 1499, 'usd')`), 'applied');
+  assert.equal(await sv(`select public.apply_paddle_book('txn_01bookpaid00001', null, 1499, 'usd')`), 'unchanged', 'a repeated delivery changes nothing');
+  for (const uid of [w.dm, p1, p2]) assert.equal((await acc(uid)).book_unlocked, true);
+  assert.match((await acc(p2)).book_purchased_by, /r-p0-pdbook/);
+  assert.equal((await as(p2, 'select count(*)::int n from public.campaign_notifications where title = $1', ['The campaign book is unlocked'])).rows[0].n, 1, 'the group is told');
+  assert.equal((await as(p2, 'select public.my_campaign_book($1) as b', [w.id])).rows[0].b.has_copy, true, 'every member may open the digital copy');
+  // A second paid purchase at the same moment is kept as a record and flagged for a refund.
+  const ref2 = await sv(`select public.payment_checkout_open($1, 'book_dm_owner', $2)`, [p2, w.id]);
+  assert.equal(await sv(`select public.apply_paddle_book('txn_01bookdouble001', $1, 1499, 'usd')`, [ref2]), 'duplicate_needs_refund');
+  // A full approved refund locks it again.
+  assert.equal(await sv(`select public.apply_paddle_adjustment('txn_01bookpaid00001', null, 'refund', 'full', 'approved')`), 'book_revoked');
+  assert.equal((await acc(p1)).book_unlocked, false);
+  // Guildmaster: included while subscribed; books of campaigns that END on Guildmaster stay unlocked for good.
+  await setPlan(w.dm, 'guildmaster');
+  a = await acc(p2);
+  assert.deepEqual([a.book_unlocked, a.book_included_by_plan, a.book_price_key, a.book_forever], [true, true, null, false]);
+  assert.ok(!(await as(w.dm, `update public.campaigns set status = 'archived' where id = $1`, [w.id])).error);
+  assert.equal((await acc(p2)).book_forever, true);
+  assert.equal((await as(p2, 'select count(*)::int n from public.campaign_notifications where title = $1', ['The campaign book is yours to keep'])).rows[0].n, 1);
+  await setPlan(w.dm, 'warlord');
+  a = await acc(p2);
+  assert.deepEqual([a.book_unlocked, a.book_forever, a.book_included_by_plan], [true, true, false], 'still unlocked after leaving Guildmaster');
+  // Another campaign of the same owner, NOT finished during Guildmaster: locked again once the plan ends.
+  const w2 = await started('pdbook2', 1);
+  await setPlan(w2.dm, 'guildmaster');
+  assert.equal((await acc(w2.p, w2.id)).book_unlocked, true);
+  await setPlan(w2.dm, 'warlord');
+  assert.equal((await acc(w2.p, w2.id)).book_unlocked, false, 'included only while subscribed');
+  // Ending a campaign without the book offers it to the whole group once (when there is something in it).
+  await db.query(`insert into public.campaign_memories (campaign_id, title, visibility, status, created_by) values ($1, 'The ford', 'players', 'published', $2)`, [w2.id, w2.dm]);
+  assert.ok(!(await as(w2.dm, `update public.campaigns set status = 'archived' where id = $1`, [w2.id])).error);
+  const offer = (uid) => as(uid, 'select public.my_campaign_book($1) as b', [w2.id]).then((r) => r.rows[0].b);
+  assert.deepEqual([(await offer(w2.p)).offer_open, (await offer(w2.dm)).offer_open], [true, true]);
+  assert.equal((await as(w2.p, 'select count(*)::int n from public.campaign_notifications where title = $1', ['The campaign has ended: keep its book'])).rows[0].n, 1);
+  // A demo-checkout Guildmaster doesn't make a real book free once demo payments are off.
+  const w3 = await started('pdbook3', 1);
+  await db.query(`insert into public.account_plans (user_id, plan_id, provider) values ($1, 'guildmaster', 'demo')`, [w3.dm]);
+  assert.deepEqual([(await acc(w3.p, w3.id)).book_price_key, (await acc(w3.p, w3.id)).book_unlocked], ['book_free_owner', false]);
+});
+
+test('admin overview: only admins can read it; it counts usage, storage, meeting time, live rooms and payment events by plan, read-only, with an estimated cost', async () => {
+  // Other tests share this database: start this one from empty usage, events and rooms.
+  await db.exec(`delete from public.usage_counters; delete from public.meeting_usage; delete from public.payment_events;`);
+  await db.exec(`update public.meeting_rooms set status = 'closed', closed_at = now() where status = 'open'`);
+  const w = await workspace('adm8');
+  const admin = await newUser('adm8-admin@example.com');
+  await db.query(`insert into public.account_plans (user_id, plan_id) values ($1, 'guildmaster') on conflict (user_id) do update set plan_id = 'guildmaster', status = 'active', current_period_end = null`, [w.dm]);
+  const rid = (await as(w.dm, 'select public.open_meeting_room($1) as id', [w.id])).rows[0].id;
+  await db.query(`insert into public.meeting_room_participants (room_id, campaign_id, user_id, role) values ($1, $2, $3, 'dm') on conflict do nothing`, [rid, w.id, w.dm]);
+  await db.query(`insert into public.meeting_usage (owner_id, period, campaign_id, user_id, voice_seconds, video_seconds) values ($1, private.meeting_period(), $2, $1, 7200, 1800)`, [w.dm, w.id]);
+  await db.query(`insert into public.usage_counters (account_id, pool, window_kind, window_start, used) values
+    ($1, 'text', 'month', date_trunc('month', now() at time zone 'utc')::date, 1000),
+    ($1, 'image', 'month', date_trunc('month', now() at time zone 'utc')::date, 5),
+    ($1, 'listen', 'month', date_trunc('month', now() at time zone 'utc')::date, 200)`, [w.dm]);
+  await db.query(`insert into public.payment_events (event_id, event_type, status, result, received_at) values
+    ('evt_adm8_ok', 'subscription.created', 'processed', 'ok', now()),
+    ('evt_adm8_bad', 'transaction.completed', 'failed', 'no plan', now()),
+    ('evt_adm8_stuck', 'subscription.updated', 'received', null, now() - interval '1 hour') on conflict do nothing`);
+  const call = (uid) => as(uid, 'select public.admin_overview() as o');
+  assert.ok((await call(null)).error, 'visitors: nothing');
+  assert.match((await call(w.p)).error, /Not available/, 'a signed-in non-admin is refused');
+  assert.match((await call(w.dm)).error, /Not available/, 'even a Guildmaster is not an admin');
+  await db.query('insert into public.app_admins (user_id) values ($1)', [admin]);
+  const r = await call(admin);
+  assert.ok(!r.error, r.error);
+  const o = r.rows[0].o;
+  assert.equal(o.capacity.level, 0);
+  assert.equal(o.capacity.name, 'normal');
+  assert.equal(o.capacity.forecast.budgetMinutes, 4500, 'the forecast comes with the budget it is measured against');
+  assert.deepEqual(o.tiers.map((t) => t.plan), ['Free', 'Adventurer', 'Dungeon Master', 'Guildmaster']);
+  const guild = o.tiers[3];
+  assert.deepEqual([guild.textCredits, guild.pictures, guild.listenCredits, guild.aiPeople], [1000, 5, 200, 1]);
+  assert.equal(guild.estimatedUsd, 0.77, 'credits x $0.0005 + pictures x $0.0336: (1000 + 200) x 0.0005 + 5 x 0.0336');
+  assert.deepEqual([guild.voiceSeconds, guild.videoSeconds, guild.meetingOwners], [7200, 1800, 1], 'Meeting time is shown under the plan that pays');
+  assert.equal(o.tiers.reduce((n, t) => n + t.people, 0) >= 3, true, 'everybody is counted under some plan');
+  assert.equal(o.live.rooms, 1);
+  assert.equal(o.live.people, 1);
+  assert.equal(o.live.list[0].plan, 'Guildmaster');
+  assert.equal(o.payments.failedLast7Days, 1);
+  assert.equal(o.payments.stuck, 1);
+  assert.equal(o.payments.last30Days.processed, 1);
+  assert.ok(o.payments.recent.some((e) => e.id === 'evt_adm8_bad' && e.status === 'failed'));
+  assert.ok(o.payments.subscriptions.some((s) => s.plan === 'Guildmaster' && s.n >= 1));
+  // The page can read; it cannot change anything.
+  assert.ok((await as(admin, `update public.capacity_state set level = 5`)).error, 'admins have no write access through the website either');
+  assert.ok((await as(admin, `select * from public.payment_events`)).error, 'the events table itself is not readable from the website, even by an admin');
+  // After an escalation the overview says so, with the reason from the log.
+  await db.exec(`delete from public.capacity_state; delete from public.capacity_transitions`);
+  await db.query(`insert into public.capacity_state (period, level) values (private.meeting_period(), 2)`);
+  await db.query(`insert into public.capacity_transitions (from_level, to_level, reason) values (0, 2, 'projected 4,800 min against a budget of 4,500')`);
+  const o2 = (await call(admin)).rows[0].o;
+  assert.deepEqual([o2.capacity.level, o2.capacity.name, o2.capacity.why], [2, 'Free paused for new calls', 'projected 4,800 min against a budget of 4,500']);
+  assert.equal(o2.capacity.transitions.length, 1);
 });

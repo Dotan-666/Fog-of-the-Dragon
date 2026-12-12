@@ -54,8 +54,8 @@
       });
     }
 
-    // Plan buttons. With payments switched on (FOG_PAYMENTS) a paid plan opens Lemon Squeezy's checkout; the plan is
-    // activated only when the provider's signed webhook reaches the server, never by this button.
+    // Plan buttons. With payments switched on (FOG_PAYMENTS) a paid plan opens Paddle's checkout (or changes the
+    // existing subscription); the plan is activated only when Paddle's signed webhook reaches the server, never by this button.
     const status = document.createElement('p');
     status.className = 'upgrade-status';
     status.setAttribute('role', 'status');
@@ -64,8 +64,8 @@
     const account = global.FogAccount;
     const payments = global.FogPayments && global.FogPayments.enabled();
     const say = (text) => { status.textContent = text; status.hidden = false; status.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
-    const planIds = { Free: 'free', Adventurer: 'adventurer', 'Dungeon Master': 'dungeon-master' };
-    const productFor = { adventurer: 'adventurer', 'dungeon-master': 'dm' };
+    const planIds = { Free: 'free', Adventurer: 'adventurer', 'Dungeon Master': 'dungeon-master', Guildmaster: 'guildmaster' };
+    const productFor = { adventurer: 'adventurer', 'dungeon-master': 'dm', guildmaster: 'guild' };
 
     function describe() {
       const current = account.getPlan();
@@ -80,8 +80,9 @@
         btn.dataset.period = yearly ? 'yearly' : 'monthly';
         if (!btn.dataset.label) btn.dataset.label = btn.textContent;
         if (planId === current.id) {
-          btn.textContent = info && info.portalUrl ? 'Manage Subscription' : 'Your Current Plan';
-          btn.setAttribute('aria-disabled', info && info.portalUrl ? 'false' : 'true');
+          const manageable = planId !== 'free' && (payments || (info && info.portalUrl));
+          btn.textContent = manageable ? 'Manage Subscription' : 'Your Current Plan';
+          btn.setAttribute('aria-disabled', manageable ? 'false' : 'true');
         } else {
           btn.textContent = btn.dataset.label;
           btn.removeAttribute('aria-disabled');
@@ -99,7 +100,8 @@
         const planId = btn.dataset.planId;
         const planName = Object.keys(planIds).find((k) => planIds[k] === planId) || 'This plan';
         if (planId === current.id) {
-          if (info && info.portalUrl) global.open(info.portalUrl, '_blank', 'noopener');
+          if (planId !== 'free' && payments) { const m = await global.FogPayments.manage(); if (!m.ok) say(m.message); }
+          else if (planId !== 'free' && info && info.portalUrl) global.open(info.portalUrl, '_blank', 'noopener');
           else say(`You're already on the ${current.name} plan.`);
           return;
         }
@@ -108,7 +110,7 @@
           const d = await global.FogPayments.demo();
           if (d.demoPayments) {
             const product = 'plan_' + productFor[planId] + '_' + btn.dataset.period;
-            const prices = { plan_adventurer_monthly: 399, plan_adventurer_yearly: 3999, plan_dm_monthly: 599, plan_dm_yearly: 5999 };
+            const prices = { plan_adventurer_monthly: 699, plan_adventurer_yearly: 6999, plan_dm_monthly: 1499, plan_dm_yearly: 14999, plan_guild_monthly: 2999, plan_guild_yearly: 29999 };
             global.FogPayments.buyWithDemoCheckout({ type: 'plan', ref: product, title: planName + (btn.dataset.period === 'yearly' ? ' (yearly)' : ' (monthly)'), unitCents: prices[product], kindLabel: 'Plan (demo payment)' });
             return;
           }
@@ -120,7 +122,7 @@
         if (!productFor[planId] || !payments) {
           say(productFor[planId]
             ? `${planName} can't be purchased yet because payments aren't set up. You're on the ${current.name} plan (${current.priceLabel}) in the meantime.`
-            : 'Passes and the free plan have no checkout here yet.');
+            : 'The Free plan needs no checkout.');
           return;
         }
         btn.setAttribute('aria-busy', 'true');
@@ -128,6 +130,18 @@
         const res = await global.FogPayments.buy('plan_' + productFor[planId] + '_' + btn.dataset.period);
         btn.removeAttribute('aria-busy');
         if (!res.ok) say(res.message);
+        else if (res.changed) {
+          // An existing subscription was changed (prorated by Paddle). The new plan shows once the webhook confirms it.
+          say(`Changing your plan to ${planName}… It takes effect as soon as Paddle confirms it.`);
+          let tries = 0;
+          const t = global.setInterval(async () => {
+            tries += 1;
+            const plan = await account.refreshPlan();
+            if (plan.id === planId) { global.clearInterval(t); say(`You're on the ${plan.name} plan now.`); }
+            else if (tries >= 20) { global.clearInterval(t); say('The change hasn\'t been confirmed yet. Reload this page in a minute.'); }
+          }, 3000);
+          cleanupTimers.push(() => global.clearInterval(t));
+        }
       });
     });
 

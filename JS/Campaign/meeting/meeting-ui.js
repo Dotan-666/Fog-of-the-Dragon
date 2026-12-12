@@ -200,42 +200,26 @@
       }
       $('#mf-controls').innerHTML =
         '<button type="button" class="mf-btn' + (st.mic ? '' : ' is-off') + '" data-mf="mic" aria-pressed="' + st.mic + '"' + (live ? '' : ' disabled') + '>' + (st.mic ? I.mic : I.micOff) + '<span>' + (st.mic ? 'Mute' : 'Unmute') + '</span></button>' +
-        '<button type="button" class="mf-btn' + (st.cam ? '' : ' is-off') + '" data-mf="cam" aria-pressed="' + st.cam + '"' + (live && !noVideo(st) ? '' : ' disabled') + (noVideo(st) ? ' title="No video time left this month for this campaign (or its plan has none). Voice works as usual."' : '') + '>' + (st.cam ? I.cam : I.camOff) + '<span>' + (st.cam ? 'Stop video' : noVideo(st) ? 'No video' : 'Start video') + '</span></button>' +
+        '<button type="button" class="mf-btn' + (st.cam ? '' : ' is-off') + '" data-mf="cam" aria-pressed="' + st.cam + '"' + (live && !noVideo(st) ? '' : ' disabled') + (noVideo(st) ? ' title="' + esc(noVideoTitle(st)) + '"' : '') + '>' + (st.cam ? I.cam : I.camOff) + '<span>' + (st.cam ? 'Stop video' : noVideo(st) ? 'No video' : 'Start video') + '</span></button>' +
         '<button type="button" class="mf-btn" data-mf="devices" aria-controls="mf-devices" aria-expanded="' + showDevices + '"' + (live ? '' : ' disabled') + '>' + I.gear + '<span>Devices</span></button>' +
         '<button type="button" class="mf-btn" data-mf="people" aria-controls="mf-people" aria-expanded="' + showPeople + '">' + I.people + '<span>People</span></button>' +
         (ctx.isDm ? '<label class="mf-switch"><input type="checkbox" data-mf="share-music"' + (st.audioShare ? ' checked' : '') + (live ? '' : ' disabled') + '> Share my music</label>'
           : '<label class="mf-switch"><input type="checkbox" data-mf="hear-music"' + (st.hearMusic ? ' checked' : '') + '> Hear the DM\'s music</label>') +
         ((st.musicBlocked && st.hearMusic && !ctx.isDm) || (st.musicBlocked && st.pendingShare && ctx.isDm) ? '<button type="button" class="mf-btn" data-mf="start-music"><span>▶ Start the music</span></button>' : '') +
         (st.musicVolume !== null && st.musicVolume !== undefined ? '<label class="mf-switch mf-vol"><span>Music</span><input type="range" min="0" max="100" step="5" value="' + st.musicVolume + '" data-mf="music-volume" aria-label="My music volume"></label>' : '') +
-        '<button type="button" class="mf-btn" data-mf="clip-that" title="Clip this moment into the Logbook (Alt+C)" aria-keyshortcuts="Alt+C"><span>Clip That</span></button>' +
-        listenButton() +
+        '<button type="button" class="mf-btn" data-mf="clip-that" title="Clip this moment into the Logbook: the microphone listens for the next 30 seconds (Alt+C)" aria-keyshortcuts="Alt+C"><span>Clip That</span></button>' +
         '<span class="mf-spacer"></span>' +
         (ctx.isDm && st.room ? '<button type="button" class="mf-btn is-danger-outline" data-mf="close-room"' + (live ? '' : ' disabled') + '><span>Close room</span></button>' : '') +
         (live || st.status === 'joining' ? '<button type="button" class="mf-btn is-danger" data-mf="leave">' + I.leave + '<span>Leave</span></button>'
           : '<button type="button" class="mf-btn" data-mf="minimize"><span>Close</span></button>');
     }
 
-    // Listen (Clip That's speech-to-text on this device): the Clip That dock steps aside while the call window is open, and
-    // the call's own tab can't be minimised, so the call offers the same switch. Shown only where the browser can do it.
-    var speechUnsub = null;
-    var listenAsked = false; // Listen was switched on from the call and hasn't started yet
-    function listenButton() {
-      var S = global.FogSpeechCapture;
-      if (!S || !S.isAvailable || !S.isAvailable()) return '';
-      if (!speechUnsub && S.onChange) speechUnsub = S.onChange(function (ev) {
-        // Listening asked for here stopped by itself (microphone blocked, no speech service…): say why, once.
-        if (listenAsked && ev && !ev.wanted && ev.problem) { listenAsked = false; if (global.FogCampaignUI) global.FogCampaignUI.notice(ev.problem, 'error'); }
-        else if (ev && ev.listening) listenAsked = false;
-        if (panelOpen) drawControls(session.state());
-      });
-      var on = S.listening(), wanted = S.wanted ? S.wanted() : on;
-      return '<button type="button" class="mf-btn mf-listen' + (on ? ' is-on' : '') + '" data-mf="listen" aria-pressed="' + !!wanted + '" title="' +
-        (on ? 'Listening: the last 30 seconds can be clipped. Nothing is recorded or uploaded. Click to stop.' : 'Listen, so a clip can catch the last 30 seconds of what was said (speech to text on this device).') + '"><span>' +
-        (on ? 'Listening' : wanted ? 'Starting…' : 'Listen') + '</span></button>';
-    }
 
-    /** No camera for this call: the campaign owner's plan has no video time, or it is used up this month. */
+    /** No camera for this call: your own plan has no video time, or it is used up this month. */
     function noVideo(st) { return !!(st.allowance && st.allowance.video === false && !st.cam); }
+    function noVideoTitle(st) {
+      return st.allowance && st.allowance.videoAllowedMinutes > 0 ? 'Your video time for this month is used up. Voice works as usual.' : 'Your plan doesn\'t include video. Voice works as usual.';
+    }
     function timeLeft(st) {
       var a = st.allowance;
       if (!a || !(st.status === 'connected' || st.status === 'reconnecting')) return '';
@@ -259,7 +243,7 @@
       dock.innerHTML = '<span class="mf-live' + (st.status === 'connected' ? ' is-on' : '') + '" aria-hidden="true"></span>' +
         '<button type="button" class="mf-dock-title" data-mf="open" title="Open the call">' + esc(st.room ? st.room.title : 'Meeting in the Fog') + '<small>' + esc(STATUS[st.status]) + ' · ' + st.participants.length + ' in the call</small></button>' +
         '<button type="button" class="mf-icon' + (st.mic ? '' : ' is-off') + '" data-mf="mic" aria-label="' + (st.mic ? 'Mute' : 'Unmute') + '">' + (st.mic ? I.mic : I.micOff) + '</button>' +
-        '<button type="button" class="mf-icon' + (st.cam ? '' : ' is-off') + '" data-mf="cam" aria-label="' + (st.cam ? 'Stop video' : noVideo(st) ? 'No video time left' : 'Start video') + '"' + (noVideo(st) && !st.cam ? ' disabled' : '') + '>' + (st.cam ? I.cam : I.camOff) + '</button>' +
+        '<button type="button" class="mf-icon' + (st.cam ? '' : ' is-off') + '" data-mf="cam" aria-label="' + (st.cam ? 'Stop video' : noVideo(st) ? esc(noVideoTitle(st)) : 'Start video') + '"' + (noVideo(st) && !st.cam ? ' disabled' : '') + '>' + (st.cam ? I.cam : I.camOff) + '</button>' +
         '<button type="button" class="mf-icon" data-mf="open" aria-label="Open the call">' + I.max + '</button>' +
         '<button type="button" class="mf-icon is-danger" data-mf="leave" aria-label="Leave the call">' + I.leave + '</button>';
     }
@@ -280,7 +264,8 @@
         if (st.status === 'elsewhere' || (popout && st.status === 'idle')) $('#mf-count').textContent = '';
         var tl = $('#mf-time');
         tl.textContent = timeLeft(st);
-        tl.title = st.allowance ? 'This campaign\'s Meeting time this month (paid by the Dungeon Master\'s plan)' + (st.allowance.resetsOn ? '; it resets on ' + st.allowance.resetsOn : '') + '.' : '';
+        tl.title = st.allowance ? 'This campaign\'s Meeting time this month (paid by the Dungeon Master\'s plan)' + (st.allowance.resetsOn ? '; it resets on ' + st.allowance.resetsOn : '') + '.' +
+          (st.allowance.videoLeftMinutes > 0 ? ' The video time is your own plan\'s.' : '') : '';
         var n = $('#mf-notice');
         if (st.idlePrompt && (st.status === 'connected' || st.status === 'reconnecting')) {
           n.hidden = false;
@@ -295,7 +280,8 @@
           (popout && st.status === 'idle' ? 'You\'re not in the call in this tab.' : '');
         n.hidden = !msg;
         n.className = 'mf-notice' + (st.error ? ' is-error' : '');
-        n.innerHTML = msg ? esc(msg) + (st.status === 'disconnected' && st.room && !popout ? ' <button type="button" class="mf-link" data-mf="rejoin">Reconnect</button>' : '') : '';
+        n.innerHTML = msg ? esc(msg) + (st.status === 'disconnected' && st.room && !popout ? ' <button type="button" class="mf-link" data-mf="rejoin">Reconnect</button>' : '') +
+          (st.error && st.errorCode && ctx.isDm && ctx.dashboardUrl ? ' <a class="mf-link" href="' + esc(ctx.dashboardUrl('#upgrade')) + '">See the plans</a>' : '') : '';
         }
         var po = $('[data-mf="popout"]');
         po.hidden = popout || !handoff || !handoff.supported || !(st.status === 'connected' || st.status === 'reconnecting') || !!(phone && phone.matches);
@@ -381,11 +367,6 @@
         else if (global.FogCampaignUI) global.FogCampaignUI.notice('Clip That is still loading. Try again in a moment.', 'error');
       }
       else if (a === 'start-music') await session.startMusic();
-      else if (a === 'listen' && global.FogSpeechCapture) {
-        var S = global.FogSpeechCapture;
-        if (S.wanted && S.wanted()) { listenAsked = false; S.stop(); }
-        else { listenAsked = true; var lr = S.start(); if (lr && !lr.ok) { listenAsked = false; if (global.FogCampaignUI) global.FogCampaignUI.notice(lr.message, 'error'); } }
-      }
       else if (a === 'close-room') {
         var ok = global.FogCampaignUI && global.FogCampaignUI.confirm ? await global.FogCampaignUI.confirm({ title: 'Close the room for everyone?', message: 'Everyone is disconnected. You can open a new room later.', confirmLabel: 'Close room', danger: true }) : global.confirm('Close the room for everyone?');
         if (!ok) return;
@@ -448,7 +429,7 @@
       minimize: function () { setPanel(false); },
       toggle: function () { setPanel(!panelOpen); },
       isOpen: function () { return panelOpen; },
-      destroy: function () { unsub(); unsubHandoff(); if (win) win.destroy(); if (ro) ro.disconnect(); if (roc) roc.disconnect(); if (speechUnsub) speechUnsub(); if (phone && phone.removeEventListener) phone.removeEventListener('change', onPhone); document.removeEventListener('keydown', onKey); document.removeEventListener('click', onDocClick, true); global.removeEventListener('hashchange', onRoute); wrap.remove(); },
+      destroy: function () { unsub(); unsubHandoff(); if (win) win.destroy(); if (ro) ro.disconnect(); if (roc) roc.disconnect(); if (phone && phone.removeEventListener) phone.removeEventListener('change', onPhone); document.removeEventListener('keydown', onKey); document.removeEventListener('click', onDocClick, true); global.removeEventListener('hashchange', onRoute); wrap.remove(); },
     };
   }
 

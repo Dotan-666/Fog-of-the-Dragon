@@ -15,6 +15,10 @@
 
 .bo-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); }
 .bo-choose { display: grid; gap: 1.15rem; align-content: start; padding: 1.25rem 1.5rem 1.4rem; }
+/* What the campaign-wide book includes (20261212150000_paddle_payments.sql) */
+.bo-includes { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+.bo-includes li { position: relative; padding-left: 1.25rem; line-height: 1.45; }
+.bo-includes li::before { content: "\2726"; position: absolute; left: 0; top: 0.05em; font-size: 0.75rem; color: var(--cw-accent); }
 .bo-step { margin: 0; padding: 0; border: 0; min-width: 0; }
 .bo-step legend { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; padding: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cw-muted); }
 .bo-step-no { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: var(--fod-radius-xs, 2px); border: 1px solid var(--cw-border); font-size: 0.75rem; color: var(--cw-text); letter-spacing: 0; }

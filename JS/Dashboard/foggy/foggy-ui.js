@@ -150,8 +150,8 @@
       if (!allowed) {
         st.className = 'fg-status is-locked';
         st.innerHTML = scope === 'campaign'
-          ? (campaign && !campaign.isDm ? 'Campaign Foggy is for the Dungeon Master of this campaign.' : '<strong>Campaign Foggy is part of the Dungeon Master plan</strong> ("Foggie+", for the Dungeon Master of an active campaign).' + (opts.navigate ? ' <button type="button" class="fg-link" data-fg="plans">See the plans</button>' : ''))
-          : '<strong>Foggy is part of the Adventurer plan</strong> ("Foggie") <strong>and the Dungeon Master plan</strong> ("Foggie+"). <button type="button" class="fg-link" data-fg="plans">See the plans</button>';
+          ? (campaign && !campaign.isDm ? 'Campaign Foggy is for the Dungeon Master of this campaign.' : 'Campaign Foggy is for the Dungeon Master of an active campaign.')
+          : 'Foggie isn\'t available for this account right now.';
       } else if (!a.enabled) {
         st.className = 'fg-status is-off';
         st.innerHTML = '<strong>' + title + ' isn\'t switched on yet.</strong> Your plan includes it (' + esc(T ? T.name : '') + '), and you can look around and manage drafts. Writing new drafts will start once it is switched on; until then nothing is sent to any AI service.';
@@ -163,10 +163,13 @@
       hint.textContent = send.disabled ? (allowed ? 'Not switched on yet: Foggy can\'t write drafts today.' : 'Not included in your plan.') : 'Drafts are saved to your Foggy library first.';
       form.querySelectorAll('select, textarea').forEach(function (x) { x.disabled = !allowed; });
       host.querySelectorAll('[data-fg-suggest]').forEach(function (b) { b.disabled = !allowed; });
+      var you = F().planRank ? F().planRank(a.plan, acc.source === 'local' || a.local) : -1;
       $('#fg-plans').innerHTML = '<ul class="fg-tiers">' +
-        '<li class="' + (!a.tier ? 'is-you' : '') + '"><strong>Free</strong><span>No Foggy</span></li>' +
-        '<li class="' + (a.tier === 'foggie' ? 'is-you' : '') + '"><strong>Adventurer</strong><span>Foggie — Campaign Writing Helper</span></li>' +
-        '<li class="' + (a.tier === 'foggie_plus' ? 'is-you' : '') + '"><strong>Dungeon Master</strong><span>Foggie+ — Advanced AI Assistant, plus Campaign Foggy</span></li></ul>' +
+        '<li class="' + (you === 0 ? 'is-you' : '') + '"><strong>Free</strong><span>Foggie: 100 credits a month</span></li>' +
+        '<li class="' + (you === 1 ? 'is-you' : '') + '"><strong>Adventurer</strong><span>Foggie: 1,500 credits and 10 pictures a month</span></li>' +
+        '<li class="' + (you === 2 ? 'is-you' : '') + '"><strong>Dungeon Master</strong><span>Foggie+: 2,500 credits, 20 pictures and listening</span></li>' +
+        '<li class="' + (you === 3 ? 'is-you' : '') + '"><strong>Guildmaster</strong><span>Foggie+: 6,000 credits, 40 pictures and more listening</span></li></ul>' +
+        '<p class="fg-muted">Credits are counted by how much Foggie writes; a short answer is about 2–3 credits, a Logbook chapter about 17.' + (opts.navigate ? ' <button type="button" class="fg-link" data-fg="plans">See the plans</button>' : '') + '</p>' +
         (acc.source === 'local' ? '<p class="fg-muted">Checked from your plan in this browser; the server will confirm once Foggy is set up there.</p>' : '');
     }
 

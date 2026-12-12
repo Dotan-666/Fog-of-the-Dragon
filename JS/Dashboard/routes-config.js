@@ -141,6 +141,15 @@
       nav: 'upgrade',
       alwaysReload: true,
     },
+    // Admin: the site owner's read-only view (capacity, usage, estimated cost, payments). The page asks the database,
+    // which answers only for users in app_admins; the menu link stays hidden for everyone else (admin-link.js).
+    admin: {
+      fragment: 'admin.html',
+      styles: ['billing.css', 'admin.css'],
+      scripts: ['Dashboard/admin/admin-page.js'],
+      initName: 'admin',
+      alwaysReload: true,
+    },
     settings: {
       fragment: 'settings.html',
       styles: ['settings.css'],

@@ -14,8 +14,8 @@
  *               character creator, which checks every pick against the rules engine. Nothing is saved as a draft.
  *
  * Cost: every call is charged in Foggie credits from its real token use (usageMetadata) at the model's price, see
- * CREDIT_USD / MODEL_PRICES / dailyCredits(). The daily allowance is a cost budget, so a short chat costs 1 credit and a
- * long chapter several.
+ * _shared/ai-cost.ts. The caller's monthly pool (database: private.plan_limits) is a cost budget, so a short chat costs
+ * 1 credit and a long chapter several.
  */
 
 export const MAX_BODY_BYTES = 120_000;
@@ -474,46 +474,10 @@ export function trimHistory(history: { role: string; content: string }[], maxCha
 // ---------------------------------------------------------------------------------------------------------------
 // Cost: Foggie credits
 // ---------------------------------------------------------------------------------------------------------------
-/** One Foggie credit = this much Gemini spend (US$). 1 credit ≈ a short chat or one character proposal. */
-export const CREDIT_USD = 0.0005;
-/**
- * Paid-tier Gemini prices in US$ per 1M tokens (input, output incl. thinking), from ai.google.dev pricing, 2026-12.
- * A model that is not listed is charged at UNKNOWN_PRICE, so switching GEMINI_MODEL can never make calls cheaper on paper.
- */
-export const MODEL_PRICES: Record<string, { input: number; output: number }> = {
-  'gemini-2.5-flash-lite': { input: 0.10, output: 0.40 },
-  'gemini-3.1-flash-lite': { input: 0.25, output: 1.50 },
-  'gemini-3.5-flash-lite': { input: 0.30, output: 2.50 },
-};
-export const UNKNOWN_PRICE = { input: 2.50, output: 15.00 };
-export function priceOf(model: string) { return MODEL_PRICES[String(model || '').replace(/^models\//, '').replace(/-(latest|preview.*|\d{3})$/, '')] || UNKNOWN_PRICE; }
-export function costUsd(model: string, inputTokens: number, outputTokens: number): number {
-  const p = priceOf(model);
-  return (Math.max(0, inputTokens) * p.input + Math.max(0, outputTokens) * p.output) / 1_000_000;
-}
-export function creditsFor(usd: number): number { return Math.max(1, Math.ceil(usd / CREDIT_USD - 1e-9)); }
-/** Tokens counted by Gemini (usageMetadata); null when the answer has none. */
-export function usageOf(json: unknown): { input: number; output: number } | null {
-  const u = (json as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number } } | null)?.usageMetadata;
-  if (!u || typeof u.promptTokenCount !== 'number') return null;
-  return { input: u.promptTokenCount, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) };
-}
-/** A safe upper estimate of a request's input tokens (about 3 characters per token; real English is ~4). */
-export function estimateInputTokens(body: Record<string, unknown>): number { return Math.ceil(JSON.stringify(body).length / 3); }
+// Prices, credits and token counts are shared with the other AI functions (one way of charging everywhere).
+export { CREDIT_USD, MODEL_PRICES, UNKNOWN_PRICE, priceOf, costUsd, creditsFor, usageOf, estimateInputTokens } from '../_shared/ai-cost.ts';
 /** Max output tokens per action (passed to callGemini). */
 export function maxOutputFor(action: Action): number { return action === 'adventure' ? 8192 : action === 'character' ? CHARACTER_MAX_OUTPUT : 4096; }
 
-/**
- * Daily Foggie credits per plan tier. Budget: worst-case Gemini spend at most ~18% of the plan's yearly-billed monthly
- * price when every credit is used every day (Adventurer $39.99/yr → 40 credits = $0.60/month; Dungeon Master $59.99/yr →
- * 60 credits = $0.90/month). Demo-checkout plans cost the owner real credit and bring no revenue, so they get less.
- * Overridable with FOGGY_DAILY_CREDITS_FOGGIE / _FOGGIE_PLUS / _DEMO / _DEMO_PLUS.
- */
-export function dailyCredits(tier: string | null, demo = false, env: Record<string, string | undefined> = {}): number {
-  const n = (v: string | undefined, d: number) => { const x = Number(v); return v != null && v !== '' && Number.isInteger(x) && x >= 0 && x <= 100000 ? x : d; };
-  if (demo && tier === 'foggie_plus') return n(env.FOGGY_DAILY_CREDITS_DEMO_PLUS, 20);
-  if (demo && tier === 'foggie') return n(env.FOGGY_DAILY_CREDITS_DEMO, 10);
-  if (tier === 'foggie_plus') return n(env.FOGGY_DAILY_CREDITS_FOGGIE_PLUS, 60);
-  if (tier === 'foggie') return n(env.FOGGY_DAILY_CREDITS_FOGGIE, 40);
-  return 0;
-}
+// Monthly pools per plan (text credits and their daily cap) are decided by the database: private.plan_limits and
+// public.usage_reserve (migration 20261212120000_entitlements.sql). The old per-day credit table is gone.

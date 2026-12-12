@@ -12,7 +12,7 @@ const stub = `
     hasStoredSession: function () { return true; },
     escapeHtml: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); },
     getAccount: function () { return { id: 'u1', profile: { displayName: 'Tester', email: 't@example.com', avatarUrl: null } }; },
-    getPlan: function () { return { id: 'warlord', name: 'Warlord', activeCampaigns: 1, maxPeople: 5 }; },
+    getPlan: function () { return { id: 'free', rank: 0, name: 'Free', priceLabel: 'Free', activeCampaigns: 2, maxPeople: 6, campaignsJoined: 3, characters: 6 }; },
     isSafeAvatarUrl: function () { return false; }, isSafeImageUrl: function () { return false; },
     relativeTime: function (iso) { return 'just now'; }, signOut: function () { return Promise.resolve(); },
     getPlanInfo: function () { return null; }, refreshPlan: function () { return Promise.resolve(g.FogAccount.getPlan()); },
@@ -40,14 +40,15 @@ let payOn = false;
 let regOn = false;
 let billingCfg = null; // the demo billing switch (FOG_DEMO_BILLING) as the config script would carry it
 const outbound = [];  // any request to Lemon Squeezy or a Supabase function would land here
-// A stand-in for the database's character registry (same rules as migration 20261115120000_character_limit.sql:
-// Free = 3 live characters, paid = unlimited, deleted ones don't count, the first visit adopts existing characters).
+// A stand-in for the database's character registry (the rules of private.character_limit, with smaller numbers so the
+// test stays quick: Free 3 here, the Adventurer plan 30; deleted ones don't count, the first visit adopts existing ones).
+// The page shows whatever limit the server gives.
 const regStub = `
 (function (g) {
   function db() { try { return JSON.parse(localStorage.getItem('__reg') || '{"rows":{},"adopted":false}'); } catch (e) { return { rows: {}, adopted: false }; } }
   function put(d) { localStorage.setItem('__reg', JSON.stringify(d)); }
   function plan() { return localStorage.getItem('__plan') || 'warlord'; }
-  function usage(d) { var ids = Object.keys(d.rows).filter(function (k) { return !d.rows[k].deleted; }); return { plan: plan(), limit: plan() === 'warlord' ? 3 : null, count: ids.length, ids: ids, adopted: d.adopted }; }
+  function usage(d) { var ids = Object.keys(d.rows).filter(function (k) { return !d.rows[k].deleted; }); return { plan: plan(), limit: plan() === 'warlord' ? 3 : 30, count: ids.length, ids: ids, adopted: d.adopted }; }
   g.FogSupabase = { client: { rpc: function (fn, a) {
     var d = db();
     if (fn === 'sync_character_registry') { if (!d.adopted) { (a.p_ids || []).forEach(function (id) { d.rows[id] = { deleted: false }; }); d.adopted = true; put(d); } return Promise.resolve({ data: usage(d), error: null }); }
@@ -96,7 +97,11 @@ const planButton = (view, plan) => page.evaluateHandle((view, plan) => {
 }, view, plan);
 await page.goto(BASE + '/Pages/dashboard.html#upgrade', { waitUntil: 'load' });
 await page.waitForSelector('#monthlyView .card-btn', { timeout: 8000 }); await sleep(600);
-let b = await planButton('monthlyView', 'Warlord');
+// The approved plans (2026-12-11): four plans, monthly and yearly, the approved prices, no One-Shot pass
+const cards = await page.$$eval('#monthlyView .pricing-card, #yearlyView .pricing-card', (xs) => xs.map((x) => x.querySelector('.plan-name').textContent.trim() + ' ' + x.querySelector('.price-amount').textContent.trim()));
+res.push(['Upgrade: Free, Adventurer, Dungeon Master and Guildmaster at the approved prices, monthly and yearly', JSON.stringify(cards) === JSON.stringify(['Free $0', 'Adventurer $6.99', 'Dungeon Master $14.99', 'Guildmaster $29.99', 'Free $0', 'Adventurer $69.99', 'Dungeon Master $149.99', 'Guildmaster $299.99']), cards.join(', ')]);
+res.push(['Upgrade: no One-Shot pass, no "unlimited" promises', !/One-Shot|Unlimited (voice|players|campaigns|characters)/i.test(await page.$eval('.upgrade-page-container', (e) => e.innerText))]);
+let b = await planButton('monthlyView', 'Free');
 res.push(['Upgrade: the current (free) plan button says so', (await b.evaluate((e) => e.textContent.trim())) === 'Your Current Plan' && (await b.evaluate((e) => e.getAttribute('aria-disabled'))) === 'true']);
 b = await planButton('monthlyView', 'Dungeon Master'); await b.evaluate((e) => e.click()); await sleep(300);
 res.push(['Upgrade (payments off): a paid plan explains that payments are not set up, nothing opens', /payments aren.t set up/.test(await page.$eval('.upgrade-status', (e) => e.innerText)) && (await page.evaluate(() => window.__bought)) === undefined]);
@@ -108,10 +113,10 @@ await page.waitForSelector('#monthlyView .card-btn', { timeout: 8000 }); await s
 b = await planButton('monthlyView', 'Dungeon Master'); await b.evaluate((e) => e.click()); await sleep(300);
 res.push(['Upgrade (payments on): Dungeon Master monthly starts that checkout', (await page.evaluate(() => window.__bought)) === 'plan_dm_monthly']);
 await page.click('#tabYearlyBtn'); await sleep(200);
-b = await planButton('yearlyView', 'Fogger of the Dragons'); await b.evaluate((e) => e.click()); await sleep(300);
-res.push(['Upgrade (payments on): Fogger yearly starts the yearly checkout', (await page.evaluate(() => window.__bought)) === 'plan_fogger_yearly']);
-b = await planButton('yearlyView', 'Warlord'); await b.evaluate((e) => e.click()); await sleep(200);
-res.push(['Upgrade: the free plan has no checkout', (await page.evaluate(() => window.__bought)) === 'plan_fogger_yearly' && /already on the Warlord plan/.test(await page.$eval('.upgrade-status', (e) => e.innerText))]);
+b = await planButton('yearlyView', 'Guildmaster'); await b.evaluate((e) => e.click()); await sleep(300);
+res.push(['Upgrade (payments on): Guildmaster yearly starts the yearly checkout', (await page.evaluate(() => window.__bought)) === 'plan_guild_yearly']);
+b = await planButton('yearlyView', 'Free'); await b.evaluate((e) => e.click()); await sleep(200);
+res.push(['Upgrade: the free plan has no checkout', (await page.evaluate(() => window.__bought)) === 'plan_guild_yearly' && /already on the Free plan/.test(await page.$eval('.upgrade-status', (e) => e.innerText))]);
 // back from a checkout: waits for the server (the plan is still free here), never assumes
 await page.goto(BASE + '/Pages/dashboard.html?checkout=success#upgrade', { waitUntil: 'load' });
 await page.waitForSelector('.upgrade-status', { timeout: 8000 }); await sleep(900);
@@ -131,7 +136,7 @@ for (let i = 0; i < 3; i++) {
 }
 res.push(['Characters: three created, counter 3 / 3, create marked as at the limit', /^3 \/ 3 characters$/i.test(await usageText()) && (await page.$eval('#btn-create-character', b => b.getAttribute('aria-disabled'))) === 'true', await usageText()]);
 await page.$eval('#btn-create-character', b => b.click()); await sleep(900);
-res.push(['Characters: a 4th is refused with the limit message and an upgrade button', page.url().endsWith('#characters') && /reached the Free plan.s 3 characters/i.test(await page.$eval('#characters-limit', e => e.hidden ? '' : e.innerText)) && !!(await page.$('#characters-limit [data-open="#upgrade"]'))]);
+res.push(['Characters: a 4th is refused with the limit message and an upgrade button', page.url().endsWith('#characters') && /reached your plan.s limit of 3 characters/i.test(await page.$eval('#characters-limit', e => e.hidden ? '' : e.innerText)) && !!(await page.$('#characters-limit [data-open="#upgrade"]'))]);
 res.push(['Characters: still 3 stored after the refusal', (await page.evaluate(() => JSON.parse(localStorage.getItem('fog_characters_v1')).length)) === 3]);
 const bypass = await page.evaluate(() => FogCharacterStore.save(FogCharacterStore.createDraft()));
 res.push(['Characters: calling the store directly cannot create a 4th', !bypass.ok && bypass.code === 'character_limit', JSON.stringify(bypass)]);
@@ -139,13 +144,15 @@ res.push(['Characters: asking the registry directly for a 4th slot is refused', 
 const edit = await page.evaluate(() => { const l = FogCharacterStore.listSummaries(); const d = FogCharacterStore.get(l[0].id); d.narrative.name = 'Edited at the limit'; return FogCharacterStore.save(d).ok; });
 res.push(['Characters: editing an existing character is still allowed at the limit', edit]);
 page.once('dialog', d => d.accept());
-await page.click('[data-delete]'); await sleep(1000);
+await page.click('[data-delete]'); await sleep(400);
+if (await page.$('.fod-dialog [data-fod-ok]')) await page.click('.fod-dialog [data-fod-ok]'); // the site's own confirm dialog
+await sleep(1000);
 res.push(['Characters: deleting frees a slot (2 / 3, create enabled again)', /^2 \/ 3 characters$/i.test(await usageText()) && (await page.$eval('#btn-create-character', b => b.getAttribute('aria-disabled'))) === 'false', await usageText()]);
 await page.$eval('#btn-create-character', b => b.click()); await sleep(1000); // a DOM click: the fixed header can cover the button after scrolling
 res.push(['Characters: after deleting, a new one can be created', /#characters\/new\//.test(page.url()), page.url()]);
 await page.evaluate(() => localStorage.setItem('__plan', 'dungeon-master'));
 await reloadChars();
-res.push(['Characters: a paid plan shows unlimited and never blocks', /unlimited on the Dungeon Master plan/i.test(await usageText()) && (await page.$eval('#btn-create-character', b => b.getAttribute('aria-disabled'))) === 'false', await usageText()]);
+res.push(['Characters: a larger plan shows its own limit and doesn\'t block', /^\d+ \/ 30 characters$/i.test(await usageText()) && (await page.$eval('#btn-create-character', b => b.getAttribute('aria-disabled'))) === 'false', await usageText()]);
 await clearReg();
 regOn = false;
 
@@ -184,18 +191,20 @@ payOn = false;
 const openBilling = async (hash = '#billing') => { await page.goto('about:blank'); await page.goto(BASE + '/Pages/dashboard.html' + hash, { waitUntil: 'load' }); await page.waitForSelector('#bl-body .bl-card', { timeout: 8000 }); await sleep(400); };
 await openBilling();
 let bt = await page.$eval('#bl-body', e => e.innerText);
-res.push(['Billing (demo off): shows the real plan and no sample data', /Warlord \(free\)/.test(bt) && /Not set up yet/.test(bt) && !/Demo mode/.test(bt) && !(await page.$('[data-bl-sim]')), bt.slice(0, 300)]);
+res.push(['Billing (demo off): shows the real plan and no sample data', /Plan\s*Free/.test(bt) && /Not set up yet/.test(bt) && !/Demo mode/.test(bt) && !(await page.$('[data-bl-sim]')), bt.slice(0, 300)]);
 billingCfg = { demoBilling: true, demoBillingOwner: 'u1' };
 await openBilling();
 bt = await page.$eval('#bl-body', e => e.innerText);
 res.push(['Billing (demo on): every demo block is labelled as demo', /Demo mode — sample data/.test(bt) && (await page.$$eval('.bl-demo', l => l.every(x => !!x.querySelector('.bl-demo-tag'))))]);
-res.push(['Billing (demo on): subscription, one-time purchases, campaign upgrade and history shown', /Dungeon Master/.test(bt) && /One-Shot/.test(bt) && /The Ashen Crown \(demo\)/.test(bt) && /Payment history/.test(bt) && /example\.com/.test(bt)]);
-res.push(['Billing (demo on): the real account section is still the real plan', /Your account/.test(bt) && (await page.$eval('#bl-real-plan', e => e.innerText)) === 'Warlord (free)']);
+res.push(['Billing (demo on): subscription, one-time purchases, campaign upgrade and history shown', /Adventurer\s*· Monthly/.test(bt) && /One-Shot/.test(bt) && /The Ashen Crown \(demo\)/.test(bt) && /Payment history/.test(bt) && /example\.com/.test(bt), bt.slice(0, 300)]);
+res.push(['Billing (demo on): the real account section is still the real plan', /Your account/.test(bt) && (await page.$eval('#bl-real-plan', e => e.innerText)) === 'Free']);
+res.push(['Billing: "Your allowances" shows the plan\'s limits (this month\'s use only once the server has the functions)', /Your allowances/.test(bt) && /Campaigns you run\s*up to 2/.test(bt) && /Characters\s*up to 6/.test(bt) && /once the server has been updated|Checking/.test(bt), bt.slice(0, 600)]);
+res.push(['Billing (demo on): no One-Shot demo button (One-Shot is off sale)', !(await page.$('[data-bl-sim="one_shot"]'))]);
 const planBefore = await page.evaluate(() => JSON.stringify([FogAccount.getPlan(), FogAccount.getPlanInfo()]));
-for (const k of ['one_shot', 'campaign_book', 'failed_payment', 'refund', 'cancel']) { await page.$eval(`[data-bl-sim="${k}"]`, b => b.click()); await sleep(150); }
+for (const k of ['campaign_book', 'failed_payment', 'refund', 'cancel']) { await page.$eval(`[data-bl-sim="${k}"]`, b => b.click()); await sleep(150); }
 const planAfter = await page.evaluate(() => JSON.stringify([FogAccount.getPlan(), FogAccount.getPlanInfo()]));
 res.push(['Billing demo actions: plan unchanged, no checkout started, no request to Lemon Squeezy or a server function', planBefore === planAfter && (await page.evaluate(() => window.__bought)) === undefined && outbound.length === 0, planAfter + ' ' + outbound.join(',')]);
-res.push(['Billing demo actions: they say plainly that nothing was charged or unlocked', /Your real plan did not change/.test(await page.$eval('#bl-sim-note', e => e.innerText)) && (await page.$eval('#bl-real-plan', e => e.innerText)) === 'Warlord (free)']);
+res.push(['Billing demo actions: they say plainly that nothing was charged or unlocked', /Your real plan did not change/.test(await page.$eval('#bl-sim-note', e => e.innerText)) && (await page.$eval('#bl-real-plan', e => e.innerText)) === 'Free']);
 res.push(['Billing (owner): link to the Revenue view', !!(await page.$('a[href="#billing/revenue"]'))]);
 await openBilling('#billing/revenue');
 bt = await page.$eval('#bl-body', e => e.innerText);

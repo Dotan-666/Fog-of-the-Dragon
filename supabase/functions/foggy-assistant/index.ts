@@ -2,16 +2,16 @@
  * Supabase Edge Function: foggy-assistant — Foggy's chat, adventure writing, structured generation, music cue sheets and
  * combat suggestions (see core.ts). Gemini is called only here, with the server secret GEMINI_API_KEY.
  *
- * Every request: verify the user → validate → access from the database AS THE CALLER (plan, switch, campaign) → daily cap →
+ * Every request: verify the user → validate → access from the database AS THE CALLER (switch, campaign) → allowance check →
  * context the caller is allowed to read (RLS: their campaign, their adventure) → Gemini → parse and validate → store the
  * conversation (service role) → answer. Nothing here changes adventures, homebrew or combat: the app applies what the user
  * approves through the existing stores. Prompts, answers and the key are never logged.
  *
- * Cost: each call is charged in Foggie credits from Gemini's own token count (core.ts: CREDIT_USD, MODEL_PRICES), one
- * foggy_usage row (kind 'text') per credit. Daily credits per plan: core.ts dailyCredits().
- * Secrets: GEMINI_API_KEY; optional GEMINI_MODEL (default gemini-3.5-flash-lite), FOGGY_DAILY_CREDITS_FOGGIE (default 40),
- * FOGGY_DAILY_CREDITS_FOGGIE_PLUS (60); demo-checkout plans: FOGGY_DAILY_CREDITS_DEMO (10), FOGGY_DAILY_CREDITS_DEMO_PLUS (20).
- * (The old FOGGY_DAILY_TEXT_* secrets counted requests and are no longer read.)
+ * Cost: each call is charged in Foggie text credits from Gemini's own token count (_shared/ai-cost.ts) against the
+ * caller's MONTHLY pool (Free 100 · Adventurer 1,500 · Dungeon Master 2,500 · Guildmaster 6,000, a 10% daily cap; database:
+ * private.plan_limits). The most the call can cost is reserved atomically before Gemini is called (public.usage_reserve)
+ * and replaced by the real cost afterwards (public.usage_settle); a failed call costs 1 credit.
+ * Secrets: GEMINI_API_KEY; optional GEMINI_MODEL (default gemini-3.5-flash-lite). The FOGGY_DAILY_* secrets are no longer read.
  * Deploy: supabase functions deploy foggy-assistant --no-verify-jwt
  */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.118.0';
@@ -19,9 +19,11 @@ import { callGemini, cleanKey } from '../_shared/gemini.ts';
 import {
   MAX_BODY_BYTES, validateRequest, clean, chatRequest, parseChat, adventureRequest, parseAdventure, generateRequest, parseGenerated,
   catalogFrom, musicRequest, parseMusic, combatFrom, combatRequest, parseCombat, prepFrom, prepareRequest, parsePrepare, recapFrom, recapRequest, parseRecap,
-  characterRequest, parseCharacter, characterMemory, costUsd, creditsFor, usageOf, estimateInputTokens, maxOutputFor, dailyCredits,
+  characterRequest, parseCharacter, characterMemory, maxOutputFor,
   type Context, type Req,
 } from './core.ts';
+import { maxCredits, actualCredits } from '../_shared/ai-cost.ts';
+import { reserveUsage, settleUsage, refusal, leftOf, type PoolState } from '../_shared/usage.ts';
 
 const MODEL = (Deno.env.get('GEMINI_MODEL') || '').trim() || 'gemini-3.5-flash-lite';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -97,20 +99,22 @@ Deno.serve(async (request) => {
   const acc = await user.rpc('foggy_access', { p_campaign: r.action === 'combat' ? null : r.campaignId });
   const access = acc.error ? null : (acc.data as Access);
   if (!access) return reply(503, { error: 'Foggy isn’t set up on the server yet.', code: 'not_set_up' });
-  if (!access.dashboard) return reply(403, { error: 'Foggy is part of the Dungeon Master and Fogger of the Dragons plans.', code: 'plan' });
-  if (r.scope === 'campaign' && r.action !== 'combat' && !access.campaign) return reply(403, { error: 'Campaign Foggy is part of the Fogger of the Dragons plan, for the Dungeon Master of an active campaign.', code: 'plan' });
+  if (!access.dashboard) return reply(403, { error: 'Foggie isn’t available for this account.', code: 'plan' });
+  if (r.scope === 'campaign' && r.action !== 'combat' && !access.campaign) return reply(403, { error: 'Campaign Foggie is for the Dungeon Master of an active campaign.', code: 'forbidden' });
   if (!access.enabled) return reply(503, { error: 'Foggy isn’t switched on yet.', code: 'not_enabled' });
   const key = cleanKey(Deno.env.get('GEMINI_API_KEY'));
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
   if (!key || !serviceKey) return reply(503, { error: 'Foggy has no AI key on the server yet.', code: 'not_configured' });
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
-  const since = new Date(); since.setUTCHours(0, 0, 0, 0);
-  const used = (await admin.from('foggy_usage').select('id', { count: 'exact', head: true }).eq('owner_id', uid).eq('kind', 'text').gte('created_at', since.toISOString())).count || 0;
-  // Daily allowance in Foggie credits (a cost budget: a short chat is 1 credit, a long chapter several). Plans from the
-  // demo checkout (free for everyone since 2026-11-28) get less: they spend real Gemini credit.
-  const limit = dailyCredits(access.tier, !!access.demo, Deno.env.toObject());
-  if (used >= limit) return reply(429, { error: `You’ve used today’s Foggie allowance (${limit} credits). It resets at midnight UTC.`, code: 'daily_limit' });
+  // A quick look first (as the caller), so nothing is started when the month's or today's credits are gone. The real,
+  // atomic charge is taken just before Gemini is called.
+  const ent = await user.rpc('my_entitlements');
+  const pool = (ent.data as { pools?: { text?: PoolState } } | null)?.pools?.text;
+  if (pool && typeof pool.monthly === 'number' && typeof pool.monthlyUsed === 'number') {
+    const reason = pool.monthlyUsed >= pool.monthly ? 'monthly' : typeof pool.daily === 'number' && typeof pool.dailyUsed === 'number' && pool.dailyUsed >= pool.daily ? 'daily' : null;
+    if (reason) { const no = refusal('text', { ...pool, ok: false, reason, resetsOn: (ent.data as { resetsOn?: string }).resetsOn }); return reply(no.status, no.body); }
+  }
 
   let isDm = false;
   if (r.campaignId) {
@@ -170,16 +174,15 @@ Deno.serve(async (request) => {
     gem = combatRequest(combatState, r.message, !isDm);
   }
 
+  // Reserve the most this call can cost (or what is left, at least 1 credit), atomically, before calling Gemini.
+  const hold = await reserveUsage(admin, { account: uid, pool: 'text', amount: maxCredits(MODEL, gem, maxOutputFor(r.action)), source: 'foggy-assistant:' + r.action, campaignId: r.campaignId });
+  if (!hold) return reply(503, { error: 'Foggie couldn’t check your allowance. Try again in a moment.', code: 'error' });
+  if (!hold.ok) { const no = refusal('text', hold); return reply(no.status, no.body); }
   const g = await callGemini(key, MODEL, gem, 60_000, maxOutputFor(r.action));
   // Charge what the call really cost (Gemini's token count; an estimate if it gives none; 1 credit for a failed call).
-  let credits = 1;
-  if (g.ok) {
-    const u = usageOf(g.json);
-    const outText = JSON.stringify((g.json as { candidates?: unknown[] })?.candidates || []).length;
-    credits = creditsFor(u ? costUsd(MODEL, u.input, u.output) : costUsd(MODEL, estimateInputTokens(gem), Math.ceil(outText / 3)));
-  }
-  await admin.from('foggy_usage').insert(Array.from({ length: credits }, () => ({ owner_id: uid, kind: 'text' })));
-  const creditsLeft = Math.max(0, limit - used - credits);
+  const credits = g.ok ? actualCredits(MODEL, gem, g.json) : 1;
+  const after = (await settleUsage(admin, hold.key, credits)) || hold;
+  const creditsLeft = leftOf(after) ?? 0;
   if (!g.ok) return reply(g.status === 429 ? 429 : 502, { error: g.message, code: g.code });
 
   // Parse and validate
@@ -236,5 +239,5 @@ Deno.serve(async (request) => {
     if (!ins.error) drafts.push(...(ins.data || []));
   }
   // remainingToday: about how many more requests of this size fit today (what the apps show); credits: the exact budget.
-  return reply(200, { ok: true, threadId, result, drafts, remainingToday: Math.floor(creditsLeft / credits), credits: { charged: credits, left: creditsLeft, daily: limit }, isDm });
+  return reply(200, { ok: true, threadId, result, drafts, remainingToday: Math.floor(creditsLeft / credits), credits: { charged: credits, left: creditsLeft, daily: after.daily ?? null, monthly: after.monthly ?? null, monthlyUsed: after.monthlyUsed ?? null, resetsOn: after.resetsOn ?? null }, isDm });
 });

@@ -25,10 +25,12 @@
  *   s.attachVideo(id, el) / s.attachAudio(container)   for the meeting UI
  *   s.destroy()      page is going away: disconnect and record the leave without waiting
  *   s.stayHere()     answers the "Still here?" prompt
- * Meeting time (state.allowance = { voiceLeftMinutes, videoLeftMinutes, video, graceUntil, ended, resetsOn }): the
- * server meters the call every minute from what LiveKit reports (the browser only asks it to, it never reports time)
- * and bills the campaign owner. No video time → the camera stays off (the token doesn't allow it anyway); voice time
- * used up → the call ends after 10 minutes; the server ends it. Idle: 10 minutes alone or 20 minutes without anyone
+ * Meeting time (state.allowance = { voiceLeftMinutes, videoLeftMinutes, videoAllowedMinutes, video, graceUntil, ended,
+ * resetsOn, providerWarning }): the server meters the call every minute from what LiveKit reports (the browser only asks
+ * it to, it never reports time). Voice is the campaign's time (its owner's plan); video is each person's own plan. No
+ * video time of your own → your camera stays off (the token doesn't allow it anyway) and you don't receive cameras;
+ * the campaign's voice time used up → the call ends after 10 minutes; the server ends it. Near the provider's monthly
+ * limit a running call is only warned; new calls may be refused by plan priority (state.errorCode 'capacity'). Idle: 10 minutes alone or 20 minutes without anyone
  * speaking asks "Still here?"; no answer within 2 minutes leaves the call (the server also removes someone alone 15 min).
  */
 (function (global) {
@@ -60,7 +62,7 @@
     var beforeJoin = null;
     var meter = null, idleTimer = null;
     var aloneSince = null, lastVoiceAt = 0, told = {};
-    var S = { status: 'idle', room: null, error: '', notice: '', participants: [], mic: false, cam: false, devices: { audioinput: [], videoinput: [] }, audioShare: false, hearMusic: true, lastAudio: null, musicBlocked: false, musicVolume: null, pendingShare: false, allowance: null, idlePrompt: null };
+    var S = { status: 'idle', room: null, error: '', notice: '', participants: [], mic: false, cam: false, devices: { audioinput: [], videoinput: [] }, audioShare: false, hearMusic: true, lastAudio: null, musicBlocked: false, musicVolume: null, pendingShare: false, allowance: null, idlePrompt: null, errorCode: '' };
 
     function emit() { var snap = state(); listeners.slice().forEach(function (fn) { try { fn(snap); } catch (e) { console.error(e); } }); }
     function set(patch) { Object.assign(S, patch); emit(); }
@@ -93,15 +95,28 @@
         var left = Math.max(1, Math.round((new Date(a.graceUntil).getTime() - Date.now()) / 60000));
         set({ notice: 'This campaign\'s Meeting time for the month is used up. The call ends in about ' + left + ' minute' + (left === 1 ? '' : 's') + (a.resetsOn ? '; it resets on ' + a.resetsOn : '') + '.' });
       }
-      if (!a.video && S.cam && adapter) {
-        try { await adapter.publishCamera(false); } catch (e) { /* the server takes the camera away anyway */ }
-        set({ cam: false });
-        if (!told.video) { told.video = true; set({ notice: 'The video time for this month is used up, so cameras are off. Voice continues.' }); }
+      if (adapter && adapter.setVideoAllowed) adapter.setVideoAllowed(a.video !== false);
+      if (!a.video && !told.video && (S.cam || !a.videoAllowedMinutes)) {
+        told.video = true;
+        if (S.cam && adapter) {
+          try { await adapter.publishCamera(false); } catch (e) { /* the server takes the camera away anyway */ }
+          set({ cam: false });
+        }
+        if (!S.notice) set({ notice: noVideoText(a) });
+      }
+      if (a.providerWarning && !told.provider) {
+        told.provider = true;
+        set({ notice: 'Meeting in the Fog is close to this month\'s limit. This call continues, but new calls may not start until the 1st.' });
       }
       if (!a.graceUntil && a.voiceLeftMinutes > 0 && a.voiceLeftMinutes <= 10 && !told.low) {
         told.low = true;
         set({ notice: 'About ' + minutesText(a.voiceLeftMinutes) + ' of Meeting time left this month for this campaign.' });
       }
+    }
+    function noVideoText(a) {
+      return a && a.videoAllowedMinutes > 0
+        ? 'Your video time for this month is used up, so cameras are off for you. Voice continues.'
+        : 'Your plan doesn\'t include video, so cameras are off for you. You hear everyone as usual.';
     }
     async function meterNow() {
       if (!S.room || !inCall() || !D().meterRoom) return;
@@ -140,13 +155,13 @@
       if (inCall() || S.status === 'joining') await teardown('idle');
       var my = ++joinSeq;
       var title = S.room && S.room.id === roomId && S.room.title ? S.room.title : 'Meeting in the Fog';
-      set({ status: 'joining', error: '', notice: '', pendingShare: false, musicBlocked: false, room: { id: roomId, title: title } });
+      set({ status: 'joining', error: '', errorCode: '', notice: '', pendingShare: false, musicBlocked: false, room: { id: roomId, title: title } });
       if (beforeJoin) { try { await beforeJoin(roomId); } catch (e) { /* another tab didn't answer: join anyway */ } }
       if (my !== joinSeq) return { ok: false };
       var tok = await D().joinRoom(roomId);
       if (my !== joinSeq) return { ok: false };
       if (!tok.ok) {
-        if (tok.code === 'allowance' || tok.code === 'capacity') { set({ status: 'error', room: null, error: tok.message }); return { ok: false, message: tok.message }; }
+        if (tok.code === 'allowance' || tok.code === 'capacity') { set({ status: 'error', room: null, error: tok.message, errorCode: tok.code }); return { ok: false, code: tok.code, message: tok.message }; }
         var unavailable = tok.code === 'not_configured';
         set({ status: unavailable ? 'unavailable' : 'error', room: null, error: unavailable ? 'Video meetings aren\'t set up on the server yet. The site owner needs to add the LiveKit settings.' : tok.message });
         return { ok: false, message: tok.message };
@@ -272,7 +287,7 @@
     async function toggleCam() {
       if (!adapter || !inCall()) return;
       if (!S.cam && S.allowance && S.allowance.video === false) {
-        set({ notice: S.allowance.videoLeftMinutes > 0 ? 'Video is off for this call.' : 'This campaign has no video time left this month (or its plan has none). Voice works as usual.' });
+        set({ notice: S.allowance.videoLeftMinutes > 0 ? 'Video is off for this call.' : noVideoText(S.allowance) });
         return;
       }
       try { set({ cam: !!(await adapter.publishCamera(!S.cam)), notice: '' }); refreshDevices(); }

@@ -5,8 +5,13 @@
  * in tests/db/rls.test.mjs); this file exists so the real interface code can be driven in a browser without a server.
  *
  * ?dmplan=warlord|dungeon-master|fogger-of-the-dragons  sets the campaign DM's plan (default dungeon-master)
- * ?bookpricing=1  the server without the binding prices (20261205130000_book_binding_prices.sql not applied)
+ * ?bookpricing=3  the server before the campaign-wide book (20261212150000_paddle_payments.sql not applied)
  * ?printready=on  a printing and shipping partner is connected (app_flags 'book_print_partner')
+ * The campaign book (20261212150000_paddle_payments.sql): one purchase per campaign for the whole group, priced by the
+ *   owner's plan (Free 2499, Adventurer 1999, Dungeon Master 1499, Guildmaster included; kept for good when archived on
+ *   Guildmaster). Older per-person copies (bookCopies) still let their owner read it.
+ * ?storage=<MB>   the signed-in person's picture storage used (default 12); the allowance follows their plan
+ *   (20261212140000_logbook_storage.sql: Free 200 MB, Adventurer 1 GB, Dungeon Master 3 GB, Guildmaster 6 GB)
  * Test hooks: __mock.markBookPaid() (an earlier campaign-wide purchase), __mock.setDmPlan(id),
  *   __mock.runScheduler() (the background job, also the next one-time questions), __mock.passTime(ms) (moves pending
  *   "next question" times earlier), __mock.oldStyleAsk(userKey) (turns an ask into the pre-20261206120000 shape),
@@ -19,7 +24,6 @@
   var q = new URLSearchParams(location.search);
   var I = global.__mockInternals;
   var DENIED = 'You don’t have permission to do that in this campaign.';
-  var PLAN_OK = ['dungeon-master', 'fogger-of-the-dragons'];
   var DAY = 86400000;
   var pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
@@ -55,12 +59,16 @@
 
   var S = function () { return I.S; };
   // The signed-in person's own plan follows the same map (?dmplan for the DM; everyone else Free unless set).
-  var PLAN_NAMES = { warlord: 'Warlord', 'dungeon-master': 'Dungeon Master', 'fogger-of-the-dragons': 'Fogger of the Dragons' };
+  var PLAN_NAMES = { warlord: 'Warlord', 'dungeon-master': 'Dungeon Master', 'fogger-of-the-dragons': 'Fogger of the Dragons', guildmaster: 'Guildmaster' };
   global.FogAccount.getPlan = function () { var id = (I.S && I.S.plans && I.S.plans[I.me]) || 'warlord'; return { id: id, name: PLAN_NAMES[id] || id, activeCampaigns: 1, maxPeople: 5 }; };
   function ownerPlan(cid) { var c = I.camp(cid); return (S().plans[c.ownerId]) || 'warlord'; }
-  function hasMemories(cid) { return PLAN_OK.indexOf(ownerPlan(cid)) >= 0; }
+  // The full Logbook on every plan since 20261212140000_logbook_storage.sql (pictures count toward storage instead).
+  function hasMemories(cid) { return !!I.camp(cid); }
   function copiesOf(cid, u) { return S().bookCopies.filter(function (k) { return k.campaignId === cid && k.user === u; }); }
-  function bookUnlocked(cid) { return !!S().bookPaid || ownerPlan(cid) === 'fogger-of-the-dragons' || copiesOf(cid, I.me).length > 0; }
+  var BOOK_PRICE = { book_free_owner: 2499, book_adventurer_owner: 1999, book_dm_owner: 1499 };
+  function bookKey(cid) { var p = ownerPlan(cid); return p === 'guildmaster' ? null : p === 'fogger-of-the-dragons' ? 'book_dm_owner' : p === 'dungeon-master' ? 'book_adventurer_owner' : 'book_free_owner'; }
+  function groupUnlocked(cid) { return !!S().bookPaid || ownerPlan(cid) === 'guildmaster'; }
+  function bookUnlocked(cid) { return groupUnlocked(cid) || copiesOf(cid, I.me).length > 0; }
   function activeMembers(cid) { return S().members.filter(function (m) { return m.c === cid; }).map(function (m) { return m.u; }); }
   function notify(cid, title, body, hash, skip, only) {
     (only ? [only] : activeMembers(cid)).forEach(function (u) { if (u !== skip) S().notifs.push({ id: I.uid(), user: u, title: title, body: body, link: 'campaign.html?c=' + cid + '#' + hash, at: new Date().toISOString(), delivered: false }); });
@@ -583,23 +591,26 @@
   data.featureAccess = function (cid) {
     if (!I.isMember(cid)) return I.no('Campaign not found.');
     var plan = ownerPlan(cid);
-    return I.ok({ access: { ownerPlan: plan, memories: hasMemories(cid), bookUnlocked: bookUnlocked(cid), bookIncludedByPlan: plan === 'fogger-of-the-dragons', bookPurchased: !!S().bookPaid, bookPurchasedBy: S().bookPaid ? nameOf(S().bookPaid.by) : null,
-      bookPricing: q.get('bookpricing') ? Number(q.get('bookpricing')) : 3, bookPrintReady: q.get('printready') === 'on' } });
+    var paid = S().bookPaid, k = bookKey(cid);
+    return I.ok({ access: { ownerPlan: plan, memories: hasMemories(cid), bookUnlocked: bookUnlocked(cid), bookIncludedByPlan: plan === 'guildmaster',
+      bookPurchased: !!(paid && !paid.forever), bookPurchasedBy: paid && !paid.forever ? nameOf(paid.by) : null, bookForever: !!(paid && paid.forever),
+      bookGroupUnlocked: groupUnlocked(cid), bookPriceKey: k, bookPriceCents: k ? BOOK_PRICE[k] : null,
+      bookPricing: q.get('bookpricing') ? Number(q.get('bookpricing')) : 4, bookPrintReady: q.get('printready') === 'on' } });
   };
-  // The binding (same rules as 20261205130000_book_binding_prices.sql: my_campaign_book, dismiss_campaign_book_offer,
-  // the archive trigger, create_order's 'campaign_book' branch and private.grant_campaign_book). Answers in the server's shape.
+  // The book (same rules as 20261212150000_paddle_payments.sql: my_campaign_book, dismiss_campaign_book_offer, the archive
+  // trigger, create_order's 'campaign_book' branch and private.unlock_campaign_book). Answers in the server's shape.
   data.myBookCopy = function (cid) {
     if (!I.isMember(cid)) return I.no('Campaign not found.');
     var c = I.camp(cid);
     var mine = copiesOf(cid, I.me);
-    var legacy = !!(S().bookPaid && S().bookPaid.by === I.me);
+    var legacy = !!(S().bookPaid && !S().bookPaid.forever && S().bookPaid.by === I.me);
     var off = S().bookOffers[cid + ':' + I.me] || {};
-    var has = mine.length > 0 || legacy;
+    var grp = groupUnlocked(cid);
     return I.ok({ data: {
-      has_copy: has, legacy_purchase: legacy, name: nameOf(I.me), archived: c.status === 'archived', dismissed: !!off.dismissedAt,
+      has_copy: grp || legacy || mine.length > 0, group_unlocked: grp, legacy_purchase: legacy, name: nameOf(I.me), archived: c.status === 'archived', dismissed: !!off.dismissedAt,
       copies: mine.map(function (k) { return { format: k.format, cover: k.cover, at: k.at, gift_from: k.by !== I.me ? nameOf(k.by) : null }; }),
-      offer_open: c.status === 'archived' && !off.dismissedAt && !has && hasMemories(cid),
-      others_without_copy: activeMembers(cid).filter(function (u) { return u !== I.me && !copiesOf(cid, u).length; }).length,
+      offer_open: c.status === 'archived' && !off.dismissedAt && !bookUnlocked(cid),
+      others_without_copy: 0,
     } });
   };
   data.dismissBookOffer = function (cid) {
@@ -610,14 +621,22 @@
     return I.ok();
   };
   function offerOnArchive(cid) {
+    var camp = I.camp(cid);
+    if (ownerPlan(cid) === 'guildmaster') {   // kept for good: a zero-price entitlement (provider 'plan')
+      if (!S().bookPaid) {
+        S().bookPaid = { by: camp.ownerId, at: new Date().toISOString(), forever: true, amount: 0 };
+        notify(cid, 'The campaign book is yours to keep', '“' + camp.name + '” ended while its Dungeon Master had the Guildmaster plan, so its book stays unlocked for everyone in the campaign, for good.', 'logbook/book');
+      }
+      return;
+    }
     var hasContent = S().memories.some(function (m) { return m.campaignId === cid && m.status === 'published' && m.visibility === 'players'; }) ||
       S().meetings.some(function (m) { return m.campaignId === cid && m.status === 'completed'; });
-    if (!hasMemories(cid) || !hasContent) return;
+    if (groupUnlocked(cid) || !hasContent) return;
     activeMembers(cid).forEach(function (u) {
       var key = cid + ':' + u;
-      if (S().bookOffers[key] || copiesOf(cid, u).length) return;   // once per person per campaign
+      if (S().bookOffers[key]) return;   // once per person per campaign
       S().bookOffers[key] = { notifiedAt: new Date().toISOString(), dismissedAt: null };
-      notify(cid, 'The campaign has ended: choose your binding', '“' + I.camp(cid).name + '” is complete. Bind its chronicle as a book: pick a cover, then a digital copy ($9.99) or a printed one ($34.99, digital included).', 'logbook/book', null, u);
+      notify(cid, 'The campaign has ended: keep its book', '“' + camp.name + '” is complete. One purchase unlocks its book for the whole group, for good: everyone reads it, the Dungeon Master keeps editing it, and each member gets a digital copy.', 'logbook/book', null, u);
     });
   }
   var baseArchive = I.store.archive;
@@ -625,34 +644,22 @@
     var was = I.camp(id) && I.camp(id).status;
     return baseArchive(id).then(function (r) { if (r.ok && was !== 'archived') { offerOnArchive(id); I.save(); } return r; });
   };
+  // What create_order + pay_order_demo do with the campaign book the Logbook sent to the demo checkout.
   global.__mock.completeBookCheckout = function (outcome) {
     var item = global.__demoCheckout && global.__demoCheckout.item;
     if (!item || item.type !== 'campaign_book') return { ok: false, message: 'Nothing was sent to the checkout.' };
-    var cid = item.ref, o = item.options || {};
+    var cid = item.ref;
     if (!I.isMember(cid)) return { ok: false, message: 'Only members of a campaign can buy its book.' };
-    if (!hasMemories(cid)) return { ok: false, message: 'The campaign book needs the Logbook (the DM’s plan must include it).' };
-    var fmt = o.format || 'digital', cover = o.cover || 'leather';
-    if (['digital', 'printed'].indexOf(fmt) < 0 || ['leather', 'cloth', 'parchment'].indexOf(cover) < 0) return { ok: false, message: 'Unknown book format or cover.' };
-    if (fmt === 'printed' && q.get('printready') !== 'on') return { ok: false, message: 'Printed copies aren’t available yet: no printing and shipping partner is connected.' };
-    var recips;
-    if (o.party) {
-      if (fmt !== 'digital') return { ok: false, message: 'Printed copies are ordered one per person.' };
-      recips = activeMembers(cid).filter(function (u) { return !copiesOf(cid, u).length; });
-      if (!recips.length) return { ok: false, message: 'Everyone in the campaign already has a copy.' };
-    } else {
-      if (copiesOf(cid, I.me).some(function (k) { return fmt === 'digital' || k.format === 'printed'; })) return { ok: false, message: 'You already have this copy of the book.' };
-      recips = [I.me];
-    }
-    var unit = fmt === 'printed' ? 3499 : 999;
-    var order = { id: I.uid(), buyer: I.me, campaignId: cid, total: unit * recips.length, unit: unit, quantity: recips.length, options: { format: fmt, cover: cover, party: !!o.party, recipients: recips }, status: 'pending' };
+    if (groupUnlocked(cid)) return { ok: false, message: 'The campaign book is already unlocked for everyone in this campaign.' };
+    var k = bookKey(cid);
+    if (!k) return { ok: false, message: 'The campaign book is included with this campaign’s plan.' };
+    var order = { id: I.uid(), buyer: I.me, campaignId: cid, total: BOOK_PRICE[k], unit: BOOK_PRICE[k], quantity: 1, status: 'pending' };
     S().bookOrders.push(order);
     if (outcome === 'decline') { order.status = 'declined'; I.save(); return { ok: true, order: I.clone(order) }; }
     order.status = 'paid';
-    recips.forEach(function (u) {
-      if (copiesOf(cid, u).some(function (k) { return k.format === fmt; })) return;
-      S().bookCopies.push({ campaignId: cid, user: u, format: fmt, cover: cover, by: I.me, at: new Date().toISOString() });
-      if (u !== I.me) notify(cid, nameOf(I.me) + ' gave you the campaign book', 'Your digital copy of “' + I.camp(cid).name + '” is ready in the Logbook.', 'logbook/book', null, u);
-    });
+    S().bookPaid = { by: I.me, at: new Date().toISOString(), amount: order.total };
+    history(cid, 'book_unlocked', nameOf(I.me) + ' bought the campaign book for everyone in the campaign.');
+    notify(cid, 'The campaign book is unlocked', nameOf(I.me) + ' bought it for the whole campaign. Everyone can read it in the Logbook.', 'logbook/book');
     I.save();
     return { ok: true, order: I.clone(order) };
   };
@@ -678,6 +685,13 @@
     var m = S().memories.find(function (x) { return x.id === id; });
     if (!m || !I.isOwner(m.campaignId)) return I.no('Only the Dungeon Master can delete memories.');
     S().memories = S().memories.filter(function (x) { return x.id !== id; }); I.save(); return I.ok();
+  };
+  var STORAGE_MB = { warlord: 200, 'dungeon-master': 1024, 'fogger-of-the-dragons': 3072, guildmaster: 6144 };
+  data.myStorage = function () {
+    var plan = S().plans[I.me] || 'warlord';
+    var titles = { warlord: 'Free', 'dungeon-master': 'Adventurer', 'fogger-of-the-dragons': 'Dungeon Master', guildmaster: 'Guildmaster' };
+    var MB = 1024 * 1024;
+    return Promise.resolve({ ok: true, used: Number(q.get('storage') || 12) * MB, allowed: (STORAGE_MB[plan] || 200) * MB, title: titles[plan] || 'Free', maxPicture: 3 * MB });
   };
   data.uploadMemoryImage = function (cid, vis) { return I.ok({ path: cid + '/' + (vis === 'players' ? 'players' : 'dm') + '/' + I.uid().replace(/[^A-Za-z0-9]/g, '') + '.jpg' }); };
   data.removeMemoryImage = function () { return I.ok(); };
@@ -764,8 +778,9 @@
   // (in the real system only the payment provider's signed webhook does: __mock.markBookPaid() plays that part).
   var payments = {
     enabled: function () { return q.get('pay') === 'on'; },
-    checkout: function (p, c) { global.__bought = { p: p, c: c || null }; return Promise.resolve({ ok: true, url: 'https://shop.lemonsqueezy.com/checkout/test' }); },
-    buy: function (p, c) { global.__bought = { p: p, c: c || null }; return Promise.resolve({ ok: true, url: 'https://shop.lemonsqueezy.com/checkout/test' }); },
+    checkout: function (p, c) { global.__bought = { p: p, c: c || null }; return Promise.resolve({ ok: true, transactionId: 'txn_test0000000000' }); },
+    buy: function (p, c, back) { global.__bought = { p: p, c: c || null, back: back || null }; return Promise.resolve({ ok: true, opened: true }); },
+    manage: function () { global.__managed = true; return Promise.resolve({ ok: true }); },
     // ?demopay=on: the owner switched demo payments on (Marketplace checkout with test cards)
     demo: function () { return Promise.resolve({ demoPayments: q.get('demopay') === 'on', testOwner: false }); },
     buyWithDemoCheckout: function (item, base) { global.__demoCheckout = { item: item, base: base }; return { ok: true }; },

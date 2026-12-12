@@ -9,7 +9,7 @@
  * FodPlates.portrait(cls)     → URL of the 4:5 class portrait ("Wizard", "fighter" …), or null for an unknown class
  * FodPlates.vignette(topic)   → URL of a small 1:1 painted still life for an empty state (topics below; unknown → campfire)
  * FodPlates.emptyArt(topic)   → the same as an <img class="fod-empty-art"> (decorative, alt=""; styled in dashboard-shared.css)
- * FodPlates.planEmblem(plan)  → URL of the 1:1 emblem of a plan (free, adventurer, dungeon-master, one-shot), or null
+ * FodPlates.planEmblem(plan)  → URL of the 1:1 emblem of a plan (free, adventurer, dungeon-master, guildmaster, one-shot), or null
  */
 (function (global) {
   'use strict';
@@ -36,7 +36,7 @@
     lantern: 'lantern',     // search with no results, bestiary, maps
     chest: 'chest',         // library, marketplace, cart, purchases
   };
-  var PLANS = ['free', 'adventurer', 'dungeon-master', 'one-shot'];
+  var PLANS = ['free', 'adventurer', 'dungeon-master', 'guildmaster', 'one-shot'];
   var CLASSES = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard'];
 
   function pick(list, id) {

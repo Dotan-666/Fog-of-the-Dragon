@@ -529,7 +529,10 @@
     if (res.error) return fail(res.error, 'Could not check this campaign\'s features.');
     var a = res.data || {};
     return { ok: true, access: { ownerPlan: a.owner_plan, memories: !!a.memories, bookUnlocked: !!a.book_unlocked, bookIncludedByPlan: !!a.book_included_by_plan, bookPurchased: !!a.book_purchased, bookPurchasedBy: a.book_purchased_by || null,
-      bookPricing: Number(a.book_pricing) || 1, bookPrintReady: !!a.book_print_ready } };
+      bookPricing: Number(a.book_pricing) || 1, bookPrintReady: !!a.book_print_ready,
+      // campaign-wide book (20261212150000_paddle_payments.sql): unlocked for everyone, kept for good, price for the owner's plan
+      bookGroupUnlocked: !!a.book_group_unlocked, bookForever: !!a.book_forever, bookPriceKey: a.book_price_key || null,
+      bookPriceCents: a.book_price_cents == null ? null : Number(a.book_price_cents) } };
   }
 
   async function listMemories(campaignId) {
@@ -578,16 +581,55 @@
     return new Blob([bytes], { type: 'image/jpeg' });
   }
 
+  // ---- Picture storage -------------------------------------------------------------------------------------------
+  // Pictures (Logbook, maps, covers, adventure images) count toward the campaign owner's storage: Free 200 MB, Adventurer
+  // 1 GB, Dungeon Master 3 GB, Guildmaster 6 GB. The upload policies in the database enforce it
+  // (migration 20261212140000_logbook_storage.sql); this only explains it before and after.
+  function sizeText(bytes) {
+    var n = Number(bytes) || 0;
+    if (n >= 1024 * 1024 * 1024) return (Math.round(n / (1024 * 1024 * 1024) * 10) / 10) + ' GB';
+    return Math.max(0, Math.round(n / (1024 * 1024))) + ' MB';
+  }
+  /** The signed-in person's storage: { ok, used, allowed, title, maxPicture } (ok:false when it can't be read). */
+  async function myStorage() {
+    var nr = notReady();
+    if (nr) return nr;
+    try {
+      var res = await sb().rpc('my_storage');
+      if (res.error || !res.data) return { ok: false, message: res.error ? res.error.message : '' };
+      return { ok: true, used: Number(res.data.used) || 0, allowed: Number(res.data.allowed) || 0, title: res.data.title || 'Free', maxPicture: Number(res.data.maxPicture) || 3145728 };
+    } catch (e) { return { ok: false, message: 'no connection' }; }
+  }
+  function storageFullMessage(st) {
+    return 'Your picture storage is full: ' + sizeText(st.used) + ' of ' + sizeText(st.allowed) + ' used on the ' + st.title +
+      ' plan. Text memories still work. Delete pictures you no longer need, or choose a larger plan for more room.';
+  }
+  /** Before an upload: refuse at once (with the numbers) when a picture can't fit. */
+  async function storageCheck() {
+    var st = await myStorage();
+    if (st.ok && st.used + st.maxPicture > st.allowed) return { ok: false, code: 'storage_full', message: storageFullMessage(st), storage: st };
+    return null;
+  }
+  /** After the database refused an upload: say why in words. */
+  async function uploadRefused(error, fallback) {
+    if (!/row-level security/i.test((error && error.message) || '')) return fail(error, fallback);
+    var st = await myStorage();
+    if (st.ok && st.used + st.maxPicture > st.allowed) return { ok: false, code: 'storage_full', message: storageFullMessage(st), storage: st };
+    return { ok: false, message: 'The picture couldn\'t be stored. Only the campaign\'s Dungeon Master can add pictures, and at most 200 a day per campaign.' };
+  }
+
   /** Resizes in the browser and stores in the private bucket: <campaign>/<players|dm>/<id>.jpg. Returns the path. */
   async function uploadMemoryImage(campaignId, visibility, file) {
     var nr = notReady();
     if (nr) return nr;
+    var full = await storageCheck();
+    if (full) return full;
     var dataUrl;
     try { dataUrl = await global.FogAccount.compressImage(file, 1400); } catch (e) { return { ok: false, message: e.message || 'That file is not a readable image.' }; }
     var id = (global.crypto && global.crypto.randomUUID ? global.crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
     var path = campaignId + '/' + (visibility === 'players' ? 'players' : 'dm') + '/' + id + '.jpg';
     var up = await sb().storage.from(MEMORY_BUCKET).upload(path, dataUrlToBlob(dataUrl), { contentType: 'image/jpeg', upsert: false });
-    if (up.error) return fail(up.error, 'Could not upload the image.');
+    if (up.error) return uploadRefused(up.error, 'Could not upload the image.');
     return { ok: true, path: path };
   }
 
@@ -737,6 +779,17 @@
     if (!r.ok) { if (r.code === 'not_configured') mediaStatusCache = { ok: true, configured: false, reason: 'not_configured' }; return r; }
     if (!r.data.token || !r.data.url) return { ok: false, code: 'error', message: 'The meeting service answered without a token.' };
     return { ok: true, token: r.data.token, url: r.data.url, expiresAt: r.data.expiresAt, room: r.data.room, allowance: r.data.allowance || null };
+  }
+  /** This campaign's Meeting time this month (its owner's voice, your own video) and whether new calls on its plan are
+   *  paused because Meeting in the Fog is busy: { ok, allowance: { voiceLeft, voiceAllowed, videoLeft, resetsOn,
+   *  providerBusy, providerWarning } } or { ok:false } when the server doesn't have it yet. Nothing is metered here. */
+  async function meetingAllowance(campaignId) {
+    var nr = notReady();
+    if (nr) return nr;
+    try {
+      var res = await sb().rpc('meeting_allowance', { p_campaign: campaignId });
+      return res.error || !res.data ? { ok: false, message: res.error ? res.error.message : '' } : { ok: true, allowance: res.data };
+    } catch (e) { return { ok: false, message: '' }; }
   }
   /** Meters the room now (the server asks LiveKit who is connected; at most every 20 s) and returns the campaign
    *  owner's Meeting time left: { voiceLeftMinutes, videoLeftMinutes, video, graceUntil, ended, resetsOn }. */
@@ -908,12 +961,14 @@
   async function uploadMapImage(campaignId, file) {
     var nr = notReady();
     if (nr) return nr;
+    var full = await storageCheck();
+    if (full) return full;
     var dataUrl;
     try { dataUrl = await global.FogAccount.compressImage(file, 2400); } catch (e) { return { ok: false, message: e.message || 'That file is not a readable image.' }; }
     var id = (global.crypto && global.crypto.randomUUID ? global.crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
     var path = campaignId + '/maps/' + id + '.jpg';
     var up = await sb().storage.from(MEMORY_BUCKET).upload(path, dataUrlToBlob(dataUrl), { contentType: 'image/jpeg', upsert: false });
-    if (up.error) return fail(up.error, 'Could not upload the map.');
+    if (up.error) return uploadRefused(up.error, 'Could not upload the map.');
     return { ok: true, path: path };
   }
   async function saveMap(campaignId, m, expectedVersion) {
@@ -966,8 +1021,9 @@
     listCampaignHomebrew: listCampaignHomebrew, shareHomebrew: shareHomebrew, unshareHomebrew: unshareHomebrew,
     featureAccess: featureAccess, listMemories: listMemories, saveMemory: saveMemory, deleteMemory: deleteMemory,
     uploadMemoryImage: uploadMemoryImage, removeMemoryImage: removeMemoryImage, memoryImageUrls: memoryImageUrls,
+    myStorage: myStorage, sizeText: sizeText,
     getBook: getBook, listHistory: listHistory, getBookDesign: getBookDesign, saveBookDesign: saveBookDesign, deleteBookDesign: deleteBookDesign,
-    getRooms: getRooms, getRoom: getRoom, openRoom: openRoom, closeRoom: closeRoom, joinRoom: joinRoom, meterRoom: meterRoom, leaveRoom: leaveRoom, leaveRoomOnUnload: leaveRoomOnUnload,
+    getRooms: getRooms, getRoom: getRoom, openRoom: openRoom, closeRoom: closeRoom, joinRoom: joinRoom, meterRoom: meterRoom, meetingAllowance: meetingAllowance, leaveRoom: leaveRoom, leaveRoomOnUnload: leaveRoomOnUnload,
     heartbeat: heartbeat, rememberSession: rememberSession, setRoomAudio: setRoomAudio, serverClockOffset: serverClockOffset, mediaStatus: mediaStatus, connectedNow: connectedNow,
     roomFromRow: roomFromRow,
     listSessions: listSessions, startSession: startSession, updateSession: updateSession, endSession: endSession, getSessionNotes: getSessionNotes, saveSessionNotes: saveSessionNotes, sessionFromRow: sessionFromRow,

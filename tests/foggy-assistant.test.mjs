@@ -85,7 +85,9 @@ test('the assistant function: access as the caller, server key, usage ledger, no
   const idx = code('supabase/functions/foggy-assistant/index.ts');
   assert.match(idx, /user\.rpc\('foggy_access'/);
   assert.match(idx, /cleanKey\(Deno\.env\.get\('GEMINI_API_KEY'\)\)/);
-  assert.match(idx, /from\('foggy_usage'\)\.insert/);
+  assert.match(idx, /reserveUsage\(admin, \{ account: uid, pool: 'text'/, 'the monthly text credits are reserved on the server before Gemini');
+  assert.match(idx, /settleUsage\(admin, hold\.key, credits\)/, 'then the real cost is charged');
+  assert.ok(!/foggy_usage/.test(idx), 'the old one-row-per-credit ledger is no longer written');
   assert.ok(!/from\('adventures'\)\.(update|insert|delete)|from\('homebrew'\)\.(update|insert)|save_campaign_combat/.test(idx), 'Foggy never writes adventures, homebrew or combat itself');
   assert.match(idx, /if \(isDm\)/, 'the logbook (DM notes) is read only for the DM');
   assert.ok(!/console\.(log|error)\([^)]*(message|prompt|result|key)\b/.test(idx));
@@ -121,7 +123,8 @@ test('listening: audio chunks are size-limited; only cue ids from the plan come 
   assert.equal(lis.parseListen(answer({ transcript: 'x', cueId: 'rickroll', confidence: 2 }), cues).cueId, '');
   const idx = code('supabase/functions/foggy-listen/index.ts');
   assert.ok(!/storage|insert\([^)]*transcript|console\.(log|error)\([^)]*(audio|transcript)/.test(idx), 'audio and transcripts are never stored or logged');
-  assert.match(idx, /tier !== 'foggie_plus'/, 'advanced plan only');
+  assert.match(idx, /pool: 'listen'/, 'listening is charged to the monthly listening credits (none on Free and Adventurer)');
+  assert.match(idx, /!access\.campaign/, 'only the campaign\'s DM');
 });
 
 test('listening: the adventure\'s names are sent as a spelling list; answers are short; no retired model as default', () => {
@@ -136,7 +139,8 @@ test('listening: the adventure\'s names are sent as a spelling list; answers are
   assert.match(withNames, /Names used in this adventure \(spell them like this\)\nBrindle Ford, Dace/);
   assert.doesNotMatch(J(lis.listenRequest('AAAA', v.cues, []).contents[0].parts[0].text), /Names used/, 'no names, no section');
   const idx = code('supabase/functions/foggy-listen/index.ts');
-  assert.match(idx, /v\.names\), 30_000, 256\)/, 'a 256-token answer is enough for an 8-second chunk');
+  assert.match(idx, /listenRequest\(v\.audio, v\.cues, v\.recent, v\.names\)/);
+  assert.match(idx, /callGemini\(key, MODEL, gem, 30_000, 256\)/, 'a 256-token answer is enough for an 8-second chunk');
   for (const f of ['foggy-listen', 'foggy-assistant', 'foggy-generate', 'character-guide-ai', 'marketplace-review']) {
     assert.doesNotMatch(code(`supabase/functions/${f}/index.ts`), /\|\| 'gemini-2\.5-flash-lite'/, f + ': gemini-2.5-flash-lite is closed to new keys');
   }
@@ -298,8 +302,7 @@ test('character action in the function: no draft saved, real token use charged, 
   assert.match(idx, /r\.action === 'character'\) gem = characterRequest\(history, r\.message\)/);
   assert.match(idx, /if \(r\.action === 'chat'\) for \(const a of/, 'only chat artifacts become drafts');
   assert.ok(!/r\.action === 'character'[^\n]*toDraft/.test(idx));
-  assert.match(idx, /usageOf\(g\.json\)/);
-  assert.match(idx, /from\('foggy_usage'\)\.insert\(Array\.from\(\{ length: credits \}/, 'one usage row per credit');
+  assert.match(idx, /actualCredits\(MODEL, gem, g\.json\)/, 'real token use is charged');
   assert.match(idx, /callGemini\(key, MODEL, gem, 60_000, maxOutputFor\(r\.action\)\)/);
   assert.equal(asst.maxOutputFor('character'), asst.CHARACTER_MAX_OUTPUT);
   assert.equal(asst.maxOutputFor('adventure'), 8192);
@@ -352,7 +355,8 @@ test('credits: priced from real token use; unknown models are charged high; chat
   assert.ok(asst.estimateInputTokens(big) < 50_000, 'the largest chat request stays bounded');
 });
 
-test('credits: worst case at full daily use stays under 30% of each paid plan (Gemini 2.5 Flash-Lite prices)', () => {
+test('credits: worst case at full monthly use stays under 30% of each plan\'s yearly-billed price (the owner\'s rule)', () => {
+  // Monthly pools (private.plan_limits): every credit used, plus the one request that may go over at the end of the month.
   const X = (n) => 'x'.repeat(n);
   const ctx = { campaign: X(1600), party: X(2000), logbook: X(6000), adventure: X(40000), workspace: X(30000) };
   const hist = (n, len) => Array.from({ length: n }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: X(len) }));
@@ -360,14 +364,13 @@ test('credits: worst case at full daily use stays under 30% of each paid plan (G
     [asst.characterRequest(hist(16, 6000), X(4000)), 'character'],
     [asst.chatRequest(hist(16, 16000), X(4000), ctx, Array.from({ length: 1600 }, (_, i) => 's' + i + ': ' + X(120))), 'chat'],
     [asst.adventureRequest('chapter', { how: 'rewrite', chapter: X(30000), instruction: X(2000) }, ctx, hist(6, 4000)), 'adventure'],
-  ].map(([b, a]) => asst.creditsFor(asst.costUsd('gemini-2.5-flash-lite', asst.estimateInputTokens(b), asst.maxOutputFor(a)))));
-  // Adventurer $3.99/month ($39.99/year), Dungeon Master $5.99/month ($59.99/year): use the cheaper yearly price.
-  for (const [tier, yearly] of [['foggie', 39.99], ['foggie_plus', 59.99]]) {
-    const month = (asst.dailyCredits(tier) + worst - 1) * asst.CREDIT_USD * 30; // the last call of a day may overshoot
-    assert.ok(month <= 0.3 * yearly / 12, tier + ': $' + month.toFixed(2) + ' per month');
+  ].map(([b, a]) => asst.creditsFor(asst.costUsd('gemini-3.5-flash-lite', asst.estimateInputTokens(b), asst.maxOutputFor(a)))));
+  // [text credits, listening credits, images, yearly price]; Nano Banana 2.1: US$0.0336 per picture.
+  for (const [plan, text, listen, images, yearly] of [['Adventurer', 1500, 0, 10, 69.99], ['Dungeon Master', 2500, 1200, 20, 149.99], ['Guildmaster', 6000, 2400, 40, 299.99]]) {
+    const month = (text + listen + worst) * asst.CREDIT_USD + images * 0.0336;
+    assert.ok(month <= 0.3 * yearly / 12, plan + ': US$' + month.toFixed(2) + ' per month of AI at most');
   }
-  assert.equal(asst.dailyCredits(null), 0);
-  assert.ok(asst.dailyCredits('foggie', true) < asst.dailyCredits('foggie'), 'demo plans (no revenue) get less');
-  assert.equal(asst.dailyCredits('foggie', false, { FOGGY_DAILY_CREDITS_FOGGIE: '25' }), 25);
-  assert.equal(asst.dailyCredits('foggie', false, { FOGGY_DAILY_CREDITS_FOGGIE: 'lots' }), 40);
+  // Free: 100 credits, no pictures, no listening: a few cents.
+  assert.ok((100 + worst) * asst.CREDIT_USD < 0.25);
 });
+

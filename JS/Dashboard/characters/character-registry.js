@@ -2,8 +2,8 @@
  * Character limit (server-side registry, migration 20261115120000_character_limit.sql).
  *
  * Characters live in this browser (character-store.js), but how many a user may have is decided by the database:
- * a new character needs a slot from register_character(), which refuses when the plan's limit is reached (Free: 3;
- * all plans now include unlimited characters). Deleting a character frees its slot.
+ * a new character needs a slot from register_character(), which refuses when the plan's limit is reached (approved
+ * 2026-12-11: Free 6, Adventurer 30, Dungeon Master 100, Guildmaster 300; the server decides). Deleting a character frees its slot.
  * The store refuses to save a NEW character that has no slot, so calling the store directly can't get around it either.
  *
  * FogCharacterRegistry.ready()       → Promise<usage>  loads the usage once (first visit registers existing characters)
@@ -20,7 +20,13 @@
   'use strict';
 
   var state = { usage: null, granted: {}, mode: 'unknown', error: null, loading: null };
-  var LIMIT_TEXT = 'You\'ve reached the Free plan\'s limit of 3 characters. Delete a character you no longer need, or upgrade to Adventurer or Dungeon Master for unlimited characters.';
+  var PLANS_TEXT = 'Free 6, Adventurer 30, Dungeon Master 100, Guildmaster 300';
+  /** The refusal, with the limit the server gave (it decides; this only words it). */
+  function limitText() {
+    var u = state && state.usage;
+    var n = u && u.limit != null ? u.limit : null;
+    return 'You\'ve reached your plan\'s limit of ' + (n != null ? n + ' ' : '') + 'characters. Delete a character you no longer need, or move to a plan with more (' + PLANS_TEXT + ').';
+  }
 
   function sb() { return global.FogSupabase && global.FogSupabase.client; }
   function signedIn() { return !!(global.FogAccount && global.FogAccount.getAccount && global.FogAccount.getAccount()); }
@@ -68,7 +74,7 @@
     if (res.error) {
       var limit = res.error.hint === 'character_limit' || /allows up to/.test(res.error.message || '');
       if (limit) await refresh();
-      return { ok: false, limitReached: limit, message: limit ? LIMIT_TEXT : 'The character could not be created: ' + res.error.message };
+      return { ok: false, limitReached: limit, message: limit ? limitText() : 'The character could not be created: ' + res.error.message };
     }
     apply(res.data);
     return { ok: true, usage: state.usage };
@@ -100,7 +106,7 @@
     atLimit: atLimit,
     mode: function () { return state.mode; },
     mayCreate: function (id) { return state.mode === 'unenforced' || !!state.granted[id]; },
-    blockMessage: function () { return atLimit() ? LIMIT_TEXT : 'This character has no slot on your account yet. Create it from the Characters page.'; },
-    LIMIT_TEXT: LIMIT_TEXT,
+    blockMessage: function () { return atLimit() ? limitText() : 'This character has no slot on your account yet. Create it from the Characters page.'; },
+    limitText: limitText, PLANS_TEXT: PLANS_TEXT,
   };
 })(window);

@@ -93,8 +93,10 @@
 
     /* Video cap: watch at most MAX_VIDEOS remote cameras, the person speaking (medium quality) and the
        most recent others (low). Only a new speaker changes the set, so pictures don't flicker in and out.
-       Fewer streams means less bandwidth for everyone and keeps Meeting inside the provider's free allowance. */
+       Fewer streams means less bandwidth for everyone and keeps Meeting inside the provider's free allowance.
+       Video is each person's own plan: without video time (setVideoAllowed(false)) no camera is watched at all. */
     var MAX_VIDEOS = 4;
+    var videoAllowed = true;
     var shown = [];
     var quality = {};
     function capVideo() {
@@ -109,7 +111,7 @@
         keep.splice(keep.indexOf(id), 1);
         keep.unshift(id);
       });
-      shown = keep.slice(0, MAX_VIDEOS);
+      shown = keep.slice(0, videoAllowed ? MAX_VIDEOS : 0);
       Object.keys(cams).forEach(function (id) {
         var c = cams[id];
         var want = shown.indexOf(id) >= 0;
@@ -124,6 +126,8 @@
 
     return {
       name: 'livekit',
+      /** false: this person's plan has no video time (left): stop receiving cameras (voice continues). */
+      setVideoAllowed: function (on) { on = on !== false; if (on === videoAllowed) return; videoAllowed = on; capVideo(); changed(); },
       load: function () { return loadLiveKit().then(function (x) { LK = x; return true; }); },
       connect: async function (url, token, ev) {
         if (!LK) await this.load();

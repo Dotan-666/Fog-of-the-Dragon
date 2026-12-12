@@ -4,6 +4,9 @@
 import { open, go, A, SHOTS, text } from './lib.mjs';
 const { browser, page, errors } = await open({ w: 1440, h: 900 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Clip That listens for the next 30 s after the press (D3); headless Chrome may refuse the microphone (the card goes
+// straight to typing) or keep waiting, so "Type instead" is pressed when the card is still listening.
+const typeInstead = async (p) => { if (await p.$('.ct-card [data-ct="type"]')) { await p.click('.ct-card [data-ct="type"]'); await new Promise((r) => setTimeout(r, 400)); } };
 const res = [];
 const check = (name, cond, extra = '') => res.push([cond ? 'PASS' : 'FAIL', name, cond ? '' : String(extra).slice(0, 300)]);
 const run = async (name, fn) => { try { await fn(); } catch (e) { check(name + ' (crashed)', false, e.stack || e.message); } };
@@ -286,9 +289,9 @@ await run('pop-out features (DM)', async () => {
   const { pop, errs } = await popOutFrom('dm');
   const P = 'Pop-out DM: ';
   const ctl = await pop.$$eval('#mf-controls [data-mf]', (xs) => xs.map((x) => x.getAttribute('data-mf')));
-  check(P + 'every call control is there (microphone, camera, devices, people, share music, volume, Clip That, Listen, close room, leave)', ['mic', 'cam', 'devices', 'people', 'share-music', 'music-volume', 'clip-that', 'listen', 'close-room', 'leave'].every((k) => ctl.includes(k)), ctl.join(','));
+  check(P + 'every call control is there (microphone, camera, devices, people, share music, volume, Clip That, close room, leave)', ['mic', 'cam', 'devices', 'people', 'share-music', 'music-volume', 'clip-that', 'close-room', 'leave'].every((k) => ctl.includes(k)), ctl.join(','));
   let reach = true;
-  for (const k of ['mic', 'cam', 'devices', 'people', 'clip-that', 'listen', 'close-room', 'leave']) reach = reach && await onTop(pop, `#mf-controls [data-mf="${k}"]`);
+  for (const k of ['mic', 'cam', 'devices', 'people', 'clip-that', 'close-room', 'leave']) reach = reach && await onTop(pop, `#mf-controls [data-mf="${k}"]`);
   check(P + 'each control can be clicked (nothing covers it)', reach);
   await pop.click('#mf-controls [data-mf="mic"]'); await sleep(200);
   const micOff = (await st(pop)).mic === false;
@@ -303,18 +306,13 @@ await run('pop-out features (DM)', async () => {
   await pop.click('#mf-controls [data-mf="people"]'); await sleep(200);
   check(P + 'people list', await pop.$eval('#mf-people', (e) => !e.hidden && /In the call \(1\)/.test(e.innerText)));
   await pop.keyboard.press('Escape'); await sleep(200);
-  // Listen (Clip That's speech to text) — in the call's controls, since the Clip That dock steps aside for the call
-  // (headless Chrome refuses the microphone: listening starts, then stops with the reason, exactly as in a normal tab)
-  await pop.click('#mf-controls [data-mf="listen"]');
-  const lOn = await pop.evaluate(() => window.FogSpeechCapture.wanted());
-  await sleep(800);
-  const lWhy = await pop.evaluate(() => window.FogSpeechCapture.wanted() || /microphone/i.test((document.querySelector('.cw-notices') || {}).innerText || ''));
-  check(P + 'Listen starts from the call (it was unreachable: the Clip That dock hides behind a call that can\'t be minimised), and says why when the microphone is refused', lOn && lWhy);
-  if (await pop.evaluate(() => window.FogSpeechCapture.wanted())) { await pop.click('#mf-controls [data-mf="listen"]'); await sleep(300); }
-  check(P + 'Listen is off again, and its button says so', !(await pop.evaluate(() => window.FogSpeechCapture.wanted())) && await pop.$eval('#mf-controls [data-mf="listen"]', (b) => b.getAttribute('aria-pressed') === 'false'));
+  // Clip That listens only after it is pressed (D3): no Listen switch, and the microphone is off until the press
+  check(P + 'no Listen switch in the call (Clip That listens only after it is pressed)', !(await pop.$('#mf-controls [data-mf="listen"]')));
+  check(P + 'the microphone isn\'t listening for Clip That before the press', !(await pop.evaluate(() => window.FogSpeechCapture && window.FogSpeechCapture.wanted())));
   // Clip That
   const mem0 = await pop.evaluate(() => (__mock.state().memories || []).length);
   await pop.click('#mf-controls [data-mf="clip-that"]'); await sleep(1200);
+  await typeInstead(pop);
   check(P + 'Clip That opens its card above the call', await onTop(pop, '.ct-card'));
   await pop.type('.ct-card textarea', 'The goblin king laughed.'); await sleep(100);
   const saveBtn = await pop.$$('.ct-card button');
@@ -392,7 +390,7 @@ await run('pop-out features (player)', async () => {
   const { pop, errs } = await popOutFrom('p1');
   const P = 'Pop-out player: ';
   const ctl = await pop.$$eval('#mf-controls [data-mf]', (xs) => xs.map((x) => x.getAttribute('data-mf')));
-  check(P + 'call controls (microphone, camera, devices, people, hear the DM\'s music, volume, Clip That, Listen, leave); no DM controls', ['mic', 'cam', 'devices', 'people', 'hear-music', 'music-volume', 'clip-that', 'listen', 'leave'].every((k) => ctl.includes(k)) && !ctl.includes('close-room') && !ctl.includes('share-music'), ctl.join(','));
+  check(P + 'call controls (microphone, camera, devices, people, hear the DM\'s music, volume, Clip That, leave); no DM controls, no Listen switch', ['mic', 'cam', 'devices', 'people', 'hear-music', 'music-volume', 'clip-that', 'leave'].every((k) => ctl.includes(k)) && !ctl.includes('close-room') && !ctl.includes('share-music') && !ctl.includes('listen'), ctl.join(','));
   check(P + 'tools bar: Combat, Music, Map (no Bestiary)', (await pop.$$eval('.mp-bar [data-mp]', (xs) => xs.map((x) => x.getAttribute('data-mp')).join(','))) === 'combat,music,map');
   check(P + 'Combat drawer: the public view of the running fight, read-only', await tool(pop, 'combat') && /Round/i.test(await text(pop, '#mp-panel-combat')) && !(await pop.$('#mp-panel-combat [data-mpc="next"]')) && !(await pop.$('#mp-panel-combat [data-mpc="dmg"]')));
   await closeTool(pop, 'combat');
@@ -400,13 +398,9 @@ await run('pop-out features (player)', async () => {
   await closeTool(pop, 'music');
   check(P + 'Map: "Open Map Page" opens the Map in the campaign tab', await tool(pop, 'map') && await opensSection(pop, '#mp-panel-map [data-mp-go]', 'map'));
   await closeTool(pop, 'map');
-  await pop.click('#mf-controls [data-mf="listen"]');
-  await sleep(800);
-  // A refused microphone can switch Listen off before the first read, so "started, or said why" passes either way.
-  check(P + 'Listen starts from the call (and says why when the microphone is refused)', await pop.evaluate(() => window.FogSpeechCapture.wanted() || /microphone/i.test((document.querySelector('.cw-notices') || {}).innerText || '')));
-  if (await pop.evaluate(() => window.FogSpeechCapture.wanted())) { await pop.click('#mf-controls [data-mf="listen"]'); await sleep(300); }
   const msgs0 = await pop.evaluate((A) => __mock.state().messages.filter((m) => (m.campaignId || m.campaign_id) === A).length, A);
   await pop.click('#mf-controls [data-mf="clip-that"]'); await sleep(1000);
+  await typeInstead(pop);
   await pop.type('.ct-card textarea', 'Pip found the hidden door.'); await sleep(100);
   for (const s of await pop.$$('.ct-card button')) if (/Send clip/.test(await s.evaluate((x) => x.textContent))) { await s.click(); break; }
   await sleep(900);

@@ -8,7 +8,7 @@ export const TOKEN_TTL_SECONDS = 15 * 60; // short-lived; the app asks for a new
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type Action = 'status' | 'join' | 'close' | 'meter';
-/** video: whether the campaign owner still has video time (no camera permission in the token otherwise). */
+/** video: whether this person's own plan still has video time (no camera permission in the token otherwise). */
 export interface Grant { roomId: string; campaignId: string; providerRoom: string; provider: string; title: string; role: 'dm' | 'player'; name: string; userId: string; video?: boolean; partyCap?: number }
 
 /** meter: with a roomId a participant asks for their room to be metered; without one only the scheduled job may ask. */
@@ -101,14 +101,30 @@ export function sameSecret(given: string, secret: string): boolean {
   return diff === 0;
 }
 
-/** What a participant's browser is told after a meter (no other campaign's data, no internals). */
-export function meterView(a: Record<string, unknown> | null) {
+/** The people whose own video time just ran out (public.meeting_meter_apply's blockVideo): only their camera is taken away. */
+export function blockedIdentities(a: Record<string, unknown> | null): string[] {
+  const list = a && Array.isArray(a.blockVideo) ? (a.blockVideo as unknown[]) : [];
+  return list.map((x) => String(x).toLowerCase()).filter((x) => UUID.test(x));
+}
+
+/**
+ * What a participant's browser is told after a meter (no other campaign's data, no internals). Voice: the campaign's
+ * time (paid by its owner). Video: this person's own time (userId picks them from the meter's people list; a join
+ * passes their own video fields in the pool).
+ */
+export function meterView(a: Record<string, unknown> | null, userId?: string) {
   const pool = (a && (a.pool as Record<string, unknown>)) || {};
   const n = (x: unknown) => (typeof x === 'number' ? x : Number(x) || 0);
+  const people = a && Array.isArray(a.people) ? (a.people as Record<string, unknown>[]) : null;
+  const me = people && userId ? people.find((p) => String(p.userId).toLowerCase() === userId.toLowerCase()) : null;
+  const videoLeft = me ? n(me.videoLeft) : n(pool.videoLeft);
+  const video = me ? me.video === true : !(a && a.videoBlocked) && videoLeft > 0;
   return {
-    voiceLeftMinutes: Math.floor(n(pool.voiceLeft) / 60), videoLeftMinutes: Math.floor(n(pool.videoLeft) / 60),
-    video: !(a && a.videoBlocked) && n(pool.videoLeft) > 0, graceUntil: (a && (a.graceUntil as string)) || null,
+    voiceLeftMinutes: Math.floor(n(pool.voiceLeft) / 60), videoLeftMinutes: Math.floor(videoLeft / 60),
+    videoAllowedMinutes: Math.floor(n(pool.videoAllowed) / 60),
+    video, graceUntil: (a && (a.graceUntil as string)) || null,
     ended: !!(a && Array.isArray(a.actions) && (a.actions.includes('end') || a.actions.includes('closed_empty') || a.actions.includes('not_open'))),
     resetsOn: (pool.resetsOn as string) || null,
+    providerWarning: !!(a && (a.providerWarning || pool.providerWarning)),
   };
 }
