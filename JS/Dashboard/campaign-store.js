@@ -257,9 +257,29 @@
     return { ok: true };
   }
 
+  // A campaign's pictures and maps (campaign-memories/<campaign>/players|dm|maps) are removed BEFORE the campaign, while
+  // the storage rules still know you are its DM; otherwise they would be left behind. Best effort: a failure here never
+  // stops the delete (deleted campaigns no longer count toward your storage either way).
+  async function removeCampaignFiles(id) {
+    var bucket = sb().storage.from('campaign-memories');
+    for (var i = 0; i < 3; i++) {
+      var folder = id + '/' + ['players', 'dm', 'maps'][i];
+      try {
+        for (var round = 0; round < 20; round++) {
+          var listed = await bucket.list(folder, { limit: 100 });
+          if (listed.error || !listed.data || !listed.data.length) break;
+          var rm = await bucket.remove(listed.data.map(function (f) { return folder + '/' + f.name; }));
+          if (rm.error) break;
+        }
+      } catch (e) { /* keep going: the campaign is deleted anyway */ }
+    }
+  }
+
   async function remove(id) {
     var nr = notReady();
     if (nr) return nr;
+    var own = await sb().from('campaigns').select('id').eq('id', id).eq('owner_id', me()).maybeSingle();
+    if (own.data) await removeCampaignFiles(id);
     var res = await sb().from('campaigns').delete().eq('id', id).eq('owner_id', me()).select('name');
     if (res.error) return fail(res.error, 'Could not delete the campaign.');
     if (!res.data.length) return { ok: false, message: 'Only the Dungeon Master can delete a campaign.' };
@@ -272,6 +292,8 @@
   async function removeAllOwned() {
     var nr = notReady();
     if (nr) return nr;
+    var owned = await sb().from('campaigns').select('id').eq('owner_id', me());
+    if (!owned.error && owned.data) for (var i = 0; i < owned.data.length; i++) await removeCampaignFiles(owned.data[i].id);
     var res = await sb().from('campaigns').delete().eq('owner_id', me()).select('id');
     if (res.error) return fail(res.error, 'Could not delete your campaigns.');
     var listed = await sb().storage.from(COVER_BUCKET).list(me());

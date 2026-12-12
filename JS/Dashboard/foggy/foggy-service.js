@@ -22,11 +22,20 @@
   var KIND_LABEL = { npc: 'NPC', location: 'Location', monster: 'Monster / encounter', item: 'Magic item', spell: 'Spell', handout: 'Handout', map: 'Map description', portrait: 'Portrait description', outline: 'Adventure outline', text: 'Text' };
   var ASSET_KINDS = ['npc', 'portrait', 'map', 'location', 'monster', 'item', 'spell', 'handout'];
   var TONES = [['', 'Any tone'], ['classic', 'Classic fantasy'], ['grim', 'Grim'], ['heroic', 'Heroic'], ['eerie', 'Eerie'], ['whimsical', 'Whimsical']];
-  // What each plan includes (from the pricing page; no new tiers).
+  // Foggie on each plan (private.foggy_access → tier). Every plan has Foggie; the monthly allowance decides how much.
   var TIERS = {
+    foggie_free: { name: 'Foggie', line: 'Free plan: 100 credits a month', plan: 'Free' },
     foggie: { name: 'Foggie', line: 'Campaign Writing Helper', plan: 'Adventurer' },
-    foggie_plus: { name: 'Foggie+', line: 'Advanced AI Assistant', plan: 'Dungeon Master' },
+    foggie_plus: { name: 'Foggie+', line: 'Advanced AI Assistant', plan: 'Dungeon Master and Guildmaster' },
   };
+  // Plan ids from the server (warlord, dungeon-master = Adventurer, fogger-of-the-dragons, guildmaster) or from this
+  // browser (free, adventurer, dungeon-master, guildmaster) → 0 Free … 3 Guildmaster.
+  function planRank(plan, local) {
+    var server = { warlord: 0, 'dungeon-master': 1, 'fogger-of-the-dragons': 2, guildmaster: 3 };
+    var site = { free: 0, adventurer: 1, 'dungeon-master': 2, guildmaster: 3 };
+    var r = (local ? site : server)[plan];
+    return r == null ? 0 : r;
+  }
 
   function sb() { return global.FogSupabase && global.FogSupabase.client; }
   function notSetUp(err) { return /function .* does not exist|Could not find the function|schema cache|relation .* does not exist|foggy_content/i.test((err && err.message) || ''); }
@@ -34,9 +43,9 @@
   /** The same rules as private.foggy_access, for when the database can't be asked (generation always off then). */
   function localAccess(campaignId, isCampaignDm) {
     var plan = (global.FogAccount && global.FogAccount.getPlan && global.FogAccount.getPlan() || {}).id || 'free';
-    var tier = plan === 'adventurer' ? 'foggie' : plan === 'dungeon-master' ? 'foggie_plus' : null;
-    var campaign = !!campaignId && plan === 'dungeon-master' && !!isCampaignDm;
-    return { plan: plan, tier: tier, enabled: false, dashboard: !!tier, campaign: campaign, canGenerate: false };
+    var rank = planRank(plan, true);
+    return { plan: plan, local: true, tier: rank === 0 ? 'foggie_free' : rank === 1 ? 'foggie' : 'foggie_plus', enabled: false, dashboard: true,
+      campaign: !!campaignId && !!isCampaignDm, images: rank >= 1, listen: rank >= 2, canGenerate: false };
   }
 
   async function access(campaignId, opts) {
@@ -71,7 +80,7 @@
     if (invalid) return { ok: false, code: 'bad_request', message: invalid };
     var a = accessInfo;
     if (!a) { var got = await access(request.campaignId); if (!got.ok) return { ok: false, code: 'error', message: got.message }; a = got.access; }
-    if (request.scope === 'campaign' ? !a.campaign : !a.dashboard) return { ok: false, code: 'plan', message: request.scope === 'campaign' ? 'Campaign Foggy is part of the Dungeon Master plan.' : 'Foggy is part of the Adventurer and Dungeon Master plans.' };
+    if (request.scope === 'campaign' ? !a.campaign : !a.dashboard) return { ok: false, code: 'plan', message: request.scope === 'campaign' ? 'Campaign Foggy is for the Dungeon Master of an active campaign.' : 'Foggie isn\'t available for this account.' };
     if (!a.canGenerate) return { ok: false, code: 'not_enabled', message: 'Foggy isn\'t switched on yet, so nothing was generated and nothing was sent anywhere.' };
     // Switched on: the Edge Function decides the rest (AI key present, daily cap) and writes the draft.
     var client = sb();
@@ -337,7 +346,7 @@
   }
 
   global.FogFoggy = {
-    KINDS: KINDS, KIND_LABEL: KIND_LABEL, ASSET_KINDS: ASSET_KINDS, TONES: TONES, TIERS: TIERS,
+    KINDS: KINDS, KIND_LABEL: KIND_LABEL, ASSET_KINDS: ASSET_KINDS, TONES: TONES, TIERS: TIERS, planRank: planRank,
     access: access, localAccess: localAccess, validate: validate, generate: generate,
     listDrafts: listDrafts, removeDraft: removeDraft, toAsset: toAsset, saveToAdventure: saveToAdventure,
     fromRow: fromRow, invoke: invoke, chat: chat, adventureStep: adventureStep, generateEntity: generateEntity, musicPlan: musicPlan, combatAdvice: combatAdvice, prepareSession: prepareSession, sessionRecap: sessionRecap,

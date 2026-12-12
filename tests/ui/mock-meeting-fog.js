@@ -86,19 +86,29 @@
     return I.ok();
   };
   data.mediaStatus = function () { return I.ok({ configured: q.get('media') === 'test' }); };
-  // Meeting time left for the campaign owner's plan. ?allow=novideo | low | ended picks the other states.
+  // Meeting time: voice is the campaign's (its owner's plan), video this person's own plan.
+  // ?allow= novideo (my plan has none) | videoout (my video runs out at the first meter) | low | ended | warn (95% of
+  // the provider's month) | busy (new calls paused by plan priority) | full (no new calls this month).
   function allowance() {
     var k = q.get('allow') || '';
     global.__fogMeters = global.__fogMeters || 0;
+    var out = k === 'novideo' || (k === 'videoout' && global.__fogMeters > 0);
     return {
       voiceLeftMinutes: k === 'low' ? 8 : k === 'ended' && global.__fogMeters ? 0 : 200,
-      videoLeftMinutes: k === 'novideo' ? 0 : 45,
-      video: k !== 'novideo',
+      videoLeftMinutes: out ? 0 : 45,
+      videoAllowedMinutes: k === 'novideo' ? 0 : 900,
+      video: !out,
       graceUntil: null,
       ended: k === 'ended' && global.__fogMeters > 0,
       resetsOn: '2027-01-01',
+      providerWarning: k === 'warn',
     };
   }
+  // Before Join: the campaign's time and whether new calls on its plan are paused (?allow=busy).
+  data.meetingAllowance = function () {
+    var k = q.get('allow') || '';
+    return I.ok({ allowance: { voiceAllowed: 50 * 3600, voiceLeft: k === 'used' ? 0 : k === 'low' ? 480 : 12000, videoLeft: 2700, resetsOn: '2027-01-01', providerBusy: k === 'busy', providerWarning: k === 'warn' } });
+  };
   data.meterRoom = function () { global.__fogMeters = (global.__fogMeters || 0) + 1; return I.ok({ allowance: allowance() }); };
   data.joinRoom = function (id) {
     var r = room(id);
@@ -106,6 +116,8 @@
     if (q.get('media') !== 'test') return { ok: false, code: 'not_configured', message: 'Video meetings aren’t set up on the server yet.' };
     if (!I.active(r.campaignId)) return I.no('This campaign is archived.', { code: 'not_open' });
     if (r.status !== 'open') return I.no('The room isn’t open.', { code: 'not_open' });
+    if (q.get('allow') === 'busy') return I.no('Meeting in the Fog is in high demand right now. During busy periods, calls are opened by plan priority, and this campaign\'s plan (Free) is paused for new calls. It opens again when demand drops or on the 1st. Higher plans get higher priority, but they aren\'t guaranteed.', { code: 'capacity' });
+    if (q.get('allow') === 'full') return I.no('Meeting in the Fog has nearly reached this month\'s limit, so no new calls can start. Calls already running continue. It opens again on the 1st.', { code: 'capacity' });
     var p = S().roomParts.find(function (x) { return x.roomId === id && x.userId === I.me; });
     if (p) { if (p.status === 'left') p.joins += 1; p.status = 'joined'; p.leftAt = null; p.lastSeenAt = now(); }
     else S().roomParts.push({ roomId: id, userId: I.me, role: roleIn(r.campaignId), status: 'joined', joinedAt: now(), leftAt: null, lastSeenAt: now(), joins: 1 });
@@ -140,6 +152,7 @@
       return {
         name: 'test',
         load: function () { return Promise.resolve(true); },
+        setVideoAllowed: function (on) { global.__fogVideoAllowed = on !== false; },
         connect: function (url, token, ev) { adapterEvents = ev; connected = true; global.__fogConnects = (global.__fogConnects || 0) + 1; global.__fogLastToken = token; ev.onState('connected'); return Promise.resolve(true); },
         disconnect: function () { if (!connected) return Promise.resolve(); connected = false; mic = false; cam = false; global.__fogTracksStopped = (global.__fogTracksStopped || 0) + 1; var ev = adapterEvents; adapterEvents = null; if (ev) ev.onState('disconnected', { reason: 'left' }); return Promise.resolve(); },
         publishMicrophone: function (on) { if (on && q.get('mic') === 'deny') { var e = new Error('Permission denied'); e.name = 'NotAllowedError'; return Promise.reject(e); } mic = !!on; global.__fogMicAsked = (global.__fogMicAsked || 0) + (on ? 1 : 0); if (adapterEvents) adapterEvents.onParticipants(); return Promise.resolve(mic); },

@@ -3932,6 +3932,16 @@
       "status": "approved"
     },
     {
+      "id": "plan-guildmaster",
+      "name": "Plan emblem: guildmaster",
+      "family": "A",
+      "ratio": "1:1",
+      "width": 480,
+      "target": "Assets/Pictures/plates/plan-guildmaster.webp",
+      "subject": "a brass guild signet seal pressed in dark red wax on an open charter, beside a small brass compass and a short stack of three leather-bound campaign ledgers. A small still life seen close, softly lit by one candle or flame, everything around it falling into deep shadow at the edges, no people",
+      "status": "approved"
+    },
+    {
       "id": "contact-hero",
       "name": "Contact hero",
       "family": "A",

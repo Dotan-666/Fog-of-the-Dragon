@@ -4,18 +4,21 @@
  * Setup (site owner, once):
  *   1. Gemini key as a server secret (never in the frontend or in Git):
  *        Supabase Dashboard → Edge Functions → Secrets → GEMINI_API_KEY      or   supabase secrets set GEMINI_API_KEY=...
- *      Optional: GEMINI_MODEL (default gemini-3.5-flash-lite), FOGGY_DAILY_FOGGIE (default 20), FOGGY_DAILY_FOGGIE_PLUS (default 60).
+ *      Optional: GEMINI_MODEL (default gemini-3.5-flash-lite). (FOGGY_DAILY_FOGGIE / _PLUS are no longer read.)
  *   2. supabase functions deploy foggy-generate
  *   3. The owner's switch, app_flags 'foggy', is turned on by migration 20261118120100_foggy_on.sql (turn it off in SQL to pause).
  * SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by the Edge runtime.
  *
- * Flow: verify the user → validate → access from the database AS THE CALLER (plan, switch, campaign ownership) → daily cap →
- * context (campaign / adventure the caller can read, through RLS) → Gemini → parseGenerated → insert with the service role.
+ * Flow: verify the user → validate → access from the database AS THE CALLER (switch, campaign ownership) → context
+ * (campaign / adventure the caller can read, through RLS) → reserve Foggie text credits (monthly pool, atomic) → Gemini →
+ * charge the real token cost → parseGenerated → insert with the service role.
  * The key and the prompt are never logged.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
-import { MAX_BODY_BYTES, validateRequest, decide, dailyLimit, geminiRequest, parseGenerated, type Access } from './core.ts';
+import { MAX_BODY_BYTES, validateRequest, decide, geminiRequest, parseGenerated, type Access } from './core.ts';
 import { callGemini, cleanKey } from '../_shared/gemini.ts';
+import { maxCredits, actualCredits } from '../_shared/ai-cost.ts';
+import { reserveUsage, settleUsage, refusal, leftOf } from '../_shared/usage.ts';
 
 const MODEL = (Deno.env.get('GEMINI_MODEL') || '').trim() || 'gemini-3.5-flash-lite';
 const CORS = {
@@ -26,7 +29,7 @@ const CORS = {
 function reply(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 }
-// A short burst guard per instance, on top of the daily cap kept in the database.
+// A short burst guard per instance, on top of the monthly allowance kept in the database.
 const recent = new Map<string, number[]>();
 function burstOk(uid: string) {
   const now = Date.now();
@@ -67,14 +70,7 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
   const admin = serviceKey ? createClient(Deno.env.get('SUPABASE_URL')!, serviceKey, { auth: { persistSession: false } }) : null;
 
-  let used = 0;
-  const limit = dailyLimit(access?.tier ?? null, Deno.env.toObject(), !!(access as { demo?: boolean } | null)?.demo);
-  if (admin && access?.canGenerate) {
-    const since = new Date(); since.setUTCHours(0, 0, 0, 0);
-    const c = await admin.from('foggy_content').select('id', { count: 'exact', head: true }).eq('owner_id', uid).gte('created_at', since.toISOString());
-    used = c.count || 0;
-  }
-  const d = decide(r, access, !!key && !!admin, used, limit);
+  const d = decide(r, access, !!key && !!admin);
   if (d.code !== 'generate') return reply(d.status, { error: d.message, code: d.code, generated: false });
   if (!burstOk(uid)) return reply(429, { error: 'Foggy is still thinking about your last requests. Try again in a minute.', code: 'busy', generated: false });
 
@@ -90,7 +86,12 @@ Deno.serve(async (req) => {
     context.adventureTitle = a.data.title;
   }
 
-  const g = await callGemini(key, MODEL, geminiRequest(r, context), 45_000, 4096);
+  const gem = geminiRequest(r, context);
+  const hold = await reserveUsage(admin!, { account: uid, pool: 'text', amount: maxCredits(MODEL, gem, 4096), source: 'foggy-generate:' + r.kind, campaignId: r.campaignId });
+  if (!hold) return reply(503, { error: 'Foggie couldn’t check your allowance. Try again in a moment.', code: 'error', generated: false });
+  if (!hold.ok) { const no = refusal('text', hold); return reply(no.status, { ...no.body, generated: false }); }
+  const g = await callGemini(key, MODEL, gem, 45_000, 4096);
+  const after = (await settleUsage(admin!, hold.key, g.ok ? actualCredits(MODEL, gem, g.json) : 1)) || hold;
   if (!g.ok) return reply(g.status === 429 ? 429 : 502, { error: g.message + ' Nothing was saved.', code: g.code, generated: false });
   const draft = parseGenerated(r.kind, g.json);
   if (!draft) {
@@ -105,5 +106,5 @@ Deno.serve(async (req) => {
     console.error('foggy-generate: insert failed', ins.error.code);
     return reply(500, { error: 'The draft was written but couldn’t be saved. Try again.', code: 'error', generated: false });
   }
-  return reply(200, { generated: true, draft: ins.data, remainingToday: Math.max(0, limit - used - 1) });
+  return reply(200, { generated: true, draft: ins.data, remainingToday: leftOf(after) ?? 0, resetsOn: after.resetsOn ?? null });
 });

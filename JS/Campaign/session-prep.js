@@ -99,7 +99,7 @@
         (ai ? '<div class="sp-summary"><h4>Foggy\'s summary</h4><p>' + esc(ai.summary) + '</p>' + (ai.suggestions.length ? '<h4>Suggestions</h4><ul>' + ai.suggestions.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '') +
           (ai.ignored ? '<p class="cw-muted cw-fine">Foggy mentioned ' + ai.ignored + ' thing' + (ai.ignored === 1 ? '' : 's') + ' that don\'t exist in your campaign; they were left out.</p>' : '') + '</div>' : '') +
         '<div class="cw-actions">' + (ai ? '' : '<button type="button" class="btn btn-primary btn-sm" data-sp="ask"' + (busy || foggyOk === false ? ' disabled' : '') + '>' + (busy === 'ask' ? 'Foggy is preparing…' : 'Ask Foggy+ for a plan') + '</button>') +
-        (foggyOk === false ? '<span class="cw-muted">Foggy\'s plan needs Foggy+ (Dungeon Master plan). The list below is the app\'s own and works without it.</span>' : '') + '</div></section>' +
+        (foggyOk === false ? '<span class="cw-muted">Foggie isn\'t available here right now. The list below is the app\'s own and works without it.</span>' : '') + '</div></section>' +
         (err ? '<p class="cw-banner is-warn" role="alert">' + esc(err) + '</p>' : '') +
         '<div class="cw-grid cw-grid-2"><section class="cw-card"><h3 class="cw-card-title">What\'s ready</h3>' + (groups || '<p class="cw-muted">Nothing found yet.</p>') + '</section>' +
         '<section class="cw-card"><h3 class="cw-card-title">Missing or worth preparing</h3>' + ((ai ? ai.missing : inv.missing).length ? '<ul class="sp-missing">' + (ai ? ai.missing : inv.missing).map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>' : '<p class="cw-muted">Nothing missing that the app can see.</p>') + '</section></div>' +

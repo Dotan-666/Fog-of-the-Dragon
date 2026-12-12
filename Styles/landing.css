@@ -335,12 +335,12 @@
 /* pricing: each plan has its own light */
 .lp .pricing-grid .pricing-card:nth-child(3) { --plan: var(--lp-mist); }
 .lp .pricing-grid .featured-card { --plan: var(--lp-ember-text); }
-.lp .pricing-grid .one-shot-card { --plan: var(--lp-brass); }
+.lp .pricing-grid .guild-card { --plan: var(--lp-brass); }
 .lp .pricing-card { position: relative; }
 .lp .pricing-card::before { content: ''; position: absolute; left: 22px; right: 22px; top: -1px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--plan, transparent), transparent); }
 .lp .pricing-card .plan-name { color: color-mix(in srgb, var(--plan, var(--lp-bone)) 35%, var(--lp-bone)); }
 .lp .pricing-grid .pricing-card:nth-child(3) .feature-group-title { color: var(--lp-mist); }
-.lp .pricing-grid .one-shot-card .feature-group-title { color: var(--lp-brass); }
+.lp .pricing-grid .guild-card .feature-group-title { color: var(--lp-brass); }
 .lp .badge-accent { color: var(--lp-brass); }
 
 /* steps: the numerals glow in turn when the list comes into view */

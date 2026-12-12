@@ -224,8 +224,16 @@ test('allowances: no camera in the token without video time; meter requests; the
   assert.equal(core.sameSecret('x'.repeat(30), 'y'.repeat(30)), false);
   assert.equal(core.sameSecret('short', 'short'), false, 'a short secret is never accepted');
   const view = core.meterView({ actions: ['grace'], pool: { voiceLeft: 125, videoLeft: 0, resetsOn: '2027-01-01' }, graceUntil: '2026-12-11T20:10:00Z', videoBlocked: true });
-  assert.deepEqual(view, { voiceLeftMinutes: 2, videoLeftMinutes: 0, video: false, graceUntil: '2026-12-11T20:10:00Z', ended: false, resetsOn: '2027-01-01' });
+  assert.deepEqual(view, { voiceLeftMinutes: 2, videoLeftMinutes: 0, videoAllowedMinutes: 0, video: false, graceUntil: '2026-12-11T20:10:00Z', ended: false, resetsOn: '2027-01-01', providerWarning: false });
   assert.equal(core.meterView({ actions: ['end'] }).ended, true);
+  // Video is each person's own: the meter's people list picks the caller; voice stays the campaign's
+  const out = { actions: [], pool: { voiceLeft: 6000, videoLeft: 54000, videoAllowed: 54000 }, providerWarning: true,
+    people: [{ userId: A, videoLeft: 0, video: false }, { userId: B, videoLeft: 1800, video: true }], blockVideo: [A, 'not-a-uuid'] };
+  assert.deepEqual([core.meterView(out, A).video, core.meterView(out, A).videoLeftMinutes, core.meterView(out, A).voiceLeftMinutes], [false, 0, 100]);
+  assert.deepEqual([core.meterView(out, B.toUpperCase()).video, core.meterView(out, B).videoLeftMinutes], [true, 30]);
+  assert.equal(core.meterView(out, A).providerWarning, true, '95% of the month: running calls are warned');
+  assert.deepEqual(core.blockedIdentities(out), [A], 'only whoever ran out loses the camera; nothing that isn’t a person');
+  assert.deepEqual(core.blockedIdentities(null), []);
 });
 
 test('the Edge Function meters from LiveKit (not the browser), checks the scheduled job\u2019s secret, and asks the database before acting', () => {
@@ -235,6 +243,10 @@ test('the Edge Function meters from LiveKit (not the browser), checks the schedu
   assert.match(idx, /sameSecret\(meterSecret, Deno\.env\.get\('MEETING_METER_SECRET'\)/);
   assert.match(idx, /from\('meeting_rooms'\)\.select\('id, provider_room, status'\)\.eq\('id', v\.roomId\)/, 'a participant can only meter a room Row Level Security lets them see');
   assert.match(idx, /canPublishSources: \[TrackSource\.MICROPHONE\]/, 'video used up: camera permission is taken away');
+  assert.match(idx, /const who = new Set\(blockedIdentities\(data[^)]*\)\);[\s\S]{0,260}if \(!who\.has\(String\(p\.identity\)\.toLowerCase\(\)\)\) continue;/, 'only from the people the database names');
+  assert.match(idx, /meterView\(out, u\.user\.id\)/, 'each person is told their own video time');
+  assert.match(idx, /high demand\|this month's limit/, 'capacity refusals reach the browser as code "capacity"');
+  assert.doesNotMatch(idx, /updateRoom|deleteRoom\([^)]*capacity|end.*capacity/i, 'capacity never ends a running call');
   assert.match(idx, /maxParticipants: grant\.partyCap/, 'the provider room is capped at the party size');
   assert.ok(!/console\.(log|error)\([^)]*(meterSecret|MEETING_METER_SECRET)/.test(idx), 'the meter secret is never logged');
 });

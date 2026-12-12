@@ -1,0 +1,11 @@
+/* Admin page (#admin). Uses the Billing page's cards, tables, pills and meters (billing.css); only what is new is here. */
+.admin-page .ad-alert-list { list-style: none; margin: 0.3rem 0 0; padding: 0; display: grid; gap: 0.45rem; }
+.admin-page .ad-alert { padding: 0.55rem 0.8rem; border-radius: var(--fod-radius-sm); border: 1px solid var(--fod-border); border-left-width: 4px; background: var(--fod-surface-2); }
+.admin-page .ad-alert.is-bad { border-left-color: var(--fod-accent); }
+.admin-page .ad-alert.is-warn { border-left-color: var(--bl-warn); }
+.admin-page .ad-alert.is-info { border-left-color: var(--bl-demo); }
+.admin-page .ad-h3 { margin: 1.1rem 0 0.4rem; font-size: 0.95rem; }
+.admin-page .ad-tiles { margin: 0.9rem 0 0.2rem; }
+.admin-page .ad-foot { margin-top: 0.4rem; }
+.admin-page .bl-table td, .admin-page .bl-table th { white-space: nowrap; }
+.admin-page .bl-table td:last-child { white-space: normal; min-width: 11rem; }

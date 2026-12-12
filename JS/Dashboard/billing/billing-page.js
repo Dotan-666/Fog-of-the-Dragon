@@ -3,7 +3,9 @@
  *
  * Two clearly separate things on one page:
  *   1. YOUR ACCOUNT — real: your plan as the database knows it (FogAccount, from account_plans), whether payments are
- *      switched on, and the provider's customer portal when Lemon Squeezy has sent one. Nothing invented.
+ *      switched on, "Manage subscription" (Paddle's customer portal, through FogPayments.manage), and YOUR ALLOWANCES:
+ *      this month's use of each pool as the server counts it (my_entitlements, my_storage, my_meeting_time). Nothing
+ *      invented: without those server functions the card shows the plan's limits only and says so.
  *   2. DEMO — only when FOG_DEMO_BILLING=true (config.demoBilling): sample data from FogMockLemonSqueezy so the billing
  *      screens can be designed and tested before a real store is connected. Every demo block is labelled, uses
  *      example.com customers and "(demo)" names, and the "try it" buttons only change this page's sample data.
@@ -45,7 +47,9 @@
     },
   };
 
-  var PLAN_NAMES = { free: 'Free', adventurer: 'Adventurer', 'dungeon-master': 'Dungeon Master', warlord: 'Free', 'fogger-of-the-dragons': 'Dungeon Master' };
+  // The website's plan ids (FogAccount) and the database's (account_plans, demo_set_plan) name the tiers differently.
+  var SITE_NAMES = { free: 'Free', adventurer: 'Adventurer', 'dungeon-master': 'Dungeon Master', guildmaster: 'Guildmaster' };
+  var DB_NAMES = { warlord: 'Free', 'dungeon-master': 'Adventurer', 'fogger-of-the-dragons': 'Dungeon Master', guildmaster: 'Guildmaster' };
 
   function statusPill(status, text) {
     var tone = { active: 'ok', paid: 'ok', on_trial: 'ok', cancelled: 'warn', past_due: 'bad', unpaid: 'bad', failed: 'bad', pending: 'warn', refunded: 'muted', expired: 'muted', partial_refund: 'muted' }[status] || 'muted';
@@ -58,35 +62,80 @@
     var plan = global.FogAccount.getPlan ? global.FogAccount.getPlan() : null;
     var info = global.FogAccount.getPlanInfo ? global.FogAccount.getPlanInfo() : null;
     var payments = !!(global.FogPayments && global.FogPayments.enabled && global.FogPayments.enabled());
-    var planName = plan ? (PLAN_NAMES[plan.id] || plan.name) : 'Warlord (free)';
+    var planName = plan ? (SITE_NAMES[plan.id] || plan.name) : 'Free';
     var rows = '<dl class="bl-facts"><div><dt>Plan</dt><dd><strong id="bl-real-plan">' + esc(planName) + '</strong></dd></div>' +
       (info ? '<div><dt>Status</dt><dd>' + esc(info.status) + '</dd></div><div><dt>' + (info.status === 'active' ? 'Renews or ends' : 'Paid until') + '</dt><dd>' + day(info.periodEnd) + '</dd></div>' : '') +
-      '<div><dt>Payments</dt><dd>' + (payments ? 'Switched on (Lemon Squeezy)' : t && t.demoPayments ? 'Demo payments (simulated with test cards; no money moves)' : 'Not set up yet: no payment can be taken') + '</dd></div></dl>';
-    var actions = '<div class="bl-actions">' + (info && info.portalUrl ? '<a class="btn btn-secondary btn-sm" href="' + esc(info.portalUrl) + '" target="_blank" rel="noopener">Manage subscription (Lemon Squeezy)</a>' : '') +
+      '<div><dt>Payments</dt><dd>' + (payments ? 'Switched on (Paddle)' : t && t.demoPayments ? 'Demo payments (simulated with test cards; no money moves)' : 'Not set up yet: no payment can be taken') + '</dd></div></dl>';
+    var paid = !!(info && plan && plan.id !== 'free' && !(t && t.planProvider === 'demo'));
+    var actions = '<div class="bl-actions">' + (paid && payments ? '<button type="button" class="btn btn-secondary btn-sm" data-bl-manage>Manage subscription</button>'
+        : paid && info.portalUrl ? '<a class="btn btn-secondary btn-sm" href="' + esc(info.portalUrl) + '" target="_blank" rel="noopener">Manage subscription</a>' : '') +
       '<button type="button" class="btn btn-primary btn-sm" data-bl-go="#upgrade">See the plans</button><button type="button" class="btn btn-secondary btn-sm" data-bl-go="#marketplace/orders">Order history</button></div>';
     return '<section class="bl-card bl-real" aria-labelledby="bl-real-h"><h2 class="bl-h" id="bl-real-h">Your account</h2>' +
-      '<p class="bl-muted">This is real: your plan as our server records it. Purchases you make for a campaign (like its book) are shown in that campaign\'s Logbook.</p>' + rows + actions + '</section>';
+      '<p class="bl-muted">This is real: your plan as our server records it. Purchases you make for a campaign (like its book) are shown in that campaign\'s Logbook.</p>' + rows + actions +
+      '<p class="bl-sim-note" id="bl-manage-note" role="status" aria-live="polite"></p></section>';
   }
 
-  // What each existing plan includes, as the app enforces it (no new tiers; prices unchanged).
+  // ---- Your allowances: this month's use, as the server counts it ----
+  function num(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function hours(sec) { var h = (sec || 0) / 3600; return (h >= 10 || h === Math.round(h) ? Math.round(h) : h.toFixed(1)) + ' h'; }
+  function bytes(b) { var mb = (b || 0) / 1048576; return mb >= 1024 ? (mb / 1024).toFixed(mb >= 10240 ? 0 : 1) + ' GB' : Math.round(mb) + ' MB'; }
+  function meter(label, used, allowed, fmt, note) {
+    if (!allowed) return '<div class="bl-allow-row is-none"><span class="bl-allow-l">' + esc(label) + '</span><span class="bl-allow-v">Not in your plan</span></div>';
+    var pct = Math.max(0, Math.min(100, Math.round((used || 0) / allowed * 100)));
+    return '<div class="bl-allow-row' + (pct >= 100 ? ' is-out' : pct >= 85 ? ' is-near' : '') + '"><span class="bl-allow-l">' + esc(label) + '</span>' +
+      '<span class="bl-allow-v">' + esc(fmt(used)) + ' of ' + esc(fmt(allowed)) + '</span>' +
+      '<div class="bl-allow-bar" role="meter" aria-label="' + esc(label) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' +
+      (note ? '<span class="bl-allow-note">' + esc(note) + '</span>' : '') + '</div>';
+  }
+  function allowances(a) {
+    var plan = global.FogAccount.getPlan ? global.FogAccount.getPlan() : null;
+    var lim = a && a.ent && a.ent.limits;
+    var run = lim ? lim.campaignsRun : plan && plan.activeCampaigns, party = lim ? lim.partySize : plan && plan.maxPeople;
+    var joined = lim ? lim.campaignsJoined : plan && plan.campaignsJoined, chars = lim ? lim.characters : plan && plan.characters;
+    var facts = '<dl class="bl-facts"><div><dt>Campaigns you run</dt><dd>up to ' + esc(run) + '</dd></div><div><dt>People per campaign</dt><dd>up to ' + esc(party) + ' (incl. you)</dd></div>' +
+      '<div><dt>Campaigns you can join</dt><dd>up to ' + esc(joined) + '</dd></div><div><dt>Characters</dt><dd>up to ' + esc(chars) + '</dd></div></dl>';
+    var body;
+    if (!a) body = '<p class="bl-muted">Checking this month\'s use…</p>';
+    else if (!a.ent) body = '<p class="bl-muted">This month\'s use will appear here once the server has been updated. The limits above are your plan\'s.</p>';
+    else {
+      var p = a.ent.pools || {}, t = p.text || {}, im = p.image || {}, li = p.listen || {};
+      var m = a.meet, st = a.storage;
+      body = '<div class="bl-allow">' +
+        meter('Foggie credits', t.monthlyUsed, t.monthly, num, t.daily ? 'Today: ' + num(t.dailyUsed) + ' of ' + num(t.daily) + ' (a daily cap keeps the month from running out at once)' : '') +
+        meter('Foggie pictures', im.monthlyUsed, im.monthly, num) +
+        meter('Foggie listening', li.monthlyUsed, li.monthly, num, li.monthly ? 'Credits: about ' + (li.monthly / 667).toFixed(1) + ' h of listening a month' : '') +
+        (m ? meter('Meeting voice', m.voiceUsed, m.voiceAllowed, hours, 'Shared by the campaigns you run; every person in the call counts, video included.') +
+             meter('Meeting video', m.videoUsed, m.videoAllowed, hours, m.videoAllowed ? 'Your own: in any campaign you join.' : '') : '') +
+        (st ? meter('Picture storage', st.used, st.allowed, bytes, 'Logbook pictures, maps and covers of the campaigns you run. Text is never limited.') : '') +
+        '</div>';
+    }
+    var resets = a && a.ent && a.ent.resetsOn;
+    return '<section class="bl-card" aria-labelledby="bl-al-h"><h2 class="bl-h" id="bl-al-h">Your allowances</h2>' +
+      '<p class="bl-muted">' + (resets ? 'This month so far. Monthly allowances reset on ' + esc(day(resets)) + '.' : 'Your plan\'s limits; monthly allowances reset on the 1st.') + ' Players in your campaigns use your Meeting voice and storage, never your Foggie credits.</p>' +
+      facts + body + '</section>';
+  }
+
+  // What each plan includes, as the server enforces it (private.plan_limits; approved 2026-12-11).
   var TIER_ROWS = [
-    ['Characters', 'Unlimited', 'Unlimited', 'Unlimited'],
-    ['Active campaigns you run', '2', '5', 'Unlimited'],
-    ['People per campaign', '5', '10', 'Unlimited'],
-    ['Voice (audio)', 'Unlimited', 'Unlimited', 'Unlimited'],
-    ['Video quality', 'Basic', 'Extended', 'Full HD'],
-    ['Logbook', 'Manual quotes', 'AI-assisted chapters', 'Full auto + print-ready PDF'],
-    ['Homebrew creation', '—', '✓', '✓'],
-    ['Foggy AI assistant', '—', 'Dashboard only', 'Full (Dashboard + Campaign)'],
-    ['Content sharing', '—', '—', "Party gets DM's content"],
+    ['Campaigns you run', '2', '4', '8', '20'],
+    ['People per campaign', '6', '7', '8', '10'],
+    ['Campaigns you can join', '3', '6', '10', '20'],
+    ['Characters', '6', '30', '100', '300'],
+    ['Meeting voice / month', '5 h', '30 h', '50 h', '100 h'],
+    ['Meeting video / month', '—', '—', '15 h', '30 h'],
+    ['Foggie credits / month', '100', '1,500', '2,500', '6,000'],
+    ['Foggie pictures / month', '—', '10', '20', '40'],
+    ['Foggie listening', '—', '—', '≈ 1.8 h', '≈ 3.6 h'],
+    ['Picture storage', '200 MB', '1 GB', '3 GB', '6 GB'],
+    ['Combat', 'Manual', '+ Foggie Assist', '+ Full Auto', '+ Full Auto'],
   ];
   function tierSimulator(t) {
     if (!t || !t.testOwner) return '';
-    var names = [['free', 'Free'], ['adventurer', 'Adventurer'], ['dungeon-master', 'Dungeon Master']];
+    var names = [['warlord', 'Free'], ['dungeon-master', 'Adventurer'], ['fogger-of-the-dragons', 'Dungeon Master'], ['guildmaster', 'Guildmaster']];
     var real = t.planProvider && t.planProvider !== 'demo';
     return '<section class="bl-card bl-demo" id="bl-tiers" aria-labelledby="bl-ti-h"><h2 class="bl-h" id="bl-ti-h">Test tiers ' + demoTag() + '</h2>' +
       '<p class="bl-muted">You are a configured test owner. Switching sets your plan in the real plan table, labelled "demo", so every limit and server check behaves exactly as for a subscriber. Nobody else can do this' + (t.demoPayments ? '' : ', and it only works while demo payments are switched on') + '.</p>' +
-      (t.planProvider === 'demo' ? '<p class="bl-demo-active" role="status"><strong>Demo tier active:</strong> ' + esc(PLAN_NAMES[t.plan] || t.plan) + '. Switch back to Free to end it.</p>' : '') +
+      (t.planProvider === 'demo' ? '<p class="bl-demo-active" role="status"><strong>Demo tier active:</strong> ' + esc(DB_NAMES[t.plan] || t.plan) + '. Switch back to Free to end it.</p>' : '') +
       (real ? '<p class="bl-muted">You have a real paid plan, so the simulator is off.</p>' : '<div class="bl-actions" role="group" aria-label="Switch plan">' + names.map(function (n) { return '<button type="button" class="btn btn-sm ' + (t.plan === n[0] ? 'btn-primary' : 'btn-secondary') + '" data-bl-tier="' + n[0] + '"' + (t.demoPayments ? '' : ' disabled') + ' aria-pressed="' + (t.plan === n[0]) + '">' + esc(n[1]) + '</button>'; }).join('') + '</div>') +
       '<div class="bl-table-wrap"><table class="bl-table bl-tier-table"><thead><tr><th scope="col">Feature</th>' + names.map(function (n) { return '<th scope="col"' + (t.plan === n[0] ? ' class="is-current"' : '') + '>' + esc(n[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       TIER_ROWS.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '</th>' + r.slice(1).map(function (c, i) { return '<td' + (t.plan === names[i][0] ? ' class="is-current"' : '') + '>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
@@ -127,8 +176,7 @@
       }), 'No payments yet.') + '</section>' +
       '<section class="bl-card bl-demo bl-try" aria-labelledby="bl-dt-h"><h2 class="bl-h" id="bl-dt-h">Try the flows ' + demoTag() + '</h2>' +
       '<p class="bl-muted">These buttons change the sample data on this page only (it resets when you reload). They do not open a checkout, call our server, or change your plan.</p>' +
-      '<div class="bl-actions"><button type="button" class="btn btn-secondary btn-sm" data-bl-sim="one_shot">Demo: buy a One-Shot</button>' +
-      '<button type="button" class="btn btn-secondary btn-sm" data-bl-sim="campaign_book">Demo: buy a campaign book</button>' +
+      '<div class="bl-actions"><button type="button" class="btn btn-secondary btn-sm" data-bl-sim="campaign_book">Demo: buy a campaign book</button>' +
       '<button type="button" class="btn btn-secondary btn-sm" data-bl-sim="failed_payment">Demo: a failed payment</button>' +
       '<button type="button" class="btn btn-secondary btn-sm" data-bl-sim="refund">Demo: refund the last order</button>' +
       '<button type="button" class="btn btn-secondary btn-sm" data-bl-sim="cancel">Demo: cancel the subscription</button></div>' +
@@ -183,18 +231,27 @@
       if (revenue) {
         head.textContent = 'Sales, subscriptions and payments across the store.';
         if (!demoOn || !FogBillingProviders.isOwner()) {
-          body.innerHTML = '<section class="bl-card"><h2 class="bl-h">Not available</h2><p>The Revenue view is only for the site owner, and only with demo billing switched on. Real revenue needs the Lemon Squeezy connection, which isn\'t set up yet.</p><button type="button" class="btn btn-secondary btn-sm" data-bl-go="#billing">Back to Billing</button></section>';
+          body.innerHTML = '<section class="bl-card"><h2 class="bl-h">Not available</h2><p>The Revenue view is only for the site owner, and only with demo billing switched on. Real revenue needs the payment provider (Paddle) connection, which isn\'t set up yet.</p><button type="button" class="btn btn-secondary btn-sm" data-bl-go="#billing">Back to Billing</button></section>';
           return;
         }
         body.innerHTML = revenueView(FogBillingProviders.getDemo());
         return;
       }
       head.textContent = 'Your plan and payments.';
-      body.innerHTML = realAccount(tierInfo) + tierSimulator(tierInfo) + (demoOn ? demoCustomerView(FogBillingProviders.getDemo())
+      body.innerHTML = realAccount(tierInfo) + allowances(allow) + tierSimulator(tierInfo) + (demoOn ? demoCustomerView(FogBillingProviders.getDemo())
         : '<section class="bl-card"><h2 class="bl-h">Payment history</h2><p class="bl-muted">Your invoices and receipts will appear here once payments are connected. Until then there is nothing to show (and nothing has been charged).</p></section>');
     }
 
     var tierInfo = null;
+    var allow = null;   // { ent, storage, meet } once loaded; ent null when the server hasn't got my_entitlements yet
+    async function loadAllowances() {
+      var client = global.FogSupabase && global.FogSupabase.client;
+      if (!client || typeof client.rpc !== 'function') { allow = { ent: null }; if (!revenue) draw(); return; }
+      var call = function (fn) { return client.rpc(fn).then(function (r) { return r.error ? null : r.data; }, function () { return null; }); };
+      var got = await Promise.all([call('my_entitlements'), call('my_storage'), call('my_meeting_time')]);
+      allow = { ent: got[0], storage: got[1], meet: got[2] };
+      if (!revenue) draw();
+    }
     async function loadTiers() {
       var client = global.FogSupabase && global.FogSupabase.client;
       if (!client || typeof client.rpc !== 'function') return;
@@ -205,14 +262,19 @@
     }
     async function switchTier(plan) {
       var r = await global.FogSupabase.client.rpc('demo_set_plan', { p_plan: plan });
-      var msg = r.error ? r.error.message : 'Your plan is now ' + (PLAN_NAMES[r.data] || r.data) + ' (demo).';
+      var msg = r.error ? r.error.message : 'Your plan is now ' + (DB_NAMES[r.data] || r.data) + ' (demo).';
       if (!r.error && global.FogAccount.refreshPlan) await global.FogAccount.refreshPlan();
       await loadTiers();
+      loadAllowances();
       var n = container.querySelector('#bl-tier-note');
       if (n) n.textContent = msg;
     }
 
     function onClick(e) {
+      if (e.target.closest('[data-bl-manage]')) {
+        global.FogPayments.manage().then(function (r) { var n = container.querySelector('#bl-manage-note'); if (n && !r.ok) n.textContent = r.message; });
+        return;
+      }
       var tier = e.target.closest('[data-bl-tier]');
       if (tier) { switchTier(tier.getAttribute('data-bl-tier')); return; }
       var go = e.target.closest('[data-bl-go]');
@@ -236,6 +298,7 @@
     global.addEventListener('fog:account', onPlan);
     draw();
     loadTiers();
+    if (!revenue) loadAllowances();
     return function cleanup() { container.removeEventListener('click', onClick); global.removeEventListener('fog:account', onPlan); };
   }
 

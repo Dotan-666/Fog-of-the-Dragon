@@ -47,16 +47,7 @@ export function validateRequest(body: unknown): { ok: true; request: FoggyReques
   return { ok: true, request: { kind: b.kind as Kind, scope: b.scope, campaignId: b.scope === 'campaign' ? campaignId : null, adventureId, prompt, options: { tone, level } } };
 }
 
-/** Daily fair-use cap per tier (not a price or a tier: a cost guard). Overridable with FOGGY_DAILY_FOGGIE / FOGGY_DAILY_FOGGIE_PLUS. */
-/** Daily quick drafts. Plans from the demo checkout (demo = true) get lower limits: they spend real Gemini credit. */
-export function dailyLimit(tier: string | null, env: Record<string, string | undefined> = {}, demo = false): number {
-  const n = (v: string | undefined, d: number) => { const x = Number(v); return Number.isInteger(x) && x >= 0 && x <= 10000 ? x : d; };
-  if (demo && tier === 'foggie_plus') return n(env.FOGGY_DAILY_DEMO_PLUS, 20);
-  if (demo && tier === 'foggie') return n(env.FOGGY_DAILY_DEMO, 10);
-  if (tier === 'foggie_plus') return n(env.FOGGY_DAILY_FOGGIE_PLUS, 60);
-  if (tier === 'foggie') return n(env.FOGGY_DAILY_FOGGIE, 20);
-  return 0;
-}
+// How much may be generated is the caller's monthly Foggie text credits (database: usage_reserve), not a count here.
 
 /**
  * What the function does with a request, from the caller's access (public.foggy_access), whether the key is set and how
@@ -65,8 +56,8 @@ export function dailyLimit(tier: string | null, env: Record<string, string | und
  */
 export function decide(req: FoggyRequest, access: Access | null, keyPresent: boolean, usedToday = 0, limit = Infinity): { status: number; code: string; message: string } {
   if (!access) return { status: 503, code: 'not_set_up', message: 'Foggy isn’t set up on the server yet.' };
-  if (req.scope === 'dashboard' && !access.dashboard) return { status: 403, code: 'plan', message: 'Foggy is part of the Dungeon Master and Fogger of the Dragons plans.' };
-  if (req.scope === 'campaign' && !access.campaign) return { status: 403, code: 'plan', message: 'Campaign Foggy is part of the Fogger of the Dragons plan, for the Dungeon Master of an active campaign.' };
+  if (req.scope === 'dashboard' && !access.dashboard) return { status: 403, code: 'plan', message: 'Foggie isn’t available for this account.' };
+  if (req.scope === 'campaign' && !access.campaign) return { status: 403, code: 'forbidden', message: 'Campaign Foggie is for the Dungeon Master of an active campaign.' };
   if (!access.enabled) return { status: 503, code: 'not_enabled', message: 'Foggy isn’t switched on yet. Nothing was generated.' };
   if (!keyPresent) return { status: 503, code: 'not_configured', message: 'Foggy has no AI key on the server yet. Nothing was generated.' };
   if (!access.canGenerate) return { status: 403, code: 'plan', message: 'Your plan doesn’t include this.' };

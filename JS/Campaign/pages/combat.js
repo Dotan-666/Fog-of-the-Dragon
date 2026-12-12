@@ -64,8 +64,8 @@
   var HEALTH_LABEL = { unhurt: 'Unhurt', bloodied: 'Bloodied', defeated: 'Defeated' };
   var MODE_NAME = { manual: 'Manual', assist: 'Foggy Assist', auto: 'Full Auto' };
   // Plan ids in the database → tier. Free = warlord (or none), Adventurer = dungeon-master, Dungeon Master = fogger-of-the-dragons.
-  var PLAN_TIER = { warlord: 0, free: 0, 'dungeon-master': 1, 'fogger-of-the-dragons': 2 };
-  var PLAN_LABEL = { 0: 'Free', 1: 'Adventurer', 2: 'Dungeon Master' };
+  var PLAN_TIER = { warlord: 0, free: 0, 'dungeon-master': 1, 'fogger-of-the-dragons': 2, guildmaster: 3 };
+  var PLAN_LABEL = { 0: 'Free', 1: 'Adventurer', 2: 'Dungeon Master', 3: 'Guildmaster' };
   var MODE_NEED = { manual: 0, assist: 1, auto: 2 };
   var MODE_HINT = { manual: 'You play every monster turn.', assist: 'Foggy suggests each monster\'s action; you roll and apply it.', auto: 'Foggy plays monster turns from their stat blocks; you can stop it at any time.' };
   var DURATIONS = [[0, 'Until removed'], [1, '1 round'], [2, '2 rounds'], [3, '3 rounds'], [10, '10 rounds (1 minute)']];

@@ -24,7 +24,7 @@ test('no AI call anywhere in the browser code, and no key', () => {
   }
 });
 
-test('Edge Function: generates only when plan, switch, key and daily cap allow; the key comes from the server secret', () => {
+test('Edge Function: generates only when access, switch, key and the monthly allowance allow; the key comes from the server secret', () => {
   const idx = code('supabase/functions/foggy-generate/index.ts');
   assert.match(idx, /Deno\.env\.get\('GEMINI_API_KEY'\)/, 'the key is read from the server secret');
   assert.match(idx, /callGemini\(key, MODEL/, 'Gemini is called through the shared helper');
@@ -35,6 +35,8 @@ test('Edge Function: generates only when plan, switch, key and daily cap allow; 
   assert.ok(!/console\.(log|error)\([^)]*(key|prompt|token)/.test(idx), 'never logs the key, the prompt or the token');
   assert.match(idx, /SUPABASE_SERVICE_ROLE_KEY/, 'drafts are inserted with the service role (users cannot insert)');
   assert.match(idx, /rpc\('foggy_access'/, 'access decided by the database as the caller');
+  assert.match(idx, /reserveUsage\(admin!, \{ account: uid, pool: 'text'/, 'Foggie text credits are reserved on the server before Gemini');
+  assert.match(idx, /settleUsage\(admin!, hold\.key/, 'and the real cost is charged after');
   const req = core.validateRequest({ kind: 'npc', scope: 'dashboard', prompt: 'A lighthouse keeper' });
   assert.equal(req.ok, true);
   const on = { plan: 'fogger-of-the-dragons', tier: 'foggie_plus', enabled: true, dashboard: true, campaign: true, canGenerate: true };
@@ -43,18 +45,16 @@ test('Edge Function: generates only when plan, switch, key and daily cap allow; 
   assert.equal(core.decide(req.request, { ...on, enabled: false, canGenerate: false }, true).code, 'not_enabled');
   assert.equal(core.decide(req.request, on, false).code, 'not_configured', 'no key on the server');
   assert.equal(core.decide(req.request, null, true).code, 'not_set_up');
-  assert.deepEqual([core.dailyLimit('foggie'), core.dailyLimit('foggie_plus'), core.dailyLimit(null)], [20, 60, 0]);
-  assert.deepEqual([core.dailyLimit('foggie', { FOGGY_DAILY_FOGGIE: '5' }), core.dailyLimit('foggie', { FOGGY_DAILY_FOGGIE: 'lots' })], [5, 20]);
-  assert.deepEqual([core.dailyLimit('foggie', {}, true), core.dailyLimit('foggie_plus', {}, true), core.dailyLimit(null, {}, true)], [10, 20, 0], 'demo-checkout plans get lower limits');
+  assert.equal(core.dailyLimit, undefined, 'limits live in the database (private.plan_limits), not in the function');
 });
 
-test('Edge Function: plans decide first (Free none; Campaign Foggy needs the campaign access)', () => {
+test('Edge Function: access decides first (no access = plan; Campaign Foggie only for the campaign\'s DM)', () => {
   const dash = core.validateRequest({ kind: 'location', scope: 'dashboard', prompt: 'A sunken temple' }).request;
   const camp = core.validateRequest({ kind: 'handout', scope: 'campaign', campaignId: U, prompt: 'A letter from the cult' }).request;
   const free = { plan: 'warlord', tier: null, enabled: true, dashboard: false, campaign: false, canGenerate: false };
   const dm = { plan: 'dungeon-master', tier: 'foggie', enabled: false, dashboard: true, campaign: false, canGenerate: false };
   assert.deepEqual([core.decide(dash, free, true).status, core.decide(dash, free, true).code], [403, 'plan']);
-  assert.equal(core.decide(camp, dm, true).code, 'plan', 'Dungeon Master: no Campaign Foggy');
+  assert.equal(core.decide(camp, dm, true).code, 'forbidden', 'not the DM of an active campaign: no Campaign Foggie');
   assert.equal(core.decide(dash, dm, true).code, 'not_enabled', 'Dungeon Master: Dashboard Foggy, but off');
 });
 
@@ -99,17 +99,19 @@ function service({ plan = 'warlord', rpc = null, from = null, invoke = null } = 
   return { F: window.FogFoggy, window, calls };
 }
 
-test('service: access falls back to the same plan rules, always OFF, when the server isn’t set up', async () => {
-  for (const [plan, tier, dash] of [['free', null, false], ['adventurer', 'foggie', true], ['dungeon-master', 'foggie_plus', true]]) {
+test('service: access falls back to the same plan rules as private.foggy_access, always OFF, when the server isn’t set up', async () => {
+  // Every plan has Foggie (Free: 100 credits); pictures from Adventurer, listening from Dungeon Master (approved 2026-12-11).
+  for (const [plan, tier, images, listen] of [['free', 'foggie_free', false, false], ['adventurer', 'foggie', true, false], ['dungeon-master', 'foggie_plus', true, true], ['guildmaster', 'foggie_plus', true, true]]) {
     const { F } = service({ plan });
     const r = await F.access(null);
     assert.equal(r.source, 'local');
-    assert.deepEqual([r.access.tier, r.access.dashboard, r.access.enabled, r.access.canGenerate], [tier, dash, false, false]);
+    assert.deepEqual([r.access.tier, r.access.dashboard, r.access.images, r.access.listen, r.access.enabled, r.access.canGenerate], [tier, true, images, listen, false, false], plan);
   }
   const { F } = service({ plan: 'dungeon-master' });
   assert.equal((await F.access(U, { isCampaignDm: true })).access.campaign, true);
   assert.equal((await F.access(U, { isCampaignDm: false })).access.campaign, false, 'players: no Campaign Foggy');
-  assert.equal(service({ plan: 'adventurer' }).F.localAccess(U, true).campaign, false, 'Adventurer: no Campaign Foggy');
+  assert.equal(service({ plan: 'free' }).F.localAccess(U, true).campaign, true, 'the Dungeon Master of a campaign has Campaign Foggy on every plan (their own credits)');
+  assert.deepEqual([F.planRank('warlord'), F.planRank('dungeon-master'), F.planRank('fogger-of-the-dragons'), F.planRank('guildmaster'), F.planRank('dungeon-master', true)], [0, 1, 2, 3, 2], 'server ids vs this browser\'s ids');
 });
 
 test('service: generate sends nothing while off (no function call), and asks the server only when the database allows it', async () => {

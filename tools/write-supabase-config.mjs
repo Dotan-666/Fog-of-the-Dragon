@@ -50,13 +50,17 @@ if (/^eyJ/.test(key)) {
 if (Object.keys(env).some((k) => /GEMINI|GOOGLE_API|OPENAI/i.test(k) && env[k])) {
   fail('.env contains an AI provider key. Remove it: set it as a Supabase secret instead (supabase secrets set GEMINI_API_KEY=...). It must never reach browser code.');
 }
-// Payment secrets (Lemon Squeezy API key, webhook signing secret, Supabase service role) are server secrets too.
-if (Object.keys(env).some((k) => /^(LS_|LEMON|SUPABASE_SERVICE|SERVICE_ROLE)/i.test(k) && env[k])) {
-  fail('.env contains a payment or service-role secret. Remove it: set it as a Supabase secret instead (supabase secrets set LS_API_KEY=...). It must never reach browser code.');
+// Payment secrets (Paddle API key and webhook secret, Lemon Squeezy, Supabase service role) are server secrets too.
+if (Object.keys(env).some((k) => /^(LS_|LEMON|SUPABASE_SERVICE|SERVICE_ROLE|PADDLE_API|PADDLE_WEBHOOK|PADDLE_PRICES)/i.test(k) && env[k])) {
+  fail('.env contains a payment or service-role secret. Remove it: set it as a Supabase secret instead (supabase secrets set PADDLE_API_KEY=...). It must never reach browser code.');
 }
 const aiGuide = /^(1|true|yes)$/i.test(env.FOG_AI_GUIDE || '');
 // Shows the Buy buttons. The checkout itself runs in the Edge Function payments-checkout (deploy it and set its secrets first).
 const payments = /^(1|true|yes)$/i.test(env.FOG_PAYMENTS || '');
+// Paddle.js needs the CLIENT-side token (public by design: it can only open checkouts). test_… is sandbox, live_… production.
+const paddleToken = (env.PADDLE_CLIENT_TOKEN || '').trim();
+if (paddleToken && !/^(test|live)_[A-Za-z0-9]{10,80}$/.test(paddleToken)) fail('PADDLE_CLIENT_TOKEN must be a Paddle client-side token (test_… or live_…), never the API key.');
+if (payments && !paddleToken) fail('FOG_PAYMENTS=true needs PADDLE_CLIENT_TOKEN (Paddle → Developer tools → Authentication → client-side tokens).');
 
 // Demo billing: sample data from the mock Lemon Squeezy store on the Billing page (never real, never unlocks anything).
 const demoBilling = /^(1|true|yes)$/i.test(env.FOG_DEMO_BILLING || '');
@@ -67,6 +71,7 @@ if (demoOwner && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 const config = { url: url.replace(/\/$/, ''), publishableKey: key };
 if (aiGuide) config.aiGuide = true;
 if (payments) config.payments = true;
+if (payments && paddleToken) { config.paddleClientToken = paddleToken; config.paddleEnv = paddleToken.startsWith('test_') ? 'sandbox' : 'production'; }
 if (demoBilling) config.demoBilling = true;
 if (demoBilling && demoOwner) config.demoBillingOwner = demoOwner.toLowerCase();
 

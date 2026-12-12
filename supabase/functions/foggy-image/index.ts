@@ -5,13 +5,15 @@
  *
  * Secrets: GEMINI_API_KEY (the same paid key as the text functions; image output is not on the free tier),
  * optional FOGGY_IMAGE_MODEL (default gemini-nano-banana-2.1, about US$0.034 per 1K image at 2026-11 prices; cheaper
- * alternative: gemini-3.1-flash-lite-image), FOGGY_DAILY_IMAGES_FOGGIE (default 10), FOGGY_DAILY_IMAGES_FOGGIE_PLUS (default 40); demo-checkout plans:
- * FOGGY_DAILY_IMAGES_DEMO (3), FOGGY_DAILY_IMAGES_DEMO_PLUS (5).
+ * alternative: gemini-3.1-flash-lite-image). Allowance: the caller's MONTHLY pictures (Free 0 · Adventurer 10 ·
+ * Dungeon Master 20 · Guildmaster 40, a 10% daily cap; database: private.plan_limits), one reserved atomically per
+ * request and given back when no picture could be made. The FOGGY_DAILY_IMAGES_* secrets are no longer read.
  * Deploy: supabase functions deploy foggy-image --no-verify-jwt
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { cleanKey, explainError, badField } from '../_shared/gemini.ts';
 import { KINDS, validateRequest, buildPrompt, geminiImageBody, pickImage } from './core.ts';
+import { reserveUsage, settleUsage, refusal, leftOf } from '../_shared/usage.ts';
 
 // gemini-2.5-flash-image (the old default) is deprecated by Google (shutdown 2027-03-15); Nano Banana 2.1 is its stable successor.
 const MODEL = (Deno.env.get('FOGGY_IMAGE_MODEL') || '').trim() || 'gemini-nano-banana-2.1';
@@ -66,27 +68,23 @@ Deno.serve(async (request) => {
   const acc = await user.rpc('foggy_access', { p_campaign: r.campaignId });
   const access = acc.error ? null : acc.data as { tier: string | null; enabled: boolean; dashboard: boolean; campaign: boolean };
   if (!access) return reply(503, { error: 'Foggy isn’t set up on the server yet.', code: 'not_set_up' });
-  if (r.scope === 'dashboard' ? !access.dashboard : !access.campaign) return reply(403, { error: r.scope === 'campaign' ? 'Campaign Foggy is part of the Fogger of the Dragons plan.' : 'Foggy is part of the Dungeon Master and Fogger of the Dragons plans.', code: 'plan' });
+  if (r.scope === 'dashboard' ? !access.dashboard : !access.campaign) return reply(403, { error: r.scope === 'campaign' ? 'Campaign Foggie is for the Dungeon Master of an active campaign.' : 'Foggie isn’t available for this account.', code: r.scope === 'campaign' ? 'forbidden' : 'plan' });
   if (!access.enabled) return reply(503, { error: 'Foggy isn’t switched on yet.', code: 'not_enabled' });
   const key = cleanKey(Deno.env.get('GEMINI_API_KEY'));
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
   if (!key || !serviceKey) return reply(503, { error: 'Foggy has no AI key on the server yet.', code: 'not_configured' });
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
-  const n = (s: string | undefined, d: number) => { const x = Number(s); return Number.isInteger(x) && x >= 0 ? x : d; };
-  // Plans from the demo checkout get fewer pictures (each one costs real Gemini credit).
-  const demo = !!(access as { demo?: boolean }).demo;
-  const limit = access.tier === 'foggie_plus'
-    ? (demo ? n(Deno.env.get('FOGGY_DAILY_IMAGES_DEMO_PLUS'), 5) : n(Deno.env.get('FOGGY_DAILY_IMAGES_FOGGIE_PLUS'), 40))
-    : (demo ? n(Deno.env.get('FOGGY_DAILY_IMAGES_DEMO'), 3) : n(Deno.env.get('FOGGY_DAILY_IMAGES_FOGGIE'), 10));
-  const since = new Date(); since.setUTCHours(0, 0, 0, 0);
-  const used = (await admin.from('foggy_usage').select('id', { count: 'exact', head: true }).eq('owner_id', uid).eq('kind', 'image').gte('created_at', since.toISOString())).count || 0;
-  if (used >= limit) return reply(429, { error: `You’ve reached today’s picture limit (${limit}). It resets at midnight UTC.`, code: 'daily_limit' });
+  // One picture, reserved atomically before the image model is called.
+  const hold = await reserveUsage(admin, { account: uid, pool: 'image', amount: 1, source: 'foggy-image:' + r.kind, campaignId: r.campaignId });
+  if (!hold) return reply(503, { error: 'Foggie couldn’t check your allowance. Try again in a moment.', code: 'error' });
+  if (!hold.ok) { const no = refusal('image', hold); return reply(no.status, no.body); }
 
   const prompt = buildPrompt(r);
   const aspect = KINDS[r.kind].aspect;
   const gen = await geminiProvider(key, prompt, aspect);
-  await admin.from('foggy_usage').insert({ owner_id: uid, kind: 'image' });
+  // No picture came back: it isn't counted.
+  const after = (await settleUsage(admin, hold.key, gen.ok ? 1 : 0)) || hold;
   if (!gen.ok) return reply(gen.status === 429 ? 429 : 502, { error: gen.message, code: gen.code });
 
   const id = crypto.randomUUID();
@@ -99,5 +97,5 @@ Deno.serve(async (request) => {
   }).select('*').single();
   if (ins.error) return reply(500, { error: 'The picture couldn’t be recorded.', code: 'error' });
   const signed = await admin.storage.from('foggy-images').createSignedUrl(path, 3600);
-  return reply(200, { ok: true, image: ins.data, url: signed.data?.signedUrl || null, remainingToday: Math.max(0, limit - used - 1) });
+  return reply(200, { ok: true, image: ins.data, url: signed.data?.signedUrl || null, remainingToday: leftOf(after) ?? 0, resetsOn: after.resetsOn ?? null });
 });

@@ -30,12 +30,14 @@
   var AVATAR_MAX_SIDE = 256;
   var AVATAR_MAX_CHARS = 120000;
 
-  // Plan limits from the pricing page (Pages/Dashboard/upgrade.html). An account is on the free plan unless
+  // The approved plans (2026-12-11). The same numbers as private.plan_limits on the server, which is what enforces
+  // them; these only shape the page (for example the party-size field). An account is on the free plan unless
   // public.account_plans (filled by the payment webhook) says otherwise.
   var PLANS = {
-    free: { id: 'free', name: 'Free', priceLabel: 'Free', activeCampaigns: 2, maxPeople: 5 },
-    adventurer: { id: 'adventurer', name: 'Adventurer', priceLabel: '$3.99 / month', activeCampaigns: 5, maxPeople: 10 },
-    'dungeon-master': { id: 'dungeon-master', name: 'Dungeon Master', priceLabel: '$5.99 / month', activeCampaigns: Infinity, maxPeople: Infinity },
+    free: { id: 'free', rank: 0, name: 'Free', priceLabel: 'Free', activeCampaigns: 2, maxPeople: 6, campaignsJoined: 3, characters: 6 },
+    adventurer: { id: 'adventurer', rank: 1, name: 'Adventurer', priceLabel: '$6.99 / month', activeCampaigns: 4, maxPeople: 7, campaignsJoined: 6, characters: 30 },
+    'dungeon-master': { id: 'dungeon-master', rank: 2, name: 'Dungeon Master', priceLabel: '$14.99 / month', activeCampaigns: 8, maxPeople: 8, campaignsJoined: 10, characters: 100 },
+    guildmaster: { id: 'guildmaster', rank: 3, name: 'Guildmaster', priceLabel: '$29.99 / month', activeCampaigns: 20, maxPeople: 10, campaignsJoined: 20, characters: 300 },
   };
   // Backward compatibility: old plan IDs map to the new ones.
   PLANS.warlord = PLANS.free;
@@ -308,9 +310,9 @@
     try {
       var res = await client.from('account_plans').select('plan_id, status, current_period_end, portal_url').eq('user_id', state.user.id).maybeSingle();
       if (!res.error && res.data && planIsActive(res.data)) {
-        // The database names the paid plans by their old ids; the website's tiers match them by price (2026-11-28):
-        // dungeon-master ($3.99) = Adventurer, fogger-of-the-dragons ($5.99) = Dungeon Master, warlord = Free.
-        var DB_TO_SITE = { warlord: 'free', 'dungeon-master': 'adventurer', 'fogger-of-the-dragons': 'dungeon-master' };
+        // The database names the paid plans by their old ids: dungeon-master = Adventurer, fogger-of-the-dragons =
+        // Dungeon Master, warlord = Free; guildmaster is the same on both.
+        var DB_TO_SITE = { warlord: 'free', 'dungeon-master': 'adventurer', 'fogger-of-the-dragons': 'dungeon-master', guildmaster: 'guildmaster' };
         state.plan = { id: DB_TO_SITE[res.data.plan_id] || res.data.plan_id, dbId: res.data.plan_id, status: res.data.status, periodEnd: res.data.current_period_end, portalUrl: res.data.portal_url || null };
       }
     } catch (e) { /* the table may not exist yet (migration not applied): stay on the free plan */ }

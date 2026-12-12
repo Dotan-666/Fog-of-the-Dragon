@@ -75,8 +75,8 @@
     }
     function checking() { gate('<p class="foggie-wait"><span class="foggie-spin" aria-hidden="true"></span> Checking what your plan includes…</p>', 'checking'); }
     function locked() {
-      gate('<div class="foggie-lock">' + LOCK + '<div><p class="foggie-lock-title">Foggie is part of the Adventurer plan ("Foggie") and the Dungeon Master plan ("Foggie+").</p>' +
-        '<p>Your plan doesn\'t include Foggie, so nothing here is sent anywhere.</p>' +
+      gate('<div class="foggie-lock">' + LOCK + '<div><p class="foggie-lock-title">Foggie isn\'t available for this account right now.</p>' +
+        '<p>Nothing here is sent anywhere. Every plan includes Foggie; the plans differ in how much it can do each month.</p>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-foggie="plans">See the plans</button></div></div>', 'locked');
     }
     function off() {

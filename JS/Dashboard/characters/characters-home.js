@@ -39,16 +39,21 @@
     var esc = UI().escapeHtml;
     box.innerHTML = message
       ? '<p>' + esc(message) + '</p>'
-      : '<h3>You\'ve reached your character limit\'s 3 characters</h3><p>You can still open, edit, level up and delete the characters you have. To create more, delete one you no longer need, or upgrade: the Adventurer and Dungeon Master plans include <strong>unlimited characters</strong>.</p>' +
+      : '<h3>' + esc(limitTitle()) + '</h3><p>You can still open, edit, level up and delete the characters you have. To create more, delete one you no longer need, or move to a plan with more characters (' + esc(Registry() && Registry().PLANS_TEXT || 'Free 6, Adventurer 30, Dungeon Master 100, Guildmaster 300') + ').</p>' +
         '<div class="characters-limit-actions"><button type="button" class="btn btn-primary btn-sm" data-open="#upgrade">See the plans</button></div>';
     box.hidden = false;
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
+  function limitTitle() {
+    var u = Registry() && Registry().usage();
+    return 'You\'ve reached your plan\'s limit' + (u && u.limit != null ? ' of ' + u.limit + ' characters' : ' of characters');
+  }
   function usageText(u, localCount) {
     if (!u) return '';
-    var plan = { free: 'Free', adventurer: 'Adventurer', 'dungeon-master': 'Dungeon Master', warlord: 'Free', 'fogger-of-the-dragons': 'Dungeon Master' }[u.plan] || u.plan;
-    return u.limit != null ? u.count + ' / ' + u.limit + ' Characters' : u.count + ' Character' + (u.count === 1 ? '' : 's') + ' · unlimited on the ' + plan + ' plan';
+    // u.plan is the server's id: dungeon-master is the Adventurer plan, fogger-of-the-dragons the Dungeon Master plan.
+    var plan = { warlord: 'Free', 'dungeon-master': 'Adventurer', 'fogger-of-the-dragons': 'Dungeon Master', guildmaster: 'Guildmaster' }[u.plan] || u.plan;
+    return u.limit != null ? u.count + ' / ' + u.limit + ' Characters' : u.count + ' Character' + (u.count === 1 ? '' : 's') + ' · no limit on the ' + plan + ' plan';
   }
 
   /**

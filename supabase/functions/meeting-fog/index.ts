@@ -19,14 +19,16 @@
  *           { action: 'close', roomId }       → DM only: closes the room in the database, then ends it on LiveKit
  *           { action: 'meter', roomId }       → a participant: meter this room now (at most every 20 s) → time left
  *           { action: 'meter' } + header x-meter-secret → the scheduled job: meter every open room
- * Metering reads who LiveKit says is connected (never the browser's word), bills the campaign owner, takes camera
- * permission away when video time is used up, ends the call 10 minutes after voice time is used up, removes someone
- * alone for 15 minutes and ends rooms empty for 30 minutes (public.meeting_meter_apply decides; this applies it).
+ * Metering reads who LiveKit says is connected (never the browser's word). Voice is billed to the campaign owner (every
+ * second, video included); video to each person's own plan. It takes the camera away from someone whose own video time
+ * is used up, ends the call 10 minutes after the campaign's voice time is used up, removes someone alone for 15 minutes
+ * and ends rooms empty for 30 minutes (public.meeting_meter_apply decides; this applies it). Capacity priority only
+ * refuses NEW joins (public.meeting_join_grant); it never ends a running call. No LiveKit setting is changed.
  * Tokens and secrets are never logged. Recording is never enabled (no egress is ever started; tokens can't record).
  */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { AccessToken, RoomServiceClient, TrackSource } from 'npm:livekit-server-sdk@2.19.2';
-import { MAX_BODY_BYTES, TOKEN_TTL_SECONDS, validateRequest, providerConfig, apiHost, tokenGrant, tokenIdentity, presence, roleOf, sameSecret, meterView, type Grant, type LkParticipant } from './core.ts';
+import { MAX_BODY_BYTES, TOKEN_TTL_SECONDS, validateRequest, providerConfig, apiHost, tokenGrant, tokenIdentity, presence, roleOf, sameSecret, meterView, blockedIdentities, type Grant, type LkParticipant } from './core.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -54,7 +56,9 @@ async function meterRoom(db: SupabaseClient, rs: RoomServiceClient, roomId: stri
   const a = (data || {}) as { actions?: string[]; removeUser?: string | null };
   const acts = a.actions || [];
   if (acts.includes('block_video')) {
+    const who = new Set(blockedIdentities(data as Record<string, unknown>));
     for (const p of people as (LkParticipant & { identity: string; tracks?: { sid?: string; source?: number | string }[] })[]) {
+      if (!who.has(String(p.identity).toLowerCase())) continue;
       try {
         await rs.updateParticipant(providerRoom, p.identity, undefined, { canPublish: true, canSubscribe: true, canPublishData: roleOf(p) === 'dm', canPublishSources: [TrackSource.MICROPHONE] });
         for (const t of p.tracks || []) if ((Number(t.source) === TrackSource.CAMERA || t.source === 'CAMERA') && t.sid) await rs.mutePublishedTrack(providerRoom, p.identity, t.sid, true);
@@ -116,7 +120,7 @@ Deno.serve(async (req) => {
     if (!room.data) return reply(404, { error: 'Room not found.', code: 'not_found' });
     if (room.data.status !== 'open') return reply(200, meterView({ actions: ['not_open'] }));
     const out = await meterRoom(admin(), new RoomServiceClient(apiHost(cfg.url), cfg.apiKey, cfg.apiSecret), room.data.id, room.data.provider_room);
-    return out ? reply(200, meterView(out)) : reply(500, { error: 'Could not check the Meeting time.', code: 'error' });
+    return out ? reply(200, meterView(out, u.user.id)) : reply(500, { error: 'Could not check the Meeting time.', code: 'error' });
   }
 
   if (v.action === 'close') {
@@ -136,7 +140,7 @@ Deno.serve(async (req) => {
   if (g.error) {
     const m = g.error.message || '';
     if (/used up/.test(m)) return reply(403, { error: m, code: 'allowance' });
-    if (/capacity/.test(m)) return reply(503, { error: m, code: 'capacity' });
+    if (/high demand|this month's limit|capacity/.test(m)) return reply(503, { error: m, code: 'capacity' });
     const msg = /archived/.test(m) ? 'This campaign is archived.' : /isn't open/.test(m) ? 'The room isn’t open.' : 'Room not found.';
     return reply(g.error.code === '42501' ? 404 : 409, { error: msg, code: g.error.code === '42501' ? 'not_found' : 'not_open' });
   }

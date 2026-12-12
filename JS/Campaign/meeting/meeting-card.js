@@ -24,6 +24,7 @@
     var data = null;     // { open, scheduled, participants, notSetUp }
     var media = null;    // { configured }
     var next = null;     // the next Fog meeting
+    var allow = null;    // this campaign's Meeting time and whether new calls on its plan are paused (null: unknown)
     var busy = false;
     var err = '';
 
@@ -71,14 +72,33 @@
               '<p class="cw-muted mf-card-hint">Players get a notification and a Join button here.</p>'
             : '<p class="cw-muted">' + (next ? 'Waiting for the Dungeon Master to open the room at meeting time.' : 'No call is open. The Dungeon Master opens the room when it\'s time to play.') + '</p>');
       }
+      if (!archived && !inThis && !away && allow && !notConfigured) body += timeNote();
       if (sess.status === 'unavailable' || sess.status === 'error') body += '<p class="mf-card-note is-error">' + esc(sess.error) + '</p>';
       if (err) body += '<p class="mf-card-note is-error" role="alert">' + esc(err) + '</p>';
       host.innerHTML = head + cfgNote + body;
     }
 
+    function hoursText(sec) { var h = Math.floor((sec || 0) / 3600), m = Math.floor(((sec || 0) % 3600) / 60); return h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min'; }
+    /** Before anyone presses Join: what the server would say (the call itself is still checked when joining). */
+    function timeNote() {
+      var plans = ctx.isDm && ctx.dashboardUrl ? ' <a href="' + esc(ctx.dashboardUrl('#upgrade')) + '">See the plans</a>' : '';
+      if (allow.providerBusy) {
+        return '<p class="mf-card-note is-busy">Meeting in the Fog is in high demand right now, and new calls on this campaign\'s plan are paused. ' +
+          'It opens again when demand drops or on the 1st; calls already running continue.' + plans + '</p>';
+      }
+      if (allow.voiceAllowed && allow.voiceLeft <= 0) {
+        return '<p class="mf-card-note is-error">This campaign\'s Meeting time for the month is used up' + (allow.resetsOn ? '. It resets on ' + esc(allow.resetsOn) : '') + '.' + plans + '</p>';
+      }
+      if (!allow.voiceAllowed) return '';
+      return '<p class="cw-muted mf-card-hint">' + esc(hoursText(allow.voiceLeft)) + ' of Meeting time left this month for this campaign' +
+        (allow.voiceLeft < 3600 ? ' (every person in a call counts).' : '.') + '</p>';
+    }
+
     async function load() {
-      var res = await Promise.all([D().getRooms(ctx.id), D().mediaStatus(), D().listMeetings(ctx.id)]);
+      var res = await Promise.all([D().getRooms(ctx.id), D().mediaStatus(), D().listMeetings(ctx.id),
+        D().meetingAllowance && ctx.campaign.status !== 'archived' ? D().meetingAllowance(ctx.id) : Promise.resolve(null)]);
       if (!alive) return;
+      allow = res[3] && res[3].ok ? res[3].allowance : null;
       data = res[0].ok ? res[0] : { open: null, scheduled: [], participants: [], loadError: res[0].message };
       if (!res[0].ok) err = res[0].message;
       media = res[1];
