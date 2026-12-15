@@ -12,6 +12,12 @@
   var termsHref = isSPA ? '#terms' : PREFIX + 'Pages/Terms&Privacy/terms.html';
   var privacyHref = isSPA ? '#privacy' : PREFIX + 'Pages/Terms&Privacy/privacy.html';
 
+  // Support Us: shown only when the site is configured with a contribution page (FOG_SUPPORT_URL); see JS/support.js.
+  function supportLink() {
+    var c = global.FOG_SUPABASE_CONFIG || {};
+    return typeof c.supportUrl === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(c.supportUrl.trim()) ? '<a href="' + PREFIX + 'Pages/support.html">Support Us</a>' : '';
+  }
+
   function footerHTML() {
     return '<footer class="site-footer">' +
       '<div class="container footer-container">' +
@@ -41,6 +47,7 @@
             '<a href="' + privacyHref + '">Privacy Policy</a>' +
             '<a href="' + PREFIX + 'Pages/contact.html">Contact &amp; Support</a>' +
             '<a href="' + PREFIX + 'Pages/about.html">About Us</a>' +
+            supportLink() +
           '</div>' +
         '</div>' +
       '</div>' +

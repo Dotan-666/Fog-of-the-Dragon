@@ -399,6 +399,8 @@ h1, h2, h3, h4 {
   .pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .annual-price { margin-bottom: 1.25rem; line-height: 1.5; }
+.pricing-footnote.support-note { margin-top: 0.75rem; }
+.pricing-footnote a { color: var(--primary-crimson-hover, inherit); text-decoration: underline; }
 .pricing-footnote { max-width: 860px; margin: 2rem auto 0; text-align: center; font-size: 0.85rem; line-height: 1.6; color: var(--text-dim); }
 
 .pricing-card {

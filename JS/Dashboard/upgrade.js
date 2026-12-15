@@ -28,6 +28,9 @@
       btn.addEventListener('click', () => switchTab(category));
     });
 
+    // The optional "support us" line appears only when the site is configured with a contribution page (JS/support.js).
+    if (global.FogSupport) global.FogSupport.reveal(container);
+
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) entry.target.classList.add('visible');

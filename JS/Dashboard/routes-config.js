@@ -121,7 +121,7 @@
     upgrade: {
       fragment: 'upgrade.html',
       styles: ['upgrade.css'],
-      scripts: ['fog-payments.js', 'Dashboard/upgrade.js'],
+      scripts: ['fog-payments.js', 'Dashboard/upgrade.js', 'support.js'],
       initName: 'upgrade',
     },
     // Billing: the real plan, plus clearly labelled demo data from the mock Lemon Squeezy store when FOG_DEMO_BILLING=true.

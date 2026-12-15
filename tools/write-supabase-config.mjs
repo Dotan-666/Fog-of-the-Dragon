@@ -68,10 +68,17 @@ const demoBilling = /^(1|true|yes)$/i.test(env.FOG_DEMO_BILLING || '');
 const demoOwner = (env.FOG_DEMO_BILLING_OWNER || '').trim();
 if (demoOwner && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(demoOwner)) fail('FOG_DEMO_BILLING_OWNER must be a user id (uuid) from Supabase → Authentication → Users.');
 
+// Support Us: the address of the external contribution page (never a payment through this site). Empty = the Support Us
+// page says it is not open yet and no link to it is shown. Public by design; https only.
+const supportUrl = (env.FOG_SUPPORT_URL || '').trim();
+if (supportUrl && !/^https:\/\/[^\s"'<>]+$/i.test(supportUrl)) fail('FOG_SUPPORT_URL must be a full https:// address.');
+const supportPlatform = (env.FOG_SUPPORT_PLATFORM || '').trim().slice(0, 40);
+
 const config = { url: url.replace(/\/$/, ''), publishableKey: key };
 if (aiGuide) config.aiGuide = true;
 if (payments) config.payments = true;
 if (payments && paddleToken) { config.paddleClientToken = paddleToken; config.paddleEnv = paddleToken.startsWith('test_') ? 'sandbox' : 'production'; }
+if (supportUrl) { config.supportUrl = supportUrl; if (supportPlatform) config.supportPlatform = supportPlatform; }
 if (demoBilling) config.demoBilling = true;
 if (demoBilling && demoOwner) config.demoBillingOwner = demoOwner.toLowerCase();
 

@@ -20,3 +20,17 @@ supabase/private/
 
 # Gemini art candidates (tools/build-art.mjs): reviewed by a person, never committed
 art-candidates/
+
+#Claude prompts & future planning
+.claude/
+docs/
+CLAUDE.md
+DESIGN_SYSTEM.md
+USER_FLOWS.md
+DESIGN_SYSTEM_VISUAL.html
+USER_FLOWS_VISUAL.html
+
+#System files
+.vscode/
+
+

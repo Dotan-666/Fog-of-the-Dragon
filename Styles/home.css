@@ -86,6 +86,8 @@
 /* closing call */
 .fh-closing { max-width: var(--fod-w-content); margin: 0 auto; padding: var(--fod-space-16) var(--fod-space-6) var(--fod-space-20); text-align: center; border-top: 1px solid var(--fod-border); }
 .fh-closing .fh-actions { justify-content: center; }
+.fh-closing .fh-support { margin: var(--fod-space-6) 0 0; font-size: var(--fod-type-small, 0.9rem); color: var(--fod-text-muted); }
+.fh-closing .fh-support a { color: var(--fod-accent-text); }
 
 /* ---- the footer injected by JS/fog-footer.js ---- */
 .fod-public .site-footer { border-top: 1px solid var(--fod-border); }
