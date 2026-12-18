@@ -1,8 +1,8 @@
 /**
  * Admin page (#admin): the site owner's view of capacity, usage, cost and payments.
  *
- * Read-only. Everything comes from one database function, admin_overview(), which answers only for users in the
- * app_admins list; anyone else (and a database that does not have the function yet) gets "Not available" and no data.
+ * Read-only apart from marking contact messages done. The figures come from one database function, admin_overview(), and the
+ * contact messages from admin_contact_messages(); both answer only for users in the app_admins list; anyone else (and a database that does not have the function yet) gets "Not available" and no data.
  * Nothing here changes any data, plan or setting. Costs shown are ESTIMATES (credits x US$0.0005 + pictures x US$0.0336),
  * not an invoice; email alerts are not part of this page (a new service), alerts are shown on screen.
  */
@@ -60,8 +60,9 @@
       '<div class="bl-allow-bar" role="meter" aria-label="' + esc(label) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>' + (note ? '<span class="bl-allow-note">' + esc(note) + '</span>' : '') + '</div>';
   }
 
-  function alertsCard(o) {
+  function alertsCard(o, msgs) {
     var list = alertsFrom(o);
+    if (msgs && Number(msgs.open) > 0) list.unshift({ level: 'warn', text: int(msgs.open) + ' new message' + (msgs.open === 1 ? '' : 's') + ' from the contact form.' });
     return '<section class="bl-card ad-alerts" aria-labelledby="ad-al"><h2 class="bl-h" id="ad-al">Needs attention</h2>' +
       (list.length ? '<ul class="ad-alert-list">' + list.map(function (a) { return '<li class="ad-alert is-' + a.level + '">' + esc(a.text) + '</li>'; }).join('') + '</ul>'
         : '<p class="bl-muted">Nothing needs attention right now.</p>') + '</section>';
@@ -130,9 +131,20 @@
       '<h3 class="ad-h3">Latest events</h3>' + table(['Received', 'Type', 'Status', 'Result', 'Tries'], ev, 'No payment event yet.') + '</section>';
   }
 
-  function draw(body, o) {
-    body.innerHTML = alertsCard(o) + capacityCard(o) + liveCard(o) + tiersCard(o) + paymentsCard(o) +
-      '<p class="bl-muted ad-foot">As of ' + esc(when(o.asOf)) + ' · month of ' + esc(o.period) + ' (UTC). Read-only: nothing on this page changes any plan, limit or setting. Email alerts are not included.</p>';
+  var TOPICS = { bug: 'Bug report', feature: 'Feature request', account: 'Account & campaign', billing: 'Billing', general: 'General', other: 'Other' };
+  function messagesCard(m) {
+    if (!m) return '';
+    var list = (m.messages || []).map(function (x) {
+      return '<article class="ad-msg' + (x.status === 'done' ? ' is-done' : '') + '"><header><strong>' + esc(x.name) + '</strong> · <a href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a> · ' + esc(TOPICS[x.topic] || x.topic) + ' · ' + esc(when(x.createdAt)) +
+        ' <button type="button" class="btn btn-secondary btn-sm" data-msg-id="' + esc(x.id) + '" data-msg-status="' + (x.status === 'done' ? 'new' : 'done') + '">' + (x.status === 'done' ? 'Reopen' : 'Mark done') + '</button></header><p>' + esc(x.message) + '</p></article>';
+    }).join('');
+    return '<section class="bl-card" aria-labelledby="ad-msgs"><h2 class="bl-h" id="ad-msgs">Messages from the contact form ' + pill(int(m.open) + ' new', m.open ? 'is-warn' : 'is-ok') + '</h2>' +
+      (list || '<p class="bl-muted">No messages yet.</p>') + '</section>';
+  }
+
+  function draw(body, o, msgs) {
+    body.innerHTML = alertsCard(o, msgs) + messagesCard(msgs) + capacityCard(o) + liveCard(o) + tiersCard(o) + paymentsCard(o) +
+      '<p class="bl-muted ad-foot">As of ' + esc(when(o.asOf)) + ' · month of ' + esc(o.period) + ' (UTC). Nothing on this page changes any plan, limit or setting; the only thing you can do here is mark contact messages done. Email alerts are not included.</p>';
   }
 
   function unavailable(body) {
@@ -150,18 +162,27 @@
       if (!client || typeof client.rpc !== 'function') { unavailable(body); return; }
       btn.disabled = true;
       body.setAttribute('aria-busy', 'true');
+      var msgCall = Promise.resolve(client.rpc('admin_contact_messages')).then(function (x) { return x && !x.error ? x.data : null; }, function () { return null; });
       Promise.resolve(client.rpc('admin_overview')).then(function (r) {
         if (!alive) return;
         btn.disabled = false;
         body.removeAttribute('aria-busy');
         if (!r || r.error || !r.data) { sub.textContent = 'Not available.'; unavailable(body); return; }
         sub.textContent = 'Capacity, usage, estimated cost and payments.';
-        draw(body, r.data);
+        return msgCall.then(function (msgs) { if (alive) draw(body, r.data, msgs); });
       }, function () { if (!alive) return; btn.disabled = false; body.removeAttribute('aria-busy'); unavailable(body); });
     }
+    function onBody(e) {
+      var b = e.target.closest && e.target.closest('[data-msg-id]');
+      var client = global.FogSupabase && global.FogSupabase.client;
+      if (!b || !client) return;
+      b.disabled = true;
+      Promise.resolve(client.rpc('admin_contact_mark', { p_id: Number(b.getAttribute('data-msg-id')), p_status: b.getAttribute('data-msg-status') })).then(load, load);
+    }
+    body.addEventListener('click', onBody);
     btn.addEventListener('click', load);
     load();
-    return function cleanup() { alive = false; btn.removeEventListener('click', load); };
+    return function cleanup() { alive = false; btn.removeEventListener('click', load); body.removeEventListener('click', onBody); };
   }
 
   global.FogPageInits = global.FogPageInits || {};

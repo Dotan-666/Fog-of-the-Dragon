@@ -9,3 +9,8 @@
 .admin-page .ad-foot { margin-top: 0.4rem; }
 .admin-page .bl-table td, .admin-page .bl-table th { white-space: nowrap; }
 .admin-page .bl-table td:last-child { white-space: normal; min-width: 11rem; }
+.admin-page .ad-msg { padding: 0.7rem 0; border-top: 1px solid var(--fod-border); }
+.admin-page .ad-msg header { display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; align-items: center; font-size: 0.88rem; }
+.admin-page .ad-msg p { margin: 0.4rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-page .ad-msg.is-done { opacity: 0.6; }
+.admin-page .ad-msg a { color: var(--fod-accent-text); }

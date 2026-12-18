@@ -330,3 +330,9 @@
     url('../Assets/Pictures/plates/contact-hero.webp') center 45% / cover no-repeat; }
 .contact-hero-section .hero-title { color: #f8f1ea; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); }
 .contact-hero-section .hero-subtitle { color: rgba(248, 241, 234, 0.82); }
+
+.info-mail { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.info-mail:hover { color: #e85a6a; }
+.info-copy { margin-left: 6px; padding: 2px 10px; min-height: 0; font-size: 0.78rem; vertical-align: middle; }
+#contact-status[data-kind="ok"] { border-color: rgba(92, 184, 122, 0.5); }
+#contact-status[data-kind="error"] { border-color: rgba(232, 90, 106, 0.6); }
