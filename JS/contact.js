@@ -5,7 +5,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('contact-form');
   const status = document.getElementById('contact-status');
-  const supportEmail = 'contact@fogofthedragon.com';
+  const supportEmail = 'support@fogofthedragon.com';
 
   if (form) {
     form.addEventListener('submit', (e) => {

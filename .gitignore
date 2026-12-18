@@ -29,6 +29,11 @@ DESIGN_SYSTEM.md
 USER_FLOWS.md
 DESIGN_SYSTEM_VISUAL.html
 USER_FLOWS_VISUAL.html
+screenshots/
+
+# Development only: tests and build tools stay on the developer's machine, not in the site repository
+tests/
+tools/
 
 #System files
 .vscode/
