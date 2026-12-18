@@ -535,10 +535,40 @@
   }
 
   /** Permanently deletes the signed-in account (profile, campaigns, memberships cascade). */
+  // Every file this account uploaded, removed through the storage API (deleting the account's rows does not remove stored files):
+  // the avatar, campaign covers, content and Foggie pictures, marketplace files, and the Logbook and map pictures of the campaigns
+  // the account runs. Best effort: a file that cannot be removed is left for support to remove on request.
+  async function removeFolder(client, bucket, prefix) {
+    var paths = [];
+    async function walk(p) {
+      var listed = await client.storage.from(bucket).list(p, { limit: 1000 });
+      if (listed.error || !listed.data) return;
+      for (var i = 0; i < listed.data.length; i++) {
+        var item = listed.data[i];
+        if (item.id) paths.push(p + '/' + item.name); else await walk(p + '/' + item.name);
+      }
+    }
+    await walk(prefix);
+    for (var j = 0; j < paths.length; j += 100) await client.storage.from(bucket).remove(paths.slice(j, j + 100));
+  }
+  async function removeOwnedFiles() {
+    var client = sb();
+    if (!client || !state.user) return;
+    try {
+      var id = state.user.id;
+      var folders = [['avatars', id], ['campaign-covers', id], ['content-images', id], ['marketplace', id], ['foggy-images', id]];
+      var owned = await client.from('campaigns').select('id').eq('owner_id', id);
+      ((owned && owned.data) || []).forEach(function (c) { folders.push(['campaign-memories', c.id]); });
+      for (var i = 0; i < folders.length; i++) {
+        try { await removeFolder(client, folders[i][0], folders[i][1]); } catch (e) { /* the next folder */ }
+      }
+    } catch (e) { /* best effort */ }
+  }
+
   async function deleteAccount() {
     var client = sb();
     if (!client || !state.user) return { ok: false, message: 'Sign in first.' };
-    await removeAvatarFiles(null);
+    await removeOwnedFiles();
     var res = await client.rpc('delete_own_account');
     if (res.error) return { ok: false, message: 'Could not delete the account: ' + (res.error.message || 'unknown error') };
     var id = state.user.id;

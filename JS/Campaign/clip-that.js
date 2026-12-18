@@ -5,8 +5,8 @@
  *   FogClipThat.clip(source, { trigger })   make a clip now (trigger: the button pressed, for focus on Escape)
  *
  * A clip is what is said in the next 30 seconds after the press (owner decision D3: the microphone turns on only when
- * Clip That is pressed and off again after 30 seconds or "Done"; FogSpeechCapture turns speech into text on this device,
- * nothing is recorded or uploaded), or what the person types, plus where the game stood: the session that is running and,
+ * Clip That is pressed and off again after 30 seconds or "Done"; FogSpeechCapture asks the browser's speech recognition to turn speech into text (in Chrome and Edge the browser maker's service does that, so the audio goes to it, never to us),
+ * FOD records and receives no audio), or what the person types, plus where the game stood: the session that is running and,
  * during a fight, the encounter, round and whose turn it was (from the players' view of the combat, so nothing hidden leaks).
  * Pressing Clip That (or Alt+C) again while it listens is "Done".
  *
@@ -158,7 +158,7 @@
       el.innerHTML = '<div class="ct-form ct-listening">' + head +
         '<p class="ct-listen-now"><span class="ct-mic" aria-hidden="true">' + MIC + '</span><span><strong>Say it now.</strong> The microphone is on for <span class="ct-count">30 s</span>.</span></p>' +
         '<p class="ct-live is-empty" aria-live="polite">Nothing heard yet.</p>' +
-        '<p class="ct-fine">Speech becomes text on this device. Nothing is recorded or uploaded, and the microphone turns off by itself.</p>' +
+        '<p class="ct-fine">Your browser turns speech into text; in Chrome and Edge that is done by the browser maker\'s speech service, so what you say next is sent to it. Fog of the Dragon never records or receives the audio, and the microphone turns off by itself.</p>' +
         '<footer class="ct-actions"><button type="button" class="cv-link-btn" data-ct="type">Type instead</button><span class="ct-spacer"></span>' +
         '<button type="button" class="btn btn-primary btn-sm" data-ct="done">Done</button></footer></div>';
       drawListening();

@@ -3,8 +3,8 @@
  * decision D3, 2026-12-11): there is no rolling buffer and nothing starts by itself.
  *
  * Pressing Clip That calls capture(30): the microphone turns on, the browser's speech recognition turns what is said
- * NEXT into text on this device, and after 30 seconds (or "Done") the microphone turns off again and the text is given
- * to the clip. Nothing is recorded or sent anywhere; only the clip the person keeps is saved (FogClipThat).
+ * NEXT into text (in Chrome and Edge the browser maker's speech service does that, so the audio goes to it; we never receive it), and after 30 seconds (or "Done") the microphone turns off again and the text is given
+ * to the clip. Fog of the Dragon records and receives no audio; only the clip the person keeps is saved (FogClipThat).
  *
  *   FogSpeechCapture.init(ctx)            attach to the campaign
  *   FogSpeechCapture.capture(s, onText)   → { ok, done: Promise<{ text, problem }>, finish() } or { ok:false, message }

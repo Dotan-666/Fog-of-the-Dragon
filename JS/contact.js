@@ -25,15 +25,4 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  const discord = document.querySelector('.community-btn');
-  if (discord) {
-    discord.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (status) {
-        status.textContent = 'The community Discord server isn\'t open yet. Use the form or email us in the meantime.';
-        status.hidden = false;
-        status.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      }
-    });
-  }
 });

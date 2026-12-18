@@ -48,6 +48,8 @@
             '<a href="' + PREFIX + 'Pages/contact.html">Contact &amp; Support</a>' +
             '<a href="' + PREFIX + 'Pages/about.html">About Us</a>' +
             supportLink() +
+            '<a href="https://discord.gg/8gJwdv6S7" target="_blank" rel="noopener noreferrer">Discord</a>' +
+            '<a href="https://www.youtube.com/channel/UCeiLoY5WbbPVeS5C5DJLhNA" target="_blank" rel="noopener noreferrer">YouTube</a>' +
           '</div>' +
         '</div>' +
       '</div>' +
