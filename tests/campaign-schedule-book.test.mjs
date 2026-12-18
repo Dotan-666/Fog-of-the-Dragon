@@ -116,3 +116,17 @@ test('book: only draws what it is given and leaves out images it has no URL for'
   assert.match(empty, /Chapters appear as sessions are completed/);
   assert.match(empty, /No party yet/);
 });
+
+test('automatic plan wording: a follow-up round says it is still looking for times most of the party can make; when it runs out, it says so', () => {
+  const base = { id: 'r1', rhythm: true, createdAt: '2026-12-16T10:00:00Z', required: ['dm', 'p'], slots, responses: [], confirmations: [], answersClosed: false, due: '2099-01-01T00:00:00Z' };
+  const state = (over) => S.autoState({ rhythm: { every: 1 }, schedules: [{ ...base, ...over }], meetings: [], meId: 'dm', isDm: true, times: null, now: '2026-12-16T12:00:00Z' });
+  const first = state({ status: 'waiting', rhythmInfo: { kind: 'ask', asked: 1 } });
+  assert.match(first.text, /^Nothing fits everyone.*the scheduler asked the person who could unlock a time\.$/);
+  const again = state({ status: 'waiting', rhythmInfo: { kind: 'ask', asked: 2, attempt: 1 } });
+  assert.equal(again.kind, 'asking');
+  assert.match(again.text, /No time has suited everyone yet.*next best times that most of the party can make.*\(round 2\), one time at a time: 2 people asked\./);
+  const out = state({ status: 'consensus', rhythmInfo: { kind: 'ask', attempt: 2 } });
+  assert.equal(out.kind, 'stuck');
+  assert.match(out.text, /^Nothing fits everyone, even after asking about the next best times\. Ask the party to update their usual times/);
+  assert.match(state({ status: 'consensus', rhythmInfo: { kind: 'ask' } }).text, /^Nothing fits everyone yet\. /);
+});

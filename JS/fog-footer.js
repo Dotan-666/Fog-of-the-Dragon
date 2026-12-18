@@ -36,7 +36,7 @@
         '<div class="footer-nav">' +
           '<div class="footer-col">' +
             '<h4>Platform</h4>' +
-            '<a href="' + PREFIX + 'Pages/dashboard.html#marketplace">Marketplace</a>' +
+            '<a href="' + PREFIX + 'Pages/dashboard.html#marketplace">Marketplace (soon)</a>' +
             '<a href="' + PREFIX + 'Pages/library.html">Monsters &amp; Spells</a>' +
             '<a href="' + PREFIX + 'index.html#pricing">Pricing</a>' +
             '<a href="' + PREFIX + 'index.html#features">Meeting in the Fog</a>' +
@@ -52,7 +52,7 @@
         '</div>' +
       '</div>' +
       '<div class="container footer-bottom">' +
-        '<p class="footer-attribution">Game rules content is available under the <a href="https://opengamefoundation.org/ogl/ogl-1-0a/" target="_blank" rel="noopener">Open Game License v1.0a</a> and <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution 4.0</a>. Copyright/DMCA inquiries: <span class="footer-email">support&#64;fogofthedragon.com</span></p>' +
+        '<p class="footer-attribution">Game rules content is available under the <a href="https://opengamefoundation.org/ogl/ogl-1-0a/" target="_blank" rel="noopener">Open Game License v1.0a</a> and <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution 4.0</a>. Copyright/DMCA inquiries: <span class="footer-email">contact&#64;fogofthedragon.com</span></p>' +
       '</div>' +
     '</footer>';
   }

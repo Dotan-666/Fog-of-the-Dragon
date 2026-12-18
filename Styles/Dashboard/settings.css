@@ -339,22 +339,6 @@
   color: var(--fx-text-9);
 }
 
-.settings-page .settings-save-bar {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 24px;
-}
-
-.settings-page .settings-save-bar .btn-primary {
-  background: var(--primary-crimson, #b41e2d);
-  color: #fff;
-}
-
-.settings-page .settings-save-bar .btn-primary:hover {
-  background: var(--primary-crimson-hover, #d62839);
-}
-
 .settings-page .settings-status {
   margin: 20px 0 0;
   padding: 10px 14px;

@@ -501,6 +501,64 @@ button {
   transition: transform var(--transition-normal);
 }
 
+/* Bright Mode changes nothing in the sidebar (owner, 2026-12-18). theme.css keeps the sidebar dark but only re-scopes some tokens,
+   with values that are not Dark Mode's own, and everything else in it (item art, active item, group titles, ornament) reads the
+   page's tokens, which turn light. Put Dark Mode's values back on the sidebar itself (they are the Dark Mode values of the
+   tokens that differ; if a Dark Mode token changes, update it here too). The doubled class wins over theme.css, which loads
+   later. Dark Mode itself is untouched; tests/ui/browser/settings-autosave.mjs compares the two pixel for pixel. */
+:root[data-theme="light"] .dashboard-sidebar.dashboard-sidebar {
+  color: #eee7dd;
+  color-scheme: normal;
+  will-change: transform;   /* its own layer: the text is drawn with the same antialiasing as in Dark Mode */
+  --fod-accent-border: rgba(184, 29, 50, 0.35);
+  --fod-accent-soft: rgba(139, 21, 35, 0.16);
+  --fod-border-control: #7a5a5e;
+  --fod-border-strong: #4a2a30;
+  --fod-danger: #f07d88;
+  --fod-danger-soft: rgba(240, 125, 136, 0.12);
+  --fod-disabled-fill: #180e11;
+  --fod-elev-1: 0 1px 2px rgba(0, 0, 0, 0.40);
+  --fod-elev-2: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --fod-elev-3: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --fod-elev-4: 0 24px 64px rgba(0, 0, 0, 0.65);
+  --fod-focus: #e85a6a;
+  --fod-gold: #d4a853;
+  --fod-gold-line: rgba(212, 168, 83, 0.35);
+  --fod-gold-soft: rgba(212, 168, 83, 0.14);
+  --fod-hover: rgba(238, 231, 221, 0.06);
+  --fod-image-scrim: linear-gradient(180deg, rgba(8, 5, 6, 0) 0%, rgba(8, 5, 6, 0.88) 100%);
+  --fod-info: #5aa9e6;
+  --fod-info-soft: rgba(90, 169, 230, 0.12);
+  --fod-pressed: rgba(238, 231, 221, 0.10);
+  --fod-scrim: rgba(8, 5, 6, 0.72);
+  --fod-success: #5cb87a;
+  --fod-success-fill: #2f7a4c;
+  --fod-success-soft: rgba(92, 184, 122, 0.12);
+  --fod-surface-3: #1f1216;
+  --fod-surface-sunken: #0c0809;
+  --fod-surface-wine: #2a0f15;
+  --fod-text-disabled: #5f5450;
+  --fod-text-faint: #8a7a6f;
+  --fod-text-strong: #ffffff;
+  --fod-warning: #e0a43a;
+  --fod-warning-fill: #8a5a0e;
+  --fod-warning-soft: rgba(224, 164, 58, 0.12);
+  --fog-arcane: #4fc2b0;
+  --fog-azure: #5aa9e6;
+  --fog-brass: #d4a853;
+  --fog-flame: #ff7a45;
+  --fog-mist: #a68ae0;
+  --fog-verdant: #6fbf73;
+  --page-accent: #e85a6a;
+  --primary-crimson: #8b1523;
+  --text-muted: #8a7a6f;
+  --primary-crimson-hover: #b81d32;
+}
+
+/* The page colour must not show through the sidebar's translucent layers either: a dark base behind them (a layer of its own, so
+   the text keeps the same rendering as in Dark Mode; a background colour on the sidebar itself would change it). */
+:root[data-theme="light"] .dashboard-sidebar::before { content: ''; position: absolute; inset: 0; background: #080506; z-index: -100000; pointer-events: none; }
+
 .sidebar-bg-artwork {
   position: absolute;
   inset: 0;

@@ -74,9 +74,13 @@ const supportUrl = (env.FOG_SUPPORT_URL || '').trim();
 if (supportUrl && !/^https:\/\/[^\s"'<>]+$/i.test(supportUrl)) fail('FOG_SUPPORT_URL must be a full https:// address.');
 const supportPlatform = (env.FOG_SUPPORT_PLATFORM || '').trim().slice(0, 40);
 
+// Opening day: the Marketplace and the Store show "coming soon" until this is true.
+const marketplace = /^(1|true|yes)$/i.test(env.FOG_MARKETPLACE || '');
+
 const config = { url: url.replace(/\/$/, ''), publishableKey: key };
 if (aiGuide) config.aiGuide = true;
 if (payments) config.payments = true;
+if (marketplace) config.marketplace = true;
 if (payments && paddleToken) { config.paddleClientToken = paddleToken; config.paddleEnv = paddleToken.startsWith('test_') ? 'sandbox' : 'production'; }
 if (supportUrl) { config.supportUrl = supportUrl; if (supportPlatform) config.supportPlatform = supportPlatform; }
 if (demoBilling) config.demoBilling = true;

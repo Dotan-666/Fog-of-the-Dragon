@@ -277,3 +277,12 @@
 .marketplace-page .mk-spin { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; vertical-align: -0.1em; animation: mk-spin 0.8s linear infinite; }
 @keyframes mk-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .marketplace-page .mk-spin { animation: none; } }
+
+/* Coming soon (until FOG_MARKETPLACE is on): one calm panel, in the product's own voice */
+.marketplace-page .mk-soon { max-width: 36rem; margin: 3rem auto 4rem; padding: 2rem 1.5rem; text-align: center; border: 1px solid var(--fod-border); border-radius: var(--fod-radius-md); background: var(--fod-surface); }
+.marketplace-page .mk-soon .fod-empty-art { display: block; margin: 0 auto 1.25rem; width: 140px; height: 140px; object-fit: cover; border: 1px solid var(--fod-gold-line, rgba(212, 168, 83, 0.35)); border-radius: var(--fod-radius-sm, 4px); }
+.marketplace-page .mk-soon-eyebrow { margin: 0 0 0.5rem; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fod-accent-text); }
+.marketplace-page .mk-soon-title { margin: 0; font-family: var(--fod-font-display); font-size: clamp(1.6rem, 4.5vw, 2.2rem); line-height: 1.15; color: var(--fod-text-strong, var(--fod-text)); }
+.marketplace-page .mk-soon-sub { margin: 0.6rem 0 1rem; font-family: var(--fod-font-display); font-size: 1.05rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fod-gold, var(--fod-accent-text)); }
+.marketplace-page .mk-soon-text { margin: 0 auto 1.25rem; max-width: 30rem; color: var(--fod-text-muted); }
+.marketplace-page .mk-soon-actions { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; }

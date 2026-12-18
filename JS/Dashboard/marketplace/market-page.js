@@ -33,8 +33,28 @@
   // A vignette that fails to load disappears instead of showing a broken image (this page also runs in the Campaign workspace).
   function dropBrokenArt(e) { var t = e.target; if (t && t.classList && t.classList.contains('fod-empty-art') && t.parentNode) t.remove(); }
 
+  /**
+   * Opening day: until the site's configuration says the Marketplace and the Store are open (FOG_MARKETPLACE=true in .env,
+   * see tools/write-supabase-config.mjs), the page shows a "coming soon" panel and nothing else. Every view, the cart and
+   * the library stay in the code and come back the moment the switch is on.
+   */
+  function marketOpen() { return !!(global.FOG_SUPABASE_CONFIG && global.FOG_SUPABASE_CONFIG.marketplace === true); }
+  function comingSoon(root) {
+    var back = global.FogDashboardRouter ? '<a class="btn btn-primary" href="#campaigns" data-mk-soon-back>Back to my campaigns</a>' : '';
+    root.innerHTML = '<section class="mk-soon" aria-labelledby="mk-soon-title">' + emptyArt('chest') +
+      '<p class="mk-soon-eyebrow">Marketplace &amp; Store</p>' +
+      '<h1 class="mk-soon-title" id="mk-soon-title">Clearing the fog from the path…</h1>' +
+      '<p class="mk-soon-sub">Coming soon</p>' +
+      '<p class="mk-soon-text">The shelves are being stocked: adventures, homebrew, dice and gear for your table. When the fog lifts, this is where you will find them.</p>' +
+      (back ? '<div class="mk-soon-actions">' + back + '</div>' : '') + '</section>';
+    var link = root.querySelector('[data-mk-soon-back]');
+    if (link) link.addEventListener('click', function (e) { e.preventDefault(); global.FogDashboardRouter.navigateTo('#campaigns'); });
+    root.addEventListener('error', dropBrokenArt, true);
+  }
+
   function init(container, params) {
     var root = container.querySelector('#mk-root');
+    if (!marketOpen()) { comingSoon(root); return function () {}; }
     var view = params.view || 'store';
     var id = params.id;
     var alive = true;

@@ -1,6 +1,6 @@
 /**
  * Settings page init (#settings). Values are stored with FogSettings (JS/fog-account.js).
- * "Save Settings" stores them, applies what works today (text size) and returns to Campaigns.
+ * There is no Save button: every change is stored (and applied) as soon as it is made.
  */
 (function (global) {
   'use strict';
@@ -39,14 +39,6 @@
     document.getElementById('3d-dice-toggle').checked = !!settings.dice3d;
     $('#autosave-select').value = settings.autosave;
 
-    // Preview theme and text size immediately; they're only kept if saved.
-    const preview = () => global.FogSettings.apply(Object.assign(global.FogSettings.get(), {
-      textSize: $('#text-size-select').value,
-      theme: $('#theme-select').value,
-    }));
-    $('#text-size-select').addEventListener('change', preview);
-    $('#theme-select').addEventListener('change', preview);
-
     // Sound: preview music for a few seconds, test the effects at the chosen volume.
     const soundStatus = (text) => {
       status.textContent = text;
@@ -67,28 +59,31 @@
       global.FogAudio.sfx('success');
     });
 
-    // 3. Save
-    let saved = false;
-    $('#settings-save-btn').addEventListener('click', () => {
-      const res = global.FogSettings.save({
-        textSize: $('#text-size-select').value,
-        theme: $('#theme-select').value,
-        musicOn: $('#music-toggle').checked,
-        musicVolume: Number($('#bg-music-slider').value),
-        sfxVolume: Number($('#sfx-slider').value),
-        fogOpacity: Number($('#fog-opacity-slider').value),
-        dice3d: document.getElementById('3d-dice-toggle').checked,
-        autosave: $('#autosave-select').value,
-      });
-      if (!res.ok) {
-        status.textContent = res.message;
-        status.hidden = false;
-        return;
-      }
-      saved = true;
-      global.FogNotifications.add({ kind: 'settings', title: 'Settings saved', link: '#settings' });
-      global.FogDashboardRouter.navigateTo('#campaigns');
+    // 3. Auto-save: every change is stored and applied at once (sliders a moment after you stop moving them).
+    let timer = null;
+    let clearTimer = null;
+    const values = () => ({
+      textSize: $('#text-size-select').value,
+      theme: $('#theme-select').value,
+      musicOn: $('#music-toggle').checked,
+      musicVolume: Number($('#bg-music-slider').value),
+      sfxVolume: Number($('#sfx-slider').value),
+      fogOpacity: Number($('#fog-opacity-slider').value),
+      dice3d: document.getElementById('3d-dice-toggle').checked,
+      autosave: $('#autosave-select').value,
     });
+    const persist = () => {
+      timer = null;
+      const res = global.FogSettings.save(values());
+      clearTimeout(clearTimer);
+      if (!res.ok) { status.textContent = res.message; status.hidden = false; return; }
+      status.textContent = 'Saved';
+      status.hidden = false;
+      clearTimer = setTimeout(() => { status.hidden = true; }, 1800);
+    };
+    const later = () => { clearTimeout(timer); timer = setTimeout(persist, 300); };
+    root.querySelectorAll('select, input[type="checkbox"]').forEach((el) => el.addEventListener('change', persist));
+    root.querySelectorAll('input[type="range"]').forEach((el) => el.addEventListener('input', later));
 
     // 4. Danger zone (typed confirmation)
     const modal = $('#delete-modal');
@@ -163,8 +158,8 @@
 
     return function cleanup() {
       document.removeEventListener('keydown', onKeydown);
-      // Leaving without saving drops the text-size preview.
-      if (!saved) global.FogSettings.apply();
+      clearTimeout(clearTimer);
+      if (timer) { clearTimeout(timer); persist(); } // a slider moved just before leaving is kept
     };
   }
 

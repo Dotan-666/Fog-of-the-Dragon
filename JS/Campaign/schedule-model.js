@@ -366,9 +366,13 @@
       if (open.status === 'waiting' && info.kind === 'ask') {
         var n = Number(info.asked) || 0;
         var range = info.from && info.to ? ' between ' + dayMonth(new Date(info.from)) + ' and ' + dayMonth(new Date(info.to)) : '';
+        // Follow-up rounds (20261216120000): nothing suited everyone, so the next best times that most of the party can make are asked, one at a time.
+        var again = Number(info.attempt) || 0;
+        if (again > 0) return { kind: 'asking', request: open, ask: ask, text: lead('No time has suited everyone yet, so the scheduler is asking about the next best times that most of the party can make' + range + ' (round ' + (again + 1) + '), one time at a time: ' + (n === 1 ? '1 person' : n + ' people') + ' asked.') };
         return { kind: 'asking', request: open, ask: ask, text: lead('Nothing fits everyone' + range + ', so the scheduler asked the ' + (n === 1 ? 'person' : n + ' people') + ' who could unlock a time.') };
       }
-      return { kind: 'stuck', request: open, ask: ask, text: lead('Nothing fits everyone yet. ' + (o.isDm ? 'Ask the party to update their usual times, or set the session yourself with "Schedule a meeting".' : 'The DM decides what happens next.')) };
+      var tried = Number((open.rhythmInfo || {}).attempt) || 0;
+      return { kind: 'stuck', request: open, ask: ask, text: lead((tried > 0 ? 'Nothing fits everyone, even after asking about the next best times. ' : 'Nothing fits everyone yet. ') + (o.isDm ? 'Ask the party to update their usual times, or set the session yourself with "Schedule a meeting".' : 'The DM decides what happens next.')) };
     }
     if (!rhythmOn(rh)) return { kind: 'off', ask: null, text: o.isDm ? 'Automatic scheduling is off. Switch it on in the scheduling settings and the next session is found from everyone\'s usual times.' : 'Automatic scheduling is off. Your usual times are still useful: the DM can switch it on.' };
     if ((rh.status === 'later' || rh.status === 'paused') && rh.plan_from) return { kind: 'later', ask: null, text: 'The scheduler starts looking for the next session on ' + shortDate(dateKey(new Date(rh.plan_from))) + '.' };

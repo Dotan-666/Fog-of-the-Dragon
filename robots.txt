@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+# The signed-in app is not for search engines
+Disallow: /Pages/dashboard.html
+Disallow: /Pages/campaign.html
+Disallow: /Pages/Dashboard/
+Disallow: /Pages/Auth/reset-password.html
+Disallow: /Pages/Auth/forgot-password.html
+
+Sitemap: https://fogofthedragon.com/sitemap.xml

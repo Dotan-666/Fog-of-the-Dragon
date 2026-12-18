@@ -2137,9 +2137,9 @@ test('Scheduler: a member is asked about one time at a time; "no" waits an hour 
     assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 1);
   }
   await answer(v, rid2, []);
+  assert.deepEqual((await responded(v, rid2)).availability, {}, 'the last "no" is final for this plan: no time recorded as possible');
   b = await ask(v);
-  assert.ok(b.answered_at, 'the last "no" is final');
-  assert.deepEqual((await responded(v, rid2)).availability, {}, 'no time recorded as possible');
+  assert.notEqual(b.request_id, rid2, 'and it does not stop there: the next question belongs to the follow-up plan (20261216120000)');
 
   // Closed or archived: no more questions. Old-style asks (no queue) answer several times at once, as before.
   const u = await setUp('ask3');
@@ -2788,4 +2788,97 @@ test('admin overview: only admins can read it; it counts usage, storage, meeting
   const o2 = (await call(admin)).rows[0].o;
   assert.deepEqual([o2.capacity.level, o2.capacity.name, o2.capacity.why], [2, 'Free paused for new calls', 'projected 4,800 min against a budget of 4,500']);
   assert.equal(o2.capacity.transitions.length, 1);
+});
+
+test('Scheduler: when no time works for everyone it keeps asking, one time at a time, about the next best times a majority can make; only then does the DM hear "no time"', async () => {
+  const grid = (v) => JSON.stringify(Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, { morning: v, afternoon: v, evening: v, night: v }])));
+  const gridDays = (days, v, other) => JSON.stringify(Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, Object.fromEntries(['morning', 'afternoon', 'evening', 'night'].map((p) => [p, days.includes(d) ? v : other]))])));
+  const save = (w, uid, g) => as(uid, 'select public.save_schedule_times($1, $2::jsonb, $3::jsonb, $4)', [w.id, g, '[]', 'UTC']);
+  const rhythm = (w) => as(w.dm, 'select public.set_schedule_rhythm($1, $2::jsonb)', [w.id, JSON.stringify({ every: 1, length: 240, ahead: 14, notice: 3, where: 'fog' })]);
+  const reqs = async (w) => (await db.query('select id, status, slots, rhythm_info, required_users from public.campaign_schedule_requests where campaign_id = $1 and rhythm order by created_at, id', [w.id])).rows;
+  const ask = async (w, uid) => (await db.query('select ask from public.campaign_member_times where campaign_id = $1 and user_id = $2', [w.id, uid])).rows[0].ask;
+  const answer = (uid, rid, slots) => as(uid, 'select public.answer_schedule_ask($1, $2) as s', [rid, slots]);
+  const due = (w, uid) => db.query(`update public.campaign_member_times set ask = jsonb_set(ask, '{next_at}', to_jsonb(now() - interval '1 minute')) where campaign_id = $1 and user_id = $2`, [w.id, uid]);
+  const notes = async (w, uid, like) => (await db.query('select title, body from public.campaign_notifications where campaign_id = $1 and user_id = $2 and title like $3 order by created_at, title', [w.id, uid, like])).rows;
+  // The person says "no" to every time they are asked about in the plan they were last asked in.
+  const sayNoToAll = async (w, uid) => {
+    const a = await ask(w, uid);
+    for (let i = 0; i < a.queue.length; i += 1) { assert.ok(!(await answer(uid, a.request_id, [])).error); await due(w, uid); await db.query('select private.schedule_ask_next()'); }
+    assert.ok(!(await answer(uid, a.request_id, [])).error);
+    return a.request_id;
+  };
+
+  // --- Two people; the player is never free: every round ends in "no", up to two follow-ups, then the DM is told.
+  const w = await workspace('maj1');
+  await save(w, w.dm, grid('free')); await save(w, w.p, grid('no')); await rhythm(w);
+  await db.query('select private.schedule_rhythm_tick($1, true)', [w.id]);
+  let list = await reqs(w);
+  assert.equal(list.length, 1, 'the first plan');
+  const r1 = list[0].id;
+  assert.equal(await sayNoToAll(w, w.p), r1);
+  list = await reqs(w);
+  assert.equal(list.length, 2, 'the last "no" starts a follow-up instead of ending with "no time"');
+  assert.deepEqual([list[0].status, list[1].status, list[1].rhythm_info.attempt, list[1].rhythm_info.prev], ['expired', 'waiting', 1, r1]);
+  assert.equal((await ask(w, w.p)).request_id, list[1].id, 'the player is asked about the follow-up');
+  assert.equal((await ask(w, w.p)).slots.length, 1, 'one time at a time');
+  assert.equal((await notes(w, w.dm, 'Still looking%')).length, 1, 'the DM hears once that it is still looking');
+  assert.equal((await notes(w, w.dm, 'Everyone answered%')).length, 0, 'and nothing about "no time" yet');
+  const overlaps = (a, b) => a.some((x) => b.some((y) => new Date(x.start) < new Date(y.end) && new Date(x.end) > new Date(y.start)));
+  assert.equal(overlaps(list[0].slots, list[1].slots), false, 'times already asked about are not asked again, nor anything overlapping them');
+  const r2 = list[1].id;
+  assert.equal(await sayNoToAll(w, w.p), r2);
+  list = await reqs(w);
+  assert.equal(list.length, 3, 'a second follow-up');
+  assert.equal(list[2].rhythm_info.attempt, 2);
+  assert.equal(overlaps(list[2].slots, [...list[0].slots, ...list[1].slots]), false);
+  assert.equal(await sayNoToAll(w, w.p), list[2].id);
+  list = await reqs(w);
+  assert.equal(list.length, 3, 'at most two follow-ups');
+  assert.equal(list[2].status, 'consensus', 'the last plan is left for the DM');
+  const final = await notes(w, w.dm, 'Everyone answered%');
+  assert.equal(final.length, 1);
+  assert.match(final[0].body, /No time works for everyone\. The scheduler already asked about 2 more rounds of the next best times\./);
+  assert.equal((await db.query('select private.schedule_ask_next() as n')).rows[0].n, 0, 'nothing more is asked');
+
+  // --- A "yes" in a follow-up: the time now works for everyone, so it is proposed by itself.
+  const y = await workspace('maj2');
+  await save(y, y.dm, grid('free')); await save(y, y.p, grid('no')); await rhythm(y);
+  await db.query('select private.schedule_rhythm_tick($1, true)', [y.id]);
+  const first = (await reqs(y))[0].id;
+  await sayNoToAll(y, y.p);
+  const second = (await reqs(y))[1];
+  assert.equal(second.status, 'waiting');
+  const asked = (await ask(y, y.p)).slots[0];
+  assert.ok(!(await answer(y.p, second.id, [asked])).error);
+  const done = (await reqs(y)).find((x) => x.id === second.id);
+  assert.equal(done.status, 'awaiting_confirmation', 'everyone can come: the time is proposed (still only a proposal)');
+  assert.equal((await reqs(y)).length, 2, 'no third round was needed');
+  assert.equal((await reqs(y))[0].id, first);
+
+  // --- Four people; two are never free. No time suits a majority, so there is no follow-up: the DM hears "no time" at once.
+  const m = await started('maj3', 3);
+  await save(m, m.dm, grid('free')); await save(m, m.ps[0], grid('free')); await save(m, m.ps[1], grid('no')); await save(m, m.ps[2], grid('no')); await rhythm(m);
+  await db.query('select private.schedule_rhythm_tick($1, true)', [m.id]);
+  const mr = (await reqs(m))[0].id;
+  await db.query('select private.schedule_finish_collection($1, $2)', [mr, 'deadline']);
+  list = await reqs(m);
+  assert.equal(list.length, 1, 'no majority can make any time, so nothing more is asked');
+  assert.equal((await notes(m, m.dm, 'Answers closed%')).length, 1, 'the DM is told');
+
+  // --- Four people; one is never free on weekends and one never on weekdays: the follow-up offers only times three of the four can make.
+  const k = await started('maj4', 3);
+  await save(k, k.dm, grid('free')); await save(k, k.ps[0], grid('free'));
+  await save(k, k.ps[1], gridDays(['sat', 'sun'], 'free', 'no'));      // free at weekends only
+  await save(k, k.ps[2], grid('no'));                                  // never free
+  await rhythm(k);
+  await db.query('select private.schedule_rhythm_tick($1, true)', [k.id]);
+  const kr = (await reqs(k))[0].id;
+  await db.query('select private.schedule_finish_collection($1, $2)', [kr, 'deadline']);
+  list = await reqs(k);
+  assert.equal(list.length, 2, 'a follow-up was planned');
+  const days = list[1].slots.map((s2) => new Date(s2.start).getUTCDay());
+  assert.ok(days.length >= 1 && days.every((d) => d === 0 || d === 6), 'only times the weekend player can make (so only the never-free player blocks them): ' + days);
+  assert.equal((await ask(k, k.ps[2])).request_id, list[1].id, 'the one who blocks is asked');
+  assert.equal((await db.query('select ask from public.campaign_member_times where campaign_id = $1 and user_id = $2', [k.id, k.ps[1]])).rows[0]?.ask?.request_id === list[1].id, false, 'the weekend player is not asked about weekend times');
+  assert.match((await as(k.ps[0], 'select private.schedule_followup($1)', [kr])).error, /permission denied/, 'people cannot run the scheduler step');
 });

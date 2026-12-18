@@ -32,6 +32,7 @@
     // Image storage stand-in for both (tests/ui/mock-images.js); the real resizing code still runs
     if (/[?&]mock=(adventures|homebrew)/.test(location.search)) document.write('<script src="mock-images.js"><\/script>');
     // &market=1 → in-memory marketplace database with the same rules as the migration (tests/ui/mock-marketplace.js)
+    if (/[?&]market=1/.test(location.search)) window.FOG_SUPABASE_CONFIG = Object.assign(window.FOG_SUPABASE_CONFIG || {}, { marketplace: true }); // the Marketplace is open in this test
     if (/[?&]market=1/.test(location.search)) document.write('<script src="mock-marketplace.js"><\/script><script src="../../JS/fog-cart.js"><\/script>');
   </script>
   <script src="../../JS/fog-editions.js"></script>
