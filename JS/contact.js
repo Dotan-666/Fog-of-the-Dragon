@@ -1,6 +1,8 @@
 /**
- * Contact page. "Send Message" saves the message on our server (the database function submit_contact_message, see
- * supabase/migrations/20261218120000_contact_messages.sql); it works without any email app. The address is shown with a
+ * Contact page. "Send Message" posts to the Edge Function contact-send, which stores the message (database function
+ * submit_contact_message, see supabase/migrations/20261218120000_contact_messages.sql) and emails it to the support inbox;
+ * it works without any email app. If the function is not reachable, the database function is called directly (the message
+ * is then stored and shown on the admin page, without the email). The address is shown with a
  * Copy button for people who would rather write from their own mail. If sending fails (offline, server down), the text
  * stays in the form and the page says so.
  */
@@ -41,17 +43,21 @@ document.addEventListener('DOMContentLoaded', () => {
     if (submitBtn) submitBtn.disabled = true;
     say('Sending…', 'info');
     try {
-      const res = await fetch(cfg.url + '/rest/v1/rpc/submit_contact_message', {
+      const payload = JSON.stringify({
+        p_name: document.getElementById('contact-name').value,
+        p_email: document.getElementById('contact-email').value,
+        p_topic: document.getElementById('contact-subject').value,
+        p_message: document.getElementById('contact-message').value,
+        p_website: (document.getElementById('contact-website') || {}).value || '',
+      });
+      const post = (path) => fetch(cfg.url + path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: cfg.publishableKey, Authorization: 'Bearer ' + cfg.publishableKey },
-        body: JSON.stringify({
-          p_name: document.getElementById('contact-name').value,
-          p_email: document.getElementById('contact-email').value,
-          p_topic: document.getElementById('contact-subject').value,
-          p_message: document.getElementById('contact-message').value,
-          p_website: (document.getElementById('contact-website') || {}).value || '',
-        }),
+        body: payload,
       });
+      let res = null;
+      try { res = await post('/functions/v1/contact-send'); } catch (e) { res = null; }
+      if (!res || !res.ok) res = await post('/rest/v1/rpc/submit_contact_message');   // the function is not there (yet): store it anyway
       const out = res.ok ? await res.json() : null;
       if (out === 'ok') {
         form.reset();
