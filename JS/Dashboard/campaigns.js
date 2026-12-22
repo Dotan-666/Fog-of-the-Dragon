@@ -1,6 +1,7 @@
 /**
  * Campaigns page init (runs each time the router loads campaigns.html).
- * Campaigns you run and campaigns you joined, the archive and the plan quota come from FogCampaignStore (Supabase).
+ * Campaigns you run and campaigns you joined, and the archive, come from FogCampaignStore (Supabase). No quota since the
+ * free core (2026-12-22).
  */
 (function (global) {
   'use strict';
@@ -109,8 +110,11 @@
     players: (a, b) => b.requiredPlayers - a.requiredPlayers || a.name.localeCompare(b.name),
   };
 
-  function init(container) {
+  function init(container, params) {
     const store = global.FogCampaignStore;
+    // #start (signing in, the home page): decide where to go once the campaigns are loaded (see load()).
+    let deciding = !!(params && params.start);
+    if (deciding) global.history.replaceState(null, '', '#campaigns');
     const router = global.FogDashboardRouter;
     const grid = container.querySelector('#active-campaigns-grid');
     const activeSection = container.querySelector('#active-campaigns-section');
@@ -131,29 +135,6 @@
     let campaigns = [];
     let alive = true;
 
-    function renderQuota() {
-      const plan = store.plan();
-      const active = campaigns.filter((c) => c.role === 'dm' && c.status === 'active').length;
-      const limit = plan.activeCampaigns;
-      const finite = Number.isFinite(limit);
-      // Free core (2026-12-22): with no limits there is nothing to count, so the quota panel (and its Upgrade button) goes.
-      const panel = container.querySelector('.campaign-quota-panel');
-      if (panel) panel.style.display = !finite && !Number.isFinite(store.PLAYER_CAMPAIGN_LIMIT) ? 'none' : '';
-      container.querySelector('#campaign-quota-badge').textContent = finite ? `${active} / ${limit} Active` : `${active} Active`;
-      const left = finite ? Math.max(0, limit - active) : Infinity;
-      container.querySelector('#campaign-quota-description').textContent = !finite
-        ? `Your ${plan.name} plan has no limit on active campaigns you run. Campaigns you join as a player don't count.`
-        : left > 0
-          ? `You have ${left} remaining campaign slot${left === 1 ? '' : 's'} on your ${plan.name} plan. Campaigns you join as a player don't count.`
-          : `All campaign slots on your ${plan.name} plan are in use. Archive a campaign to make room, or upgrade.`;
-      container.querySelector('#campaign-quota-fill').style.width = finite ? `${Math.min(100, (active / limit) * 100)}%` : '0%';
-      const playing = playerCount();
-      const pLimit = store.PLAYER_CAMPAIGN_LIMIT;
-      container.querySelector('#campaign-player-quota').textContent = playing >= pLimit
-        ? `As a player: ${playing} / ${pLimit} campaigns — the most you can join. Leave one (before it starts) or wait until one is archived to join another.`
-        : `As a player: ${playing} / ${pLimit} campaigns. You can join ${pLimit - playing} more.`;
-    }
-
     /** Active campaigns you joined as a player (the database allows at most PLAYER_CAMPAIGN_LIMIT). */
     function playerCount() {
       return campaigns.filter((c) => c.role === 'player' && c.status === 'active').length;
@@ -168,6 +149,13 @@
       } else {
         campaigns = res.campaigns;
       }
+      if (deciding && res.ok) {
+        deciding = false;
+        const active = campaigns.filter((c) => c.status === 'active');
+        // Most people play one campaign: open it. With none, the next step is making one (one field).
+        if (active.length === 1) { global.location.replace(campaignUrl(active[0].id, 'overview')); return; }
+        if (!campaigns.length) { router.navigateTo('#create-campaign'); return; }
+      }
       render();
     }
 
@@ -179,7 +167,6 @@
       empty.hidden = active.length > 0;
       archivedList.innerHTML = archived.map(renderArchivedRow).join('');
       archivedSection.hidden = archived.length === 0;
-      renderQuota();
     }
 
     function startCreate() {
@@ -271,7 +258,12 @@
         if (!code) code = global.localStorage.getItem('fod_pending_join') || '';
         global.localStorage.removeItem('fod_pending_join');
       } catch (e) { /* storage blocked */ }
-      if (!code) return;
+      if (!code) {
+        // #join without a code (from the first-campaign form): the join step, empty.
+        if (global.location.hash === '#join') { deciding = false; global.history.replaceState(null, '', '#campaigns'); openModal(); }
+        return;
+      }
+      deciding = false; // an invite waits: stay here and join, don't jump to another campaign
       if (/^#join\//.test(global.location.hash)) global.history.replaceState(null, '', '#campaigns');
       openModal();
       codeInput.value = code;

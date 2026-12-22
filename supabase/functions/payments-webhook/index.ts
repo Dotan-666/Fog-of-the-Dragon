@@ -59,6 +59,8 @@ Deno.serve(async (req) => {
       p_subscription: action.subscriptionId, p_ref: action.ref, p_transaction: action.transactionId, p_plan: action.planId, p_status: action.status,
       p_period_end: action.periodEnd, p_customer: action.customerId, p_portal_url: portal && /^https:\/\//.test(portal) ? portal : null, p_updated_at: action.updatedAt,
     });
+  } else if (action.type === 'credits') {
+    res = await db.rpc('apply_paddle_credits', { p_transaction: action.transactionId, p_ref: action.ref });
   } else if (action.type === 'book') {
     res = await db.rpc('apply_paddle_book', { p_transaction: action.transactionId, p_ref: action.ref, p_amount: action.amountCents, p_currency: action.currency || 'usd' });
   } else {

@@ -110,7 +110,6 @@
 .bo-guard.is-veiled > :not(.bo-veil):not(.bo-mark) { visibility: hidden; }
 .bo-guard.is-veiled > .bo-veil { display: flex; }
 /* the DM's design workspace: the veil covers the desk's page */
-.bke-sheet.bo-guard.is-veiled > .bo-veil { padding-top: 2rem; }
 
 /* ---------- The digital copy (print-ready view) ---------- */
 body.bo-copy-open { overflow: hidden; }
@@ -172,11 +171,7 @@ body.bo-copy-open { overflow: hidden; }
 /* Book tab: two actions (Read the book, Export) and the DM's rare text corrections under "More options" (memories.js) */
 .lb-book-bar { padding: 0.9rem 1rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-md); background: var(--cw-surface-2); }
 .lb-book-bar-text { flex: 1 1 260px; min-width: 0; }
-.cw-page .lb-book-bar .btn.btn-sm, .cw-page .lb-book-more-body .btn.btn-sm { min-height: 40px; }
-.lb-book-more { margin: -0.4rem 0 0.8rem; }
-.lb-book-more > summary { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; color: var(--cw-muted); font-size: 0.9rem; font-weight: 600; }
-.lb-book-more > summary:hover { color: var(--cw-text); }
-.lb-book-more-body { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.2rem 0 0.4rem; }
+.cw-page .lb-book-bar .btn.btn-sm { min-height: 40px; }
 .bo-reader:focus { outline: none; }
 @media (max-width: 600px) {
   .lb-book-bar .cw-book-bar-actions { width: 100%; }

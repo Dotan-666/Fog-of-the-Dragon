@@ -305,8 +305,8 @@
     function draw() {
       if (!alive) return;
       if (env.access && env.access.images === false) {
-        host.innerHTML = '<div class="fs-images"><p class="fg-status is-locked">Foggie pictures and maps come with the Adventurer plan (10 a month) and above. ' +
-          'Your Foggie credits still write NPCs, places, encounters and handouts.</p></div>';
+        host.innerHTML = '<div class="fs-images"><p class="fg-status is-locked">Foggie pictures and maps are paid with Foggie credit packs (70 credits a picture). ' +
+          'Your free monthly credits still write NPCs, places, encounters and handouts.</p></div>';
         return;
       }
       host.innerHTML = '<div class="fs-images"><form class="fs-imgform" id="fs-imgform"><div class="fs-row"><label class="fg-field"><span>What</span><select name="kind">' + IMAGE_KINDS.map(function (k) { return '<option value="' + k[0] + '">' + esc(k[1]) + '</option>'; }).join('') + '</select></label>' +
@@ -487,7 +487,7 @@
       var on = st.status === 'listening' || st.status === 'starting';
       host.innerHTML = '<div class="fs-listen"><p>Foggy listens to you narrate and plays the matching cue from this adventure\'s music plan: "the goblins attack!" → combat music.</p>' +
         '<ul class="fg-list"><li>The microphone is used only while listening is on, and a red bar shows it on every page.</li><li>Audio is sent a few seconds at a time to be understood, then dropped. Nothing is recorded or stored.</li><li>The same cue is not repeated within two minutes, and changes are at least 20 seconds apart. Pause automatic music or play cues yourself at any time.</li></ul>' +
-        (!allowed ? '<p class="fg-status is-locked">' + (env.access && env.access.campaign ? 'Listening comes with the <strong>Dungeon Master</strong> and <strong>Guildmaster</strong> plans.' : 'Listening is for the Dungeon Master of this campaign.') + '</p>'
+        (!allowed ? '<p class="fg-status is-locked">' + (env.access && env.access.campaign ? 'Listening is only part of subscriptions made before Fog of the Dragon became free.' : 'Listening is for the Dungeon Master of this campaign.') + '</p>'
           : !cues.length ? '<p class="fg-status is-off">Make a music plan for this campaign\'s adventure first (the Music plan tab).</p>'
             : '<div class="fs-row">' + (on ? '<button type="button" class="btn btn-secondary" data-fs="lstop">Stop listening</button><button type="button" class="btn btn-secondary btn-sm" data-fs="lpause">' + (st.paused ? 'Resume automatic music' : 'Pause automatic music') + '</button>'
               : '<button type="button" class="btn btn-primary" data-fs="lstart">Start listening</button>') + '</div>') +

@@ -75,7 +75,7 @@
 
   /**
    * Live updates through Supabase Realtime (postgres_changes; the database policies decide who receives what).
-   * handlers: { onMessage(msg), onMessageDeleted(id), onMeeting(), onCombat(), onReveal(), onRoom(room|null), onStatus(status) }
+   * handlers: { onMessage(msg), onMessageDeleted(id), onMeeting(), onCombat(), onReveal(), onStatus(status) }
    * Returns a function that stops listening. If Realtime isn't enabled for the project, onStatus reports it.
    */
   function subscribe(campaignId, handlers) {
@@ -109,10 +109,6 @@
       on('campaign_map_dm', '*', function () { handlers.onMap(null); });
     }
     if (handlers.onCombatRequest) on('campaign_combat_requests', '*', function (p) { handlers.onCombatRequest(p.new && p.new.id ? combatRequestFromRow(p.new) : null); });
-    if (handlers.onRoom) {
-      on('meeting_rooms', '*', function (p) { handlers.onRoom(p.new && p.new.id ? roomFromRow(p.new) : null); });
-      on('meeting_room_participants', '*', function () { handlers.onRoom(null); });
-    }
     ch.subscribe(function (status) { if (handlers.onStatus) handlers.onStatus(status); });
     return function () { client.removeChannel(ch); };
   }
@@ -168,8 +164,8 @@
       location: String(m.location || '').trim(),
       description: String(m.description || '').trim(),
     };
-    // Where it happens ('fog' gets a Meeting in the Fog room). Only sent when the form says so (older databases lack the column).
-    if (m.venue !== undefined) row.venue = m.venue === 'fog' || m.venue === 'in_person' ? m.venue : null;
+    // Where it happens: in person, or the group's own link (null). Only sent when the form says so (older databases lack the column).
+    if (m.venue !== undefined) row.venue = m.venue === 'in_person' ? 'in_person' : null;
     return row;
   }
 
@@ -582,8 +578,8 @@
   }
 
   // ---- Picture storage -------------------------------------------------------------------------------------------
-  // Pictures (Logbook, maps, covers, adventure images) count toward the campaign owner's storage: Free 200 MB, Adventurer
-  // 1 GB, Dungeon Master 3 GB, Guildmaster 6 GB. The upload policies in the database enforce it
+  // Pictures (Logbook, maps, covers, adventure images) count toward the campaign owner's storage: 200 MB free (subscriptions
+  // from before the free core keep 1, 3 or 6 GB). The upload policies in the database enforce it
   // (migration 20261212140000_logbook_storage.sql); this only explains it before and after.
   function sizeText(bytes) {
     var n = Number(bytes) || 0;
@@ -660,37 +656,6 @@
     return { ok: true, book: res.data };
   }
 
-  // The DM's designed version of the book, shared with the whole campaign (migration 20261201120000_campaign_book_designs.sql).
-  function bookDesignFail(error, fallback) {
-    var msg = (error && error.message) || '';
-    if (/campaign_book_design|save_campaign_book_design|delete_campaign_book_design/.test(msg) && /does not exist|Could not find|schema cache/i.test(msg)) {
-      return { ok: false, notSetUp: true, message: 'Shared book designs aren\'t set up on the server yet (migration 20261201120000_campaign_book_designs.sql).' };
-    }
-    var r = fail(error, fallback);
-    if (/another device/.test(msg)) r.conflict = true;
-    return r;
-  }
-  async function getBookDesign(campaignId) {
-    var nr = notReady();
-    if (nr) return nr;
-    var res = await sb().rpc('campaign_book_design', { target_campaign: campaignId });
-    if (res.error) return bookDesignFail(res.error, 'Could not load the book design.');
-    return { ok: true, design: res.data || null };
-  }
-  async function saveBookDesign(campaignId, html, source, expectedVersion) {
-    var nr = notReady();
-    if (nr) return nr;
-    var res = await sb().rpc('save_campaign_book_design', { target_campaign: campaignId, p_html: html, p_source: source || null, expected_version: expectedVersion || 0 });
-    if (res.error) return bookDesignFail(res.error, 'Could not save the book design.');
-    return { ok: true, version: res.data };
-  }
-  async function deleteBookDesign(campaignId) {
-    var nr = notReady();
-    if (nr) return nr;
-    var res = await sb().rpc('delete_campaign_book_design', { target_campaign: campaignId });
-    if (res.error) return bookDesignFail(res.error, 'Could not remove the book design.');
-    return { ok: true };
-  }
 
   async function listHistory(campaignId) {
     var nr = notReady();
@@ -700,160 +665,6 @@
     return { ok: true, history: res.data.map(function (h) { return { id: h.id, kind: h.kind, summary: h.summary, details: h.details || {}, at: h.created_at }; }) };
   }
 
-
-  // ---------------------------------------------------------------------------
-  // Meeting in the Fog (supabase/migrations/20261118120300_meeting_in_the_fog.sql + Edge Function meeting-fog)
-  // Room metadata and permissions live in the database; audio and video go through the media provider only.
-  // ---------------------------------------------------------------------------
-  var CONNECTED_WITHIN_MS = 150000; // a participant whose browser hasn't checked in for 2.5 minutes is no longer "connected"
-  function roomFromRow(r) {
-    return { id: r.id, campaignId: r.campaign_id, meetingId: r.meeting_id || null, status: r.status, title: r.title, createdBy: r.created_by,
-      createdAt: r.created_at, openedAt: r.opened_at, closedAt: r.closed_at, provider: r.provider, audioState: r.audio_state || {}, audioSeq: Number(r.audio_seq || 0) };
-  }
-  function participantFromRow(p) {
-    return { userId: p.user_id, role: p.role, status: p.status, joinedAt: p.joined_at, leftAt: p.left_at, lastSeenAt: p.last_seen_at };
-  }
-  function connectedNow(list, now) {
-    var t = now || Date.now();
-    return list.filter(function (p) { return p.status === 'joined' && t - new Date(p.lastSeenAt).getTime() < CONNECTED_WITHIN_MS; });
-  }
-  function roomsNotSetUp(err) { return /meeting_rooms|meeting_room_participants|open_meeting_room|does not exist|schema cache|Could not find the (table|function)/i.test((err && err.message) || ''); }
-
-  /** The campaign's open room (or null), the waiting rooms of upcoming Fog meetings, and who is in the open room. */
-  async function getRooms(campaignId) {
-    var nr = notReady();
-    if (nr) return nr;
-    var res = await sb().from('meeting_rooms').select('*').eq('campaign_id', campaignId).in('status', ['open', 'scheduled']).order('created_at', { ascending: false }).limit(20);
-    if (res.error) return roomsNotSetUp(res.error) ? { ok: true, open: null, scheduled: [], participants: [], notSetUp: true } : fail(res.error, 'Could not load Meeting in the Fog.');
-    var rooms = res.data.map(roomFromRow);
-    var open = rooms.filter(function (r) { return r.status === 'open'; })[0] || null;
-    var participants = [];
-    if (open) {
-      var p = await sb().from('meeting_room_participants').select('*').eq('room_id', open.id);
-      if (!p.error) participants = p.data.map(participantFromRow);
-    }
-    return { ok: true, open: open, scheduled: rooms.filter(function (r) { return r.status === 'scheduled'; }), participants: participants };
-  }
-  async function getRoom(roomId) {
-    var nr = notReady();
-    if (nr) return nr;
-    var res = await sb().from('meeting_rooms').select('*').eq('id', roomId).maybeSingle();
-    if (res.error) return fail(res.error, 'Could not load the room.');
-    return res.data ? { ok: true, room: roomFromRow(res.data) } : { ok: false, message: 'Room not found.' };
-  }
-  async function openRoom(campaignId, meetingId, title) {
-    var nr = notReady();
-    if (nr) return nr;
-    var res = await sb().rpc('open_meeting_room', { p_campaign: campaignId, p_meeting: meetingId || null, p_title: title || null });
-    if (res.error) return roomsNotSetUp(res.error) ? { ok: false, notSetUp: true, message: 'Meeting in the Fog isn\'t set up in the database yet (migration 20261118120300_meeting_in_the_fog.sql).' } : fail(res.error, 'Could not open the room.');
-    return { ok: true, roomId: res.data };
-  }
-  /** Calls the meeting-fog Edge Function. Resolves { ok, data } or { ok:false, code, message } (never throws). */
-  async function meetingFn(body) {
-    var c = sb();
-    if (!c || !c.functions) return { ok: false, code: 'unavailable', message: 'The meeting service can\'t be reached.' };
-    try {
-      var res = await c.functions.invoke('meeting-fog', { body: body });
-      if (res.error) {
-        var msg = 'The meeting service couldn\'t answer.'; var code = 'error';
-        try { if (res.error.context && res.error.context.json) { var j = await res.error.context.json(); msg = j.error || msg; code = j.code || code; } } catch (e) { /* keep generic */ }
-        if (code === 'error' && /Failed to send|fetch|network|not found/i.test(String(res.error.message || ''))) { code = 'not_configured'; msg = 'Video meetings aren\'t set up on the server yet.'; }
-        return { ok: false, code: code, message: msg };
-      }
-      return { ok: true, data: res.data || {} };
-    } catch (e) {
-      return { ok: false, code: 'unavailable', message: 'The meeting service can\'t be reached.' };
-    }
-  }
-  /** Whether video meetings are configured on the server (cached for the page). */
-  var mediaStatusCache = null;
-  async function mediaStatus(force) {
-    if (mediaStatusCache && !force) return mediaStatusCache;
-    var r = await meetingFn({ action: 'status' });
-    mediaStatusCache = r.ok ? { ok: true, configured: !!r.data.configured } : { ok: true, configured: false, reason: r.code };
-    return mediaStatusCache;
-  }
-  /** A short-lived join token for an open room (checked on the server: membership, active campaign, open room). */
-  async function joinRoom(roomId) {
-    var r = await meetingFn({ action: 'join', roomId: roomId });
-    if (!r.ok) { if (r.code === 'not_configured') mediaStatusCache = { ok: true, configured: false, reason: 'not_configured' }; return r; }
-    if (!r.data.token || !r.data.url) return { ok: false, code: 'error', message: 'The meeting service answered without a token.' };
-    return { ok: true, token: r.data.token, url: r.data.url, expiresAt: r.data.expiresAt, room: r.data.room, allowance: r.data.allowance || null };
-  }
-  /** This campaign's Meeting time this month (its owner's voice, your own video) and whether new calls on its plan are
-   *  paused because Meeting in the Fog is busy: { ok, allowance: { voiceLeft, voiceAllowed, videoLeft, resetsOn,
-   *  providerBusy, providerWarning } } or { ok:false } when the server doesn't have it yet. Nothing is metered here. */
-  async function meetingAllowance(campaignId) {
-    var nr = notReady();
-    if (nr) return nr;
-    try {
-      var res = await sb().rpc('meeting_allowance', { p_campaign: campaignId });
-      return res.error || !res.data ? { ok: false, message: res.error ? res.error.message : '' } : { ok: true, allowance: res.data };
-    } catch (e) { return { ok: false, message: '' }; }
-  }
-  /** Meters the room now (the server asks LiveKit who is connected; at most every 20 s) and returns the campaign
-   *  owner's Meeting time left: { voiceLeftMinutes, videoLeftMinutes, video, graceUntil, ended, resetsOn }. */
-  async function meterRoom(roomId) {
-    var r = await meetingFn({ action: 'meter', roomId: roomId });
-    return r.ok ? { ok: true, allowance: r.data } : r;
-  }
-  /** Closes the room: through the Edge Function (which also ends the call for everyone) when it exists, else in the database. */
-  async function closeRoom(roomId) {
-    var nr = notReady();
-    if (nr) return nr;
-    var st = await mediaStatus();
-    if (st.configured) {
-      var r = await meetingFn({ action: 'close', roomId: roomId });
-      if (r.ok) return { ok: true };
-      if (r.code !== 'not_configured') return { ok: false, message: r.message };
-    }
-    var res = await sb().rpc('close_meeting_room', { p_room: roomId });
-    return res.error ? fail(res.error, 'Could not close the room.') : { ok: true };
-  }
-  var lastAccessToken = null;
-  async function rememberSession() {
-    try { var s = await sb().auth.getSession(); lastAccessToken = s && s.data && s.data.session ? s.data.session.access_token : lastAccessToken; } catch (e) { /* keep the previous one */ }
-  }
-  async function leaveRoom(roomId) {
-    var nr = notReady();
-    if (nr) return nr;
-    var res = await sb().rpc('leave_meeting_room', { p_room: roomId });
-    return res.error ? fail(res.error, 'Could not leave the room.') : { ok: true };
-  }
-  /** For page close: a request the browser finishes after the page is gone (no waiting). The heartbeat covers failures. */
-  function leaveRoomOnUnload(roomId) {
-    var c = sb();
-    var url = c && (c.supabaseUrl || (c.rest && c.rest.url && c.rest.url.replace(/\/rest\/v1\/?$/, '')));
-    var key = c && c.supabaseKey;
-    if (!url || !key || !lastAccessToken || typeof fetch !== 'function') return false;
-    try {
-      fetch(url + '/rest/v1/rpc/leave_meeting_room', { method: 'POST', keepalive: true, headers: { apikey: key, Authorization: 'Bearer ' + lastAccessToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_room: roomId }) });
-      return true;
-    } catch (e) { return false; }
-  }
-  async function heartbeat(roomId) {
-    var nr = notReady();
-    if (nr) return nr;
-    rememberSession();
-    var res = await sb().rpc('meeting_heartbeat', { p_room: roomId });
-    return res.error ? fail(res.error, 'Could not reach the server.') : { ok: true, stillOpen: res.data === true };
-  }
-  async function setRoomAudio(roomId, seq, state) {
-    var nr = notReady();
-    if (nr) return nr;
-    var res = await sb().rpc('set_room_audio_state', { p_room: roomId, p_seq: seq, p_state: state });
-    return res.error ? fail(res.error, 'Could not share the music.') : { ok: true, seq: Number(res.data) };
-  }
-  /** Server clock minus this device's clock, in ms (to line up music positions). */
-  async function serverClockOffset() {
-    var nr = notReady();
-    if (nr) return nr;
-    var t0 = Date.now();
-    var res = await sb().rpc('meeting_now');
-    var t1 = Date.now();
-    if (res.error) return { ok: false, message: res.error.message };
-    return { ok: true, offset: new Date(res.data).getTime() - (t0 + t1) / 2 };
-  }
 
   // ---------------------------------------------------------------------------
   // Player attack requests (migration 20261119120000_foggy_assistant.sql): players ask, the DM applies or rejects.
@@ -1022,10 +833,7 @@
     featureAccess: featureAccess, listMemories: listMemories, saveMemory: saveMemory, deleteMemory: deleteMemory,
     uploadMemoryImage: uploadMemoryImage, removeMemoryImage: removeMemoryImage, memoryImageUrls: memoryImageUrls,
     myStorage: myStorage, sizeText: sizeText,
-    getBook: getBook, listHistory: listHistory, getBookDesign: getBookDesign, saveBookDesign: saveBookDesign, deleteBookDesign: deleteBookDesign,
-    getRooms: getRooms, getRoom: getRoom, openRoom: openRoom, closeRoom: closeRoom, joinRoom: joinRoom, meterRoom: meterRoom, meetingAllowance: meetingAllowance, leaveRoom: leaveRoom, leaveRoomOnUnload: leaveRoomOnUnload,
-    heartbeat: heartbeat, rememberSession: rememberSession, setRoomAudio: setRoomAudio, serverClockOffset: serverClockOffset, mediaStatus: mediaStatus, connectedNow: connectedNow,
-    roomFromRow: roomFromRow,
+    getBook: getBook, listHistory: listHistory,
     listSessions: listSessions, startSession: startSession, updateSession: updateSession, endSession: endSession, getSessionNotes: getSessionNotes, saveSessionNotes: saveSessionNotes, sessionFromRow: sessionFromRow,
     getMaps: getMaps, uploadMapImage: uploadMapImage, saveMap: saveMap, showMap: showMap, moveToken: moveToken, mapImageUrls: mapImageUrls, mapFromRow: mapFromRow,
     submitCombatRequest: submitCombatRequest, listCombatRequests: listCombatRequests, decideCombatRequest: decideCombatRequest, combatRequestFromRow: combatRequestFromRow,

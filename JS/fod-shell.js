@@ -22,7 +22,7 @@ function initNotifications() {
   // 2026-12-06: more colours): an answer the reader owes, a confirmed meeting, and a request that fell through.
   const KINDS = {
     answer: "Your answer", schedule: "Schedule", confirmed: "Confirmed", problem: "Schedule change",
-    meeting: "Meeting", book: "Book", market: "Marketplace", character: "Character", account: "Account",
+    meeting: "Meeting", book: "Book", market: "Purchase", character: "Character", account: "Account",
     campaign: "Campaign", archive: "Archive", settings: "Settings", info: "Notice",
   };
   const IMPORTANT = ["answer", "schedule", "confirmed", "problem", "meeting", "book"];
@@ -93,7 +93,7 @@ function initNotifications() {
       setOpen(false);
       window.FogDashboardRouter?.navigateTo(link);
     } else if (link && /^dashboard\.html#[\w/-]+$/.test(link)) {
-      // An account notification (for example the Marketplace review of your listing).
+      // An account notification (for example a purchase receipt).
       setOpen(false);
       if (window.FogDashboardRouter) window.FogDashboardRouter.navigateTo(link.slice(link.indexOf("#")));
       else window.location.href = link;

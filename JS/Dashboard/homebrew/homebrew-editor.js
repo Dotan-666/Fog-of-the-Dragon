@@ -9,7 +9,7 @@
  * Saving: changes autosave about a second after you stop typing (or right away with Ctrl/Cmd+S or "Save now").
  * The status says "saved" only after the database confirmed the write; a stale tab gets a conflict, not an overwrite.
  *
- * Read-only: content bought in the Marketplace (FogHomebrewModel.isBought) opens as its preview only, with a short note;
+ * Read-only: content bought in the former Marketplace (FogHomebrewModel.isBought) opens as its preview only, with a short note;
  * no fields, no picture changes, no saving (FogHomebrewStore.save refuses it too).
  */
 (function (global) {
@@ -55,7 +55,7 @@
     var pictureUrl = null; // signed URL of entry.data.image
     var uploadingPicture = false;
     var pendingDeletes = []; // replaced or removed pictures, deleted after the next confirmed save
-    var readOnly = false; // bought in the Marketplace
+    var readOnly = false; // bought in the former Marketplace
 
     // -------------------------------------------------------------------------
     // Field builders (every field is bound by data-path; values are always escaped)
@@ -726,13 +726,12 @@
       var banner = $('#hb-banner');
       banner.classList.toggle('is-info', readOnly);
       banner.setAttribute('role', readOnly ? 'note' : 'alert');
-      banner.innerHTML = readOnly ? '<p><strong>Bought in the Marketplace.</strong> Bought content is read-only: you can read it here and use it in Monsters &amp; Spells and your campaigns, but not edit, rename or duplicate it.' +
-        ' <a href="#marketplace/library" data-fog-nav="#marketplace/library">My library</a></p>' : '';
+      banner.innerHTML = readOnly ? '<p><strong>Bought content.</strong> It is read-only: you can read it here and use it in Monsters &amp; Spells and your campaigns, but not edit, rename or duplicate it.</p>' : '';
       banner.hidden = !readOnly;
       $('#hb-save').hidden = readOnly;
       $('#hb-save-now').hidden = readOnly;
       $('#hb-ed-kicker').innerHTML = 'Homebrew · ' + esc(M().KINDS[entry.kind].label) + (readOnly ? ' <span class="hb-tag-marketplace hb-tag-bought">Bought</span>'
-        : entry.data.source && entry.data.source.type === 'marketplace' ? ' <span class="hb-tag-marketplace">Marketplace</span>' : '');
+        : entry.data.source && entry.data.source.type === 'marketplace' ? ' <span class="hb-tag-marketplace">Imported</span>' : '');
       var layout = $('#hb-ed-layout');
       layout.classList.toggle('is-readonly', readOnly);
       form.hidden = readOnly;

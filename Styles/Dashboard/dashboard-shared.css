@@ -422,12 +422,12 @@
 .cmp-tab.is-active { box-shadow: inset 0 -2px 0 var(--fod-accent); }
 
 /* ---- cards (8.7) ---- */
-#page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card) {
+#page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card) {
   border-radius: var(--fod-radius-md);
   box-shadow: var(--fod-elev-1);
   transition: border-color var(--fod-dur-fast) var(--fod-ease-standard), box-shadow var(--fod-dur-fast) var(--fod-ease-standard), transform var(--fod-dur-fast) var(--fod-ease-standard);
 }
-#page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card):hover {
+#page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card):hover {
   transform: translateY(-1px);
   border-color: var(--fod-accent-border);
   box-shadow: var(--fod-elev-2);
@@ -466,7 +466,7 @@
   background: url('../../Assets/Pictures/side-back.jpg') right bottom / cover no-repeat;
   filter: sepia(0.5) hue-rotate(-28deg) saturate(1.8) brightness(1.7) contrast(1.1); opacity: 0.45;
   -webkit-mask-image: radial-gradient(ellipse 75% 80% at 78% 88%, #000 18%, transparent 72%); mask-image: radial-gradient(ellipse 75% 80% at 78% 88%, #000 18%, transparent 72%); }
-.dashboard-content:has(.campaigns-page-container, .characters-page, .adventures-page, .homebrew-page, .compendium-page:not(.cw-memories), .marketplace-page, .cw-overview, .cw-memories, .adventure-reader-page)::before { content: ''; }
+.dashboard-content:has(.campaigns-page-container, .characters-page, .adventures-page, .homebrew-page, .compendium-page:not(.cw-memories), .cw-overview, .cw-memories, .adventure-reader-page)::before { content: ''; }
 .dashboard-content::after { content: none; position: fixed; z-index: -1; inset: var(--header-height, 64px) 0 0 0; pointer-events: none;
   background:
     radial-gradient(ellipse 38% 30% at 82% 12%, color-mix(in srgb, var(--fod-accent) 14%, transparent), transparent 70%),
@@ -484,7 +484,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .dashboard-content::after, .cw-page, :is(.dashboard-fragment, .campaigns-page-container, .settings-page, .upgrade-page-container, .profile-wrapper) { animation: none; }
-  #page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card, .marketplace-page .mk-card):hover { transform: none; }
+  #page-content :is(.campaign-card, .adventures-page .adv-card, .characters-page .character-card, .homebrew-page .hb-card):hover { transform: none; }
   .dashboard-body .btn, .dashboard-body :is(.form-control, .form-control-dark, .form-select-dark, .cw-select) { transition: none; }
 }
 

@@ -39,9 +39,6 @@
   .billing-page .bl-actions .btn { flex: 1 1 100%; }
 }
 .billing-page .bl-sub h4 .bl-muted { margin: 0; font-size: 0.85em; }
-.billing-page .bl-demo-active { margin: 0 0 0.6rem; padding: 0.5rem 0.8rem; border-radius: 10px; border: 2px solid var(--bl-demo); }
-.billing-page .bl-tier-table th[scope="row"] { font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 0.88rem; color: var(--fod-text); }
-.billing-page .bl-tier-table .is-current { background: color-mix(in srgb, var(--bl-demo) 12%, transparent); }
 .billing-page .bl-actions .btn[aria-pressed="true"] { pointer-events: none; }
 
 /* Your allowances: one row per monthly pool (label, "used of allowed", a thin bar, a note) */

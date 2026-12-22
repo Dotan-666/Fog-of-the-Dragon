@@ -87,11 +87,9 @@
     var urls = {};
     var filter = { q: '', kind: '', vis: '' };
     var loadError = null;
-    var bookEditorInst = null;
     var confirming = false;
     var watchTimer = null;
     var copy = null;         // this person's copy and offer, as the server reports it (Copies.mine)
-    var demoPay = false;      // the owner switched demo payments on (FogPayments.demo)
     var chooserOpen = false;  // the binding chooser opened above the book
     var guard = null;         // protection of the on-site book (FogBookRender.protect)
     var copyEl = null;        // the digital copy view, while open
@@ -355,10 +353,9 @@
       else if (!(access.bookPricing >= 4)) reason = 'Checkout for the campaign book isn\'t open on the server yet. Nothing can be bought from this page until it is.';
       else if (access.bookGroupUnlocked) reason = 'The book is already unlocked for everyone in the campaign.';
       else if (bookPrice() == null) reason = 'The book is already included for this campaign.';
-      else if (!live && !demoPay) reason = 'Payments aren\'t switched on for this site yet, so nothing can be bought, and no purchase is ever recorded from this page.';
+      else if (!live) reason = 'Payments aren\'t switched on for this site yet, so nothing can be bought, and no purchase is ever recorded from this page.';
       var can = !reason && !confirming;
-      return { canBuy: can, live: live, note: reason || (live ? 'Secure checkout by Paddle. The book unlocks for everyone as soon as Paddle confirms the payment.'
-        : 'Demo payments are on: checkout simulates the payment with a test card (no money moves). The book unlocks once the server records the payment.') };
+      return { canBuy: can, live: live, note: reason || 'Secure checkout by Paddle. The book unlocks for everyone as soon as Paddle confirms the payment.' };
     }
     var bookFreeRead = false; // set by drawBook: the server lets everyone read the book here for free (free core)
     function bindingPanel(mode) {
@@ -370,7 +367,6 @@
       var includes = [
         bookFreeRead ? 'Reading it here stays free for everyone, with or without the purchase.' : 'Everyone in the campaign reads it here, now and after the campaign ends.',
         'Each member can export a clean copy to print or save as a PDF.',
-        isDm ? 'You can still correct its text, for good.' : 'The Dungeon Master can still correct its text, for good.',
       ].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
       return '<section class="cw-card bo-offer" id="bo-offer" aria-labelledby="bo-title">' +
         '<div class="bo-intro"><div class="bo-intro-text"><p class="bo-eyebrow">' + (archived ? 'The campaign has ended' : 'The campaign book') + '</p>' +
@@ -432,20 +428,14 @@
       }
       bookFreeRead = freeRead;
       body.innerHTML = '<p class="cw-loading" role="status">Opening the book…</p>';
-      // The book and the DM's designed version of it (shared with the whole campaign) load together.
-      var pair = await Promise.all([D().getBook(ctx.id), D().getBookDesign ? D().getBookDesign(ctx.id) : Promise.resolve({ ok: false, notSetUp: true })]);
-      var res = pair[0];
-      var designRes = pair[1];
+      // Just the book: read it here, export the clean copy. (The rich-text "design" workspace, book-editor.js, was
+      // removed on 2026-12-22; the book is always written from the Logbook itself.)
+      var res = await D().getBook(ctx.id);
       if (!alive || tab !== 'book') return;
       if (!res.ok) { body.innerHTML = '<div class="cw-card cw-empty"><p>' + esc(res.message) + '</p></div>'; return; }
       var imgUrls = await D().memoryImageUrls(B().imagePaths(res.book));
       if (!alive || tab !== 'book') return;
       var bookHtml = B().render(res.book, imgUrls);
-      // Correcting the book's text is rare: it sits behind "More options" (DM only).
-      // (Correcting the text is part of the bought book: save_campaign_book_design still needs the unlock.)
-      var editBtns = isDm && !archived && !freeRead ? '<details class="lb-book-more"><summary>More options</summary><div class="lb-book-more-body">' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-mm="edit-book">Correct the book\'s text</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-mm="reset-book" style="display:none">Undo all corrections</button></div></details>' : '';
       var mine = !!(copy && copy.hasCopy);
       var latest = mine && copy.copies.length ? copy.copies[copy.copies.length - 1] : null;
       var gift = latest && latest.giftFrom ? ', a gift from ' + esc(latest.giftFrom) : '';
@@ -462,38 +452,10 @@
         '<div class="cw-book-bar lb-book-bar"><div class="lb-book-bar-text"><p>' + readLine + copyLine + '</p></div>' +
         '<div class="cw-book-bar-actions"><button type="button" class="btn btn-secondary btn-sm" data-mm="read-book">Read the book</button>' + more +
           (mine ? '<button type="button" class="btn btn-primary btn-sm" data-mm="open-copy">Export (print or PDF)</button>' : '') + '</div></div>' +
-        editBtns +
         '<p class="cw-muted cw-fine bo-guard-note">The book on this page carries your name and can\'t be printed or copied here. ' + (mine ? 'Use Export for the clean version.' : 'The clean, printable version comes with your own copy.') + '</p>' +
         '<div class="bo-reader" id="mm-reader" tabindex="-1">' + bookHtml + '</div>';
       drawBinding();
       var reader = body.querySelector('#mm-reader');
-      if (global.FogBookEditor) {
-        var bookArticle = body.querySelector('.cw-book');
-        if (bookArticle) {
-          // Everyone sees the designed book; only the DM edits it. Without the server table (not set up yet) the DM keeps
-          // a design in this browser, as before.
-          bookEditorInst = global.FogBookEditor.attach(bookArticle, ctx.id, function () { drawBook(); }, {
-            canEdit: isDm && !archived && !freeRead,
-            design: designRes.ok ? designRes.design : null,
-            store: designRes.ok ? {
-              save: function (html, source, version) { return D().saveBookDesign(ctx.id, html, source, version); },
-              remove: function () { return D().deleteBookDesign(ctx.id); },
-            } : null,
-            uploadImage: function (file) { return D().uploadMemoryImage(ctx.id, 'players', file); },
-            resolveImages: function (paths) { return D().memoryImageUrls(paths); },
-            readerName: readerName(),
-            onBlocked: onBlocked,
-          });
-          if (!designRes.ok && !designRes.notSetUp) UI().notice(designRes.message, 'error');
-          var resetBtn = body.querySelector('[data-mm="reset-book"]');
-          if (resetBtn && bookEditorInst.hasSaved()) resetBtn.style.display = '';
-          // A saved (edited) book keeps its pictures as storage references: give them fresh signed URLs.
-          if (bookEditorInst.hasSaved() && LE()) {
-            var saved = Array.from(bookArticle.querySelectorAll('img[data-mem-path]')).map(function (i) { return i.getAttribute('data-mem-path'); });
-            if (saved.length) D().memoryImageUrls(saved).then(function (u) { if (alive) LE().refreshImages(bookArticle, u); });
-          }
-        }
-      }
       guard = B().protect(reader, { name: readerName(), onBlocked: onBlocked });
     }
 
@@ -515,11 +477,11 @@
       if (!alive) return;
       if (!fresh.ok || !fresh.copy.hasCopy) { btn.disabled = false; UI().notice(fresh.ok ? 'The server has no copy of the book for you.' : fresh.message, 'error'); return; }
       copy = fresh.copy;
-      var pair = await Promise.all([D().getBook(ctx.id), D().getBookDesign ? D().getBookDesign(ctx.id) : Promise.resolve({ ok: false })]);
+      var got = await D().getBook(ctx.id);
       if (!alive) return;
       btn.disabled = false;
-      if (!pair[0].ok) { UI().notice(pair[0].message, 'error'); return; }
-      var book = pair[0].book;
+      if (!got.ok) { UI().notice(got.message, 'error'); return; }
+      var book = got.book;
       var urls = await D().memoryImageUrls(B().imagePaths(book));
       if (!alive) return;
       var name = copy.name || readerName();
@@ -536,13 +498,6 @@
         '<div class="bo-copy-desk"><div class="bo-copy-sheet"><section class="bo-copy-cover">' + B().coverHtml(cov.id, title, 'lg', 'A chronicle of the campaign') + '</section>' +
         B().render(book, urls) + '<p class="bo-copy-end">Digital copy for ' + esc(name) + ' · Fog of the Dragon</p></div></div>' +
         '<div class="bo-copy-runfoot" aria-hidden="true">Digital copy for ' + esc(name) + '</div>';
-      var article = el.querySelector('.cw-book');
-      var design = pair[1] && pair[1].ok && pair[1].design;
-      if (article && design && design.html && global.FogBookEditor && global.FogBookEditor.sanitize) {
-        article.innerHTML = global.FogBookEditor.sanitize(design.html);
-        var paths = Array.from(article.querySelectorAll('img[data-mem-path]')).map(function (i) { return i.getAttribute('data-mem-path'); });
-        if (paths.length && LE()) D().memoryImageUrls(paths).then(function (u) { if (alive && copyEl === el) LE().refreshImages(article, u); });
-      }
       el.addEventListener('click', function (e) {
         var b = e.target.closest('[data-bo]');
         if (!b) return;
@@ -817,23 +772,14 @@
       else if (a === 'buy-book') {
         if (!buyState().canBuy) return; // the button is disabled too; the reason is shown under it
         b.disabled = true;
-        var st = buyState();
-        if (st.live) {
-          // Paddle: the server picks the price from the campaign owner's plan; the webhook unlocks the book.
-          var pr = await global.FogPayments.buy('campaign_book', ctx.id, location.pathname + location.search + '#logbook/book');
-          if (!alive) return;
-          b.disabled = false;
-          if (!pr.ok) UI().notice(pr.message, 'error');
-          return;
-        }
-        // Demo checkout: the server prices the order again (create_order).
-        var dm = global.FogPayments.buyWithDemoCheckout({ type: 'campaign_book', ref: ctx.id, title: 'Campaign book (whole group): ' + ctx.campaign.name, unitCents: bookPrice(), kindLabel: 'Campaign book' }, 'dashboard.html');
-        if (!dm.ok) { b.disabled = false; UI().notice(dm.message, 'error'); }
+        // Paddle: the server picks the price; the webhook unlocks the book.
+        var pr = await global.FogPayments.buy('campaign_book', ctx.id, location.pathname + location.search + '#logbook/book');
+        if (!alive) return;
+        b.disabled = false;
+        if (!pr.ok) UI().notice(pr.message, 'error');
       }
       else if (a === 'open-copy') openCopy(b);
       else if (a === 'read-book') { var rd = body.querySelector('#mm-reader'); if (rd) { rd.scrollIntoView({ behavior: 'smooth', block: 'start' }); rd.focus({ preventScroll: true }); } }
-      else if (a === 'edit-book') { if (bookEditorInst) bookEditorInst.enterEdit(); }
-      else if (a === 'reset-book') { if (bookEditorInst) bookEditorInst.resetToDefault(); }
       else if (a === 'edit' && m) editor(m);
       else if (a === 'recap') {
         var mt = meetings.find(function (x) { return x.id === b.getAttribute('data-meeting'); });
@@ -866,15 +812,14 @@
       // Session numbers and dates for the recaps; without them the recaps still show (by their own dates).
       var ss = D().listSessions ? await D().listSessions(ctx.id) : null;
       sessions = ss && ss.ok ? ss.sessions : [];
-      // Your copy and the payment switch: never block the Logbook (without them the offer just can't be bought).
-      var extra = await Promise.all([Copies.mine(ctx.id), global.FogPayments && global.FogPayments.demo ? global.FogPayments.demo() : Promise.resolve({})]);
+      // Your copy: never blocks the Logbook.
+      var extra = await Promise.all([Copies.mine(ctx.id)]);
       if (!alive) return;
       var bad = res.find(function (r) { return !r.ok; });
       if (bad) { loadError = bad.message; draw(); return; }
       loadError = null;
       access = res[0].access; memories = res[1].memories; meetings = res[2].meetings;
       copy = extra[0].ok ? extra[0].copy : null;
-      demoPay = !!(extra[1] && extra[1].demoPayments);
       urls = await D().memoryImageUrls(allPaths(memories));
       if (!alive) return;
       draw();
@@ -883,7 +828,7 @@
     await load();
     loadStorage();
     var offs = [ctx.on('memory', load), ctx.on('session', load)];
-    return function cleanup() { alive = false; closeCopy(); dropGuard(); if (bookEditorInst) bookEditorInst.destroy(); if (sessionsView) sessionsView.cleanup(); if (watchTimer) global.clearInterval(watchTimer); offs.forEach(function (off) { off(); }); };
+    return function cleanup() { alive = false; closeCopy(); dropGuard(); if (sessionsView) sessionsView.cleanup(); if (watchTimer) global.clearInterval(watchTimer); offs.forEach(function (off) { off(); }); };
   }
 
   global.FogCampaignPages = global.FogCampaignPages || {};

@@ -37,10 +37,12 @@
   }
 
   function parseHash() {
-    var raw = (global.location.hash || '#campaigns').replace(/^#/, '').split('?')[0];
+    var raw = (global.location.hash || '#start').replace(/^#/, '').split('?')[0];
     var parts = raw.split('/').filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
-    if (parts.length === 0) {
-      return { name: 'campaigns', params: {} };
+    // #start (and an empty address): where signing in lands. Campaigns decides: one active campaign opens it, none
+    // opens the first-campaign form, several show the list (campaigns.js).
+    if (parts.length === 0 || parts[0] === 'start') {
+      return { name: 'campaigns', params: { start: true } };
     }
     if (parts[0] === 'bestiary-spells' && (parts[1] === 'monster' || parts[1] === 'spell') && parts[2]) {
       return { name: 'bestiary-spells', params: { kind: parts[1], key: parts.slice(2).join('/') } };
@@ -54,9 +56,9 @@
       return { name: 'academy', params: { view: parts[1] || 'home', id: parts[2] || null } };
     }
     if (parts[0] === 'marketplace') {
-      // #marketplace[/<view>[/<id>]]: store, community, item/<sku>, listing/<id>, moderation, library, cart, checkout, order/<id>, orders
-      // (old creator, new and edit links open Community with a note; see market-page.js)
-      return { name: 'marketplace', params: { view: parts[1] || 'store', id: parts[2] || null } };
+      // The Marketplace was removed (2026-12-22). Old links and notifications open the page about what is free and what
+      // Foggie credits are.
+      return { name: 'upgrade', params: {} };
     }
     if (parts[0] === 'foggy' && parts[1]) {
       // #foggy/<tab>: Foggy opened for a task from another page (adventure, make, images, music, chat)
@@ -101,7 +103,6 @@
     [/^grimoire\/[^/]+/, '#grimoire', 'Homebrew'],
     [/^campaigns\/[^/]+/, '#campaigns', 'Campaigns'],
     [/^bestiary-spells\/(monster|spell)\//, '#bestiary-spells', 'Monsters & Spells'],
-    [/^marketplace\/[^/]+/, '#marketplace', 'the Marketplace'],
     [/^billing\/revenue/, '#billing', 'Billing'],
   ];
   if (global.FogNav) {
@@ -170,17 +171,9 @@
   function setActiveNav(route) {
     var config = getRouteConfig(route);
     var navPage = (config && config.nav) || route.name;
-    // The Marketplace has no sidebar entry (2026-12-04): its header icon shows it is open (below).
-    if (route.name === 'marketplace') navPage = '';
     document.querySelectorAll('.fod-dragon-nav[data-page]').forEach(function (el) {
       el.classList.toggle('nav-item-active', el.getAttribute('data-page') === navPage);
     });
-    // The Marketplace and the cart live in the header, not the sidebar.
-    var mk = document.getElementById('marketplaceLink');
-    var cart = document.getElementById('cartLink');
-    var view = route.name === 'marketplace' ? route.params.view : null;
-    if (mk) mk.classList.toggle('is-active', !!view && view !== 'cart' && view !== 'checkout');
-    if (cart) cart.classList.toggle('is-active', view === 'cart' || view === 'checkout');
   }
 
   /**

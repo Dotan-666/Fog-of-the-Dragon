@@ -34,7 +34,7 @@
     dice: 'dice',           // combat, encounters
     lute: 'lute',           // music, playlists
     lantern: 'lantern',     // search with no results, bestiary, maps
-    chest: 'chest',         // library, marketplace, cart, purchases
+    chest: 'chest',         // library, purchases
   };
   var PLANS = ['free', 'adventurer', 'dungeon-master', 'guildmaster', 'one-shot'];
   var CLASSES = ['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard'];

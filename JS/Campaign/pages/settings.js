@@ -68,11 +68,11 @@
       '<div class="form-group col-half"><label for="cs-players" class="form-label">People needed to start (incl. DM)</label><input type="number" id="cs-players" class="form-control" min="' + Math.max(1, c.roster.length) + '"' + maxPeople + ' value="' + c.requiredPlayers + '" required' + disLock + '>' +
       '<span class="cv-note">Up to ' + (Number.isFinite(plan.maxPeople) ? plan.maxPeople : 'any number of') + ' people.</span></div></div>' +
       '<div class="form-row"><div class="form-group col-half"><label for="cs-edition" class="form-label">Rules edition</label><select id="cs-edition" class="form-control" aria-describedby="cs-edition-note"' + disEd + '>' +
-      editions.map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === c.rulesEdition ? ' selected' : '') + (e.available || e.id === c.rulesEdition ? '' : ' disabled') + '>' + esc(e.label) + (e.available ? '' : ' (coming soon)') + '</option>'; }).join('') +
+      editions.filter(function (e) { return e.available || e.id === c.rulesEdition; }).map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === c.rulesEdition ? ' selected' : '') + '>' + esc(e.label) + '</option>'; }).join('') +
       '</select><span class="cv-note" id="cs-edition-note">' + edNote + '</span></div></div>' +
       '<div class="form-group"><span class="form-label" id="cs-source-l">Content source</span><div class="access-options-grid" role="radiogroup" aria-labelledby="cs-source-l">' +
       source('homebrew', 'Homebrew campaign', 'Your own story and world, written in Adventures.') +
-      source('existing', 'Existing (published) adventure', 'A published adventure from the Marketplace, added to your Adventures from My library.') + '</div>' +
+      source('existing', 'Existing (published) adventure', 'A published adventure you added to your Adventures.') + '</div>' +
       (locked ? '<span class="cv-note">Locked since the start.</span>' : '') + '</div>' +
       '<div class="form-group"><span class="form-label">Cover image</span><div class="cv-cover" id="cs-cover">' + cover + '</div><div class="cv-cover-actions"><label class="btn btn-secondary btn-sm">Change cover<input type="file" id="cs-cover-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden' + dis + '></label>' +
       (c.coverUrl ? '<button type="button" class="cv-link-btn" data-cs="remove-cover"' + dis + '>Remove cover</button>' : '') + '</div></div></fieldset>' +
@@ -93,9 +93,7 @@
   var LENGTH = [[120, '2 hours'], [180, '3 hours'], [240, '4 hours'], [300, '5 hours'], [360, '6 hours']];
   var AHEAD = [[7, '1 week'], [14, '2 weeks'], [21, '3 weeks']];
   var NOTICE = [[1, '1 day'], [2, '2 days'], [3, '3 days'], [5, '5 days'], [7, '1 week']];
-  var WHERE = [['fog', 'Meeting in the Fog'], ['link', 'Our own link'], ['in_person', 'In person']].filter(function (w) {
-    return w[0] !== 'fog' || (global.FogFeatures && global.FogFeatures.meeting); // Meeting in the Fog is hidden (campaign-routes.js)
-  });
+  var WHERE = [['link', 'Our own link'], ['in_person', 'In person']]; // 'fog' (Meeting in the Fog) was removed 2026-12-22
   var SAVED = {
     proposed: 'Scheduling saved. A time that fits everyone was proposed; each person was notified.',
     asked: 'Scheduling saved. Nothing fits everyone, so only the people who could unlock a time were asked.',
@@ -136,7 +134,7 @@
       }
       var ro = ctx.campaign.status === 'archived';
       var dis = ro || st.saving ? ' disabled' : '';
-      var where = r.where || 'fog';
+      var where = r.where && r.where !== 'fog' ? r.where : 'in_person'; // a physical table by default ('fog' was Meeting in the Fog)
       return stateLine(r) +
         '<form class="cs-sch-form" id="cs-sch-form" novalidate><fieldset class="cv-fieldset"' + (ro ? ' disabled' : '') + '>' +
         '<label class="cs-sch-switch"><input type="checkbox" name="on" role="switch"' + (on ? ' checked' : '') + dis + '><span><strong>Plan sessions automatically</strong>' +

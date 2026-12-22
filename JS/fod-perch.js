@@ -66,9 +66,6 @@
     'd:bestiary-spells': [
       { img: 'spider-hanging', sel: '.compendium-page > .page-header', at: 'hang', x: 0.94, h: 140 },
     ],
-    'd:marketplace': [
-      { img: 'mimic-chest', sel: '.marketplace-page .mk-tabs', at: 'top', x: 0.72, h: 96, sink: 0.08 },
-    ],
     'd:profile': [
       [
         { img: 'kobold-lantern', sel: '.profile-main', at: 'right', h: 210 },
@@ -79,7 +76,7 @@
       { img: 'giant-rat-scroll', sel: '.settings-main .settings-stack', at: 'right', h: 104 },
     ],
     'd:upgrade': [
-      { img: 'red-dragon-resting', sel: '.pricing-card.featured-card', at: 'top', x: 0.5, h: 80, sink: 0.12 },
+      { img: 'red-dragon-resting', sel: '.fc-free-foggie', at: 'top', x: 0.8, h: 80, sink: 0.12 },
     ],
     'c:overview': [
       [

@@ -58,8 +58,9 @@
   }
 
   /**
-   * product: plan_adventurer_monthly | plan_adventurer_yearly | plan_dm_monthly | plan_dm_yearly | plan_guild_monthly |
-   * plan_guild_yearly | campaign_book (with campaignId; the server picks the price from the campaign owner's plan).
+   * product: credits_small | credits_medium | credits_large (one-time Foggie credit packs) | campaign_book (with
+   * campaignId; the server picks the price). The plan_* keys still work for subscriptions bought before the free core,
+   * but nothing on the site offers them any more.
    * Resolves { ok:true, transactionId }, { ok:true, changed:true } (the existing subscription was changed), or { ok:false, message }.
    */
   async function checkout(product, campaignId) {
@@ -108,32 +109,5 @@
     return { ok: true };
   }
 
-  /**
-   * Demo checkout (the Marketplace checkout with simulated card payments): available while the owner has switched
-   * app_flags 'demo_payments' on. It creates the same orders and access records a real provider will; only the payment
-   * step is simulated. Resolves { demoPayments, testOwner } (both false when it can't be checked).
-   */
-  var demoInfo = null;
-  async function demo() {
-    if (demoInfo) return demoInfo;
-    var client = global.FogSupabase && global.FogSupabase.client;
-    if (!client || typeof client.rpc !== 'function') return { demoPayments: false, testOwner: false };
-    try {
-      var r = await client.rpc('marketplace_access');
-      if (r.error) return { demoPayments: false, testOwner: false, notSetUp: /function|schema cache|does not exist/i.test(r.error.message || ''), error: r.error.message };
-      demoInfo = { demoPayments: !!r.data.demoPayments, testOwner: !!r.data.testOwner, planProvider: r.data.planProvider || null };
-    } catch (e) { return { demoPayments: false, testOwner: false, error: 'no connection' }; }
-    return demoInfo;
-  }
-  /** Sends one item straight to the Marketplace checkout ("Buy now"). dashboardBase: '' on the Dashboard, 'dashboard.html' elsewhere. */
-  function buyWithDemoCheckout(item, dashboardBase) {
-    if (!global.FogCart) return { ok: false, message: 'The cart isn\'t available on this page.' };
-    var r = global.FogCart.buyNow(item);
-    if (!r.ok) return r;
-    if (dashboardBase) global.location.href = dashboardBase + '#marketplace/checkout';
-    else if (global.FogDashboardRouter) global.FogDashboardRouter.navigateTo('#marketplace/checkout');
-    return { ok: true };
-  }
-
-  global.FogPayments = { enabled: enabled, checkout: checkout, buy: buy, manage: manage, demo: demo, buyWithDemoCheckout: buyWithDemoCheckout };
+  global.FogPayments = { enabled: enabled, checkout: checkout, buy: buy, manage: manage };
 })(window);

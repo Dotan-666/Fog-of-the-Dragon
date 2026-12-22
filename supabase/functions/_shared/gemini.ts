@@ -1,5 +1,5 @@
 /**
- * Shared Gemini call for the Edge Functions (foggy-generate, marketplace-review).
+ * Shared Gemini call for the Edge Functions (foggy-generate).
  * - The key comes from the server secret and goes in a header (never in the URL, never logged).
  * - Gemini 2.5 models "think" before answering and that counts against the output limit, which cut answers off
  *   mid-JSON. Thinking is switched off here (structured, short answers don't need it) and the limit is generous.

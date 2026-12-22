@@ -66,7 +66,6 @@
     ['.compendium-page', 'lair', VERDANT],
     ['.homebrew-page', 'ooze', FLAME],
     ['.homebrew-editor-page', 'ooze', FLAME],
-    ['.marketplace-page', 'mimic', BRASS],
     ['.billing-page', 'mimic', AZURE],
     ['.upgrade-page-container', 'mimic', BRASS],
     ['.foggy-page', 'wisps', MIST],

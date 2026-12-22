@@ -1,9 +1,7 @@
 /**
  * Campaign workspace shell (Pages/campaign.html): sign-in guard, campaign loading, header, navigation, live updates.
  *
- * The campaign is identified by the address: campaign.html?c=<campaign id>. With &meeting=1(&room=<room id>) the page is
- * the call's own tab (Meeting in the Fog "Open in a new tab"): the same sign-in, campaign and permission checks, then only
- * the call, filling the tab (no sections are shown). Before anything is shown the shell asks
+ * The campaign is identified by the address: campaign.html?c=<campaign id>. Before anything is shown the shell asks
  * the database for that campaign; Row Level Security answers only for the DM and active members, so another
  * campaign's id (typed into the address by hand) gives "not found" and loads nothing. The shell then builds `ctx`, the
  * one object every section page receives:
@@ -21,9 +19,6 @@
  *   ctx.dashboardUrl(hash)                    link to a Dashboard page (characters, adventures, …)
  *   ctx.openDashboard(hash)                   go to a Dashboard page (a new tab during a call, so the call goes on)
  *   ctx.esc(text)                             HTML escape
- *   ctx.meeting                               the Meeting in the Fog call session (one per page; survives section changes)
- *   ctx.meetingUI                             its panel / dock: ctx.meetingUI.open()
- *   ctx.meetingHandoff                        moving the call to its own tab and back (meeting-handoff.js)
  *   ctx.popout                                true in the call's own tab
  */
 (function (global) {
@@ -139,9 +134,8 @@
   /** Header user menu, notification bell and mobile drawer: the Dashboard's own markup, so only the content differs. */
   function wireShell() {
     var acc = global.FogAccount.getAccount();
-    var plan = global.FogAccount.getPlan(acc);
     $('user-name').textContent = (acc.profile && (acc.profile.displayName || acc.profile.email)) || 'Adventurer';
-    $('user-plan').textContent = plan.name + ' plan';
+    $('user-plan').textContent = global.FogAccount.accountLabel();
     $('user-email').textContent = (acc.profile && acc.profile.email) || '';
     $('user-avatar').src = global.FogAccount.isSafeAvatarUrl(acc.profile.avatarUrl) ? acc.profile.avatarUrl : '../Assets/Pictures/FOD.jpg';
     var trigger = $('userMenuTrigger');
@@ -188,8 +182,35 @@
     if (global.FogCampaignNotifications) { global.FogCampaignNotifications.sync(); global.FogCampaignNotifications.watch(); }
   }
 
-  var POPOUT = new URLSearchParams(global.location.search).get('meeting') === '1';
-  if (POPOUT) document.documentElement.classList.add('mf-popout');
+
+  /**
+   * The header's campaign switcher: the other campaigns you are in (active ones, newest first), All campaigns, and a
+   * new campaign. The list is read when the menu is first opened.
+   */
+  function wireSwitcher(currentId) {
+    var trigger = $('campaignSwitchTrigger');
+    var menu = $('campaignSwitchMenu');
+    var list = $('campaignSwitchList');
+    if (!trigger || !menu || !list) return;
+    var loaded = false;
+    function setOpen(open) {
+      menu.hidden = !open;
+      trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && !loaded) { loaded = true; fill(); }
+    }
+    async function fill() {
+      var res = await global.FogCampaignStore.list('active');
+      if (!res.ok) { list.innerHTML = '<p class="campaign-switch-note">' + esc(res.message) + '</p>'; loaded = false; return; }
+      list.innerHTML = res.campaigns.map(function (c) {
+        var here = c.id === currentId;
+        return '<a class="dropdown-item campaign-switch-item' + (here ? ' is-current' : '') + '" role="menuitem" href="campaign.html?c=' + encodeURIComponent(c.id) + '#overview"' + (here ? ' aria-current="page"' : '') + '>' +
+          '<span class="campaign-switch-name">' + esc(c.name) + '</span><span class="campaign-switch-role">' + (c.role === 'dm' ? 'Dungeon Master' : 'Player') + '</span></a>';
+      }).join('') || '<p class="campaign-switch-note">No active campaigns.</p>';
+    }
+    trigger.addEventListener('click', function (e) { e.stopPropagation(); setOpen(menu.hidden); });
+    document.addEventListener('click', function (e) { if (!menu.hidden && !e.target.closest('#campaignSwitch')) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); trigger.focus(); } });
+  }
 
   async function boot() {
     var auth = global.FogAccount ? await global.FogAccount.ready() : { session: null };
@@ -228,6 +249,7 @@
       blocked('Campaign not found', 'This campaign doesn\'t exist, or you aren\'t part of it yet. Join with the invite code from the Campaigns page.');
       return;
     }
+    wireSwitcher(id);
 
     var handlers = Object.create(null);
     var unread = 0;
@@ -248,15 +270,8 @@
       goBack: function (section, rest, label) { if (global.FogCampaignReturn) global.FogCampaignReturn.go(section, rest, label); else global.FogCampaignRouter.navigateTo(section, rest); },
       refLink: function (section, rest, label) { return global.FogCampaignReturn ? global.FogCampaignReturn.link(section, rest, label) : global.FogCampaignRouter.hrefFor(section, rest); },
       refHref: function (section, rest, label) { return global.FogCampaignReturn ? global.FogCampaignReturn.href(section, rest, label) : global.FogCampaignRouter.hrefFor(section, rest); },
-      popout: POPOUT,
       dashboardUrl: function (hash) { return 'dashboard.html' + (hash || '#campaigns'); },
-      // Goes to a Dashboard page; during a Meeting in the Fog call it opens in a new tab so the call isn't dropped.
-      openDashboard: function (hash) {
-        var url = 'dashboard.html' + (hash || '#campaigns');
-        var st = ctx.meeting && ctx.meeting.state ? ctx.meeting.state().status : 'idle';
-        if (st === 'connected' || st === 'reconnecting') global.open(url, '_blank', 'noopener');
-        else global.location.href = url;
-      },
+      openDashboard: function (hash) { global.location.href = 'dashboard.html' + (hash || '#campaigns'); },
       reload: async function () {
         var res = await global.FogCampaignStore.get(id);
         if (!res.ok) {
@@ -294,68 +309,22 @@
       onCombatRequest: function (r) { ctx.emit('combat-request', r); },
       onSession: function () { ctx.emit('session'); },
       onMap: function (m) { ctx.emit('map', m); },
-      onRoom: function (room) { if (room && ctx.meeting) ctx.meeting.roomChanged(room); ctx.emit('meeting-room', room); },
       onMemory: function () { ctx.emit('memory'); },
       onStatus: function (s) { ctx.realtime = s; ctx.emit('realtime', s); },
     });
     global.addEventListener('pagehide', stop);
 
-    // Meeting in the Fog: the call lives here, at shell level, so moving between sections never drops it.
-    // Hidden since 2026-12-22 (FogFeatures.meeting, campaign-routes.js): without it ctx.meeting stays null, as when it fails.
-    if (!(global.FogFeatures && global.FogFeatures.meeting)) ctx.meeting = null;
-    else try {
-      await global.FogCampaignRouter.loadScripts(['Campaign/meeting/fog-media.js', 'Campaign/meeting/shared-audio.js', 'Campaign/meeting/meeting-session.js', 'Campaign/meeting/meeting-window.js', 'Campaign/meeting/meeting-handoff.js', 'Campaign/meeting/meeting-ui.js', 'Campaign/meeting/meeting-card.js']);
-      ctx.meeting = global.FogMeetingSession.create(ctx, { provider: global.FogMeetingProvider || 'livekit' });
-      global.addEventListener('pagehide', function () { ctx.meeting.destroy(); });
-      // One call per person per browser: another tab of this campaign can take the call over (and give it back).
-      ctx.meetingHandoff = global.FogMeetingHandoff ? global.FogMeetingHandoff.create(ctx, ctx.meeting, { popout: POPOUT }) : null;
-      ctx.meetingUI = global.FogMeetingUI.mount(ctx, ctx.meeting, { handoff: ctx.meetingHandoff, popout: POPOUT });
-      // Leaving this page ends the call, so during a call links to the Dashboard (character builder, adventures,
-      // Homebrew…) open in a new tab and the call goes on here.
-      document.addEventListener('click', function (e) {
-        var a = e.target.closest && e.target.closest('a[href]');
-        if (!a || e.defaultPrevented || a.target || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-        var st = ctx.meeting && ctx.meeting.state ? ctx.meeting.state().status : 'idle';
-        if (st !== 'connected' && st !== 'reconnecting') return;
-        if (!/(^|\/)dashboard\.html/.test(a.getAttribute('href'))) return;
-        e.preventDefault();
-        global.open(a.href, '_blank', 'noopener');
-      });
-      await global.FogCampaignRouter.loadScripts(['Campaign/meeting/meeting-panels.js']);
-      if (global.FogMeetingPanels) global.FogMeetingPanels.init(ctx);
-      if (POPOUT) startPopout(ctx);
-    } catch (e) {
-      console.error('Meeting in the Fog could not start', e); // the rest of the workspace keeps working
-      ctx.meeting = null;
-    }
-    // Clip That: on every page, with or without a call. (The battle and the session write their own Logbook drafts:
-    // Combat at "End combat", the session card at "End session".)
-    try {
-      await global.FogCampaignRouter.loadScripts(['Campaign/meeting/speech-capture.js', 'Campaign/clip-that.js']);
-      if (global.FogSpeechCapture) global.FogSpeechCapture.init(ctx);
-      if (global.FogClipThat) global.FogClipThat.mount(ctx);
-    } catch (e) {
-      console.error('Clip That could not start', e);
-    }
-
-    // Campaign bar status (DESIGN_SYSTEM_VISUAL.html, Campaign Overview): the running session, a live fight and the call,
+    // Campaign bar status (DESIGN_SYSTEM_VISUAL.html, Campaign Overview): the running session and a live fight,
     // visible from every section. Read-only summaries; each one links to where it is handled.
     (function liveBar() {
       var el = $('cw-cbar-live');
       if (!el) return;
-      var live = { session: null, combat: null, room: null, inside: 0 };
+      var live = { session: null, combat: null };
       var busy = false, again = false;
-      function callStatus() { return ctx.meeting && ctx.meeting.state ? ctx.meeting.state().status : 'idle'; }
       function draw() {
         var parts = [];
         if (live.session) parts.push('<a class="cw-cbar-item is-live" href="#overview"><span class="cw-cbar-dot" aria-hidden="true"></span>Session ' + esc(live.session.number || '') + ' live</a>');
         if (live.combat) parts.push('<a class="cw-cbar-item" href="#combat">Combat · round ' + esc(live.combat.round || 1) + '</a>');
-        var cs = callStatus();
-        // The call chip opens the call panel and, pressed again, minimises it (the call goes on in the dock).
-        var exp = ' aria-haspopup="dialog" aria-controls="mf-panel" aria-expanded="' + !!(ctx.meetingUI && ctx.meetingUI.isOpen && ctx.meetingUI.isOpen()) + '"';
-        if (cs === 'elsewhere') parts.push('<button type="button" class="cw-cbar-item is-call" data-live="call"' + exp + '>Call open in another tab</button>');
-        else if (cs === 'connected' || cs === 'reconnecting') parts.push('<button type="button" class="cw-cbar-item is-call" data-live="call"' + exp + '>In the call' + (cs === 'reconnecting' ? ' · reconnecting' : '') + '</button>');
-        else if (live.room && ctx.meeting) parts.push('<button type="button" class="cw-cbar-item is-call" data-live="join"' + exp + '>Join call' + (live.inside ? ' · ' + live.inside + ' inside' : '') + '</button>');
         el.innerHTML = parts.join('');
         el.hidden = !parts.length;
         var badge = !!live.combat;
@@ -369,37 +338,22 @@
           var res = await Promise.all([
             D.listSessions ? D.listSessions(id) : null,
             D.getCombat ? D.getCombat(id, ctx.isDm) : null,
-            D.getRooms ? D.getRooms(id) : null,
           ].map(function (p) { return Promise.resolve(p).catch(function () { return null; }); }));
           var ss = res[0] && res[0].ok ? res[0].sessions : [];
           live.session = ss.find(function (x) { return x.status === 'active'; }) || null;
           var enc = res[1] && res[1].ok ? res[1].encounter : null;
           live.combat = enc && enc.status === 'active' ? enc : null;
-          live.room = res[2] && res[2].ok ? res[2].open : null;
-          live.inside = res[2] && res[2].ok ? (D.connectedNow ? D.connectedNow(res[2].participants || []) : (res[2].participants || []).filter(function (p) { return p.status === 'joined'; })).length : 0;
         } catch (e) { /* the strip is a summary; the pages show errors */ }
         busy = false;
         draw();
         if (again) { again = false; refresh(); }
       }
-      el.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-live]');
-        if (!b || !ctx.meeting) return;
-        if (b.getAttribute('data-live') === 'call' && ctx.meetingUI && ctx.meetingUI.toggle) { ctx.meetingUI.toggle(); return; }
-        if (b.getAttribute('data-live') === 'join' && live.room) ctx.meeting.join(live.room.id);
-        if (ctx.meetingUI && ctx.meetingUI.open) ctx.meetingUI.open();
-      });
-      ['session', 'combat', 'meeting-room', 'meeting'].forEach(function (ev) { ctx.on(ev, refresh); });
-      ctx.on('meeting-panel', function (open) {
-        el.querySelectorAll('[data-live]').forEach(function (x) { x.setAttribute('aria-expanded', String(!!open)); });
-      });
-      if (ctx.meeting && ctx.meeting.subscribe) ctx.meeting.subscribe(draw);
+      ['session', 'combat'].forEach(function (ev) { ctx.on(ev, refresh); });
       refresh();
     })();
 
     if (global.FogCampaignReturn) global.FogCampaignRouter.onRendered(function (route) { global.FogCampaignReturn.update(route); });
     global.FogCampaign = ctx;
-    if (POPOUT) return; // the call's own tab shows only the call: no section is loaded
     await global.FogCampaignRouter.init(ctx, $('campaign-content'));
 
     // Collapsible card sections: any .cw-card with a .cw-card-title can be collapsed.
@@ -438,26 +392,6 @@
     var collapseObserver = new MutationObserver(function () { initCollapsibleCards(); });
     collapseObserver.observe($('campaign-content'), { childList: true, subtree: true });
     initCollapsibleCards();
-  }
-
-  /** The call's own tab: join the room from the address (or the campaign's open room). The tab that had the call lets go
-   *  first (meeting-handoff.js); the browser may still want a click before it plays sound, so the first click or key
-   *  press here starts the call's audio. */
-  function startPopout(ctx) {
-    document.title = 'Meeting in the Fog — ' + ctx.campaign.name;
-    if (!ctx.meeting) return;
-    var unlock = function () {
-      global.removeEventListener('pointerdown', unlock, true);
-      global.removeEventListener('keydown', unlock, true);
-      ctx.meeting.startAudio().catch(function () { /* nothing to start yet */ });
-    };
-    global.addEventListener('pointerdown', unlock, true);
-    global.addEventListener('keydown', unlock, true);
-    var room = new URLSearchParams(global.location.search).get('room');
-    if (room && UUID.test(room)) { ctx.meeting.join(room, { handoff: true }); return; }
-    global.FogCampaignData.getRooms(ctx.id).then(function (r) {
-      if (r && r.ok && r.open) ctx.meeting.join(r.open.id, { handoff: true });
-    }).catch(function () { /* the panel says you're not in the call */ });
   }
 
   function start() {

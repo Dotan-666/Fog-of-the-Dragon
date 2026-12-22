@@ -6,7 +6,7 @@
  *                      notification destination's secret. Any h1 may match (secret rotation). Old timestamps are refused.
  *   parsePrices        PADDLE_PRICES secret: {"plan_dm_monthly":"pri_…", …} → our product for each Paddle price id
  *   transactionBody    POST /transactions for one catalog price; custom_data carries our checkout reference
- *   interpretEvent     a webhook event → what to do in our database ('plan' | 'book' | 'adjustment' | 'ignore')
+ *   interpretEvent     a webhook event → what to do in our database ('plan' | 'book' | 'credits' | 'adjustment' | 'ignore')
  *
  * Docs (read 2026-12-11): developer.paddle.com/webhooks/signature-verification, /api-reference/transactions/create-transaction,
  * /webhooks/subscriptions/*, /webhooks/transactions/transaction-completed, /webhooks/adjustments/adjustment-created,
@@ -15,11 +15,15 @@
 
 export type PlanKey = 'plan_adventurer_monthly' | 'plan_adventurer_yearly' | 'plan_dm_monthly' | 'plan_dm_yearly' | 'plan_guild_monthly' | 'plan_guild_yearly';
 export type BookKey = 'book_free_owner' | 'book_adventurer_owner' | 'book_dm_owner';
-export type ProductKey = PlanKey | BookKey;
+// One-time Foggie credit packs (free core, 2026-12-22). How many credits each adds is decided in the database
+// (private.credit_pack_credits, migration 20261223130000_foggie_credit_packs.sql); the price is set in Paddle.
+export type CreditKey = 'credits_small' | 'credits_medium' | 'credits_large';
+export type ProductKey = PlanKey | BookKey | CreditKey;
 
 // planId = the plan id in public.account_plans (historical ids: 'dungeon-master' is Adventurer, 'fogger-of-the-dragons' is
-// Dungeon Master). The One-Shot pass is no longer sold (owner, 2026-12-11).
-export const PRODUCTS: Record<ProductKey, { kind: 'plan'; planId: 'dungeon-master' | 'fogger-of-the-dragons' | 'guildmaster' } | { kind: 'book' }> = {
+// Dungeon Master). The One-Shot pass is no longer sold (owner, 2026-12-11). Plans are no longer offered on the website
+// (free core, 2026-12-22); their keys stay so existing subscriptions keep being recorded and can be managed.
+export const PRODUCTS: Record<ProductKey, { kind: 'plan'; planId: 'dungeon-master' | 'fogger-of-the-dragons' | 'guildmaster' } | { kind: 'book' } | { kind: 'credits' }> = {
   plan_adventurer_monthly: { kind: 'plan', planId: 'dungeon-master' },
   plan_adventurer_yearly: { kind: 'plan', planId: 'dungeon-master' },
   plan_dm_monthly: { kind: 'plan', planId: 'fogger-of-the-dragons' },
@@ -29,6 +33,9 @@ export const PRODUCTS: Record<ProductKey, { kind: 'plan'; planId: 'dungeon-maste
   book_free_owner: { kind: 'book' },
   book_adventurer_owner: { kind: 'book' },
   book_dm_owner: { kind: 'book' },
+  credits_small: { kind: 'credits' },
+  credits_medium: { kind: 'credits' },
+  credits_large: { kind: 'credits' },
 };
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39,6 +46,9 @@ export function isProductKey(x: unknown): x is ProductKey {
 }
 export function isPlanKey(x: unknown): x is PlanKey {
   return isProductKey(x) && PRODUCTS[x].kind === 'plan';
+}
+export function isCreditKey(x: unknown): x is CreditKey {
+  return isProductKey(x) && PRODUCTS[x].kind === 'credits';
 }
 
 export function apiBase(env: string | undefined): string {
@@ -152,6 +162,7 @@ export interface PaddleEvent {
 export type Action =
   | { type: 'plan'; subscriptionId: string; ref: string | null; transactionId: string | null; planId: string; status: 'active' | 'canceled' | 'past_due'; periodEnd: string | null; customerId: string | null; updatedAt: string | null }
   | { type: 'book'; transactionId: string; ref: string | null; amountCents: number | null; currency: string | null }
+  | { type: 'credits'; transactionId: string; ref: string | null; product: CreditKey }
   | { type: 'adjustment'; transactionId: string; subscriptionId: string | null; action: string; kind: string | null; status: string }
   | { type: 'ignore'; reason: string };
 
@@ -197,6 +208,7 @@ export function interpretEvent(ev: PaddleEvent, prices: Partial<Record<ProductKe
     if (!txn) return { type: 'ignore', reason: 'transaction without an id' };
     const product = priceIds(d.items).map((p) => productForPrice(p, prices)).find(Boolean) || null;
     if (!product) return { type: 'ignore', reason: 'transaction for a price we do not sell' };
+    if (PRODUCTS[product].kind === 'credits') return { type: 'credits', transactionId: txn, ref: refOf(d.custom_data), product: product as CreditKey };
     if (PRODUCTS[product].kind !== 'book') return { type: 'ignore', reason: 'subscription payment (the subscription events carry the plan)' };
     const total = Number(d.details?.totals?.grand_total ?? d.details?.totals?.total);
     return { type: 'book', transactionId: txn, ref: refOf(d.custom_data), amountCents: Number.isFinite(total) && total >= 0 ? Math.round(total) : null, currency: typeof d.currency_code === 'string' ? d.currency_code.toLowerCase().slice(0, 3) : null };

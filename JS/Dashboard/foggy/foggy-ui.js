@@ -52,7 +52,7 @@
       var el = host.querySelector('[data-panel="' + name + '"]');
       var a = acc.ok ? acc.access : null;
       var allowed = a && (scope === 'campaign' ? a.campaign : a.dashboard);
-      if (!allowed || !a.enabled || !global.FogFoggyStudio) { el.innerHTML = '<p class="fg-status ' + (allowed ? 'is-off' : 'is-locked') + '">' + (allowed ? title + ' isn\'t switched on yet.' : 'Not included in your plan.') + '</p>'; return; }
+      if (!allowed || !a.enabled || !global.FogFoggyStudio) { el.innerHTML = '<p class="fg-status ' + (allowed ? 'is-off' : 'is-locked') + '">' + (allowed ? title + ' isn\'t switched on yet.' : 'Not included in your free credits.') + '</p>'; return; }
       panels[name] = global.FogFoggyStudio[name](el, env());
     }
     var title = scope === 'campaign' ? 'Campaign Foggy' : 'Foggy';
@@ -63,7 +63,7 @@
         ? 'Ideas for <strong>' + esc(campaign && campaign.name) + '</strong>: NPCs, places, handouts and session openers that fit what has happened so far. Drafts stay with this campaign until you save them into its adventure.'
         : 'Ask for NPCs, locations, encounters, magic items, spells and handouts. Foggy writes a draft; you decide what to keep and where it goes.') + '</p></div>' +
       '<span class="fg-tier" id="fg-tier" hidden></span></section>' +
-      '<div class="fg-status" id="fg-status" role="status" aria-live="polite"><span class="fg-spin" aria-hidden="true"></span> Checking what your plan includes…</div>' +
+      '<div class="fg-status" id="fg-status" role="status" aria-live="polite"><span class="fg-spin" aria-hidden="true"></span> Checking your Foggie credits…</div>' +
       '<nav class="fg-tabs" role="tablist" aria-label="' + title + '">' + TABS.filter(function (t) { return t[0] !== 'listen' || scope === 'campaign'; }).map(function (t, i) {
         return '<button type="button" role="tab" class="fg-tab' + (i === 0 ? ' is-on' : '') + '" data-fg-tab="' + t[0] + '" aria-selected="' + (i === 0) + '">' + t[1] + '</button>';
       }).join('') + '</nav>' +
@@ -78,7 +78,7 @@
       '<label class="fg-field fg-field-wide"><span class="fg-vh">What should Foggy make?</span><textarea name="prompt" rows="3" maxlength="2000" placeholder="Describe what you need…"></textarea></label>' +
       '<div class="fg-send"><p class="fg-hint" id="fg-hint"></p><button type="submit" class="btn btn-primary btn-sm" id="fg-send" disabled>Ask Foggy</button></div></form></section>' +
       '<aside class="fg-side"><section class="fg-card" aria-labelledby="fg-dr-h"><h3 id="fg-dr-h">' + (scope === 'campaign' ? 'Campaign drafts' : 'Your drafts') + '</h3><div id="fg-drafts"></div></section>' +
-      '<section class="fg-card" aria-labelledby="fg-pl-h"><h3 id="fg-pl-h">What your plan includes</h3><div id="fg-plans"></div></section>' +
+      '<section class="fg-card" aria-labelledby="fg-pl-h"><h3 id="fg-pl-h">Your Foggie credits</h3><div id="fg-plans"></div></section>' +
       '<section class="fg-card" aria-labelledby="fg-wh-h"><h3 id="fg-wh-h">Where drafts go</h3><ul class="fg-list">' +
       '<li><strong>Standalone</strong> (Dashboard Foggy): kept in your Foggy library, not tied to any campaign. Save one into any of your adventures as an asset.</li>' +
       '<li><strong>Campaign</strong> (Campaign Foggy): kept with that campaign, for its Dungeon Master only. Save one into the campaign\'s adventure.</li>' +
@@ -154,23 +154,25 @@
           : 'Foggie isn\'t available for this account right now.';
       } else if (!a.enabled) {
         st.className = 'fg-status is-off';
-        st.innerHTML = '<strong>' + title + ' isn\'t switched on yet.</strong> Your plan includes it (' + esc(T ? T.name : '') + '), and you can look around and manage drafts. Writing new drafts will start once it is switched on; until then nothing is sent to any AI service.';
+        st.innerHTML = '<strong>' + title + ' isn\'t switched on yet.</strong> You can look around and manage drafts. Writing new drafts will start once it is switched on; until then nothing is sent to any AI service.';
       } else {
         st.className = 'fg-status is-on';
         st.innerHTML = '<strong>' + title + ' is ready.</strong> Describe what you need; each draft is written on the server and kept in your library.';
       }
       send.disabled = !a.canGenerate || !allowed || busy;
-      hint.textContent = send.disabled ? (allowed ? 'Not switched on yet: Foggy can\'t write drafts today.' : 'Not included in your plan.') : 'Drafts are saved to your Foggy library first.';
+      hint.textContent = send.disabled ? (allowed ? 'Not switched on yet: Foggy can\'t write drafts today.' : 'Not included in your free credits.') : 'Drafts are saved to your Foggy library first.';
       form.querySelectorAll('select, textarea').forEach(function (x) { x.disabled = !allowed; });
       host.querySelectorAll('[data-fg-suggest]').forEach(function (b) { b.disabled = !allowed; });
-      var you = F().planRank ? F().planRank(a.plan, acc.source === 'local' || a.local) : -1;
+      // Free core (2026-12-22): one free allowance for everyone, plus optional one-time packs (#upgrade). A subscription
+      // bought before then keeps its larger allowance (private.plan_limits: 100 · 1,500 · 2,500 · 6,000 a month).
+      var you = F().planRank ? F().planRank(a.plan, acc.source === 'local' || a.local) : 0;
+      var monthly = [100, 1500, 2500, 6000][you] || 100;
+      var packs = typeof a.credits === 'number' ? a.credits : (global.FogAccount && global.FogAccount.getExtras ? global.FogAccount.getExtras().credits : 0);
       $('#fg-plans').innerHTML = '<ul class="fg-tiers">' +
-        '<li class="' + (you === 0 ? 'is-you' : '') + '"><strong>Free</strong><span>Foggie: 100 credits a month</span></li>' +
-        '<li class="' + (you === 1 ? 'is-you' : '') + '"><strong>Adventurer</strong><span>Foggie: 1,500 credits and 10 pictures a month</span></li>' +
-        '<li class="' + (you === 2 ? 'is-you' : '') + '"><strong>Dungeon Master</strong><span>Foggie+: 2,500 credits, 20 pictures and listening</span></li>' +
-        '<li class="' + (you === 3 ? 'is-you' : '') + '"><strong>Guildmaster</strong><span>Foggie+: 6,000 credits, 40 pictures and more listening</span></li></ul>' +
+        '<li class="is-you"><strong>' + (you > 0 ? 'Your subscription' : 'Every month, free') + '</strong><span>' + monthly.toLocaleString('en-US') + ' Foggie credits a month</span></li>' +
+        '<li' + (packs > 0 ? ' class="is-you"' : '') + '><strong>Credit packs</strong><span>' + (packs > 0 ? packs.toLocaleString('en-US') + ' pack credits left; they never expire' : 'Optional one-time packs; a picture costs 70 credits') + '</span></li></ul>' +
         '<p class="fg-muted">Credits are counted by how much Foggie writes; a short answer is about 2–3 credits, a Logbook chapter about 17.' + (opts.navigate ? ' <button type="button" class="fg-link" data-fg="plans">Foggie credits</button>' : '') + '</p>' +
-        (acc.source === 'local' ? '<p class="fg-muted">Checked from your plan in this browser; the server will confirm once Foggy is set up there.</p>' : '');
+        (acc.source === 'local' ? '<p class="fg-muted">Checked in this browser; the server will confirm once Foggy is set up there.</p>' : '');
     }
 
     function drawTargets() {
@@ -204,7 +206,7 @@
     async function loadAccess() {
       acc = null;
       $('#fg-status').className = 'fg-status';
-      $('#fg-status').innerHTML = '<span class="fg-spin" aria-hidden="true"></span> Checking what your plan includes…';
+      $('#fg-status').innerHTML = '<span class="fg-spin" aria-hidden="true"></span> Checking your Foggie credits…';
       var r = await F().access(campaign && campaign.id, { isCampaignDm: campaign && campaign.isDm });
       if (!alive) return;
       acc = r;
@@ -248,7 +250,7 @@
       var hk = HOMEBREW_KIND[req.kind];
       var accNow = acc && acc.ok ? acc.access : null;
       var res = hk && !(accNow && accNow.canGenerate && (scope === 'campaign' ? accNow.campaign : accNow.dashboard))
-        ? { ok: false, code: 'not_enabled', message: accNow && !(scope === 'campaign' ? accNow.campaign : accNow.dashboard) ? 'Not included in your plan.' : 'Foggy isn\'t switched on yet, so nothing was generated and nothing was sent anywhere.' }
+        ? { ok: false, code: 'not_enabled', message: accNow && !(scope === 'campaign' ? accNow.campaign : accNow.dashboard) ? 'Not included in your free credits.' : 'Foggy isn\'t switched on yet, so nothing was generated and nothing was sent anywhere.' }
         : hk && F().generateEntity
         ? await F().generateEntity({ scope: scope, campaignId: campaign && campaign.id, kind: hk, message: prompt + (req.options.level ? ' (party level ' + req.options.level + ')' : '') + (req.options.tone ? ' Tone: ' + req.options.tone + '.' : '') })
         : await F().generate(req, acc && acc.ok ? acc.access : null);

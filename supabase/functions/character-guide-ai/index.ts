@@ -9,7 +9,7 @@
  * Deploy:  supabase functions deploy character-guide-ai
  * Only signed-in users can call it (the user's JWT is verified). The model only rephrases verified facts.
  * Allowance: each explanation is charged by its real token cost (≈ 5 credits) against the caller's monthly Foggie text
- * credits (Free 100 · Adventurer 1,500 · Dungeon Master 2,500 · Guildmaster 6,000), reserved atomically before the call.
+ * credits (Free 100 · Adventurer 1,500 · Dungeon Master 2,500 · Guildmaster 6,000) or pack credits, reserved atomically before the call.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { MAX_BODY_BYTES, validateFacts, geminiRequest, parseGeminiResponse, makeRateLimiter, type GuideFacts } from './core.ts';

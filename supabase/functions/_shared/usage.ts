@@ -27,6 +27,8 @@ export interface PoolState {
   daily?: number | null;
   dailyUsed?: number | null;
   resetsOn?: string;
+  fromPack?: boolean;      // paid from one-time credit packs (migration 20261223130000_foggie_credit_packs.sql)
+  credits?: number;        // pack credits left
 }
 
 interface Rpc {
@@ -79,11 +81,11 @@ export function resetDate(iso: string | undefined): string {
  * none of this) and 'daily_limit' (used up; `limit` says whether for today or for the month).
  */
 export function refusal(pool: Pool, s: PoolState): { status: number; body: { error: string; code: string; limit?: string; allowance: Record<string, unknown> } } {
-  const allowance = { pool, monthly: s.monthly ?? null, monthlyUsed: s.monthlyUsed ?? null, daily: s.daily ?? null, dailyUsed: s.dailyUsed ?? null, resetsOn: s.resetsOn ?? null };
+  const allowance = { pool, monthly: s.monthly ?? null, monthlyUsed: s.monthlyUsed ?? null, daily: s.daily ?? null, dailyUsed: s.dailyUsed ?? null, resetsOn: s.resetsOn ?? null, credits: s.credits ?? null };
   if (s.reason === 'plan') {
-    const error = pool === 'image' ? 'Foggie pictures start with the Adventurer plan (10 a month).'
-      : pool === 'listen' ? 'Foggie listening starts with the Dungeon Master plan (about 1.8 hours a month).'
-      : 'Your plan has no Foggie credits.';
+    const error = pool === 'image' ? 'Foggie pictures are paid with Foggie credit packs (70 credits a picture), and you have too few pack credits.'
+      : pool === 'listen' ? 'Foggie listening is only part of subscriptions made before Fog of the Dragon became free.'
+      : 'You have no Foggie credits left.';
     return { status: 403, body: { error, code: 'plan', allowance } };
   }
   if (s.reason === 'daily') {
@@ -93,6 +95,6 @@ export function refusal(pool: Pool, s: PoolState): { status: number; body: { err
       code: 'daily_limit', limit: 'daily', allowance } };
   }
   return { status: 429, body: {
-    error: `You’ve used this month’s ${NOUN[pool]} (${s.monthly ?? 0}). They come back on ${resetDate(s.resetsOn)}. Higher plans include more.`,
+    error: `You’ve used this month’s ${NOUN[pool]} (${s.monthly ?? 0}). They come back on ${resetDate(s.resetsOn)}.`,
     code: 'daily_limit', limit: 'monthly', allowance } };
 }

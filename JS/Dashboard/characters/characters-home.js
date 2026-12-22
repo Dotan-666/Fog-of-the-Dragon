@@ -50,9 +50,7 @@
   }
   function usageText(u, localCount) {
     if (!u) return '';
-    // u.plan is the server's id: dungeon-master is the Adventurer plan, fogger-of-the-dragons the Dungeon Master plan.
-    var plan = { warlord: 'Free', 'dungeon-master': 'Adventurer', 'fogger-of-the-dragons': 'Dungeon Master', guildmaster: 'Guildmaster' }[u.plan] || u.plan;
-    return u.limit != null ? u.count + ' / ' + u.limit + ' Characters' : u.count + ' Character' + (u.count === 1 ? '' : 's') + ' · no limit on the ' + plan + ' plan';
+    return u.limit != null ? u.count + ' / ' + u.limit + ' Characters' : u.count + ' Character' + (u.count === 1 ? '' : 's');
   }
 
   /**

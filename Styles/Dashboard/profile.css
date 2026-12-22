@@ -374,11 +374,7 @@
   color: var(--fx-text-48);
 }
 
-.badge-name-placeholder {
-  font-size: 0.85rem;
-  color: #614652;
-  font-style: italic;
-}
+.badge-item[hidden] { display: none; }
 
 /* --------------------------------------------------------------------------
    3. ACCOUNT ACTIONS FOOTER

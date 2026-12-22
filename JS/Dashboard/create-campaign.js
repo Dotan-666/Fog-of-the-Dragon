@@ -142,7 +142,7 @@
         return done(res.message + (cleanup.ok ? '' : ` An empty draft adventure "${adv.adventure.title}" was left in Adventures; you can delete it there.`));
       }
 
-      // Open the new campaign's Settings; the welcome note there reads this key once.
+      // Open the new campaign's Overview; its welcome note reads this key once.
       try { global.sessionStorage.setItem(CREATED_KEY, res.campaign.id); } catch (err) { /* private mode: no welcome note */ }
       global.location.href = 'campaign.html?c=' + encodeURIComponent(res.campaign.id) + '#overview'; // the Overview leads with the invite link
     });

@@ -97,8 +97,7 @@
         ? '<div class="cw-summary"><h4>What happened</h4>' + (m.summary ? '<p>' + esc(m.summary) + '</p>' : '<p class="cw-muted">' + (isDm ? 'No summary yet. Write down what happened so the party can look back.' : 'The Dungeon Master hasn\'t written a summary yet.') + '</p>') + '</div>' : '';
       return '<article class="cw-card cw-meeting' + (m.id === selected ? ' is-selected' : '') + (m.status === 'cancelled' ? ' is-cancelled' : '') + '" id="mt-' + esc(m.id) + '" data-id="' + esc(m.id) + '">' +
         '<header class="cw-meeting-head"><div><h3>' + esc(m.title) + '</h3><p class="cw-meeting-when">' + esc(whenText(m)) + (m.status === 'scheduled' && !past ? ' · <span class="cw-muted" data-countdown="' + esc(m.startsAt) + '">' + esc(UI().countdown(m.startsAt)) + '</span>' : '') + '</p></div>' + pill + '</header>' +
-        (m.venue === 'fog' ? '<p class="cw-meeting-where">🎥 <strong>Meeting in the Fog</strong>' + (m.status === 'scheduled' && !past ? ' · the DM opens the room at meeting time; <a href="#feed">join from the Campaign Feed</a>' : '') + '</p>'
-          : m.location ? '<p class="cw-meeting-where">📍 ' + esc(m.location) + '</p>' : '') +
+        (m.location && m.venue !== 'fog' ? '<p class="cw-meeting-where">📍 ' + esc(m.location) + '</p>' : '') +
         (m.description ? '<p class="cw-description">' + esc(m.description) + '</p>' : '') +
         summary + (m.status === 'cancelled' ? '' : rsvpBlock(m)) +
         (actions.length ? '<div class="cw-actions">' + actions.join('') + '</div>' : '') + '</article>';
@@ -163,25 +162,18 @@
         '<label class="cw-field"><span>Ends (optional)</span><input class="form-control" type="datetime-local" name="end" value="' + esc(UI().toLocalInput(m.endsAt)) + '"></label></div>' +
         '<p class="cw-muted">Times use your device\'s time zone (' + esc(Intl.DateTimeFormat().resolvedOptions().timeZone || 'local') + '); everyone sees them in their own.</p>' +
         '<div class="cw-field-row"><label class="cw-field"><span>Where</span><select class="form-control" name="venue">' +
-          [['in_person', 'In person'], ['fog', 'Meeting in the Fog (video in the campaign)'], ['', 'Not decided']].filter(function (o) {
-            return o[0] !== 'fog' || m.venue === 'fog' || (global.FogFeatures && global.FogFeatures.meeting); // hidden since 2026-12-22
-          }).map(function (o) { return '<option value="' + o[0] + '"' + ((m.venue || (existing ? '' : 'in_person')) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+          [['in_person', 'In person'], ['', 'Not decided']].map(function (o) { return '<option value="' + o[0] + '"' + ((m.venue || (existing ? '' : 'in_person')) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
         '<label class="cw-field" data-mt-loc><span>Location</span><input class="form-control" name="location" maxlength="200" value="' + esc(m.venue === 'fog' ? '' : m.location || '') + '" placeholder="Address"></label></div>' +
-        '<p class="cw-muted cw-fine" data-mt-fog hidden>Meeting in the Fog: you open the room from the Campaign Feed at meeting time; everyone gets a Join button. No link needed.</p>' +
         '<label class="cw-field"><span>Description</span><textarea class="form-control" name="description" rows="3" maxlength="2000" placeholder="What to bring, what to prepare, where the story left off…">' + esc(m.description || '') + '</textarea></label>' +
         '<p class="cw-form-error" role="alert" hidden></p>' +
         '<div class="cw-dialog-actions"><button type="button" class="btn btn-secondary btn-sm" data-dialog-close>Cancel</button><button type="submit" class="btn btn-primary btn-sm">' + (existing ? 'Save meeting' : 'Schedule meeting') + '</button></div></form>', { label: 'Meeting' });
       var f = d.el.querySelector('form');
       var err = f.querySelector('.cw-form-error');
-      var where = function () { var fog = f.venue.value === 'fog'; f.querySelector('[data-mt-loc]').hidden = fog; f.querySelector('[data-mt-fog]').hidden = !fog; };
-      where();
-      f.venue.addEventListener('change', where);
       f.addEventListener('submit', async function (e) {
         e.preventDefault();
-        var fog = f.venue.value === 'fog';
         var data = {
           title: f.title.value, startsAt: UI().fromLocalInput(f.start.value), endsAt: UI().fromLocalInput(f.end.value),
-          location: fog ? 'Meeting in the Fog' : f.location.value, description: f.description.value, venue: f.venue.value || null,
+          location: f.location.value, description: f.description.value, venue: f.venue.value || null,
         };
         var btn = f.querySelector('[type=submit]');
         btn.disabled = true;

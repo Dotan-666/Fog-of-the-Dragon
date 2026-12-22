@@ -35,8 +35,10 @@
       set('favoriteClass', p.favoriteClass || notSet);
       set('alignment', ALIGNMENTS[p.alignment] || notSet);
       set('availability', p.availability || notSet);
-      set('planBadge', `${plan.name} (${plan.priceLabel})`);
-      set('planName', `${plan.name} (${plan.priceLabel})`);
+      set('planBadge', account.accountLabel());
+      set('planName', plan.rank > 0 ? plan.name + ' (subscription from before Fog of the Dragon became free)' : 'Free forever');
+      const supporter = root.querySelector('[data-supporter-badge]');
+      if (supporter) supporter.hidden = !account.getExtras().supporter;
 
       const avatar = root.querySelector('[data-field="avatar"]');
       if (account.isSafeAvatarUrl(p.avatarUrl)) {

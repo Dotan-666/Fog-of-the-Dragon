@@ -15,7 +15,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>Fog of the Dragon — D&amp;D Campaign Companion for DMs and Players</title>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://fogofthedragon.com/#org","name":"Fog of the Dragon","url":"https://fogofthedragon.com/","email":"support@fogofthedragon.com","sameAs":["https://discord.gg/8gJwdv6S7","https://www.youtube.com/channel/UCeiLoY5WbbPVeS5C5DJLhNA"]},{"@type":"WebSite","@id":"https://fogofthedragon.com/#site","url":"https://fogofthedragon.com/","name":"Fog of the Dragon","description":"A D&D campaign companion for Dungeon Masters and players.","publisher":{"@id":"https://fogofthedragon.com/#org"},"inLanguage":"en"},{"@type":"SoftwareApplication","name":"Fog of the Dragon","applicationCategory":"GameApplication","operatingSystem":"Any (web browser)","url":"https://fogofthedragon.com/","description":"A combat tracker, next-session scheduler, character quick-guide and session recaps for tabletop role-playing campaigns played at a physical table.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Free forever; optional AI credits"},"publisher":{"@id":"https://fogofthedragon.com/#org"}}]}</script>
-  <!-- Visitor routing (runs before the page paints): signed-in visitors go to their campaigns (the Dashboard still
+  <!-- Visitor routing (runs before the page paints): signed-in visitors go to the Dashboard's #start, which opens their
+       only campaign, their list of campaigns, or the first-campaign form (the Dashboard still
        checks the session itself); everyone else sees this page, the only public home page.
        index.html?intro, or any #section link, always shows this page. -->
   <script>
@@ -25,7 +26,7 @@
         if (/[?&]intro\b/.test(location.search) || location.hash.length > 1) return;
         var token = Object.keys(ls).some(function (k) { return /^sb-.+-auth-token$/.test(k); });
         var ephemeralGone = ls.getItem('fog_session_ephemeral') === '1' && ss.getItem('fog_session_active') !== '1';
-        if (token && !ephemeralGone) location.replace('Pages/dashboard.html#campaigns');
+        if (token && !ephemeralGone) location.replace('Pages/dashboard.html#start');
       } catch (e) { /* storage blocked: show this page */ }
     })();
   </script>

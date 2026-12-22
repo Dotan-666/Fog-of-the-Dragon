@@ -31,7 +31,7 @@
         <div class="profile-identity">
           <div class="identity-header">
             <h2 class="profile-display-name" data-field="displayName">--</h2>
-            <span class="plan-badge" data-field="planBadge">Free Tier</span>
+            <span class="plan-badge" data-field="planBadge">Free account</span>
             <span class="role-badge">Dungeon Master & Player</span>
           </div>
           <p class="profile-username" data-field="usernameHandle">@--</p>
@@ -156,16 +156,16 @@
               </svg>
             </div>
             <div>
-              <h2 class="card-title">Membership Plan</h2>
-              <p class="card-desc">Your active Fog of the Dragon tier.</p>
+              <h2 class="card-title">Membership</h2>
+              <p class="card-desc">Every core tool is free. Foggie credits are optional.</p>
             </div>
           </div>
 
           <div class="card-body">
             <div class="plan-summary-box">
               <div class="plan-details">
-                <span class="plan-label">Current Plan</span>
-                <span class="plan-name" data-field="planName">Free Tier</span>
+                <span class="plan-label">Your account</span>
+                <span class="plan-name" data-field="planName">Free forever</span>
               </div>
               <a href="#upgrade" class="btn-link-action">
                 <span>Foggie credits</span>
@@ -235,9 +235,14 @@
                   <span class="badge-desc">Joined during launch season</span>
                 </div>
               </div>
-              <div class="badge-item">
+              <!-- Supporter (2026-12-22): shown only when the owner marked this account in public.supporters
+                   (migration 20261223130000_foggie_credit_packs.sql); JS/Dashboard/profile.js reveals it. -->
+              <div class="badge-item" data-supporter-badge hidden>
                 <span class="badge-icon-wrap">🐉</span>
-                <div class="badge-name-placeholder">Realm Founder</div>
+                <div class="badge-info">
+                  <span class="badge-name">Supporter</span>
+                  <span class="badge-desc">Helps keep Fog of the Dragon free</span>
+                </div>
               </div>
             </div>
           </div>

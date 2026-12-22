@@ -44,10 +44,6 @@
   // Campaign Book). Feed, Schedule, Map, Bestiary and Adventure left the sidebar; their pages still open from links
   // (Overview → All meetings, Combat → Bestiary / Map, Settings → Adventure).
   global.FogCampaignNavGroups = [''];
-  // Features switched off for everyone. Meeting in the Fog (voice/video) is hidden since 2026-12-22; its code stays in
-  // JS/Campaign/meeting/ and comes back by setting this to true.
-  global.FogFeatures = global.FogFeatures || {};
-  if (global.FogFeatures.meeting == null) global.FogFeatures.meeting = false;
   // Old links and notifications that used the former section name.
   // Old addresses that still open the right page. #sessionPrep was a second, broken copy of session preparation
   // (it looked for a service that does not exist); the working one is Foggy → Prepare the next session.
@@ -61,7 +57,7 @@
     overview: {
       label: 'Overview', group: '', navOrder: 1, access: 'all', page: 'overview',
       icon: icon('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
-      scripts: PARTY.concat(ADVENTURE, ['Campaign/schedule-model.js', 'Campaign/pages/scheduler-ui.js', 'Campaign/session-card.js', 'Campaign/pages/overview.js']),
+      scripts: PARTY.concat(ADVENTURE, ['Campaign/schedule-model.js', 'Campaign/pages/scheduler-ui.js', 'Campaign/session-recap.js', 'Campaign/session-card.js', 'Campaign/pages/overview.js']),
       styles: ['Dashboard/campaign-view.css'], // the scheduler card
     },
     feed: {
@@ -119,15 +115,8 @@
     logbook: {
       label: 'Logbook', group: '', navOrder: 4, access: 'all', page: 'memories',
       icon: icon('<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>'),
-      scripts: BASE.concat(['fog-payments.js', 'Campaign/book-render.js', 'Campaign/book-editor.js', 'Dashboard/foggy/foggy-service.js', 'Campaign/logbook-editor.js', 'Campaign/logbook-sessions.js', 'Campaign/pages/memories.js']),
+      scripts: BASE.concat(['fog-payments.js', 'Campaign/book-render.js', 'Dashboard/foggy/foggy-service.js', 'Campaign/logbook-editor.js', 'Campaign/session-recap.js', 'Campaign/logbook-sessions.js', 'Campaign/pages/memories.js']),
       styles: ['Dashboard/campaign-view.css', 'Campaign/book-offer.css'],
-    },
-    marketplace: {
-      label: 'Marketplace', access: 'all', page: 'marketplace', nav: false,
-      icon: icon('<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>'),
-      scripts: ['Dashboard/adventures/adventure-model.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js', 'Dashboard/homebrew/homebrew-model.js', 'Dashboard/homebrew/homebrew-store.js',
-        'Dashboard/marketplace/store-art.js', 'Dashboard/marketplace/market-service.js', 'Dashboard/marketplace/market-page.js', 'Campaign/pages/marketplace.js'],
-      styles: ['Dashboard/marketplace.css'],
     },
     terms: {
       label: 'Terms of Service', access: 'all', page: 'legalTerms', nav: false,

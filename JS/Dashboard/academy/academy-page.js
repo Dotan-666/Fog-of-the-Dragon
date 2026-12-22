@@ -69,7 +69,6 @@
   var FEATURES = [
     [/character|guide|tips/i, '#characters', 'Characters'],
     [/bestiary|monster|spell/i, '#bestiary-spells', 'Monsters & Spells'],
-    [/original|marketplace/i, '#marketplace/originals', 'FOD Originals'],
     [/adventure|reader/i, '#adventures', 'Adventures'],
     [/homebrew/i, '#grimoire', 'Homebrew'],
     [/foggy/i, '#foggy', 'Foggy'],
@@ -245,8 +244,7 @@
       '<article class="ac-lesson ac-practice is-' + esc(meta.kind) + '">' +
         '<header class="ac-lesson-head ac-practice-head"><div><p class="ac-eyebrow">' + icon(k[0]) + esc(k[1]) + '</p><h1 class="ac-title ac-title-sm">' + esc(meta.title) + '</h1>' +
           '<p class="ac-lesson-meta">' + icon('clock') + 'About ' + meta.minutes + ' minutes to read</p></div>' +
-          '<div class="ac-practice-actions">' + (/starter-one-shot$/.test(id) ? '<a class="btn btn-primary btn-sm" href="#marketplace/original/fod-lantern-thief-of-brindle-ford">' + icon('play') + 'Get it in Fog of the Dragon (free)</a>' : '') +
-          '<button type="button" class="btn btn-secondary btn-sm" data-ac="print">' + icon('print') + 'Print</button></div></header>' +
+          '<div class="ac-practice-actions">' + '<button type="button" class="btn btn-secondary btn-sm" data-ac="print">' + icon('print') + 'Print</button></div></header>' +
         '<div class="ac-prose">' + body.html + '</div>' +
       '</article>';
   }

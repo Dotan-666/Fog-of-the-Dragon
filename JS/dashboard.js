@@ -7,7 +7,7 @@ function goToLogin(reason) {
   // address (that round trip loses ?next=); Campaigns picks it up after sign-in.
   const invite = /^#join\/([A-Za-z0-9_-]{3,40})$/.exec(window.location.hash || "");
   if (invite) { try { localStorage.setItem("fod_pending_join", invite[1]); } catch (e) { /* storage blocked: ?next= still carries it */ } }
-  const next = encodeURIComponent(window.location.hash || "#campaigns");
+  const next = encodeURIComponent(window.location.hash || "#start");
   window.location.replace(`Auth/login.html?next=${next}${reason ? `&reason=${reason}` : ""}`);
 }
 
@@ -92,10 +92,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   function renderAccountHeader() {
     const acc = window.FogAccount?.getAccount();
     if (!acc) return;
-    const plan = window.FogAccount.getPlan(acc);
     const name = acc.profile.displayName || acc.profile.email || "Adventurer";
     document.getElementById("user-name").textContent = name;
-    document.getElementById("user-plan").textContent = `${plan.name} plan`;
+    document.getElementById("user-plan").textContent = window.FogAccount.accountLabel();
     document.getElementById("user-email").textContent = acc.profile.email;
     const avatar = document.getElementById("user-avatar");
     avatar.src = window.FogAccount.isSafeAvatarUrl(acc.profile.avatarUrl)

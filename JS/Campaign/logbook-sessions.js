@@ -196,8 +196,8 @@
         if (!(await UI().confirm({ title: 'End session ' + s.number + '?', message: 'It is marked as finished. Notes and the recap can still be written.', confirmLabel: 'End session' }))) return;
         var r = await D().endSession(s.id);
         if (!r.ok) { UI().notice(r.message, 'error'); return; }
-        var dr = global.FogClipThat ? await global.FogClipThat.draftRecap(ctx, s) : { made: false };
-        if (dr.made) { UI().notice('Session ' + s.number + ' ended. A recap draft was made from its battles and clips.'); ctx.emit('memory'); }
+        var dr = global.FogSessionRecap ? await global.FogSessionRecap.draft(ctx, s) : { made: false };
+        if (dr.made) { UI().notice('Session ' + s.number + ' ended. A recap draft was made from its battles and notes.'); ctx.emit('memory'); }
         load();
       }
     });

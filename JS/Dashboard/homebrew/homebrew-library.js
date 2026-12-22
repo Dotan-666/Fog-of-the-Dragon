@@ -1,8 +1,8 @@
 /**
  * Homebrew library (#grimoire): your monsters, NPCs, spells, magic items, feats and other rules, with type tabs,
  * search, sorting, create, duplicate and delete. Data comes from FogHomebrewStore; the editor is #grimoire/<id>.
- * Content bought in the Marketplace (FogHomebrewModel.isBought) is read-only: a "Bought" badge, no Duplicate, and
- * Remove instead of Delete (it can be added again from My library).
+ * Content bought in the former Marketplace (closed 2026-12-22; FogHomebrewModel.isBought) stays read-only: a "Bought"
+ * badge, no Duplicate, and Remove instead of Delete.
  */
 (function (global) {
   'use strict';
@@ -81,8 +81,8 @@
     function card(e) {
       var K = M().KINDS[e.kind];
       var bought = M().isBought(e);
-      var tag = bought ? ' <span class="hb-tag-marketplace hb-tag-bought" title="Bought in the Marketplace: read-only">Bought</span>'
-        : e.data.source && e.data.source.type === 'marketplace' ? ' <span class="hb-tag-marketplace">Marketplace</span>' : '';
+      var tag = bought ? ' <span class="hb-tag-marketplace hb-tag-bought" title="Bought content: read-only">Bought</span>'
+        : e.data.source && e.data.source.type === 'marketplace' ? ' <span class="hb-tag-marketplace">Imported</span>' : '';
       return '<article class="hb-card hb-kind-' + esc(e.kind) + '" data-id="' + esc(e.id) + '">' +
         '<a class="hb-card-main" href="#grimoire/' + esc(e.id) + '" data-hb-open="' + esc(e.id) + '">' +
         '<span class="hb-card-art' + (e.data.image ? ' has-picture' : '') + '">' +
@@ -229,7 +229,7 @@
         var bought = M().isBought(entry);
         $('#hb-delete-title').textContent = bought ? 'Remove from your Homebrew?' : 'Delete homebrew?';
         $('#hb-delete-text').textContent = bought
-          ? 'This removes the ' + M().KINDS[entry.kind].label.toLowerCase() + ' "' + entry.name + '" from your Homebrew. You keep the purchase: add it again any time from My library in the Marketplace.'
+          ? 'This removes the ' + M().KINDS[entry.kind].label.toLowerCase() + ' "' + entry.name + '" from your Homebrew. The Marketplace has closed, so it cannot be added back.'
           : 'This permanently deletes the ' + M().KINDS[entry.kind].label.toLowerCase() + ' "' + entry.name + '". Adventures that mention it by name keep their text. This cannot be undone.';
         root.querySelector('[data-hb-act="confirm-delete"]').textContent = bought ? 'Remove' : 'Delete permanently';
         $('#hb-delete-error').hidden = true;

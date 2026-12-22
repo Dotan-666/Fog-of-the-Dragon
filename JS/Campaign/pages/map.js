@@ -1,5 +1,5 @@
 /**
- * Map: the campaign's shared, playable map (also what Meeting in the Fog participants look at).
+ * Map: the campaign's shared, playable map.
  *
  * The DM shares a map (one of the adventure's map assets with a picture, or an image file), sets its grid, places tokens
  * (the party and the monsters of the current combat, or markers), chooses which map is on screen for everyone, and decides

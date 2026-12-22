@@ -45,7 +45,7 @@
 .homebrew-page .hb-card-kind { font-size: 0.76rem; font-weight: 700; letter-spacing: 0; color: var(--fod-accent-text); }
 .homebrew-page .hb-tag-marketplace, .homebrew-editor-page .hb-tag-marketplace { display: inline-block; margin-left: 0.4em; padding: 0.1em 0.45em; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; border-radius: 3px; background: var(--fod-accent-bg, rgba(214, 40, 57, 0.12)); color: var(--fod-accent-text, #d62839); vertical-align: middle; }
 :root[data-theme="light"] .homebrew-page .hb-tag-marketplace, :root[data-theme="light"] .homebrew-editor-page .hb-tag-marketplace { background: rgba(155, 27, 42, 0.1); color: #9b1b2a; }
-/* Bought in the Marketplace: read-only (outlined, so it reads differently from the free "Marketplace" tag) */
+/* Bought (former Marketplace): read-only, outlined so it reads differently from the "Imported" tag */
 .homebrew-page .hb-tag-marketplace.hb-tag-bought, .homebrew-editor-page .hb-tag-marketplace.hb-tag-bought { background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
 .homebrew-page .hb-card-title { font-size: 1.08rem; line-height: 1.3; overflow-wrap: anywhere; }
 .homebrew-page .hb-card-sub { font-size: 0.84rem; color: var(--text-secondary); font-style: italic; }

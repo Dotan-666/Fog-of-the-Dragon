@@ -6,7 +6,7 @@
  * Secrets: GEMINI_API_KEY (the same paid key as the text functions; image output is not on the free tier),
  * optional FOGGY_IMAGE_MODEL (default gemini-nano-banana-2.1, about US$0.034 per 1K image at 2026-11 prices; cheaper
  * alternative: gemini-3.1-flash-lite-image). Allowance: the caller's MONTHLY pictures (Free 0 · Adventurer 10 ·
- * Dungeon Master 20 · Guildmaster 40, a 10% daily cap; database: private.plan_limits), one reserved atomically per
+ * Dungeon Master 20 · Guildmaster 40, a 10% daily cap; database: private.plan_limits) or else 70 pack credits, one reserved atomically per
  * request and given back when no picture could be made. The FOGGY_DAILY_IMAGES_* secrets are no longer read.
  * Deploy: supabase functions deploy foggy-image --no-verify-jwt
  */

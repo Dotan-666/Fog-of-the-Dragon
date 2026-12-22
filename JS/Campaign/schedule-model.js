@@ -293,7 +293,7 @@
     return t;
   }
   var EVERY_LABEL = { 1: 'Every week', 2: 'Every 2 weeks', 4: 'Every 4 weeks' };
-  var WHERE_LABEL = { fog: 'Meeting in the Fog', link: 'Our own link', in_person: 'In person' };
+  var WHERE_LABEL = { link: 'Our own link', in_person: 'In person' };
   /** The rhythm in effect: nothing stored = the default rhythm, which is on (FogCampaignData.effectiveScheduleRhythm). */
   function effectiveRhythm(rh) {
     var D = global.FogCampaignData;
@@ -303,10 +303,9 @@
   function rhythmSummary(rh) {
     rh = effectiveRhythm(rh);
     if (!rhythmOn(rh)) return 'Off';
-    // 'fog' is the database default; while Meeting in the Fog is hidden (FogFeatures.meeting, campaign-routes.js) it isn't named.
+    // 'fog' (Meeting in the Fog, removed 2026-12-22) is still the database default: it isn't named.
     var where = rh.where || 'fog';
-    var hideFog = where === 'fog' && !(global.FogFeatures && global.FogFeatures.meeting);
-    return EVERY_LABEL[rh.every] + ' · ' + (Number(rh.length) / 60) + ' h' + (hideFog ? '' : ' · ' + (WHERE_LABEL[where] || WHERE_LABEL.fog));
+    return EVERY_LABEL[rh.every] + ' · ' + (Number(rh.length) / 60) + ' h' + (where === 'fog' || !WHERE_LABEL[where] ? '' : ' · ' + WHERE_LABEL[where]);
   }
   /** "Plan the next session as soon as one is booked" (rhythm.early; off unless the DM switched it on). */
   function rhythmEarly(rh) { rh = effectiveRhythm(rh); return rhythmOn(rh) && rh.early === true; }

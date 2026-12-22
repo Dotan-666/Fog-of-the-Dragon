@@ -214,17 +214,6 @@
       nav: 'adventures',
       alwaysReload: true,
     },
-    // Marketplace (header icon, not a sidebar tab): official store (demo checkout), FOD Originals (official content, previewed
-    // with the Homebrew renderer), community content, cart and checkout.
-    marketplace: {
-      fragment: 'marketplace.html',
-      styles: ['compendium.css', 'marketplace.css'],
-      scripts: HOMEBREW_SCRIPTS.concat(['Dashboard/adventures/adventure-model.js', 'Dashboard/adventures/adventure-store.js',
-        'Dashboard/marketplace/store-art.js', 'Dashboard/marketplace/originals-compendium.js', 'Dashboard/marketplace/originals-adventures.js',
-        'Dashboard/marketplace/market-service.js', 'Dashboard/marketplace/market-page.js']),
-      initName: 'marketplace',
-      alwaysReload: true,
-    },
     // Foggy: the AI assistant (chat, adventure writing, stat blocks, pictures and maps, music plans). AI runs only in the
     // Edge Functions; everything it makes is saved only when the user approves (JS/Dashboard/foggy/foggy-service.js).
     // No page links here any more (Adventures, Homebrew and Music have their own Foggie); kept so old #foggy links work.

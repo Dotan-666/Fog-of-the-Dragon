@@ -3,8 +3,8 @@
  * Nothing is granted here: a plan or a book unlocks only when Paddle's signed webhook (payments-webhook) arrives.
  *
  * Deploy:  supabase functions deploy payments-checkout        (JWT verification stays ON: only signed-in users)
- * Request: POST { "product": "plan_adventurer_monthly" | "plan_adventurer_yearly" | "plan_dm_monthly" | "plan_dm_yearly"
- *                            | "plan_guild_monthly" | "plan_guild_yearly" | "campaign_book",
+ * Request: POST { "product": "credits_small" | "credits_medium" | "credits_large" | "campaign_book"
+ *                            | "plan_adventurer_monthly" | … (plans: kept for existing subscribers; not offered on the site),
  *                 "campaignId": "<uuid>"   (book only) }
  * Reply:   { "transactionId": "txn_…" }   the browser opens it with Paddle.Checkout.open({ transactionId })
  *          { "changed": true }            a plan change on the existing subscription (prorated; confirmed by the webhook)
@@ -21,7 +21,7 @@
  * SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by the Edge runtime.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
-import { UUID, apiBase, isPlanKey, parsePrices, planChangeBody, transactionBody, type ProductKey } from '../_shared/paddle.ts';
+import { UUID, apiBase, isCreditKey, isPlanKey, parsePrices, planChangeBody, transactionBody, type ProductKey } from '../_shared/paddle.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -74,13 +74,13 @@ Deno.serve(async (req) => {
     if (access.book_group_unlocked) return reply(409, { error: 'The campaign book is already unlocked for everyone in this campaign.' });
     if (!access.book_price_key) return reply(409, { error: 'The campaign book is included with this campaign’s plan.' });
     product = access.book_price_key as ProductKey;
-  } else if (isPlanKey(body.product)) {
+  } else if (isPlanKey(body.product) || isCreditKey(body.product)) {
     product = body.product;
   } else {
     return reply(400, { error: 'Unknown product.' });
   }
   const priceId = parsed.prices[product];
-  if (!priceId) return reply(503, { error: 'That product is not set up yet.' });
+  if (!priceId) return reply(503, { error: isCreditKey(product) ? 'Foggie credit packs are not on sale yet.' : 'That product is not set up yet.' });
   const headers = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
 
   try {

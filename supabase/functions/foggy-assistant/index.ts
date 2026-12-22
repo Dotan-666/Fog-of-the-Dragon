@@ -9,7 +9,7 @@
  *
  * Cost: each call is charged in Foggie text credits from Gemini's own token count (_shared/ai-cost.ts) against the
  * caller's MONTHLY pool (Free 100 · Adventurer 1,500 · Dungeon Master 2,500 · Guildmaster 6,000, a 10% daily cap; database:
- * private.plan_limits). The most the call can cost is reserved atomically before Gemini is called (public.usage_reserve)
+ * private.plan_limits), then one-time pack credits (20261223130000_foggie_credit_packs.sql). The most the call can cost is reserved atomically before Gemini is called (public.usage_reserve)
  * and replaced by the real cost afterwards (public.usage_settle); a failed call costs 1 credit.
  * Secrets: GEMINI_API_KEY; optional GEMINI_MODEL (default gemini-3.5-flash-lite). The FOGGY_DAILY_* secrets are no longer read.
  * Deploy: supabase functions deploy foggy-assistant --no-verify-jwt
@@ -111,7 +111,9 @@ Deno.serve(async (request) => {
   // atomic charge is taken just before Gemini is called.
   const ent = await user.rpc('my_entitlements');
   const pool = (ent.data as { pools?: { text?: PoolState } } | null)?.pools?.text;
-  if (pool && typeof pool.monthly === 'number' && typeof pool.monthlyUsed === 'number') {
+  // Pack credits (one-time, no daily cap) still pay when the allowance is used up: then the reservation decides.
+  const packCredits = Number((ent.data as { credits?: number } | null)?.credits || 0);
+  if (pool && packCredits < 1 && typeof pool.monthly === 'number' && typeof pool.monthlyUsed === 'number') {
     const reason = pool.monthlyUsed >= pool.monthly ? 'monthly' : typeof pool.daily === 'number' && typeof pool.dailyUsed === 'number' && pool.dailyUsed >= pool.daily ? 'daily' : null;
     if (reason) { const no = refusal('text', { ...pool, ok: false, reason, resetsOn: (ent.data as { resetsOn?: string }).resetsOn }); return reply(no.status, no.body); }
   }

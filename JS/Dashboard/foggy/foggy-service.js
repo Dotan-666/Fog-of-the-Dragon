@@ -22,11 +22,12 @@
   var KIND_LABEL = { npc: 'NPC', location: 'Location', monster: 'Monster / encounter', item: 'Magic item', spell: 'Spell', handout: 'Handout', map: 'Map description', portrait: 'Portrait description', outline: 'Adventure outline', text: 'Text' };
   var ASSET_KINDS = ['npc', 'portrait', 'map', 'location', 'monster', 'item', 'spell', 'handout'];
   var TONES = [['', 'Any tone'], ['classic', 'Classic fantasy'], ['grim', 'Grim'], ['heroic', 'Heroic'], ['eerie', 'Eerie'], ['whimsical', 'Whimsical']];
-  // Foggie on each plan (private.foggy_access → tier). Every plan has Foggie; the monthly allowance decides how much.
+  // Foggie's tier (private.foggy_access → tier). Everyone has Foggie (100 free credits a month); subscriptions bought
+  // before the free core (2026-12-22) keep a larger allowance. No plan is sold any more.
   var TIERS = {
-    foggie_free: { name: 'Foggie', line: 'Free plan: 100 credits a month', plan: 'Free' },
-    foggie: { name: 'Foggie', line: 'Campaign Writing Helper', plan: 'Adventurer' },
-    foggie_plus: { name: 'Foggie+', line: 'Advanced AI Assistant', plan: 'Dungeon Master and Guildmaster' },
+    foggie_free: { name: 'Foggie', line: '100 free credits a month' },
+    foggie: { name: 'Foggie', line: 'Campaign Writing Helper' },
+    foggie_plus: { name: 'Foggie+', line: 'Advanced AI Assistant' },
   };
   // Plan ids from the server (warlord, dungeon-master = Adventurer, fogger-of-the-dragons, guildmaster) or from this
   // browser (free, adventurer, dungeon-master, guildmaster) → 0 Free … 3 Guildmaster.

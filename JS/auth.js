@@ -12,7 +12,7 @@
   var campaignNext = /^#campaign\/([0-9a-f-]{36})(?:\/([a-z-]+))?$/i.exec(next);
   var DASHBOARD = campaignNext
     ? '../campaign.html?c=' + campaignNext[1] + '#' + (campaignNext[2] || 'overview')
-    : '../dashboard.html' + (/^#[a-z0-9\-/_]+$/i.test(next) ? next : '#campaigns');
+    : '../dashboard.html' + (/^#[a-z0-9\-/_]+$/i.test(next) ? next : '#start'); // #start: your campaign, the list, or your first campaign
   var esc = function (s) { return global.FogAccount.escapeHtml(s); };
 
   /** Error details Supabase puts in the URL when an email link is invalid or expired. */
@@ -329,7 +329,7 @@
       if (global.FogNotifications) global.FogNotifications.add({ kind: 'account', title: 'Password changed' });
       busy(submit, 'Password saved');
       notice(card, 'Your password was updated. Taking you to your dashboard…', 'success');
-      setTimeout(function () { global.location.replace('../dashboard.html#campaigns'); }, 1200);
+      setTimeout(function () { global.location.replace('../dashboard.html#start'); }, 1200);
     });
   }
 

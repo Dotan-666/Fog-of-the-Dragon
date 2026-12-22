@@ -2,11 +2,11 @@
  * Combat: the encounter tracker for the table (initiative, turns, hit points, conditions) with real actions.
  *
  * Layout, kept deliberately small (one list, one card), phone first:
- *   Head        the title, one line, and the ways out: the full Bestiary, the Encounter Builder (DM) and the Map page.
+ *   Head        the title, one line, and one way out: the full Bestiary (2026-12-22: Encounter Builder and Map links removed).
  *   Empty       an emblem, "No encounter yet", one line and "Set up an encounter" (players: "No fight right now").
  *   Set up      one column, a numbered checklist, each step with its state in words (Done / Needs attention / Optional):
  *               1 Party (a toggle per character), 2 Monsters (grouped with counts, − / +, the bestiary search always in
- *               sight with one tap to add, a custom creature, the full Bestiary and the Encounter Builder), 3 Initiative
+ *               sight with one tap to add, a custom creature and the full Bestiary), 3 Initiative
  *               (roll for everyone missing, or type what the players rolled; who is missing), 4 Map (with a map: place the
  *               tokens). "How you play" (at the table / online, who plays the monsters) is folded under them: the defaults
  *               suit a table. Then a summary line and the one Start (monsters without initiative roll it as it starts).
@@ -159,7 +159,7 @@
 
     host.innerHTML = '<div class="cw-page cw-combat"><header class="cw-page-head"><div><h2 class="cw-page-title">Combat</h2>' +
       '<p class="cw-page-sub">' + (isDm ? 'Add the monsters, roll initiative, start. Then track hit points and conditions, one turn at a time.' : 'Follow the turn order. On your turn, choose an action and a target, roll, and send it to the Dungeon Master.') + '</p>' +
-      '<nav class="cf-links" aria-label="Combat tools"><a href="#bestiary">Bestiary</a>' + (isDm ? '<a href="#encounterBuilder">Encounter Builder</a>' : '') + '<a href="#map">Map</a></nav></div>' +
+      '<nav class="cf-links" aria-label="Combat tools"><a href="#bestiary">Bestiary</a></nav></div>' +
       '<p class="cw-live" id="cb-save" aria-live="polite"></p></header>' +
       '<div class="cf-layout"><div id="cb-body"></div><div id="cb-map"></div></div>' +
       '<details class="cw-card cw-dice-card"' + (diceOpen ? ' open' : '') + '><summary><span class="cw-card-title">🎲 Dice</span> <span class="cw-muted cw-dice-sum" id="cb-dice-last">roll for anything at the table (rolls are private to you)</span></summary><div id="cb-dice"></div></details></div>';
@@ -185,7 +185,7 @@
         drawSave();
         var res = await D().saveCombat(ctx.id, M().clone(enc), version);
         if (!alive) { saving = false; return; }
-        if (res.ok) { version = res.version; saveState = { status: 'saved' }; ctx.emit('combat-changed', { source: 'page' }); } // the meeting drawer follows
+        if (res.ok) { version = res.version; saveState = { status: 'saved' }; } 
         else { saveState = res.conflict ? { status: 'conflict', message: res.message } : { status: 'error', message: res.message }; dirty = false; }
       } while (dirty);
       saving = false;
@@ -236,8 +236,7 @@
     // ---- where the party plays: at the table or online -------------------------------------------------------------
     var PLAY_NAME = { table: 'At the table', online: 'Online' };
     var PLAY_HINT = { table: 'Everyone is in the room: you type the results of the real dice, and the players\' screens follow.', online: 'Players act from their own screens on their turn with digital dice; their actions come to you.' };
-    function inCall() { try { return !!(ctx.meeting && ctx.meeting.inCall && ctx.meeting.inCall()); } catch (e) { return false; } }
-    function defaultPlayMode() { return inCall() ? 'online' : 'table'; }
+    function defaultPlayMode() { return 'table'; }
     function playMode() { return enc && enc.playMode || (isDm ? defaultPlayMode() : 'online'); }
     /**
      * Online, a player's character is played from that player's own screen (owner, 2026-12-06: "don't let DM/players play
@@ -1320,7 +1319,7 @@
       var s1 = setupStep(1, 'Party', partyIn ? 'done' : roster.length ? 'todo' : 'optional',
         roster.length ? partyIn + ' of ' + plural(roster.length, 'character') + ' in the fight' : 'no characters yet', party);
 
-      // 2. Monsters: what was loaded, one less / one more, search, a custom creature, the Encounter Builder
+      // 2. Monsters: what was loaded, one less / one more, search, a custom creature
       var groups = monsterGroups(foes);
       var mons = groups.length ? '<ul class="cf-groups">' + groups.map(function (g) {
         var hid = g.list.filter(function (c) { return c.hidden; }).length;
@@ -1334,7 +1333,7 @@
       if (!ro) {
         mons += '<div class="cf-addmon"><label class="cw-field"><span class="cf-subhead">Add monsters</span><input class="form-control cf-search" type="search" id="cb-search" value="' + esc(pickerQuery) + '" placeholder="Search ' + monsters.length + ' monsters: goblin, wolf, dragon…" autocomplete="off"></label>' +
           '<div id="cb-picker">' + pickerResults() + '</div>' + customForm() +
-          '<p class="cf-hint"><a href="#bestiary">Browse the full Bestiary</a> (its "Add to encounter" sends a monster here) · <a href="#encounterBuilder">Encounter Builder</a> to balance the fight for the party.</p></div>';
+          '<p class="cf-hint"><a href="#bestiary">Browse the full Bestiary</a> (its "Add to encounter" sends a monster here).</p></div>';
       }
       var foeText = groups.length ? plural(foes.length - npcs, 'monster') + (npcs ? ' and ' + plural(npcs, 'NPC') : '') : 'none yet';
       var s2 = setupStep(2, 'Monsters', foes.length ? 'done' : 'todo', foeText, mons);
@@ -1343,7 +1342,7 @@
       var pm = playMode();
       var how = '<details class="cf-opts" data-opts="setup"' + (setupOptsOpen ? ' open' : '') + '><summary><span class="cf-opts-t">How you play</span><span class="cf-opts-v">' + PLAY_NAME[pm] + ' · monsters: ' + MODE_NAME[effectiveMode()] + '</span></summary>' +
         '<div class="cf-opts-body"><div class="cf-howrow"><span class="cf-howl">The party plays</span>' + playSeg() + '</div>' +
-        '<p class="cf-hint">At the table you type the real dice and the players\' screens follow; online, players act from their own screens and you approve what they send.' + (!enc.playMode && inCall() ? ' Online is chosen because a Meeting in the Fog call is connected.' : '') + '</p>' +
+        '<p class="cf-hint">At the table you type the real dice and the players\' screens follow; online, players act from their own screens and you approve what they send.' + '</p>' +
         '<div class="cf-howrow"><span class="cf-howl">The monsters are played by</span>' + modeSeg() + '</div>' + modeNote() + '</div></details>';
 
       // 3. Initiative: roll for everyone or type what the players rolled; who is missing
@@ -1450,8 +1449,7 @@
           }
         }
         return '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('dice') + '<h3>No encounter yet</h3><p>' + (archived ? 'This campaign is archived.' : 'Add the party and the monsters, then press Start.') + '</p>' +
-          (archived ? '' : '<div class="cw-actions cw-empty-actions"><button type="button" class="btn btn-primary" data-cb="new">Set up an encounter</button>' + advBtn +
-            '<a class="btn btn-secondary" href="#encounterBuilder">Encounter Builder</a></div>') + '</div>';
+          (archived ? '' : '<div class="cw-actions cw-empty-actions"><button type="button" class="btn btn-primary" data-cb="new">Set up an encounter</button>' + advBtn + '</div>') + '</div>';
       }
       if (enc.status === 'setup') return setupView() + '<div id="cb-requests">' + requestsPanel() + '</div>';
       var order = M().turnOrder(enc);
@@ -1813,19 +1811,26 @@
       };
       if (enc.result && enc.result.saved) result.rewards = { outcome: enc.result.outcome, xp: enc.result.xp || 0, each: enc.result.each || 0, items: enc.result.items || '' };
       var u = await D().updateSession(active.id, { result: result });
-      // The full picture (hidden creatures, the end of the log) goes into the DM-only session notes.
+      // The full picture (hidden creatures, the end of the log) goes into the DM-only session notes. A failure there is
+      // said (the result itself is already in the session), never swallowed.
+      var notesProblem = '';
       if (u.ok && D().getSessionNotes) {
         var nt = await D().getSessionNotes(active.id);
-        if (nt.ok) {
+        if (!nt.ok) notesProblem = nt.message || 'the DM notes could not be read';
+        else {
           var det = nt.notes.details || {};
           det.combat = det.combat || {};
           det.combat[enc.key] = { title: enc.name, hidden: enc.combatants.filter(function (c) { return c.hidden && !c.removed; }).map(function (c) { return c.name + (M().isDefeated(c) ? ' (defeated)' : ''); }), log: enc.log.slice(-12).map(function (l) { return l.text; }) };
           var keys = Object.keys(det.combat);
           if (keys.length > 20) delete det.combat[keys[0]];
-          await D().saveSessionNotes(ctx.id, active.id, nt.notes.notes, det);
+          var sv = await D().saveSessionNotes(ctx.id, active.id, nt.notes.notes, det);
+          if (!sv || !sv.ok) notesProblem = (sv && sv.message) || 'the DM notes could not be saved';
         }
       }
-      if (alive) UI().notice(u.ok ? 'The result was added to session ' + active.number + ' in the Logbook.' : 'The result couldn\'t be added to the session: ' + u.message, u.ok ? undefined : 'error');
+      if (!alive) return;
+      if (!u.ok) UI().notice('The result couldn\'t be added to the session: ' + u.message, 'error');
+      else if (notesProblem) UI().notice('The result was added to session ' + active.number + ' in the Logbook, but the hidden creatures and the log weren\'t saved to your DM notes: ' + notesProblem, 'error');
+      else UI().notice('The result was added to session ' + active.number + ' in the Logbook.');
     }
 
     async function load() {
@@ -2160,7 +2165,7 @@
         if (!global.FogMusicPlayer) { UI().notice('The music player couldn\'t be loaded.', 'error'); return; }
         var okm = await global.FogMusicPlayer.play(enc.music);
         if (okm === false) UI().notice((global.FogMusicPlayer.state().error || 'That track couldn\'t be played.'), 'error');
-        else UI().notice('Playing the encounter music' + (ctx.meeting && ctx.meeting.state().audioShare ? ' for everyone in the call.' : global.FogFeatures && global.FogFeatures.meeting === false ? '.' : '. Share it in Meeting in the Fog so the players hear it.'));
+        else UI().notice('Playing the encounter music.');
         return;
       }
       if (a === 'use-advice' && advice && advice.action) {
@@ -2528,7 +2533,7 @@
       try { var acc = await global.FogFoggy.access(null); foggyOk = !!(acc.ok && acc.access && acc.access.dashboard && (acc.source === 'local' || acc.access.enabled)); } catch (err) { foggyOk = false; }
     }
     await load();
-    if (isDm) checkOutcome(); // a fight won or lost outside this page (the meeting drawer) ends here, as it would have
+    if (isDm) checkOutcome(); // a fight won or lost while this page was closed ends here, as it would have
     loadRequests();
 
     var offs = [];
@@ -2543,9 +2548,6 @@
     diceWatch.observe(host.querySelector('#cb-dice'), { childList: true, subtree: true, characterData: true });
     offs.push(function () { diceWatch.disconnect(); });
     if (!isDm) offs.push(ctx.on('combat', load));
-    // The DM changed the encounter from the Meeting in the Fog drawer (Next turn, damage, healing): show it, and end the
-    // fight by itself if that change won or lost it (as any change made here does).
-    if (isDm) offs.push(ctx.on('combat-changed', function (d) { if (d && d.source === 'panel' && !saving) load().then(checkOutcome); }));
     offs.push(ctx.on('combat-request', function () { loadRequests(); }));
     var mapTimer = null;
     offs.push(ctx.on('map', function () { clearTimeout(mapTimer); mapTimer = setTimeout(loadMaps, 150); }));

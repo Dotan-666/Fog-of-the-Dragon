@@ -30,16 +30,15 @@
   var AVATAR_MAX_SIDE = 256;
   var AVATAR_MAX_CHARS = 120000;
 
-  // The plans (2026-12-11), with the free core of 2026-12-22: campaigns, party size, joined campaigns and characters are
-  // the same on every plan (private.plan_limits, migration 20261222120000_free_core.sql, which is what enforces them;
-  // 1000 there means no practical limit, Infinity here). Only AI and picture storage still differ by plan. These only
-  // shape the page (for example the party-size field). An account is on the free plan unless public.account_plans
-  // (filled by the payment webhook) says otherwise.
+  // Fog of the Dragon is free (2026-12-22): no plans are sold. Subscriptions bought before then still exist in
+  // public.account_plans (filled by the payment webhook) and keep their larger Foggie allowance until cancelled, so their
+  // names stay here, for those accounts only. Campaigns, party size, joined campaigns and characters are the same for
+  // everyone (private.plan_limits, migration 20261222120000_free_core.sql; 1000 there means no practical limit).
   var PLANS = {
-    free: { id: 'free', rank: 0, name: 'Free', priceLabel: 'Free', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
-    adventurer: { id: 'adventurer', rank: 1, name: 'Adventurer', priceLabel: '$6.99 / month', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
-    'dungeon-master': { id: 'dungeon-master', rank: 2, name: 'Dungeon Master', priceLabel: '$14.99 / month', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
-    guildmaster: { id: 'guildmaster', rank: 3, name: 'Guildmaster', priceLabel: '$29.99 / month', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
+    free: { id: 'free', rank: 0, name: 'Free', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
+    adventurer: { id: 'adventurer', rank: 1, name: 'Adventurer', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
+    'dungeon-master': { id: 'dungeon-master', rank: 2, name: 'Dungeon Master', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
+    guildmaster: { id: 'guildmaster', rank: 3, name: 'Guildmaster', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
   };
   // Backward compatibility: old plan IDs map to the new ones.
   PLANS.warlord = PLANS.free;
@@ -307,8 +306,14 @@
 
   async function loadPlan() {
     state.plan = null;
+    state.extras = { credits: 0, supporter: false };
     var client = sb();
     if (!client || !state.user) return;
+    // Pack credits and the Supporter badge (my_entitlements, migration 20261223130000_foggie_credit_packs.sql), asked in
+    // parallel. Before that migration the answer simply lacks them.
+    var extras = Promise.resolve(client.rpc('my_entitlements')).then(function (r) {
+      if (r && !r.error && r.data) state.extras = { credits: Math.max(0, Number(r.data.credits) || 0), supporter: r.data.supporter === true };
+    }, function () { /* keep the defaults */ });
     try {
       var res = await client.from('account_plans').select('plan_id, status, current_period_end, portal_url').eq('user_id', state.user.id).maybeSingle();
       if (!res.error && res.data && planIsActive(res.data)) {
@@ -318,6 +323,7 @@
         state.plan = { id: DB_TO_SITE[res.data.plan_id] || res.data.plan_id, dbId: res.data.plan_id, status: res.data.status, periodEnd: res.data.current_period_end, portalUrl: res.data.portal_url || null };
       }
     } catch (e) { /* the table may not exist yet (migration not applied): stay on the free plan */ }
+    await extras;
   }
 
   /** Re-reads the plan (for example after returning from a checkout) and tells the page. */
@@ -329,6 +335,18 @@
 
   function getPlan() {
     return PLANS[planId()];
+  }
+
+  /** { credits, supporter }: one-time Foggie pack credits left, and whether the owner marked this account a Supporter. */
+  function getExtras() {
+    return state.extras || { credits: 0, supporter: false };
+  }
+
+  /** The short line under the name in the header menu and on the profile: Supporter, an old subscription, or Free. */
+  function accountLabel() {
+    if (getExtras().supporter) return 'Supporter';
+    var plan = getPlan();
+    return plan.rank > 0 ? plan.name + ' subscription' : 'Free account';
   }
 
   /** { status, periodEnd, portalUrl } of a paid plan, or null on the free plan: lets the Upgrade page offer "Manage subscription". */
@@ -787,6 +805,8 @@
     deleteAccount: deleteAccount,
     getPlan: getPlan,
     getPlanInfo: getPlanInfo,
+    getExtras: getExtras,
+    accountLabel: accountLabel,
     refreshPlan: refreshPlan,
     deleteAllLocalData: deleteAllLocalData,
     countStored: countStored,

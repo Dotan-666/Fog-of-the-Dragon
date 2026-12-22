@@ -10,7 +10,6 @@
  * It shows: the session number, the next scheduled meeting, where the adventure stands (the campaign's current section,
  * or the active session's saved position), and the way in:
  *   - Start / Continue session → opens the adventure at that place (with "← Back to the Overview")
- *   - Meeting in the Fog      → joins the open room, or goes to the Campaign Feed card where the room is opened
  *   - End session             → closes it and points to the Logbook, where the recap is written
  */
 (function (global) {
@@ -37,7 +36,7 @@
   function mount(host, ctx) {
     if (!ctx.isDm) { host.hidden = true; return function () {}; }
     var alive = true, busy = false;
-    var st = { loaded: false, sessions: [], notSetUp: false, error: '', next: null, room: null, progress: null, adv: null };
+    var st = { loaded: false, sessions: [], notSetUp: false, error: '', next: null, progress: null, adv: null };
 
     function active() { return st.sessions.find(function (s) { return s.status === 'active'; }) || null; }
     function last() { return st.sessions.find(function (s) { return s.status === 'ended'; }) || null; }
@@ -60,19 +59,15 @@
         ? '<span class="cw-eyebrow">In progress</span><h3 class="cw-card-title">' + esc(a.title) + '</h3><p class="cw-muted">Started ' + esc(when(a.startedAt)) + (a.results.length ? ' · ' + a.results.length + ' encounter' + (a.results.length === 1 ? '' : 's') + ' recorded' : '') + '</p>'
         : '<span class="cw-eyebrow">Run the table</span><h3 class="cw-card-title">Session ' + ((l ? l.number : 0) + 1) + '</h3><p class="cw-muted">' + (st.next ? 'Scheduled ' + esc(when(st.next.startsAt)) + (st.next.title ? ' · ' + esc(st.next.title) : '') : 'No meeting scheduled.') + (l ? ' Last session: ' + esc(l.title) + ', ' + esc(when(l.endedAt || l.startedAt)) + '.' : '') + '</p>';
       var place = '<p class="cw-session-where">' + (where ? '📍 ' + esc(where) + (encName ? ' · encounter "' + esc(encName) + '"' : '') : ctx.campaign.adventureId ? '📍 The adventure hasn\'t been started yet.' : 'No adventure is linked to this campaign yet.') + '</p>';
-      var room = st.room;
-      var call = !ctx.meeting ? '' : room ? (ctx.meeting && ctx.meeting.inCall() ? '<span class="cv-pill is-ok">You\'re in the call</span>' : '<button type="button" class="btn btn-secondary btn-sm" data-ss="join">Join Meeting in the Fog</button>')
-        : '<button type="button" class="btn btn-secondary btn-sm" data-ss="feed">Meeting in the Fog…</button>';
       host.innerHTML = '<section class="cw-card cw-session-card" aria-label="Session">' + head + place + (st.error ? '<p class="cw-banner is-warn" role="alert">' + esc(st.error) + '</p>' : '') +
         '<div class="cw-actions">' + (archived ? '<span class="cw-muted">This campaign is archived.</span>' :
           (a ? '<button type="button" class="btn btn-primary" data-ss="continue"' + (busy ? ' disabled' : '') + '>Continue the session</button>' : '<button type="button" class="btn btn-primary" data-ss="start"' + (busy ? ' disabled' : '') + '>Start session ' + ((l ? l.number : 0) + 1) + '</button>') +
-          call +
           (a ? '<button type="button" class="cv-link-btn" data-ss="end">End session</button>' : '')) + '</div>' +
         '<p class="cw-muted cw-fine">' + (a ? 'Encounter results are added to this session automatically when a fight ends.' : 'Starting a session records it in the Logbook; nothing starts by itself.') + '</p></section>';
     }
 
     async function load() {
-      var calls = [D().listSessions(ctx.id), D().listMeetings(ctx.id), D().getProgress(ctx.id), D().getRooms ? D().getRooms(ctx.id) : Promise.resolve({ ok: false })];
+      var calls = [D().listSessions(ctx.id), D().listMeetings(ctx.id), D().getProgress(ctx.id)];
       if (ctx.campaign.adventureId && global.FogAdventureStore) calls.push(global.FogAdventureStore.get(ctx.campaign.adventureId));
       var r = await Promise.all(calls);
       if (!alive) return;
@@ -83,8 +78,7 @@
       var now = Date.now();
       st.next = r[1].ok ? r[1].meetings.filter(function (m) { return !D().meetingIsPast(m, now); }).sort(function (x, y) { return new Date(x.startsAt) - new Date(y.startsAt); })[0] || null : null;
       st.progress = r[2].ok ? r[2].progress : null;
-      st.room = r[3].ok ? r[3].open : null;
-      st.adv = r[4] && r[4].ok ? r[4].adventure : null;
+      st.adv = r[3] && r[3].ok ? r[3].adventure : null;
       draw();
     }
 
@@ -98,8 +92,6 @@
       if (!b || busy) return;
       var act = b.getAttribute('data-ss');
       if (act === 'continue') { openAdventure(); return; }
-      if (act === 'feed') { ctx.goBack('feed', [], 'the Overview'); return; }
-      if (act === 'join' && st.room && ctx.meeting) { ctx.meeting.join(st.room.id); if (ctx.meetingUI && ctx.meetingUI.open) ctx.meetingUI.open(); return; }
       if (act === 'start') {
         busy = true; draw();
         var r = await D().startSession(ctx.id, st.next ? st.next.id : null, st.next && st.next.title ? st.next.title : null);
@@ -124,9 +116,9 @@
         if (!alive) return;
         if (!en.ok) { st.error = en.message; draw(); return; }
         await load();
-        var dr = global.FogClipThat ? await global.FogClipThat.draftRecap(ctx, a) : { made: false };
+        var dr = global.FogSessionRecap ? await global.FogSessionRecap.draft(ctx, a) : { made: false };
         if (!alive) return;
-        UI().notice(dr.made ? a.title + ' ended. A recap draft was made from its battles and clips: read it and publish it in the Logbook → Sessions.' : a.title + ' ended. Write the recap in the Logbook → Sessions.');
+        UI().notice(dr.made ? a.title + ' ended. A recap draft was made from its battles and notes: read it and publish it in the Logbook → Sessions.' : a.title + ' ended. Write the recap in the Logbook → Sessions.');
       }
     });
 
@@ -134,7 +126,7 @@
     load();
     var loadTimer = null;
     function debouncedLoad() { if (loadTimer) clearTimeout(loadTimer); loadTimer = setTimeout(function () { loadTimer = null; load(); }, 2000); }
-    var offs = [ctx.on('session', load), ctx.on('meeting', debouncedLoad), ctx.on('meeting-room', debouncedLoad)];
+    var offs = [ctx.on('session', load), ctx.on('meeting', debouncedLoad)];
     return function () { alive = false; if (loadTimer) clearTimeout(loadTimer); offs.forEach(function (o) { o(); }); };
   }
 

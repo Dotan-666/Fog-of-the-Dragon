@@ -1156,8 +1156,3 @@ button {
 .nav-item {
   overflow: visible !important;
 }
-/* Marketplace and cart links in the header (next to the notification bell) */
-a.header-action-btn { display: inline-flex; align-items: center; justify-content: center; color: inherit; text-decoration: none; }
-.cart-count { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #d62839; color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 18px; text-align: center; }
-.cart-count[hidden] { display: none; }
-.header-action-btn.is-active { color: #ff6b78; }

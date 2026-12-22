@@ -7,7 +7,7 @@
  * between, it returns { ok: false, conflict: true } instead of overwriting that work.
  *
  * Content bought in the Marketplace (FogHomebrewModel.isBought) is read-only: save() and duplicate() refuse it with
- * { ok: false, readOnly: true }. remove() still works; it can be added again from My library in the Marketplace.
+ * { ok: false, readOnly: true }. remove() still works (the Marketplace closed 2026-12-22, so it cannot be added back).
  * These checks are in the browser only; the database's row rules let the author change their own rows.
  */
 (function (global) {
@@ -73,7 +73,7 @@
     return { ok: true, entry: fromRow(res.data) };
   }
 
-  var READ_ONLY = 'This was bought in the Marketplace, so it is read-only.';
+  var READ_ONLY = 'This was bought, so it is read-only.';
 
   /** Saves the whole entry if nobody saved a newer version in between. A bought entry (as stored) is never changed. */
   async function save(entry) {
