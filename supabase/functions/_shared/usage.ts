@@ -27,8 +27,8 @@ export interface PoolState {
   daily?: number | null;
   dailyUsed?: number | null;
   resetsOn?: string;
-  fromPack?: boolean;      // paid from one-time credit packs (migration 20261223130000_foggie_credit_packs.sql)
-  credits?: number;        // pack credits left
+  fromPack?: boolean;      // paid from Gold Coins (migration 20261223130000_foggie_credit_packs.sql)
+  credits?: number;        // Gold Coin balance left, in meter units (20 = 1 coin)
 }
 
 interface Rpc {
@@ -67,7 +67,17 @@ export function leftOf(s: PoolState | null | undefined): number | null {
   return m;
 }
 
-const NOUN: Record<Pool, string> = { text: 'Foggie credits', image: 'Foggie pictures', listen: 'listening credits' };
+const NOUN: Record<Pool, string> = { text: 'Gold Coins', image: 'Foggie pictures', listen: 'listening credits' };
+
+/** Meter units in one Gold Coin (private.coin_units, migration 20261223130000_foggie_credit_packs.sql). */
+export const COIN_UNITS = 20;
+
+/** A text-pool amount as the website says it: Gold Coins, to one decimal ("7.5"); other pools unchanged. */
+export function shown(pool: Pool, n: number): string {
+  if (pool !== 'text') return String(n);
+  const c = Math.round((n / COIN_UNITS) * 10) / 10;
+  return c.toLocaleString('en-US', { maximumFractionDigits: 1 });
+}
 
 /** "1 January" from "2027-01-01". */
 export function resetDate(iso: string | undefined): string {
@@ -83,18 +93,18 @@ export function resetDate(iso: string | undefined): string {
 export function refusal(pool: Pool, s: PoolState): { status: number; body: { error: string; code: string; limit?: string; allowance: Record<string, unknown> } } {
   const allowance = { pool, monthly: s.monthly ?? null, monthlyUsed: s.monthlyUsed ?? null, daily: s.daily ?? null, dailyUsed: s.dailyUsed ?? null, resetsOn: s.resetsOn ?? null, credits: s.credits ?? null };
   if (s.reason === 'plan') {
-    const error = pool === 'image' ? 'Foggie pictures are paid with Foggie credit packs (70 credits a picture), and you have too few pack credits.'
+    const error = pool === 'image' ? 'Foggie pictures are paid with Gold Coins (3.5 Gold Coins a picture), and you have too few Gold Coins.'
       : pool === 'listen' ? 'Foggie listening is only part of subscriptions made before Fog of the Dragon became free.'
-      : 'You have no Foggie credits left.';
+      : 'You have no Gold Coins left. Get more on the Gold Coins page.';
     return { status: 403, body: { error, code: 'plan', allowance } };
   }
   if (s.reason === 'daily') {
     const monthLeft = typeof s.monthly === 'number' && typeof s.monthlyUsed === 'number' ? Math.max(0, s.monthly - s.monthlyUsed) : null;
     return { status: 429, body: {
-      error: `You’ve reached today’s limit of ${s.daily} ${NOUN[pool]}. It resets at midnight UTC${monthLeft != null ? `; ${monthLeft} are left this month` : ''}.`,
+      error: `You’ve reached today’s limit of ${shown(pool, s.daily ?? 0)} ${NOUN[pool]}. It resets at midnight UTC${monthLeft != null ? `; ${shown(pool, monthLeft)} are left this month` : ''}.`,
       code: 'daily_limit', limit: 'daily', allowance } };
   }
   return { status: 429, body: {
-    error: `You’ve used this month’s ${NOUN[pool]} (${s.monthly ?? 0}). They come back on ${resetDate(s.resetsOn)}.`,
+    error: `You’ve used this month’s ${NOUN[pool]} (${shown(pool, s.monthly ?? 0)}). They come back on ${resetDate(s.resetsOn)}.`,
     code: 'daily_limit', limit: 'monthly', allowance } };
 }

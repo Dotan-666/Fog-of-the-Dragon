@@ -70,7 +70,47 @@ document.addEventListener('DOMContentLoaded', () => {
     loginLink.textContent = 'Dashboard';
     loginLink.setAttribute('href', 'Pages/dashboard.html#campaigns');
   }
+  if (hasSession) initResume();
 });
+
+// ---------------------------------------------------------------------------
+// Resume: "Resume Campaign: <name> — Next Session <day, time>" for a signed-in visitor. This page loads no database
+// code, so it reads what the Dashboard last saw (localStorage 'fod_resume', written by FogCampaignStore.rememberResume),
+// only for the account that is signed in here, and only while that session is still ahead (or started < 4 hours ago).
+// ---------------------------------------------------------------------------
+function initResume() {
+  const box = document.getElementById('fc-resume');
+  if (!box) return;
+  let r = null;
+  let uid = null;
+  try {
+    r = JSON.parse(localStorage.getItem('fod_resume') || 'null');
+    const k = Object.keys(localStorage).find((key) => /^sb-.+-auth-token$/.test(key));
+    const tok = k ? JSON.parse(localStorage.getItem(k) || 'null') : null;
+    uid = tok && tok.user && tok.user.id;
+  } catch (e) { return; }
+  if (!r || r.v !== 1 || !r.campaignId || !r.startsAt || (uid && r.uid !== uid)) return;
+  const t = new Date(r.startsAt).getTime();
+  if (!Number.isFinite(t) || t < Date.now() - 4 * 3600 * 1000) return;
+  const when = new Date(t).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const text = document.createElement('span');
+  text.className = 'fc-resume-text';
+  const label = document.createElement('span');
+  label.textContent = 'Resume Campaign: ';
+  const name = document.createElement('span');
+  name.className = 'fc-resume-name';
+  name.textContent = String(r.campaignName || 'your campaign');
+  const sub = document.createElement('span');
+  sub.className = 'fc-resume-when';
+  sub.textContent = (t <= Date.now() ? 'Session started ' : 'Next Session ') + when;
+  text.append(label, name, sub);
+  const go = document.createElement('a');
+  go.className = 'btn btn-primary btn-sm';
+  go.href = 'Pages/campaign.html?c=' + encodeURIComponent(r.campaignId) + '#overview';
+  go.textContent = 'Open campaign';
+  box.replaceChildren(text, go);
+  box.hidden = false;
+}
 
 // ---------------------------------------------------------------------------
 // The four tools: an accessible tab list (arrow keys move between tabs)

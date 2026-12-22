@@ -356,3 +356,7 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* Supporter perks (JS/fod-perks.js) */
+.settings-page .perks-note { margin: 0.25rem 0 0.75rem; }
+.settings-page .perks-join[hidden] { display: none; }

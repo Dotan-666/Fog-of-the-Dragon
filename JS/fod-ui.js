@@ -5,6 +5,9 @@
  * FodUI.confirm({ title, message, confirmLabel, cancelLabel, danger }) → Promise<boolean>
  *     danger: the confirm button is the destructive style and Cancel has the focus.
  * FodUI.alert({ title, message, okLabel }) or FodUI.alert('text') → Promise<void>
+ * FodUI.choose({ title, message, choices: [{ value, label, primary, href }], cancelLabel }) → Promise<value | null>
+ *     A few named ways forward (for example the campaign limit: Supporter / archive / not now). A choice with href is a
+ *     link; it resolves its value too.
  * FodUI.toast(text, { kind: 'success' | 'info' | 'error', actionLabel, onAction, href, duration }) → { close() }
  *     success and info close after 5 seconds (paused on hover and focus); errors and toasts with an action stay
  *     until closed (an action toast with an explicit duration, such as Undo, closes after it).
@@ -40,6 +43,7 @@
       if (e.target === el) close(false); // the backdrop
       else if (e.target.closest('[data-fod-cancel]')) close(false);
       else if (e.target.closest('[data-fod-ok]')) close(true);
+      else if (e.target.closest('[data-fod-value]')) close(e.target.closest('[data-fod-value]').getAttribute('data-fod-value'));
     });
     if (typeof el.showModal === 'function') el.showModal(); else el.setAttribute('open', '');
     return el;
@@ -72,6 +76,30 @@
         '<div class="fod-dialog-actions"><button type="button" class="btn btn-primary" data-fod-ok>' + esc(o.okLabel || 'OK') + '</button></div>',
         o.title || 'Message', function () { resolve(); });
       el.querySelector('[data-fod-ok]').focus();
+    });
+  }
+
+  function choose(o) {
+    o = o || {};
+    // the primary choice goes last: rightmost on wide screens, on top on phones (the actions stack in reverse there)
+    var choices = (Array.isArray(o.choices) ? o.choices : []).slice().sort(function (x, y) { return (x.primary ? 1 : 0) - (y.primary ? 1 : 0); });
+    return new Promise(function (resolve) {
+      var el = openDialog(
+        '<div class="fod-dialog-body">' +
+          '<h2 class="fod-dialog-title">' + esc(o.title || 'Choose') + '</h2>' +
+          (o.message ? '<p class="fod-dialog-text">' + esc(o.message) + '</p>' : '') +
+        '</div>' +
+        '<div class="fod-dialog-actions fod-dialog-choices">' +
+          '<button type="button" class="btn btn-secondary" data-fod-cancel>' + esc(o.cancelLabel || 'Not now') + '</button>' +
+          choices.map(function (c) {
+            var cls = 'btn ' + (c.primary ? 'btn-primary' : 'btn-secondary');
+            return c.href
+              ? '<a class="' + cls + '" href="' + esc(c.href) + '" data-fod-value="' + esc(c.value) + '"' + (/^https?:/.test(c.href) ? ' target="_blank" rel="noopener"' : '') + '>' + esc(c.label) + '</a>'
+              : '<button type="button" class="' + cls + '" data-fod-value="' + esc(c.value) + '">' + esc(c.label) + '</button>';
+          }).join('') +
+        '</div>', o.title, function (v) { resolve(v === false || v === true ? null : v); });
+      var first = el.querySelector('.btn-primary') || el.querySelector('[data-fod-cancel]');
+      if (first) first.focus();
     });
   }
 
@@ -127,5 +155,5 @@
     return { close: close, el: el };
   }
 
-  global.FodUI = { confirm: confirm, alert: alert, toast: toast };
+  global.FodUI = { confirm: confirm, alert: alert, choose: choose, toast: toast };
 })(window);

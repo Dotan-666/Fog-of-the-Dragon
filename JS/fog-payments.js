@@ -58,7 +58,7 @@
   }
 
   /**
-   * product: credits_small | credits_medium | credits_large (one-time Foggie credit packs) | campaign_book (with
+   * product: credits_pouch | credits_chest | credits_hoard | credits_vault (one-time Gold Coin packs) | campaign_book (with
    * campaignId; the server picks the price). The plan_* keys still work for subscriptions bought before the free core,
    * but nothing on the site offers them any more.
    * Resolves { ok:true, transactionId }, { ok:true, changed:true } (the existing subscription was changed), or { ok:false, message }.

@@ -24,6 +24,8 @@
   <link rel="stylesheet" href="../Styles/theme.css" />
   <!-- Design System tokens (DESIGN_SYSTEM.md): adds to theme.css, never changes its values -->
   <link rel="stylesheet" href="../Styles/fod-tokens.css" />
+  <!-- Supporter perks (Dragon Attack, Mimic Hunt): only while a Supporter switches them on; JS/fod-perks.js -->
+  <link rel="stylesheet" href="../Styles/supporter.css" />
 
   <!-- Protected page: hidden until JS/dashboard.js has restored the Supabase session.
        Signed-out visitors are sent to the login page (and come back to this page after). -->
@@ -111,8 +113,8 @@
             Settings
           </a>
           <a href="#" class="dropdown-item" role="menuitem" data-page="upgrade">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            Foggie credits
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></svg>
+            Gold Coins
           </a>
           <a href="#" class="dropdown-item" role="menuitem" data-page="billing">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
@@ -143,7 +145,7 @@
 
   <div class="sidebar-scroll-container">
     <nav class="sidebar-nav">
-      <!-- Free core (owner, 2026-12-22): one short list. Profile, Settings, Foggie credits and Billing are in the account
+      <!-- Free core (owner, 2026-12-22): one short list. Profile, Settings, Gold Coins and Billing are in the account
            menu (top right). Adventures, Homebrew and Music left the sidebar; their routes are unchanged and still open by
            address and from the links that lead to them (Campaign Settings → Adventure, a homebrew entry → Homebrew). -->
       <div class="nav-group">
@@ -221,6 +223,8 @@
   <script src="../JS/Dashboard/admin/admin-link.js"></script><!-- shows the Admin menu link to administrators only -->
   <script src="../JS/campaign-notifications.js"></script>
   <script src="../JS/fod-ui.js"></script><!-- shared dialogs and toasts (Design System) -->
+  <script src="../JS/support.js"></script><!-- the Patreon / Support link -->
+  <script src="../JS/fod-perks.js"></script><!-- Supporter perks: Dragon Attack look, Mimic Hunt -->
   <script src="../JS/fod-plates.js"></script><!-- painted plates for things without a picture (Design System §8) -->
   <script src="../JS/fod-perch.js" defer></script><!-- creatures perched around the page (decoration) -->
   <script src="../JS/fod-shell.js"></script>

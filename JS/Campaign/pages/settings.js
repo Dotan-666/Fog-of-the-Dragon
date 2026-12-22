@@ -294,12 +294,12 @@
         return;
       }
       el.innerHTML = (linked
-        ? '<p class="cv-adventure-linked"><strong>' + esc(linked.title) + '</strong> <span class="cv-note">' + linked.chapterCount + ' chapters · ' + linked.sectionCount + ' sections</span> <a href="#content">Open Adventures</a> · <a href="' + esc(ctx.dashboardUrl('#adventures/' + linked.id)) + '">Open in editor</a></p>' +
-          (!linked.chapterCount && !linked.sectionCount ? '<p class="cv-note">This adventure is still empty. Write it in the editor, or switch to another of your adventures below.</p>' : '')
+        ? '<p class="cv-adventure-linked"><strong>' + esc(linked.title) + '</strong> <span class="cv-note">' + linked.chapterCount + ' chapters · ' + linked.sectionCount + ' sections</span> <a href="#content">Open Adventures</a></p>' +
+          (!linked.chapterCount && !linked.sectionCount ? '<p class="cv-note">This adventure is still empty. The combat tracker, the scheduler and the Logbook work without one.</p>' : '')
         : '<p class="cv-banner"><strong>Choose an adventure.</strong> ' + (c.adventureId ? 'The adventure this campaign used no longer exists.' : 'This campaign has no adventure yet.') + ' It can\'t start until it has one.</p>') +
         (ro ? '' : (choices.length
           ? '<div class="cv-adventure-pick"><select class="form-control" id="cs-adventure-select" aria-label="Adventure">' + (linked ? '' : '<option value="">Choose an adventure…</option>') + choices.map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === c.adventureId ? ' selected' : '') + '>' + esc(a.title) + '</option>'; }).join('') + '</select> <button type="button" class="btn btn-secondary btn-sm" data-cs="set-adventure">' + (linked ? 'Switch adventure' : 'Use this adventure') + '</button></div>'
-          : '<p class="cv-note">You have no adventures yet. <a href="' + esc(ctx.dashboardUrl('#adventures')) + '">Write one in Adventures</a>.</p>'));
+          : '<p class="cv-note">You have no other adventures. (Writing your own adventures is switched off for now.)</p>'));
     }
 
     async function run(fn, okText) {
@@ -341,7 +341,12 @@
       } else if (a === 'archive') {
         var okA = await UI().confirm({ title: 'Archive "' + c.name + '"?', message: 'It becomes read-only and frees an active campaign slot. You can restore it later.', confirmLabel: 'Archive' });
         if (okA) run(function () { return S().archive(c.id); }, 'Campaign archived. Its info, party and history are kept.');
-      } else if (a === 'restore') run(function () { return S().restore(c.id); }, 'Campaign restored.');
+      } else if (a === 'restore') run(async function () {
+        var r = await S().restore(c.id);
+        // A free DM already running another campaign: become a Supporter, or archive that one and restore this.
+        if (!r.ok && r.limit && S().limitPrompt && (await S().limitPrompt()) === 'archived') r = await S().restore(c.id);
+        return r;
+      }, 'Campaign restored.');
       else if (a === 'delete') {
         var okD = await UI().confirm({ title: 'Delete "' + c.name + '" for everyone?', message: 'The campaign, its party, messages, meetings and encounter are removed for every member. This can\'t be undone. (Archive it instead to keep everything.)', confirmLabel: 'Delete forever', danger: true, requireText: c.name });
         if (!okD) return;

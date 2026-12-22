@@ -168,6 +168,12 @@
 .cf-name { margin: 0.1rem 0 0.15rem; font-family: var(--fod-font-display); font-size: clamp(1.25rem, 2.6vw, 1.7rem); line-height: 1.15; color: var(--cw-text); overflow-wrap: anywhere; }
 .cf-name-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--cw-accent) 45%, transparent); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 .cf-name-btn:hover, .cf-name-btn:focus-visible { text-decoration-color: var(--cw-accent); outline: none; }
+/* A player character's name opens their quick guide (party-guide.js): a quiet dotted underline says it can be tapped */
+.cf-guide-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, var(--cw-accent) 55%, transparent); text-underline-offset: 3px; }
+.cf-guide-name:hover { text-decoration-color: var(--cw-accent); }
+.cf-guide-name:focus-visible { outline: 2px solid var(--cw-accent-text); outline-offset: 2px; text-decoration-color: var(--cw-accent); }
+.cf-orow-guide { font-weight: inherit; }
+.cf-here { margin: 0 0 0.6rem; }
 .cf-vitals { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
 .cf-hp { display: inline-flex; align-items: baseline; gap: 0.3rem; font-variant-numeric: tabular-nums; }
 .cf-hp strong { font-family: var(--fod-font-display); font-size: 1.45rem; line-height: 1; color: var(--cw-text); }

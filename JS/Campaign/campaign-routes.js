@@ -20,6 +20,8 @@
   var BASE = ['Dashboard/campaign-store.js', 'Campaign/campaign-data.js', 'Campaign/campaign-party.js'];
   var PARTY = BASE.concat(CHAR);
   var ADMIN_STYLES = ['Dashboard/create-campaign.css', 'Dashboard/campaign-view.css'];
+  // The character quick guide dialog (Party and Combat): JS/Campaign/party-guide.js, Styles/Campaign/party-guide.css.
+  var GUIDE = ['character-engine/data/srd-5.2.1-glossary.js', 'character-engine/character-guide.js', 'Dashboard/characters/guide-view.js', 'Campaign/party-guide.js'];
   var COMPENDIUM = [
     'character-engine/data/srd-5.2.1-core.js',
     'character-engine/data/srd-5.2.1-spells.js',
@@ -76,15 +78,16 @@
       label: 'Party', group: '', navOrder: 3, access: 'all', page: 'characters',
       icon: icon('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
       // the quick guide's scripts load with the page, so "What can I do on my turn?" opens at once (pages/characters.js still loads them if missing)
-      scripts: PARTY.concat(['character-engine/data/srd-5.2.1-glossary.js', 'character-engine/character-guide.js', 'Dashboard/characters/guide-view.js', 'Campaign/pages/characters.js']),
-      styles: ADMIN_STYLES,
+      scripts: PARTY.concat(GUIDE, ['Campaign/pages/characters.js']),
+      styles: ADMIN_STYLES.concat(['Campaign/party-guide.css']),
     },
     combat: {
-      // The tracker is free (2026-12-22): Manual and Full Auto (local rules) for every DM; Foggy Assist uses Foggie credits.
+      // The tracker is free (2026-12-22): Manual and Full Auto (local rules) for every DM; Foggy Assist uses Gold Coins.
       label: 'Combat', group: '', navOrder: 2, access: 'all', page: 'combat',
       icon: icon('<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M9.5 6.5L21 18v3h-3L6.5 9.5"/>'),
-      scripts: PARTY.concat(COMPENDIUM, COMBAT, ['Campaign/pages/combat.js']),
-      styles: ['Dashboard/compendium.css', 'Campaign/combat.css'], // the stat block dialog (rules scoped to .compendium-page); the combat layout
+      // GUIDE: a player character's name opens their quick guide (Actions, Bonus Actions, Spells) without leaving the fight
+      scripts: PARTY.concat(COMPENDIUM, COMBAT, GUIDE, ['Campaign/pages/combat.js']),
+      styles: ['Dashboard/compendium.css', 'Campaign/combat.css', 'Campaign/party-guide.css'], // the stat block dialog (rules scoped to .compendium-page); the combat layout; the quick guide
     },
     map: {
       label: 'Map', nav: false, access: 'all', page: 'map',

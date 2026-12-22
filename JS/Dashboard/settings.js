@@ -82,7 +82,9 @@
       clearTimer = setTimeout(() => { status.hidden = true; }, 1800);
     };
     const later = () => { clearTimeout(timer); timer = setTimeout(persist, 300); };
-    root.querySelectorAll('select, input[type="checkbox"]').forEach((el) => el.addEventListener('change', persist));
+    root.querySelectorAll('select, input[type="checkbox"]:not([data-perk])').forEach((el) => el.addEventListener('change', persist));
+    // Supporter perks keep their own switches (JS/fod-perks.js)
+    const offPerks = global.FogPerks ? global.FogPerks.bindSettings(root) : () => {};
     root.querySelectorAll('input[type="range"]').forEach((el) => el.addEventListener('input', later));
 
     // 4. Danger zone (typed confirmation)
@@ -157,6 +159,7 @@
     document.addEventListener('keydown', onKeydown);
 
     return function cleanup() {
+      offPerks();
       document.removeEventListener('keydown', onKeydown);
       clearTimeout(clearTimer);
       if (timer) { clearTimeout(timer); persist(); } // a slider moved just before leaving is kept

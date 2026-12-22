@@ -73,11 +73,11 @@
       work.hidden = !!html;
       if (html) { $('.foggie-foot').hidden = true; }
     }
-    function checking() { gate('<p class="foggie-wait"><span class="foggie-spin" aria-hidden="true"></span> Checking what your plan includes…</p>', 'checking'); }
+    function checking() { gate('<p class="foggie-wait"><span class="foggie-spin" aria-hidden="true"></span> Checking your Gold Coins…</p>', 'checking'); }
     function locked() {
       gate('<div class="foggie-lock">' + LOCK + '<div><p class="foggie-lock-title">Foggie isn\'t available for this account right now.</p>' +
-        '<p>Nothing here is sent anywhere. Every plan includes Foggie; the plans differ in how much it can do each month.</p>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-foggie="plans">Foggie credits</button></div></div>', 'locked');
+        '<p>Nothing here is sent anywhere. Foggie is paid with Gold Coins: every account gets 150 once, and packs add more.</p>' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-foggie="plans">Gold Coins</button></div></div>', 'locked');
     }
     function off() {
       var T = acc && acc.ok && acc.access.tier && F().TIERS[acc.access.tier];
@@ -153,11 +153,13 @@
         if (code === 'not_configured' || code === 'not_set_up') { api.alert('Foggie isn\'t set up on the server yet (no AI service is configured there), so nothing was written.', 'setup'); return; }
         api.alert(msg);
       },
-      // remainingToday is "requests of this size left" (the server charges credits by real cost), so the wording says so.
+      // remainingToday is "requests of this size left" (the server charges Gold Coins by real cost), so the wording says so.
       remaining: function (n, credits) {
         if (typeof n !== 'number' || n > 5) return '';
-        var left = credits && typeof credits.left === 'number' && typeof credits.daily === 'number' ? ' (' + credits.left + ' of ' + credits.daily + ' credits left)' : '';
-        if (n === 0) return (credits && credits.left > 0 ? 'Not enough Foggie credits left today for another request this size' : 'That was your last Foggie request for today') + left + '.';
+        var FA = global.FogAccount || {};
+        var c = function (u) { return FA.formatCoins && FA.coins ? FA.formatCoins(FA.coins(u)) : String(u); };
+        var left = credits && typeof credits.left === 'number' && typeof credits.daily === 'number' ? ' (' + c(credits.left) + ' of ' + c(credits.daily) + ' Gold Coins left)' : '';
+        if (n === 0) return (credits && credits.left > 0 ? 'Not enough Gold Coins left today for another request this size' : 'That was your last Foggie request for today') + left + '.';
         return 'About ' + n + ' more Foggie request' + (n === 1 ? '' : 's') + ' this size left today' + left + '.';
       },
       scrollTop: function () { var b = $('.foggie-body'); if (b) b.scrollTop = 0; },

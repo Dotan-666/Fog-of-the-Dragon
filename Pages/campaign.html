@@ -20,6 +20,8 @@
   <!-- Design System tokens (DESIGN_SYSTEM.md): adds to theme.css, never changes its values -->
   <link rel="stylesheet" href="../Styles/fod-tokens.css" />
   <link rel="stylesheet" href="../Styles/Campaign/campaign.css" />
+  <!-- Supporter perks (Dragon Attack, Mimic Hunt): only while a Supporter switches them on; JS/fod-perks.js -->
+  <link rel="stylesheet" href="../Styles/supporter.css" />
 
   <!-- Protected page: hidden until the Supabase session is restored (see JS/Campaign/campaign-shell.js). -->
   <style>html.fog-auth-pending body { visibility: hidden; }</style>
@@ -146,6 +148,8 @@
   <script src="../JS/Campaign/campaign-routes.js"></script>
   <script src="../JS/campaign-notifications.js"></script>
   <script src="../JS/fod-ui.js"></script><!-- shared dialogs and toasts (Design System) -->
+  <script src="../JS/support.js"></script><!-- the Patreon / Support link -->
+  <script src="../JS/fod-perks.js"></script><!-- Supporter perks: Dragon Attack look, Mimic Hunt -->
   <script src="../JS/fod-plates.js"></script><!-- painted plates for things without a picture (Design System §8) -->
   <script src="../JS/fod-perch.js" defer></script><!-- creatures perched around the page (decoration) -->
   <script src="../JS/fod-shell.js"></script>

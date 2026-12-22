@@ -175,7 +175,12 @@
       initName: 'compendium',
       alwaysReload: true,
     },
+    // Creating custom Adventures and Homebrew is switched off (owner, 2026-12-22, phase 2): these four routes send the
+    // visitor on (`disabled`: where to, and why) instead of opening the editors. The pages and their scripts stay in the
+    // repository; removing `disabled` brings a route back. Reading an adventure (#adventures/<id>/read, used by the
+    // campaign's Content page) still works.
     adventures: {
+      disabled: { to: '#campaigns', note: 'Writing your own adventures is switched off for now. Your campaigns are here.' },
       fragment: 'adventures.html',
       styles: ['adventures.css', 'foggy.css'],
       scripts: ['Dashboard/adventures/adventure-model.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js'].concat(FOGGIE_SCRIPTS, ['Dashboard/foggy/foggie-adventures.js', 'Dashboard/adventures/adventures-library.js']),
@@ -183,6 +188,7 @@
       alwaysReload: true,
     },
     'adventure-edit': {
+      disabled: { to: '#campaigns', note: 'Writing your own adventures is switched off for now. Your campaigns are here.' },
       fragment: 'adventure-editor.html',
       styles: ['adventures.css'],
       scripts: ['Dashboard/adventures/adventure-model.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js', 'Dashboard/compendium/compendium-store.js', 'Dashboard/music/audio-catalog.js', 'Dashboard/adventures/adventure-encounters.js', 'Dashboard/adventures/adventure-pdf.js', 'Dashboard/adventures/adventure-editor.js'],
@@ -191,6 +197,7 @@
       alwaysReload: true,
     },
     grimoire: {
+      disabled: { to: '#bestiary-spells', note: 'Creating homebrew is switched off for now. Every SRD monster and spell is in Monsters & Spells.' },
       fragment: 'homebrew.html',
       styles: ['compendium.css', 'homebrew.css', 'foggy.css'],
       scripts: HOMEBREW_SCRIPTS.concat(FOGGIE_SCRIPTS, ['Dashboard/foggy/foggie-homebrew.js', 'Dashboard/homebrew/homebrew-library.js']),
@@ -198,6 +205,7 @@
       alwaysReload: true,
     },
     'homebrew-edit': {
+      disabled: { to: '#bestiary-spells', note: 'Creating homebrew is switched off for now. Every SRD monster and spell is in Monsters & Spells.' },
       fragment: 'homebrew-editor.html',
       styles: ['compendium.css', 'homebrew.css'],
       scripts: HOMEBREW_SCRIPTS.concat(['Dashboard/homebrew/homebrew-editor.js']),

@@ -15,9 +15,9 @@
 
 export type PlanKey = 'plan_adventurer_monthly' | 'plan_adventurer_yearly' | 'plan_dm_monthly' | 'plan_dm_yearly' | 'plan_guild_monthly' | 'plan_guild_yearly';
 export type BookKey = 'book_free_owner' | 'book_adventurer_owner' | 'book_dm_owner';
-// One-time Foggie credit packs (free core, 2026-12-22). How many credits each adds is decided in the database
+// One-time Gold Coin packs (free core, 2026-12-22; four packs in phase 2). How many credits each adds is decided in the database
 // (private.credit_pack_credits, migration 20261223130000_foggie_credit_packs.sql); the price is set in Paddle.
-export type CreditKey = 'credits_small' | 'credits_medium' | 'credits_large';
+export type CreditKey = 'credits_pouch' | 'credits_chest' | 'credits_hoard' | 'credits_vault';
 export type ProductKey = PlanKey | BookKey | CreditKey;
 
 // planId = the plan id in public.account_plans (historical ids: 'dungeon-master' is Adventurer, 'fogger-of-the-dragons' is
@@ -33,9 +33,10 @@ export const PRODUCTS: Record<ProductKey, { kind: 'plan'; planId: 'dungeon-maste
   book_free_owner: { kind: 'book' },
   book_adventurer_owner: { kind: 'book' },
   book_dm_owner: { kind: 'book' },
-  credits_small: { kind: 'credits' },
-  credits_medium: { kind: 'credits' },
-  credits_large: { kind: 'credits' },
+  credits_pouch: { kind: 'credits' },   // Pouch of Coins: 150 Gold Coins
+  credits_chest: { kind: 'credits' },   // Adventurer's Chest: 400
+  credits_hoard: { kind: 'credits' },   // Dragon's Hoard: 1,000
+  credits_vault: { kind: 'credits' },   // Dwarf's Vault: 10,000
 };
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

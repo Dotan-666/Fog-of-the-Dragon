@@ -26,7 +26,10 @@
     campaign: [['npc', 'A rival adventurer who keeps crossing the party\'s path'], ['handout', 'A letter the party finds on the cult messenger'], ['location', 'A tavern where the next session starts'], ['outline', 'Three ways the next session could open']],
   };
 
-  var TABS = [['chat', 'Chat'], ['adventure', 'Write an adventure'], ['make', 'Make'], ['images', 'Pictures & maps'], ['music', 'Music plan'], ['listen', 'Listen']];
+  // "Write an adventure" is switched off with Adventure and Homebrew creation (owner, 2026-12-22); Make keeps drafts in
+  // the Foggy library only (no "Save to Homebrew"). The panels stay in foggy-studio.js; put the tab back here to bring it back.
+  var TABS = [['chat', 'Chat'], ['make', 'Make'], ['images', 'Pictures & maps'], ['music', 'Music plan'], ['listen', 'Listen']];
+  var HOMEBREW_SAVE = false;
   var HOMEBREW_KIND = { npc: 'npc', monster: 'monster', spell: 'spell', item: 'magic-item' };
 
   function mount(host, opts) {
@@ -52,7 +55,7 @@
       var el = host.querySelector('[data-panel="' + name + '"]');
       var a = acc.ok ? acc.access : null;
       var allowed = a && (scope === 'campaign' ? a.campaign : a.dashboard);
-      if (!allowed || !a.enabled || !global.FogFoggyStudio) { el.innerHTML = '<p class="fg-status ' + (allowed ? 'is-off' : 'is-locked') + '">' + (allowed ? title + ' isn\'t switched on yet.' : 'Not included in your free credits.') + '</p>'; return; }
+      if (!allowed || !a.enabled || !global.FogFoggyStudio) { el.innerHTML = '<p class="fg-status ' + (allowed ? 'is-off' : 'is-locked') + '">' + (allowed ? title + ' isn\'t switched on yet.' : 'You have no Gold Coins left.') + '</p>'; return; }
       panels[name] = global.FogFoggyStudio[name](el, env());
     }
     var title = scope === 'campaign' ? 'Campaign Foggy' : 'Foggy';
@@ -63,7 +66,7 @@
         ? 'Ideas for <strong>' + esc(campaign && campaign.name) + '</strong>: NPCs, places, handouts and session openers that fit what has happened so far. Drafts stay with this campaign until you save them into its adventure.'
         : 'Ask for NPCs, locations, encounters, magic items, spells and handouts. Foggy writes a draft; you decide what to keep and where it goes.') + '</p></div>' +
       '<span class="fg-tier" id="fg-tier" hidden></span></section>' +
-      '<div class="fg-status" id="fg-status" role="status" aria-live="polite"><span class="fg-spin" aria-hidden="true"></span> Checking your Foggie credits…</div>' +
+      '<div class="fg-status" id="fg-status" role="status" aria-live="polite"><span class="fg-spin" aria-hidden="true"></span> Checking your Gold Coins…</div>' +
       '<nav class="fg-tabs" role="tablist" aria-label="' + title + '">' + TABS.filter(function (t) { return t[0] !== 'listen' || scope === 'campaign'; }).map(function (t, i) {
         return '<button type="button" role="tab" class="fg-tab' + (i === 0 ? ' is-on' : '') + '" data-fg-tab="' + t[0] + '" aria-selected="' + (i === 0) + '">' + t[1] + '</button>';
       }).join('') + '</nav>' +
@@ -78,7 +81,7 @@
       '<label class="fg-field fg-field-wide"><span class="fg-vh">What should Foggy make?</span><textarea name="prompt" rows="3" maxlength="2000" placeholder="Describe what you need…"></textarea></label>' +
       '<div class="fg-send"><p class="fg-hint" id="fg-hint"></p><button type="submit" class="btn btn-primary btn-sm" id="fg-send" disabled>Ask Foggy</button></div></form></section>' +
       '<aside class="fg-side"><section class="fg-card" aria-labelledby="fg-dr-h"><h3 id="fg-dr-h">' + (scope === 'campaign' ? 'Campaign drafts' : 'Your drafts') + '</h3><div id="fg-drafts"></div></section>' +
-      '<section class="fg-card" aria-labelledby="fg-pl-h"><h3 id="fg-pl-h">Your Foggie credits</h3><div id="fg-plans"></div></section>' +
+      '<section class="fg-card" aria-labelledby="fg-pl-h"><h3 id="fg-pl-h"><span class="fod-coin" aria-hidden="true"></span> Your Gold Coins</h3><div id="fg-plans"></div></section>' +
       '<section class="fg-card" aria-labelledby="fg-wh-h"><h3 id="fg-wh-h">Where drafts go</h3><ul class="fg-list">' +
       '<li><strong>Standalone</strong> (Dashboard Foggy): kept in your Foggy library, not tied to any campaign. Save one into any of your adventures as an asset.</li>' +
       '<li><strong>Campaign</strong> (Campaign Foggy): kept with that campaign, for its Dungeon Master only. Save one into the campaign\'s adventure.</li>' +
@@ -120,7 +123,7 @@
       } else if (e.kind === 'spell') line = (x.level ? 'Level ' + x.level + ' ' : 'Cantrip · ') + x.school + ' · ' + x.castingTime + ' · ' + x.range + ' · ' + x.duration;
       else if (e.kind === 'magic-item') line = x.category + ' · ' + x.rarity + (x.attunement ? ' · requires attunement' : '');
       return '<div class="fg-hb"><p class="fg-kind">Homebrew (not an official rules entry)</p><p class="fg-muted">' + esc(line) + '</p>' + (x.description ? '<p>' + para(x.description) + '</p>' : '') +
-        (d.savedTo && d.savedTo.homebrewId ? '<p class="fg-saved">Saved to Homebrew</p>' : '<button type="button" class="btn btn-secondary btn-sm" data-fg="save-hb" data-id="' + esc(d.id) + '">Save to Homebrew</button>') + '</div>';
+        (d.savedTo && d.savedTo.homebrewId ? '<p class="fg-saved">Saved to Homebrew</p>' : HOMEBREW_SAVE ? '<button type="button" class="btn btn-secondary btn-sm" data-fg="save-hb" data-id="' + esc(d.id) + '">Save to Homebrew</button>' : '') + '</div>';
     }
     function findDraft(id) {
       var x = drafts.list.filter(function (d) { return d.id === id; })[0];
@@ -160,18 +163,21 @@
         st.innerHTML = '<strong>' + title + ' is ready.</strong> Describe what you need; each draft is written on the server and kept in your library.';
       }
       send.disabled = !a.canGenerate || !allowed || busy;
-      hint.textContent = send.disabled ? (allowed ? 'Not switched on yet: Foggy can\'t write drafts today.' : 'Not included in your free credits.') : 'Drafts are saved to your Foggy library first.';
+      hint.textContent = send.disabled ? (allowed ? 'Not switched on yet: Foggy can\'t write drafts today.' : 'You have no Gold Coins left.') : 'Drafts are saved to your Foggy library first.';
       form.querySelectorAll('select, textarea').forEach(function (x) { x.disabled = !allowed; });
       host.querySelectorAll('[data-fg-suggest]').forEach(function (b) { b.disabled = !allowed; });
-      // Free core (2026-12-22): one free allowance for everyone, plus optional one-time packs (#upgrade). A subscription
-      // bought before then keeps its larger allowance (private.plan_limits: 100 · 1,500 · 2,500 · 6,000 a month).
+      // Gold Coins (2026-12-22): 150 once for every account, plus optional one-time packs (#upgrade). A subscription
+      // bought before then keeps its monthly allowance (private.plan_limits: 1,500 · 2,500 · 6,000 units a month), spent first.
+      var FA = global.FogAccount || {};
+      var toCoins = function (u) { return FA.coins ? FA.coins(u) : Math.round((Number(u) || 0) / 2) / 10; };
+      var fmt = function (n) { return FA.formatCoins ? FA.formatCoins(n) : String(n); };
       var you = F().planRank ? F().planRank(a.plan, acc.source === 'local' || a.local) : 0;
-      var monthly = [100, 1500, 2500, 6000][you] || 100;
-      var packs = typeof a.credits === 'number' ? a.credits : (global.FogAccount && global.FogAccount.getExtras ? global.FogAccount.getExtras().credits : 0);
+      var monthly = toCoins([0, 1500, 2500, 6000][you] || 0);
+      var left = toCoins(typeof a.credits === 'number' ? a.credits : (FA.getExtras ? FA.getExtras().credits : 0));
       $('#fg-plans').innerHTML = '<ul class="fg-tiers">' +
-        '<li class="is-you"><strong>' + (you > 0 ? 'Your subscription' : 'Every month, free') + '</strong><span>' + monthly.toLocaleString('en-US') + ' Foggie credits a month</span></li>' +
-        '<li' + (packs > 0 ? ' class="is-you"' : '') + '><strong>Credit packs</strong><span>' + (packs > 0 ? packs.toLocaleString('en-US') + ' pack credits left; they never expire' : 'Optional one-time packs; a picture costs 70 credits') + '</span></li></ul>' +
-        '<p class="fg-muted">Credits are counted by how much Foggie writes; a short answer is about 2–3 credits, a Logbook chapter about 17.' + (opts.navigate ? ' <button type="button" class="fg-link" data-fg="plans">Foggie credits</button>' : '') + '</p>' +
+        '<li' + (left > 0 ? ' class="is-you"' : '') + '><strong>Gold Coins</strong><span>' + (left > 0 ? fmt(left) + ' left; they never expire' : 'None left. Get more on the Gold Coins page.') + '</span></li>' +
+        (you > 0 ? '<li class="is-you"><strong>Your subscription</strong><span>' + fmt(monthly) + ' Gold Coins a month, used first</span></li>' : '') + '</ul>' +
+        '<p class="fg-muted">Coins are counted by how much Foggie writes: a short answer is about a tenth of a Gold Coin, a Logbook chapter about one, a picture 3.5.' + (opts.navigate ? ' <button type="button" class="fg-link" data-fg="plans">Gold Coins</button>' : '') + '</p>' +
         (acc.source === 'local' ? '<p class="fg-muted">Checked in this browser; the server will confirm once Foggy is set up there.</p>' : '');
     }
 
@@ -206,7 +212,7 @@
     async function loadAccess() {
       acc = null;
       $('#fg-status').className = 'fg-status';
-      $('#fg-status').innerHTML = '<span class="fg-spin" aria-hidden="true"></span> Checking your Foggie credits…';
+      $('#fg-status').innerHTML = '<span class="fg-spin" aria-hidden="true"></span> Checking your Gold Coins…';
       var r = await F().access(campaign && campaign.id, { isCampaignDm: campaign && campaign.isDm });
       if (!alive) return;
       acc = r;
@@ -250,7 +256,7 @@
       var hk = HOMEBREW_KIND[req.kind];
       var accNow = acc && acc.ok ? acc.access : null;
       var res = hk && !(accNow && accNow.canGenerate && (scope === 'campaign' ? accNow.campaign : accNow.dashboard))
-        ? { ok: false, code: 'not_enabled', message: accNow && !(scope === 'campaign' ? accNow.campaign : accNow.dashboard) ? 'Not included in your free credits.' : 'Foggy isn\'t switched on yet, so nothing was generated and nothing was sent anywhere.' }
+        ? { ok: false, code: 'not_enabled', message: accNow && !(scope === 'campaign' ? accNow.campaign : accNow.dashboard) ? 'You have no Gold Coins left.' : 'Foggy isn\'t switched on yet, so nothing was generated and nothing was sent anywhere.' }
         : hk && F().generateEntity
         ? await F().generateEntity({ scope: scope, campaignId: campaign && campaign.id, kind: hk, message: prompt + (req.options.level ? ' (party level ' + req.options.level + ')' : '') + (req.options.tone ? ' Tone: ' + req.options.tone + '.' : '') })
         : await F().generate(req, acc && acc.ok ? acc.access : null);
@@ -297,9 +303,7 @@
         if (!hr.ok) { b.disabled = false; b.textContent = 'Save to Homebrew'; tell(hr.message); return; }
         hd.savedTo = { homebrewId: hr.id };
         b.outerHTML = '<p class="fg-saved">Saved to Homebrew</p>';
-        if (global.FodUI && opts.navigate && hr.id) {
-          global.FodUI.toast('Saved to your Homebrew.', { actionLabel: 'Open', duration: 8000, onAction: function () { opts.navigate('#grimoire/' + encodeURIComponent(hr.id)); } });
-        }
+        if (global.FodUI && hr.id) global.FodUI.toast('Saved to your Homebrew. It appears in Monsters & Spells.', { kind: 'success' });
         return;
       }
       if (a === 'retry') loadAccess();

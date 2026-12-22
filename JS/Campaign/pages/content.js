@@ -90,8 +90,8 @@
     var body = host.querySelector('#ct-body');
 
     if (!c.adventureId) {
-      body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>No adventure chosen</h3><p>Every campaign runs one of your adventures. Choose one in Campaign Settings, or write one in Adventures.</p>' +
-        '<a class="btn btn-primary" href="#settings">Choose an adventure</a> <a class="btn btn-secondary" href="' + esc(ctx.dashboardUrl('#adventures')) + '">Open Adventures</a></div>';
+      body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>No adventure chosen</h3><p>Every campaign runs one of your adventures. Choose one in Campaign Settings.</p>' +
+        '<a class="btn btn-primary" href="#settings">Choose an adventure</a></div>';
       return null;
     }
 
@@ -139,10 +139,10 @@
       return '<div class="cw-modebar"><div class="cw-modeswitch" role="group" aria-label="Mode">' +
         '<button type="button" class="cw-mode' + (mode === 'reading' ? ' is-on' : '') + '" data-ct-mode="reading" aria-pressed="' + (mode === 'reading') + '">Reading mode</button>' +
         '<button type="button" class="cw-mode' + (mode === 'editing' ? ' is-on' : '') + '" data-ct-mode="editing" aria-pressed="' + (mode === 'editing') + '">Editing mode</button></div>' +
-        '<p class="cw-muted">' + (mode === 'reading' ? 'Reading: the adventure as a book, exactly as in Adventures → Read (DM view shows your private notes; Player view hides them). Switch to Editing mode for progress, sharing and the editor.' : 'Editing: tools to run the campaign and edit the adventure. Players see only what you share.') + '</p></div>';
+        '<p class="cw-muted">' + (mode === 'reading' ? 'Reading: the adventure as a book, exactly as in Adventures → Read (DM view shows your private notes; Player view hides them). Switch to Editing mode for progress and sharing.' : 'Editing: tools to run the campaign. Players see only what you share.') + '</p></div>';
     }
 
-    host.querySelector('#ct-head').innerHTML = '<a class="btn btn-secondary btn-sm" href="' + esc(ctx.dashboardUrl('#adventures/' + adv.id + '/read')) + '">Open in the Reader</a> <a class="btn btn-secondary btn-sm" href="' + esc(ctx.dashboardUrl('#adventures/' + adv.id)) + '">Edit adventure</a>';
+    host.querySelector('#ct-head').innerHTML = '<a class="btn btn-secondary btn-sm" href="' + esc(ctx.dashboardUrl('#adventures/' + adv.id + '/read')) + '">Open in the Reader</a>';
 
     function outline() {
       if (!chapters.length) return '<p class="cw-muted">This adventure has no chapters yet. Write some in the editor.</p>';
@@ -171,7 +171,7 @@
       var imgs = (s.images || []).length;
       return '<header class="cw-sec-head"><span class="cw-kind">' + K.icon + ' ' + esc(K.label) + '</span><span class="cw-muted">' + esc(hit.chapter.title) + '</span></header><h3>' + esc(s.title || 'Untitled') + '</h3>' +
         (s.kind === 'encounter' ? '<p class="cw-muted">Creatures are listed below. Add them from <a href="#bestiary">Bestiary &amp; Spells</a>, then run the fight in <a href="#combat">Combat</a>.</p>' +
-          (function () { var pe = (adv.content.encounters || []).find(function (x) { return x.sectionId === s.id; }); return pe ? '<button type="button" class="btn btn-primary btn-sm" data-ct="start-combat" data-id="' + esc(pe.id) + '"' + (archived ? ' disabled' : '') + '>⚔ Go to Combat</button>' : '<p class="cw-muted cw-fine">No prepared encounter is linked to this section yet. Add one in <a href="' + esc(ctx.dashboardUrl('#adventures/' + adv.id)) + '">Edit adventure</a> → Encounters and set its section.</p>'; })() : '') +
+          (function () { var pe = (adv.content.encounters || []).find(function (x) { return x.sectionId === s.id; }); return pe ? '<button type="button" class="btn btn-primary btn-sm" data-ct="start-combat" data-id="' + esc(pe.id) + '"' + (archived ? ' disabled' : '') + '>⚔ Go to Combat</button>' : '<p class="cw-muted cw-fine">No prepared encounter is linked to this section. Build the fight in <a href="#combat">Combat</a>: add the party and the monsters there.</p>'; })() : '') +
         '<h4 class="cv-subheading">For the players</h4>' + (s.playerText ? '<div class="cw-prose">' + paragraphs(s.playerText) + '</div>' : '<p class="cw-muted">No player-facing text.</p>') +
         (s.dmNotes ? '<div class="cw-dmnote"><h4><span aria-hidden="true">🔒</span> DM notes <span class="cw-muted">(only you)</span></h4><div class="cw-prose">' + paragraphs(s.dmNotes) + '</div></div>' : '') +
         (fields ? '<dl class="cw-facts cw-facts-wide">' + fields + '</dl>' : '') +
@@ -190,7 +190,7 @@
       host.querySelector('#ct-head').hidden = mode === 'reading';
       if (readerCleanup) { readerCleanup(); readerCleanup = null; }
       if (mode === 'reading') {
-        if (!chapters.length) { body.innerHTML = modeBar() + '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>This adventure has no chapters yet</h3><p>Write some in the editor.</p><a class="btn btn-primary" href="' + esc(ctx.dashboardUrl('#adventures/' + adv.id)) + '">Edit adventure</a></div>'; return; }
+        if (!chapters.length) { body.innerHTML = modeBar() + '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>This adventure has no chapters yet</h3><p>Writing adventures is switched off for now. The combat tracker, the scheduler and the Logbook work without one.</p><a class="btn btn-primary" href="#combat">Open Combat</a></div>'; return; }
         body.innerHTML = modeBar() + '<div id="ct-reader"></div>';
         var token = ++readerToken;
         mountReader(body.querySelector('#ct-reader'), { id: adv.id, adventure: adv, onStartCombat: function (encId) {

@@ -57,7 +57,7 @@
     }
     if (parts[0] === 'marketplace') {
       // The Marketplace was removed (2026-12-22). Old links and notifications open the page about what is free and what
-      // Foggie credits are.
+      // Gold Coins are.
       return { name: 'upgrade', params: {} };
     }
     if (parts[0] === 'foggy' && parts[1]) {
@@ -99,8 +99,8 @@
   // ---- contextual Back (FogNav) ----
   var BACK_FALLBACK = [
     [/^characters\/(?!new)[^/]+/, '#characters', 'Characters'],
-    [/^adventures\/[^/]+/, '#adventures', 'Adventures'],
-    [/^grimoire\/[^/]+/, '#grimoire', 'Homebrew'],
+    [/^adventures\/[^/]+/, '#campaigns', 'Campaigns'],      // Adventures and Homebrew creation are switched off
+    [/^grimoire\/[^/]+/, '#bestiary-spells', 'Monsters & Spells'],
     [/^campaigns\/[^/]+/, '#campaigns', 'Campaigns'],
     [/^bestiary-spells\/(monster|spell)\//, '#bestiary-spells', 'Monsters & Spells'],
     [/^billing\/revenue/, '#billing', 'Billing'],
@@ -340,6 +340,12 @@
       // Replace the hash first so Back returns to the previous dashboard page, not to a redirect loop.
       global.history.replaceState(null, '', currentHash || '#campaigns');
       global.location.href = typeof config.external === 'function' ? config.external(route.params) : config.external;
+      return;
+    }
+    if (config && config.disabled) {
+      // A switched-off page (Adventures and Homebrew creation, 2026-12-22): go on to where its things are, and say why.
+      if (global.FodUI && config.disabled.note) global.FodUI.toast(config.disabled.note, { kind: 'info' });
+      navigateTo(config.disabled.to || '#campaigns', true);
       return;
     }
     if (!config && (global.FogDashboardPlannedPages || []).indexOf(route.name) < 0) {

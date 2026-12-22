@@ -1,21 +1,22 @@
 -- =============================================================================
 -- Free core (owner decision, 2026-12-22): every core tool is free forever for Dungeon Masters and players.
 --
--- The website now promises "unlimited campaigns" and "players always join free" with no plans to choose. This makes the
--- database keep that promise: the CORE limits (campaigns you run, people per campaign, campaigns you join, characters,
--- homebrew) are the same generous numbers on every plan, Free included.
+-- The website promises "players always join free" with no plans to choose. The CORE limits (people per campaign,
+-- campaigns you join, characters, homebrew) are the same generous numbers on every plan, Free included.
+-- Owner, 2026-12-22 (phase 2): a free account RUNS one active campaign as Dungeon Master. Supporters (public.supporters,
+-- 20261223130000_foggie_credit_packs.sql) and subscriptions bought before the free core run as many as they like.
 --
---                         before (Free / Adventurer / DM / Guildmaster)   now (every plan)
---   Active campaigns run     2 / 4 / 8 / 20                                1000  (no practical limit)
+--                         before (Free / Adventurer / DM / Guildmaster)   now
+--   Active campaigns run     2 / 4 / 8 / 20                                Free 1; older subscriptions 1000; Supporters 1000
 --   People per campaign      6 / 7 / 8 / 10                                  10  (including the DM)
 --   Campaigns joined         3 / 6 / 10 / 20                               1000  (no practical limit)
 --   Characters               6 / 30 / 100 / 300                             300
 --   Homebrew              2000 on every plan                               2000  (unchanged)
 --
--- NOT changed here (they cost money per use, so they stay per account until AI credit packs exist):
---   the AI pools (textCredits, textDaily, images, imagesDaily, listenCredits), picture storage (storageBytes) and the
---   Meeting in the Fog allowances (voiceHours, videoHours; the feature is hidden in the app). Accounts that still have a
---   paid plan keep their larger AI pools and storage.
+-- The AI pools: a free account has NO monthly allowance any more (textCredits 0). Instead every account gets 150 Gold
+-- Coins once (20261223130000_foggie_credit_packs.sql), which never reset. Accounts that still have a paid plan keep
+-- their monthly AI pools and larger storage. Picture storage (storageBytes) and the Meeting allowances (voiceHours,
+-- videoHours; the feature was removed) are unchanged.
 --
 -- Part 2 (below): reading the Campaign Book on the site is free for everyone in the campaign. public.campaign_book and
 -- public.campaign_book_design no longer require the paid unlock; they still require being the DM or an active member.
@@ -24,7 +25,7 @@
 --
 -- private.plan_limits changes in part 1; every check that reads it (the campaigns trigger, joining, the character limit)
 -- picks the new numbers up. Nothing existing is removed. Safe to run again. Written 2026-12-22 on branch ux/free-core;
--- NOT applied: the owner applies it.
+-- Applied to the FOD project on 2026-12-22 (supabase db push).
 -- =============================================================================
 
 create or replace function private.plan_limits(p_plan text)
@@ -44,11 +45,12 @@ as $$
       'textCredits', 1500, 'textDaily', 150, 'images', 10, 'imagesDaily', 1, 'listenCredits', 0,
       'voiceHours', 30, 'videoHours', 0, 'storageBytes', 1::bigint * 1024 * 1024 * 1024)
     else jsonb_build_object('plan', 'warlord', 'rank', 0, 'title', 'Free',
-      'textCredits', 100, 'textDaily', 10, 'images', 0, 'imagesDaily', 0, 'listenCredits', 0,
+      'textCredits', 0, 'textDaily', 0, 'images', 0, 'imagesDaily', 0, 'listenCredits', 0,
       'voiceHours', 5, 'videoHours', 0, 'storageBytes', 200::bigint * 1024 * 1024)
   end)
-  -- the free core: the same on every plan
-  || jsonb_build_object('campaignsRun', 1000, 'partySize', 10, 'campaignsJoined', 1000, 'characters', 300, 'homebrew', 2000);
+  -- the free core: the same on every plan, apart from the campaigns a free account runs as DM (1)
+  || jsonb_build_object('campaignsRun', case when private.plan_rank(p_plan) = 0 then 1 else 1000 end,
+       'partySize', 10, 'campaignsJoined', 1000, 'characters', 300, 'homebrew', 2000);
 $$;
 grant execute on function private.plan_limits(text) to authenticated;
 revoke all on function private.plan_limits(text) from public;

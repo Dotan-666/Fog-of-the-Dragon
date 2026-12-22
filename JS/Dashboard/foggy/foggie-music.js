@@ -47,8 +47,7 @@
       }
       if (!adventures.length) {
         p.work.innerHTML = '<div class="foggie-empty"><p class="foggie-empty-title">Foggie plans music from an adventure.</p>' +
-          '<p>Write an adventure with a few chapters first; Foggie then picks music, ambience and sound effects for each scene from this library.</p></div>';
-        p.foot('<button type="button" class="btn btn-secondary" data-fm="adventures">Go to Adventures</button>');
+          '<p>None of your adventures has chapters yet, and writing adventures is switched off for now. Pick tracks from the library instead.</p></div>';
         return;
       }
       var chapters = adventure ? adventure.content.chapters : [];

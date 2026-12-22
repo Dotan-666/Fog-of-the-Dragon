@@ -1,0 +1,82 @@
+/* ==========================================================================
+   Supporter perks (owner, 2026-12-22): JS/fod-perks.js. Loaded by both shells after theme.css.
+   Light and Dark Mode are NOT changed: everything here applies only while a Supporter has switched a perk on
+   (html[data-fod-dragon] for the Dragon Attack look; .fod-mimic on one button for the Mimic Hunt) and sits on top
+   of the approved theme.
+   ========================================================================== */
+
+/* ---- Dragon Attack: scorched ember accents ---- */
+html[data-fod-dragon] .dashboard-sidebar {
+  background-image: linear-gradient(to top, rgba(255, 96, 28, 0.10), transparent 40%);
+  box-shadow: inset -1px 0 0 rgba(255, 120, 40, 0.28);
+}
+html[data-fod-dragon] .btn-primary {
+  box-shadow: 0 0 0 1px rgba(255, 140, 60, 0.22), 0 6px 18px -9px rgba(255, 90, 20, 0.6);
+}
+html[data-fod-dragon] .btn-primary:hover,
+html[data-fod-dragon] .btn-primary:focus-visible {
+  box-shadow: 0 0 0 1px rgba(255, 160, 80, 0.45), 0 8px 22px -8px rgba(255, 100, 30, 0.75);
+}
+html[data-fod-dragon] .page-title,
+html[data-fod-dragon] .cw-page-title,
+html[data-fod-dragon] .cw-card-title {
+  text-shadow: 0 0 18px rgba(255, 110, 30, 0.22);
+}
+/* a faint glow of embers along the bottom of the window */
+.fod-scorch {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 140px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(ellipse 70% 100% at 50% 135%, rgba(255, 96, 24, 0.16), transparent 70%);
+}
+
+/* Embers when a fight is won (fod:combat-victory) */
+.fod-embers { position: fixed; inset: 0; z-index: 9000; overflow: hidden; pointer-events: none; }
+.fod-embers span {
+  position: absolute;
+  bottom: -12px;
+  width: calc(6px * var(--s, 1));
+  height: calc(6px * var(--s, 1));
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle, #ffe2a0 0%, #ff8a1f 55%, rgba(255, 70, 0, 0) 72%);
+  box-shadow: 0 0 10px 2px rgba(255, 120, 30, 0.55);
+  animation: fod-ember-rise var(--d, 2.6s) ease-out var(--t, 0s) forwards;
+}
+@keyframes fod-ember-rise {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate(var(--x, 0), -72vh) scale(0.3); opacity: 0; }
+}
+
+/* ---- Mimic Hunt: one ordinary button is a Mimic. It looks like the others until the pointer rests on it. ---- */
+.fod-mimic:hover,
+.fod-mimic:focus-visible {
+  animation: fod-mimic-breathe 1.7s ease-in-out infinite;
+}
+@keyframes fod-mimic-breathe {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.035); }
+  46% { transform: scale(1.035) rotate(-1.4deg); }
+  52% { transform: scale(1.035) rotate(1.4deg); }
+  58% { transform: scale(1.035) rotate(0); }
+}
+.fod-mimic.is-biting {
+  animation: fod-mimic-bite 0.42s ease-in-out 2;
+  box-shadow: 0 0 0 2px rgba(255, 110, 30, 0.6);
+}
+@keyframes fod-mimic-bite {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.14, 0.84); }
+  65% { transform: scale(0.94, 1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fod-mimic:hover, .fod-mimic:focus-visible { animation: none; outline: 1px dashed rgba(255, 120, 40, 0.7); outline-offset: 3px; }
+  .fod-mimic.is-biting { animation: none; }
+  .fod-embers { display: none; }
+}

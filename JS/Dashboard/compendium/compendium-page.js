@@ -173,7 +173,7 @@
       var all = data[tab];
       $('#cmp-count').textContent = list.length + ' of ' + all.length + (tab === 'monsters' ? ' monsters' : ' spells');
       $('#cmp-list').innerHTML = list.length ? list.slice(0, 400).map(tab === 'monsters' ? monsterRow : spellRow).join('') :
-        '<p class="cmp-empty">' + (filters[tab].src === 'homebrew' ? 'No homebrew ' + tab + ' match. Create them under Homebrew.' : 'Nothing matches these filters.') + '</p>';
+        '<p class="cmp-empty">' + (filters[tab].src === 'homebrew' ? 'No homebrew ' + tab + ' match.' : 'Nothing matches these filters.') + '</p>';
       var sel = all.filter(function (e) { return e.key === selected[tab]; })[0] || list[0];
       if (sel && selected[tab] !== sel.key) {
         selected[tab] = sel.key;

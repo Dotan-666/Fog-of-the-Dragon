@@ -35,7 +35,7 @@
       if (text) message.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     function limitText() {
-      return `Your ${plan.name} plan allows ${plan.activeCampaigns} active campaign${plan.activeCampaigns === 1 ? '' : 's'}, and it's in use. Archive a campaign or upgrade before creating a new one.`;
+      return `A free account runs ${plan.activeCampaigns} active campaign${plan.activeCampaigns === 1 ? '' : 's'} as Dungeon Master, and yours is in use. Archive it, or become a Supporter, to start another. Joining campaigns as a player is unlimited.`;
     }
 
     store.canActivateAnother().then((ok) => {
@@ -120,7 +120,12 @@
       showMessage('Creating the campaign…');
 
       // A refused campaign must not leave a draft adventure behind, so the plan limit is checked first.
-      if (!(await store.canActivateAnother())) return done(limitText());
+      if (!(await store.canActivateAnother())) {
+        // Become a Supporter, archive the running campaign (then go on), or not now.
+        const v = store.limitPrompt ? await store.limitPrompt() : null;
+        if (v !== 'archived') return done(limitText());
+        showMessage('Creating the campaign…');
+      }
 
       // Every campaign runs one of the DM's adventures: start it with an empty draft named after the campaign.
       const adv = await advStore.create({ title: name, levelMin: DEFAULTS.startingLevel });

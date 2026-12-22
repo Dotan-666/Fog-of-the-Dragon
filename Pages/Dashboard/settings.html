@@ -142,6 +142,48 @@
             </div>
           </section>
   
+          <!-- Supporter perks (JS/fod-perks.js): for Patreon Supporters; kept in this browser -->
+          <section class="accordion-section open" id="perks-section">
+            <button type="button" class="accordion-header">
+              <span class="accordion-title">
+                <svg class="category-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-1.6.6-2.6 1.4-3.5C9.6 9 10.5 10 11 10.5 11 7.5 11.5 4.5 12 2z"></path>
+                  <path d="M6 14a6 6 0 0 0 12 0"></path>
+                </svg>
+                Supporter perks
+              </span>
+              <svg class="accordion-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="18 15 12 9 6 15"></polyline>
+              </svg>
+            </button>
+
+            <div class="accordion-content">
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="perks-dragon" class="setting-label">Dragon Attack look</label>
+                  <span class="setting-desc">Scorched ember accents, and a shower of embers when your party wins a fight.</span>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="perks-dragon" data-perk>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="perks-mimic" class="setting-label">Mimic Hunt</label>
+                  <span class="setting-desc">One harmless button somewhere is a Mimic: it breathes when you hover over it and bites when clicked. Avoid it for a whole sitting to earn +100 Gold Coins, once a month.</span>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="perks-mimic" data-perk>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <p class="setting-desc perks-note" id="perks-note" role="status"></p>
+              <a class="btn btn-secondary btn-sm perks-join" id="perks-join" href="#upgrade" hidden>Become a Supporter</a>
+            </div>
+          </section>
+
           <!-- CATEGORY 3: Account & Danger Zone -->
           <section class="accordion-section open danger-section">
             <button type="button" class="accordion-header">

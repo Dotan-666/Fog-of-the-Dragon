@@ -4,7 +4,7 @@
  * Two clearly separate things on one page:
  *   1. YOUR ACCOUNT — real: free, or a subscription from before the free core (FogAccount, from account_plans), whether
  *      payments are switched on, "Manage subscription" (Paddle's customer portal, through FogPayments.manage), and YOUR
- *      ALLOWANCES: this month's use of each pool and your pack credits, as the server counts them (my_entitlements,
+ *      ALLOWANCES: this month's use of each pool and your Gold Coins, as the server counts them (my_entitlements,
  *      my_storage). Nothing invented: without those server functions the card says so.
  *   2. DEMO — only when FOG_DEMO_BILLING=true (config.demoBilling): sample data from FogMockLemonSqueezy so the billing
  *      screens can be designed and tested before a real store is connected. Every demo block is labelled, uses
@@ -59,22 +59,25 @@
     var plan = global.FogAccount.getPlan ? global.FogAccount.getPlan() : null;
     var info = global.FogAccount.getPlanInfo ? global.FogAccount.getPlanInfo() : null;
     var payments = !!(global.FogPayments && global.FogPayments.enabled && global.FogPayments.enabled());
-    var credits = global.FogAccount.getExtras ? global.FogAccount.getExtras().credits : 0;
+    var coinsLeft = global.FogAccount.getExtras ? Number(global.FogAccount.getExtras().coins) || 0 : 0;
     var rows = '<dl class="bl-facts"><div><dt>Account</dt><dd><strong id="bl-real-plan">' + esc(global.FogAccount.accountLabel ? global.FogAccount.accountLabel() : 'Free account') + '</strong></dd></div>' +
-      '<div><dt>Foggie pack credits</dt><dd>' + esc(num(credits)) + (credits > 0 ? ' (they never expire)' : '') + '</dd></div>' +
+      '<div><dt>Gold Coins</dt><dd><span class="fod-coin" aria-hidden="true"></span> ' + esc(fmtCoins(coinsLeft)) + (coinsLeft > 0 ? ' (they never expire)' : '') + '</dd></div>' +
       (info ? '<div><dt>Status</dt><dd>' + esc(info.status) + '</dd></div><div><dt>' + (info.status === 'active' ? 'Renews or ends' : 'Paid until') + '</dt><dd>' + day(info.periodEnd) + '</dd></div>' : '') +
       '<div><dt>Payments</dt><dd>' + (payments ? 'Switched on (Paddle)' : 'Not set up yet: no payment can be taken') + '</dd></div></dl>';
     var paid = !!(info && plan && plan.id !== 'free' && !(t && t.planProvider === 'demo'));
     var actions = '<div class="bl-actions">' + (paid && payments ? '<button type="button" class="btn btn-secondary btn-sm" data-bl-manage>Manage subscription</button>'
         : paid && info.portalUrl ? '<a class="btn btn-secondary btn-sm" href="' + esc(info.portalUrl) + '" target="_blank" rel="noopener">Manage subscription</a>' : '') +
-      '<button type="button" class="btn btn-primary btn-sm" data-bl-go="#upgrade">Foggie credits</button></div>';
+      '<button type="button" class="btn btn-primary btn-sm" data-bl-go="#upgrade">Gold Coins</button></div>';
     return '<section class="bl-card bl-real" aria-labelledby="bl-real-h"><h2 class="bl-h" id="bl-real-h">Your account</h2>' +
-      '<p class="bl-muted">This is real: your account as our server records it. Fog of the Dragon is free; nothing is billed unless you buy Foggie credits. Purchases you make for a campaign (like its book) are shown in that campaign\'s Logbook.</p>' + rows + actions +
+      '<p class="bl-muted">This is real: your account as our server records it. Fog of the Dragon is free; nothing is billed unless you buy Gold Coins. Purchases you make for a campaign (like its book) are shown in that campaign\'s Logbook.</p>' + rows + actions +
       '<p class="bl-sim-note" id="bl-manage-note" role="status" aria-live="polite"></p></section>';
   }
 
   // ---- Your allowances: this month's use, as the server counts it ----
   function num(n) { return Number(n || 0).toLocaleString('en-US'); }
+  // Gold Coins: the server counts meter units, 20 to a coin (FogAccount.coins).
+  function coinsOf(u) { return global.FogAccount.coins ? global.FogAccount.coins(u) : Math.round((Number(u) || 0) / 2) / 10; }
+  function fmtCoins(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 1 }); }
   function bytes(b) { var mb = (b || 0) / 1048576; return mb >= 1024 ? (mb / 1024).toFixed(mb >= 10240 ? 0 : 1) + ' GB' : Math.round(mb) + ' MB'; }
   function meter(label, used, allowed, fmt, note) {
     if (!allowed) return '<div class="bl-allow-row is-none"><span class="bl-allow-l">' + esc(label) + '</span><span class="bl-allow-v">' + esc(note || 'Not included') + '</span></div>';
@@ -87,11 +90,12 @@
   function allowances(a) {
     var plan = global.FogAccount.getPlan ? global.FogAccount.getPlan() : null;
     var lim = a && a.ent && a.ent.limits;
-    var run = lim ? lim.campaignsRun : plan && plan.activeCampaigns, party = lim ? lim.partySize : plan && plan.maxPeople;
+    // Campaigns you run: the account's own limit (1 for a free account; none for Supporters and older subscriptions).
+    var run = plan ? plan.activeCampaigns : lim && lim.campaignsRun, party = lim ? lim.partySize : plan && plan.maxPeople;
     var joined = lim ? lim.campaignsJoined : plan && plan.campaignsJoined, chars = lim ? lim.characters : plan && plan.characters;
     // Free core (2026-12-22): 1000 on the server means no practical limit.
     var cap = function (n) { return n == null || n === Infinity || Number(n) >= 1000 ? 'unlimited' : 'up to ' + n; };
-    var facts = '<dl class="bl-facts"><div><dt>Campaigns you run</dt><dd>' + esc(cap(run)) + '</dd></div><div><dt>People per campaign</dt><dd>up to ' + esc(party) + ' (incl. you)</dd></div>' +
+    var facts = '<dl class="bl-facts"><div><dt>Active campaigns you run</dt><dd>' + esc(cap(run)) + '</dd></div><div><dt>People per campaign</dt><dd>up to ' + esc(party) + ' (incl. you)</dd></div>' +
       '<div><dt>Campaigns you can join</dt><dd>' + esc(cap(joined)) + '</dd></div><div><dt>Characters</dt><dd>up to ' + esc(chars) + '</dd></div></dl>';
     var body;
     if (!a) body = '<p class="bl-muted">Checking this month\'s use…</p>';
@@ -100,15 +104,15 @@
       var p = a.ent.pools || {}, t = p.text || {}, im = p.image || {}, li = p.listen || {};
       var st = a.storage;
       body = '<div class="bl-allow">' +
-        meter('Foggie credits', t.monthlyUsed, t.monthly, num, t.daily ? 'Today: ' + num(t.dailyUsed) + ' of ' + num(t.daily) + ' (a daily cap keeps the month from running out at once)' : '') +
-        meter('Foggie pictures', im.monthlyUsed, im.monthly, num, im.monthly ? '' : 'Paid with pack credits (70 a picture)') +
+        meter('Monthly Foggie allowance (Gold Coins)', coinsOf(t.monthlyUsed), coinsOf(t.monthly), fmtCoins, t.monthly ? (t.daily ? 'Today: ' + fmtCoins(coinsOf(t.dailyUsed)) + ' of ' + fmtCoins(coinsOf(t.daily)) + ' (part of a subscription from before the free core)' : '') : 'None: Foggie is paid with your Gold Coins') +
+        meter('Foggie pictures', im.monthlyUsed, im.monthly, num, im.monthly ? '' : 'Paid with Gold Coins (3.5 a picture)') +
         (li.monthly ? meter('Foggie listening', li.monthlyUsed, li.monthly, num, 'Credits: about ' + (li.monthly / 667).toFixed(1) + ' h of listening a month') : '') +
         (st ? meter('Picture storage', st.used, st.allowed, bytes, 'Logbook pictures, maps and covers of the campaigns you run. Text is never limited.') : '') +
         '</div>';
     }
     var resets = a && a.ent && a.ent.resetsOn;
     return '<section class="bl-card" aria-labelledby="bl-al-h"><h2 class="bl-h" id="bl-al-h">Your allowances</h2>' +
-      '<p class="bl-muted">' + (resets ? 'This month so far. Monthly allowances reset on ' + esc(day(resets)) + '.' : 'Monthly allowances reset on the 1st.') + ' Players in your campaigns use your picture storage, never your Foggie credits.</p>' +
+      '<p class="bl-muted">' + (resets ? 'This month so far. Monthly allowances reset on ' + esc(day(resets)) + '.' : 'Monthly allowances reset on the 1st.') + ' Players in your campaigns use your picture storage, never your Gold Coins.</p>' +
       facts + body + '</section>';
   }
 

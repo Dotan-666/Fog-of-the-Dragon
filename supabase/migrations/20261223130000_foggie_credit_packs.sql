@@ -1,28 +1,32 @@
 -- =====================================================================================================================
--- Foggie credit packs and the Supporter badge (owner's "Go", 2026-12-22)
+-- Gold Coins (Foggie's AI currency), coin packs, the welcome coins, Supporters and the Mimic Hunt reward
+-- (owner's "Go", 2026-12-22; phase 2 the same day: Gold Coins, four packs, 150 welcome coins, 1 DM campaign)
 --
--- NOT APPLIED. Run it in the Supabase SQL editor (or `supabase db push`) when the owner decides. Safe to run twice.
--- Nothing here takes money: packs are sold only once the owner creates them in Paddle and adds their price ids to the
--- PADDLE_PRICES secret (credits_small, credits_medium, credits_large). Until then the website says "Not on sale yet".
+-- Applied to the FOD project on 2026-12-22 (supabase db push), after 20261222120000_free_core.sql.
+-- Safe to run twice. Nothing here takes money: packs are sold only once the owner creates them in Paddle and adds
+-- their price ids to the PADDLE_PRICES secret (credits_pouch, credits_chest, credits_hoard, credits_vault).
 --
--- How credits work after this file
---   * Every account keeps its free monthly allowance (private.plan_limits; Free: 100 credits a month, 10 a day).
---     Foggie spends the allowance FIRST.
---   * When the allowance can't cover a request, Foggie spends pack credits: one-time credits bought with a pack, kept
---     until used (they never expire and have no daily cap).
---   * Pictures, which the free allowance doesn't include, can be paid with pack credits: 70 credits a picture
---     (a picture costs about 67 text credits of AI time). Listening is not sold in packs.
---   * A pack's credits are added only by Paddle's signed webhook (payments-webhook → apply_paddle_credits), once per
---     transaction. A full refund or a chargeback takes back what is left of that pack's credits.
+-- Units. The server keeps meter units as before (usage_reserve / usage_settle count AI work in them; a picture costs
+-- 70). The website shows GOLD COINS: 1 Gold Coin = 20 units = $0.01 of AI time at the admin page's estimate of $0.0005
+-- per unit (private.coin_units). The balance and the ledger are in units, so nothing is rounded per request.
 --
--- Credits per pack (owner can change them below in private.credit_pack_credits; prices are set in Paddle):
---   credits_small 1,000 · credits_medium 3,000 · credits_large 8,000
---   At the admin page's estimate of $0.0005 per credit, the AI cost of a pack is $0.50 / $1.50 / $4.00. The owner's
---   rule (AI cost at most ~30% of the price) means prices of at least $1.67 / $5.00 / $13.34.
+-- How coins work after this file
+--   * Every account gets 150 Gold Coins ONCE (3,000 units), when it is created; existing accounts get them once when
+--     this file runs. They never reset. A free account has no monthly allowance any more (free_core.sql: 0).
+--   * Subscriptions bought before the free core keep their monthly allowance, spent FIRST; then Gold Coins.
+--   * Pictures cost 70 units (3.5 Gold Coins). Listening is not paid with coins.
+--   * Packs (one-time, never expire), added only by Paddle's signed webhook, once per transaction; a full refund or a
+--     chargeback takes back what is left of that pack:
+--       credits_pouch  Pouch of Coins          150 coins  $4.99    AI cost  $1.50  (30%)
+--       credits_chest  Adventurer's Chest      400 coins  $9.99    AI cost  $4.00  (40%)
+--       credits_hoard  Dragon's Hoard        1,000 coins  $19.99   AI cost $10.00  (50%)
+--       credits_vault  Dwarf's Vault        10,000 coins  $189.99  AI cost $100.00 (53%)
+--     The chest, hoard and vault break the owner's earlier rule (AI cost at most ~30% of the price) when fully used,
+--     before Paddle's fee. Prices are set in Paddle; coins per pack in private.credit_pack_credits below.
 --
--- Supporter badge: public.supporters, filled by hand by the owner in the SQL editor (like app_admins) for people who
--- support the project on the external contribution page (Patreon or another). Nothing on the website can add one.
--- my_entitlements() reports it; the profile shows the badge.
+-- Supporters: public.supporters, filled by hand by the owner in the SQL editor (like app_admins) for Patreon
+-- supporters. They get the badge, run as many campaigns as they like, and can claim the Mimic Hunt reward:
+-- +100 Gold Coins at most once per calendar month (UTC), counted on the server (claim_mimic_reward).
 -- =====================================================================================================================
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -44,14 +48,15 @@ create table if not exists public.foggie_credit_ledger (
   id          bigint generated always as identity primary key,
   account_id  uuid not null references auth.users (id) on delete cascade,
   delta       integer not null,
-  reason      text not null check (reason in ('purchase', 'spend', 'settle', 'revoke', 'adjust')),
+  reason      text not null check (reason in ('purchase', 'spend', 'settle', 'revoke', 'adjust', 'grant', 'reward')),
   ref         text not null check (char_length(ref) between 1 and 200),
   product     text,
   created_at  timestamptz not null default now()
 );
 create index if not exists foggie_credit_ledger_account on public.foggie_credit_ledger (account_id, created_at desc);
--- A transaction adds its credits once and is taken back at most once.
-create unique index if not exists foggie_credit_ledger_once on public.foggie_credit_ledger (reason, ref) where reason in ('purchase', 'revoke');
+-- A transaction adds its coins once and is taken back at most once; the welcome coins and each month's Mimic reward
+-- are given once (their ref names the account, and the month).
+create unique index if not exists foggie_credit_ledger_once on public.foggie_credit_ledger (reason, ref) where reason in ('purchase', 'revoke', 'grant', 'reward');
 revoke all on public.foggie_credit_ledger from anon, authenticated;
 grant select on public.foggie_credit_ledger to authenticated;
 alter table public.foggie_credit_ledger enable row level security;
@@ -64,10 +69,21 @@ alter table public.usage_events add column if not exists pack_units integer not 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 2. Products and rates
 -- ---------------------------------------------------------------------------------------------------------------------
+-- Meter units in one Gold Coin.
+create or replace function private.coin_units()
+returns integer language sql immutable set search_path = ''
+as $$ select 20 $$;
+
+-- Units in each pack (coins × 20).
 create or replace function private.credit_pack_credits(p_product text)
 returns integer language sql immutable set search_path = ''
 as $$
-  select case p_product when 'credits_small' then 1000 when 'credits_medium' then 3000 when 'credits_large' then 8000 end;
+  select case p_product
+    when 'credits_pouch' then 150 * 20      -- Pouch of Coins
+    when 'credits_chest' then 400 * 20      -- Adventurer's Chest
+    when 'credits_hoard' then 1000 * 20     -- Dragon's Hoard
+    when 'credits_vault' then 10000 * 20    -- Dwarf's Vault
+  end;
 $$;
 
 -- Pack credits per unit of a pool, or null when the pool can't be paid with packs.
@@ -76,7 +92,7 @@ returns integer language sql immutable set search_path = ''
 as $$
   select case p_pool when 'text' then 1 when 'image' then 70 end;
 $$;
-revoke all on function private.credit_pack_credits(text), private.credit_pack_rate(text) from public, anon, authenticated;
+revoke all on function private.credit_pack_credits(text), private.credit_pack_rate(text), private.coin_units() from public, anon, authenticated;
 
 create or replace function private.credit_balance(p_account uuid)
 returns integer language sql stable security definer set search_path = ''
@@ -88,7 +104,7 @@ revoke all on function private.credit_balance(uuid) from public, anon, authentic
 -- Checkouts may now be for a credit pack (no campaign).
 alter table public.payment_checkouts drop constraint if exists payment_checkouts_product_check;
 alter table public.payment_checkouts add constraint payment_checkouts_product_check
-  check (product ~ '^(plan_(adventurer|dm|guild)_(monthly|yearly)|book_(free|adventurer|dm)_owner|credits_(small|medium|large))$');
+  check (product ~ '^(plan_(adventurer|dm|guild)_(monthly|yearly)|book_(free|adventurer|dm)_owner|credits_(pouch|chest|hoard|vault))$');
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 3. Reserve: the monthly allowance first, then pack credits
@@ -258,8 +274,8 @@ begin
   if added = 0 then return 'duplicate'; end if;
   insert into public.foggie_credit_balance (account_id, credits) values (k.user_id, n)
   on conflict (account_id) do update set credits = public.foggie_credit_balance.credits + excluded.credits, updated_at = now();
-  perform private.notify_account(k.user_id, 'account', 'Foggie credits added',
-    to_char(n, 'FM999,999') || ' Foggie credits were added to your account. They never expire.', 'dashboard.html#upgrade');
+  perform private.notify_account(k.user_id, 'account', 'Gold Coins added',
+    to_char(n / private.coin_units(), 'FM999,999') || ' Gold Coins were added to your account. They never expire.', 'dashboard.html#upgrade');
   return 'credits_added';
 end;
 $$;
@@ -323,6 +339,118 @@ create table if not exists public.supporters (
 );
 revoke all on public.supporters from anon, authenticated;
 alter table public.supporters enable row level security;   -- no policy: only my_entitlements() (below) reads it
+
+create or replace function private.is_supporter(uid uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $$ select exists (select 1 from public.supporters s where s.user_id = uid) $$;
+revoke all on function private.is_supporter(uuid) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 6b. Welcome coins: 150 Gold Coins once per account (new accounts when their profile is made; existing ones now)
+-- ---------------------------------------------------------------------------------------------------------------------
+create or replace function private.grant_welcome_coins(uid uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  n integer := 150 * private.coin_units();
+  added integer;
+begin
+  if uid is null then return false; end if;
+  insert into public.foggie_credit_ledger (account_id, delta, reason, ref) values (uid, n, 'grant', 'welcome:' || uid::text)
+  on conflict do nothing;
+  get diagnostics added = row_count;
+  if added = 0 then return false; end if;
+  insert into public.foggie_credit_balance (account_id, credits) values (uid, n)
+  on conflict (account_id) do update set credits = public.foggie_credit_balance.credits + excluded.credits, updated_at = now();
+  return true;
+end;
+$$;
+revoke all on function private.grant_welcome_coins(uuid) from public, anon, authenticated;
+
+create or replace function private.profiles_welcome_coins()
+returns trigger language plpgsql security definer set search_path = ''
+as $$ begin perform private.grant_welcome_coins(new.id); return new; end; $$;
+revoke all on function private.profiles_welcome_coins() from public, anon, authenticated;
+drop trigger if exists profiles_welcome_coins on public.profiles;
+create trigger profiles_welcome_coins after insert on public.profiles for each row execute function private.profiles_welcome_coins();
+
+-- Existing accounts: once (running this file again gives nothing twice).
+select private.grant_welcome_coins(p.id) from public.profiles p;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 6c. Campaigns you run: a free account runs 1 active campaign as DM; Supporters and older subscriptions are not limited.
+--     Same trigger as 20261212130000_server_limits.sql, with the Supporter exception and a message without plans.
+-- ---------------------------------------------------------------------------------------------------------------------
+create or replace function private.enforce_campaign_plan_limits()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  lim jsonb := private.plan_limits(private.user_plan(new.owner_id));
+  max_run integer := case when private.is_supporter(new.owner_id) then 1000 else (lim ->> 'campaignsRun')::integer end;
+  max_party integer := (lim ->> 'partySize')::integer;
+  running integer;
+begin
+  if new.required_players > max_party
+     and (tg_op = 'INSERT' or new.required_players > old.required_players) then
+    raise exception 'A campaign can have up to % people, including you.', max_party
+      using errcode = 'P0001', hint = 'party_limit';
+  end if;
+  if new.status = 'active' and (tg_op = 'INSERT' or old.status is distinct from 'active') then
+    perform pg_advisory_xact_lock(hashtext('campaigns_run:' || new.owner_id::text)); -- two tabs can't both take the last slot
+    select count(*) into running from public.campaigns c where c.owner_id = new.owner_id and c.status = 'active' and c.id <> new.id;
+    if running >= max_run then
+      raise exception 'A free account runs % active campaign% as Dungeon Master. Archive one, or become a Supporter to run more. Joining campaigns as a player is unlimited.',
+        max_run, case when max_run = 1 then '' else 's' end
+        using errcode = 'P0001', hint = 'campaign_limit';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.enforce_campaign_plan_limits() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 6d. Mimic Hunt (a Supporter perk): +100 Gold Coins for a sitting finished without clicking the Mimic, at most once
+--     per calendar month (UTC). The website decides when a sitting is finished; the server only allows one claim a
+--     month per Supporter, so it can't be farmed.
+-- ---------------------------------------------------------------------------------------------------------------------
+create or replace function public.claim_mimic_reward()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  n integer := 100 * private.coin_units();
+  ref text;
+  added integer;
+begin
+  if me is null then raise exception 'Sign in first.' using errcode = '42501'; end if;
+  if not private.is_supporter(me) then
+    return jsonb_build_object('ok', false, 'reason', 'not_supporter');
+  end if;
+  ref := 'mimic:' || me::text || ':' || to_char(private.usage_month(), 'YYYY-MM');
+  insert into public.foggie_credit_ledger (account_id, delta, reason, ref) values (me, n, 'reward', ref) on conflict do nothing;
+  get diagnostics added = row_count;
+  if added = 0 then
+    return jsonb_build_object('ok', false, 'reason', 'already_claimed', 'credits', private.credit_balance(me),
+      'nextOn', (private.usage_month() + interval '1 month')::date);
+  end if;
+  insert into public.foggie_credit_balance (account_id, credits) values (me, n)
+  on conflict (account_id) do update set credits = public.foggie_credit_balance.credits + excluded.credits, updated_at = now();
+  return jsonb_build_object('ok', true, 'added', n, 'credits', private.credit_balance(me),
+    'nextOn', (private.usage_month() + interval '1 month')::date);
+end;
+$$;
+revoke all on function public.claim_mimic_reward() from public, anon;
+grant execute on function public.claim_mimic_reward() to authenticated;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 7. Foggie access and what the signed-in person sees
@@ -396,7 +524,11 @@ begin
     'pools', pools,
     'credits', private.credit_balance(me),
     'packRates', jsonb_build_object('text', private.credit_pack_rate('text'), 'image', private.credit_pack_rate('image')),
-    'supporter', exists (select 1 from public.supporters s where s.user_id = me),
+    'supporter', private.is_supporter(me),
+    'coinUnits', private.coin_units(),
+    'campaignsRun', case when private.is_supporter(me) then 1000 else (private.plan_limits(plan) ->> 'campaignsRun')::integer end,
+    'mimicClaimed', exists (select 1 from public.foggie_credit_ledger l where l.account_id = me and l.reason = 'reward'
+                              and l.ref = 'mimic:' || me::text || ':' || to_char(private.usage_month(), 'YYYY-MM')),
     'resetsOn', (private.usage_month() + interval '1 month')::date);
 end;
 $$;

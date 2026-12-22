@@ -44,7 +44,7 @@
  *
  * Free core (owner, 2026-12-22): the whole tracker is free for every Dungeon Master, with no plans. Monster turns are played
  * Manually or by Full Auto (the local rules engine in combat-auto.js: no AI, no credits). Foggy Assist asks Foggy (AI, paid
- * with Foggie credits) and is offered only when Foggy's own access check says it is available; otherwise it isn't shown,
+ * with Gold Coins) and is offered only when Foggy's own access check says it is available; otherwise it isn't shown,
  * and an encounter saved with it plays manually.
  *
  * At the table: quick damage / heal on every card (temporary HP under "More"), Undo (U) for the last change, N for the
@@ -68,7 +68,7 @@
   var KIND_LABEL = { pc: 'Player character', monster: 'Monster', npc: 'NPC' };
   var HEALTH_LABEL = { unhurt: 'Unhurt', bloodied: 'Bloodied', defeated: 'Defeated' };
   var MODE_NAME = { manual: 'Manual', assist: 'Foggy Assist', auto: 'Full Auto' };
-  var MODE_HINT = { manual: 'You play every monster turn.', assist: 'Foggy (AI) suggests each monster\'s action; you roll and apply it. Uses Foggie credits.', auto: 'The tracker plays monster turns from their stat blocks (no AI); you can stop it at any time.' };
+  var MODE_HINT = { manual: 'You play every monster turn.', assist: 'Foggy (AI) suggests each monster\'s action; you roll and apply it. Uses Gold Coins.', auto: 'The tracker plays monster turns from their stat blocks (no AI); you can stop it at any time.' };
   var DURATIONS = [[0, 'Until removed'], [1, '1 round'], [2, '2 rounds'], [3, '3 rounds'], [10, '10 rounds (1 minute)']];
   var GROUP_LABEL = { action: 'Actions', bonus: 'Bonus actions', reaction: 'Reactions', legendary: 'Legendary actions', spell: 'Spells' };
   var TURN_PARTS = [
@@ -500,6 +500,7 @@
         delete enc.outcomeSetAside;
         return { ok: true };
       }, outcome === 'ended' ? 'the end of the combat' : 'the automatic end of the combat (' + outcome + ')', { noOutcome: true });
+      if (outcome === 'victory') global.dispatchEvent(new CustomEvent('fod:combat-victory')); // Supporter perk: embers (fod-perks.js)
       loadLoot();
     }
     /** "Not over yet": back into the fight where it stopped; the same result doesn't end it again until something changes. */
@@ -711,7 +712,7 @@
         (free.length && !ro && !c.dead ? '<select class="cw-select cf-condadd" data-cb="addcond" data-id="' + esc(c.id) + '" aria-label="Add a condition to ' + esc(c.name) + '"><option value="">+ Condition</option>' + free.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' : '');
       return '<li class="' + cls + '" id="cf-c-' + esc(c.id) + '"' + (c.id === curId ? ' aria-current="true"' : '') + '>' +
         '<div class="cf-card-ini">' + ini + '</div>' +
-        '<div class="cf-card-who"><span class="cf-card-name">' + esc(c.name) + '</span><span class="cf-card-tags">' + orderTags(c, curId, nextId, dead) + '</span></div>' +
+        '<div class="cf-card-who">' + guideName(c, 'cf-card-name', esc(c.name)) + '<span class="cf-card-tags">' + orderTags(c, curId, nextId, dead) + '</span></div>' +
         '<div class="cf-card-ac">' + acBadge(c.ac) + '</div>' +
         '<div class="cf-card-hp">' + hp + ctl + '</div>' +
         '<div class="cf-card-conds">' + conds + '<button type="button" class="cf-morebtn" data-cb="more" data-id="' + esc(c.id) + '" aria-expanded="' + open + '" aria-controls="cf-more-' + esc(c.id) + '">More<span class="cw-visually-hidden"> for ' + esc(c.name) + '</span></button></div>' +
@@ -724,7 +725,7 @@
       var active = enc.status === 'active';
       var defeated = M().isDefeated(c);
       var links = (entry ? '<button type="button" class="cv-link-btn" data-cb="statblock" data-id="' + esc(c.id) + '">Stat block</button>' : '') +
-        (c.kind === 'pc' && c.userId ? '<a href="#characters/' + esc(c.userId) + '">Character sheet</a>' : '');
+        (c.kind === 'pc' && c.userId && global.FogPartyGuide ? '<button type="button" class="cv-link-btn" data-cb="guide" data-user="' + esc(c.userId) + '">Quick guide</button>' : '');
       return '<div class="cf-more-body" id="cf-more-' + esc(c.id) + '">' +
         '<p class="cf-kind">' + KIND_LABEL[c.kind] + (entry && entry.cr ? ' · CR ' + esc(entry.cr) : '') + (links ? ' · ' + links : '') + '</p>' +
         (ro || c.dead ? '' : '<div class="cf-more-row"><label class="cf-field is-inline"><span>Temporary HP</span><input id="qtemp-' + esc(c.id) + '" class="cw-num" type="number" min="0" inputmode="numeric" data-qtemp="' + esc(c.id) + '" value="' + (c.tempHp || '') + '" placeholder="0"></label>' +
@@ -736,6 +737,13 @@
           '<button type="button" class="cw-mini-btn is-dmg" data-cb="remove" data-id="' + esc(c.id) + '">Remove from combat</button></div>') + '</div>';
     }
     /** Players: the turn order, read-only, one line per creature (monsters show only how hurt they look). */
+    /** A player character's name opens their quick guide (Actions, Bonus Actions, Spells: JS/Campaign/party-guide.js)
+     *  in a dialog, so nobody leaves the fight to look it up. Other combatants keep a plain name. */
+    function guideName(c, cls, inner) {
+      if (c.kind !== 'pc' || !c.userId || !global.FogPartyGuide) return '<span class="' + cls + '">' + inner + '</span>';
+      return '<button type="button" class="' + cls + ' cf-guide-name" data-cb="guide" data-user="' + esc(c.userId) + '" title="What can ' + esc(c.name) + ' do? Actions, Bonus Actions and Spells">' + inner + '</button>';
+    }
+
     function playerOrder(list, curId, nextId) {
       if (!list.length) return '';
       return '<section class="cf-order" aria-label="Turn order"><h3 class="cw-visually-hidden">Turn order</h3><ol>' + list.map(function (c) {
@@ -744,7 +752,7 @@
         var cls = 'cf-orow' + (c.id === curId ? ' is-now' : '') + (c.id === nextId ? ' is-next' : '') + (dead ? ' is-out' : '') + (me ? ' is-mine' : '') + (c.kind === 'pc' ? ' is-pc' : ' is-foe');
         var vit = c.kind === 'pc' && c.hpMax ? '<span class="cf-orow-hp"><strong>' + c.hp + '</strong>/' + c.hpMax + ' HP</span>' : '<span class="cf-orow-hp">' + esc(HEALTH_LABEL[c.health] || '') + '</span>';
         return '<li class="' + cls + '"' + (c.id === curId ? ' aria-current="true"' : '') + '><span class="cf-ini-n">' + (c.initiative == null ? '—' : c.initiative) + '</span>' +
-          '<span class="cf-orow-name">' + esc(c.name) + (me ? ' (you)' : '') + (c.id === curId ? ' <span class="cf-tag-now">Now</span>' : c.id === nextId ? ' <span class="cf-tag-next">Next</span>' : '') + '</span>' + vit +
+          '<span class="cf-orow-name">' + guideName(c, 'cf-orow-guide', esc(c.name) + (me ? ' (you)' : '')) + (c.id === curId ? ' <span class="cf-tag-now">Now</span>' : c.id === nextId ? ' <span class="cf-tag-next">Next</span>' : '') + '</span>' + vit +
           (c.conditions && c.conditions.length ? '<span class="cf-orow-conds">' + conditionChips(c, false) + '</span>' : '') + '</li>';
       }).join('') + '</ol></section>';
     }
@@ -862,7 +870,7 @@
       }).join('') + '</ul></details>' : '';
       var empty = !playable.length ? '<p class="cf-hint">' + (c.kind === 'pc' ? 'No attacks found on this character sheet.' : c.ref ? 'No attacks in this stat block.' : 'A custom creature has no stat block.') + ' Use "Something else".</p>' : '';
       var tools = canAct ? '<div class="cf-act-tools"><button type="button" class="cv-link-btn" data-cb="manual" data-id="' + esc(c.id) + '">Something else (a spell, a move, a custom effect)…</button>' +
-        (foggyOk && isDm ? '<button type="button" class="cv-link-btn" data-cb="ask-foggy" data-id="' + esc(c.id) + '" title="Foggy is the AI helper: each question uses Foggie credits">Ask Foggy what it would do (uses Foggie credits)</button>' : '') + '</div>' : '';
+        (foggyOk && isDm ? '<button type="button" class="cv-link-btn" data-cb="ask-foggy" data-id="' + esc(c.id) + '" title="Foggy is the AI helper: each question uses a little of your Gold Coins">Ask Foggy what it would do (uses Foggie credits)</button>' : '') + '</div>' : '';
       return (btns ? '<div class="cf-acts">' + btns + '</div>' : '') + empty + others + tools;
     }
     function resolveBlock(c, f) {
@@ -987,7 +995,7 @@
       var head = '<header class="cf-turn-head"><div class="cf-who"><span class="cf-eyebrow">' + (offTurn ? 'Acting out of turn' : mine ? 'Your turn' : 'Now acting') + '</span>' +
         '<h3 class="cf-name">' + (isDm ? '<button type="button" class="cf-name-btn" data-cb="inspect" data-id="' + esc(c.id) + '" title="Hit points, conditions and more for ' + esc(c.name) + '">' + esc(c.name) + '</button>' : esc(c.name)) + '</h3>' +
         '<span class="cf-kind">' + KIND_LABEL[c.kind] + (entry ? ' · CR ' + esc(entry.cr) + ' · <button type="button" class="cv-link-btn" data-cb="statblock" data-id="' + esc(c.id) + '">Stat block</button>' : '') +
-        (c.kind === 'pc' && c.userId ? ' · <a href="#characters/' + esc(c.userId) + '">Character sheet</a>' : '') + '</span></div>' +
+        (c.kind === 'pc' && c.userId && global.FogPartyGuide ? ' · <button type="button" class="cv-link-btn" data-cb="guide" data-user="' + esc(c.userId) + '">Quick guide</button>' : '') + '</span></div>' +
         '<div class="cf-vitals">' + (exact ? vitalsCompact(c) : publicVitals(c, false)) + '</div></header>' +
         (c.conditions.length ? '<div class="cw-row-conds cf-conds">' + conditionChips(c, isDm && !archived) + '</div>' : '') + statusTags(c, false) + deathBox(c);
       var wrap = function (inner, cls) { return '<section class="cf-turn' + (cls ? ' ' + cls : '') + (mine ? ' is-mine' : '') + '" id="cf-turn" aria-label="' + esc(c.name) + '\'s turn">' + inner + '</section>'; };
@@ -1237,9 +1245,29 @@
           '<span class="cw-picker-add"><input class="cw-num" type="number" min="1" max="20" value="1" aria-label="How many ' + esc(m.name) + '" data-count="' + esc(m.key) + '"><button type="button" class="btn btn-secondary btn-sm" data-cb="addmonster" data-key="' + esc(m.key) + '">Add</button></span></li>';
       }).join('') + '</ul>';
     }
+    // Who is at the table tonight: the running session's attendees (Overview → Start session notes the players who said
+    // Yes), so "Add who's here" brings in only them. null when there is no running session or nobody was noted.
+    var tableIds = null;
+    async function loadTable() {
+      if (!isDm || !D().listSessions || !D().getSessionNotes) return;
+      var ses = await D().listSessions(ctx.id);
+      if (!alive || !ses.ok) return;
+      var act = (ses.sessions || []).find(function (x) { return x.status === 'active'; });
+      if (!act) { if (tableIds) { tableIds = null; draw(); } return; }
+      var n = await D().getSessionNotes(act.id);
+      if (!alive || !n.ok) return;
+      var ids = n.notes.details && Array.isArray(n.notes.details.attendees) ? n.notes.details.attendees : [];
+      tableIds = ids.length ? ids : null;
+      draw();
+    }
     function addBody() {
       var party = ctx.campaign.roster.filter(function (m) { return m.role === 'player' && m.character && !enc.combatants.some(function (c) { return c.kind === 'pc' && c.userId === m.userId; }); });
-      return '<button type="button" class="btn btn-secondary btn-sm cf-addparty" data-cb="addparty"' + (party.length ? '' : ' disabled') + '>' + (party.length ? 'Add the party (' + party.length + ')' : 'The whole party is in') + '</button>' +
+      var here = tableIds ? party.filter(function (m) { return tableIds.indexOf(m.userId) >= 0; }) : null;
+      var partyBtn = here && here.length
+        ? '<button type="button" class="btn btn-secondary btn-sm cf-addparty" data-cb="addparty" data-scope="table" title="The players who said Yes to tonight\'s session">Add who\'s here (' + here.length + ')</button>' +
+          (party.length > here.length ? ' <button type="button" class="cv-link-btn" data-cb="addparty">Everyone (' + party.length + ')</button>' : '')
+        : '<button type="button" class="btn btn-secondary btn-sm cf-addparty" data-cb="addparty"' + (party.length ? '' : ' disabled') + '>' + (party.length ? 'Add the party (' + party.length + ')' : 'The whole party is in') + '</button>';
+      return partyBtn +
         '<label class="cw-field"><span>Monsters</span><input class="form-control" type="search" id="cb-search" value="' + esc(pickerQuery) + '" placeholder="Search monsters…" autocomplete="off"></label>' +
         '<div id="cb-picker">' + pickerResults() + '</div>' + customForm();
     }
@@ -1254,7 +1282,7 @@
       return '<div class="cw-turnmodes cf-modes' + (compact ? ' is-compact' : '') + '" role="group" aria-label="Who plays the monsters\' turns">' + modeList().map(function (k) {
         var on = mode === k;
         return '<button type="button" class="cw-modebtn cf-mode' + (on ? ' is-on' : '') + '" data-cb="mode" data-mode="' + k + '" aria-pressed="' + on + '"' + (archived ? ' disabled' : '') +
-          ' title="' + esc(MODE_HINT[k]) + '"><span class="cf-mode-name">' + MODE_NAME[k] + (k === 'assist' ? '<span class="cf-credit-tag">Foggie credits</span>' : '') + '</span>' +
+          ' title="' + esc(MODE_HINT[k]) + '"><span class="cf-mode-name">' + MODE_NAME[k] + (k === 'assist' ? '<span class="cf-credit-tag"><span class="fod-coin" aria-hidden="true"></span> Gold Coins</span>' : '') + '</span>' +
           (compact ? '' : '<span class="cf-mode-sub">' + MODE_SUB[k] + '</span>') + '</button>';
       }).join('') + '</div>';
     }
@@ -1313,8 +1341,11 @@
       var party = roster.length ? '<div class="cf-toggles" role="group" aria-label="Characters in the fight">' + roster.map(function (m) {
         var on = !!inFight(m);
         return '<button type="button" class="cf-toggle' + (on ? ' is-on' : '') + '" data-cb="party-toggle" data-user="' + esc(m.userId) + '" aria-pressed="' + on + '"' + (ro ? ' disabled' : '') + '>' +
-          '<span class="cf-toggle-box" aria-hidden="true"></span><span class="cf-toggle-t"><strong>' + esc(m.characterName || m.displayName) + '</strong>' + (m.characterName && m.displayName ? '<span>' + esc(m.displayName) + '</span>' : '') + '</span></button>';
+          '<span class="cf-toggle-box" aria-hidden="true"></span><span class="cf-toggle-t"><strong>' + esc(m.characterName || m.displayName) + '</strong>' + (m.characterName && m.displayName ? '<span>' + esc(m.displayName) + (tableIds && tableIds.indexOf(m.userId) >= 0 ? ' · said Yes' : '') + '</span>' : '') + '</span></button>';
       }).join('') + '</div>' : '<p class="cf-hint">Nobody in this campaign has a character yet. Players make one on the Party page.</p>';
+      // Tonight's table (Overview → Start session noted who said Yes): one tap brings exactly them in.
+      var hereOut = tableIds ? roster.filter(function (m) { return tableIds.indexOf(m.userId) >= 0 && !inFight(m); }) : [];
+      if (hereOut.length && !ro) party = '<div class="cf-here"><button type="button" class="btn btn-secondary btn-sm cf-addparty" data-cb="addparty" data-scope="table" title="The players who said Yes to tonight\'s session">Add who\'s here (' + hereOut.length + ')</button></div>' + party;
       if (noSheet && roster.length) party += '<p class="cf-hint">' + plural(noSheet, 'player has', 'players have') + ' no character yet.</p>';
       var s1 = setupStep(1, 'Party', partyIn ? 'done' : roster.length ? 'todo' : 'optional',
         roster.length ? partyIn + ' of ' + plural(roster.length, 'character') + ' in the fight' : 'no characters yet', party);
@@ -2121,6 +2152,7 @@
       return isDm ? !playerRuns(c) : myTurnNow(c);
     }
 
+    var openGuide = null; // the quick guide dialog: closed when the page is left
     host.addEventListener('click', async function (e) {
       var b = e.target.closest('[data-cb]');
       if (!b) return;
@@ -2211,6 +2243,14 @@
       if (a === 'man-send' && flow) { sendRequest(true); return; }
       if (a === 'req-cancel') { var rc = await D().decideCombatRequest(b.getAttribute('data-req'), 'cancelled'); if (!rc.ok) UI().notice(rc.message, 'error'); loadRequests(); return; }
       if (a === 'goto-req') { e.preventDefault(); var rq = host.querySelector('#cb-requests'); if (rq) rq.scrollIntoView({ behavior: 'smooth' }); return; }
+      if (a === 'guide') {
+        // Combat → Quick-Guide (2026-12-22): everyone at the table can see what a character can do on their turn.
+        var gu = global.FogPartyGuide ? await global.FogPartyGuide.open(ctx, b.getAttribute('data-user'), { from: 'combat', fromLabel: 'Combat' }) : { ok: false, message: 'The character guide couldn\'t be loaded.' };
+        if (!alive) { if (gu.dialog) gu.dialog.close(); return; }
+        if (!gu.ok) { UI().notice(gu.message, 'error'); return; }
+        openGuide = gu.dialog;
+        return;
+      }
       if (!isDm) return;
       if (a === 'statblock') { statblockDialog(id); return; }
       if (archived) { UI().notice('This campaign is archived: restore it to run combat.', 'error'); return; }
@@ -2333,8 +2373,9 @@
         else if (r2 && !r2.ok && !r2.cancelled) UI().notice(r2.message, 'error');
       }
       else if (a === 'addparty') {
+        var onlyHere = b.getAttribute('data-scope') === 'table' && tableIds;
         mutate(function (x) {
-          ctx.campaign.roster.filter(function (m) { return m.role === 'player' && m.character; }).forEach(function (m) {
+          ctx.campaign.roster.filter(function (m) { return m.role === 'player' && m.character && (!onlyHere || tableIds.indexOf(m.userId) >= 0); }).forEach(function (m) {
             if (!x.combatants.some(function (c) { return c.kind === 'pc' && c.userId === m.userId; })) { var ar = M().addCombatant(x, Sess().pcCombatant(m, ctx.campaign)); if (ar.ok) joinFight(ar.combatant); }
           });
           return { ok: true };
@@ -2553,6 +2594,8 @@
     offs.push(ctx.on('map', function () { clearTimeout(mapTimer); mapTimer = setTimeout(loadMaps, 150); }));
     offs.push(function () { clearTimeout(mapTimer); });
     loadMaps();
+    loadTable();
+    if (isDm) offs.push(ctx.on('session', loadTable));
     // The log keeps its open state across redraws.
     var onToggle = function (e) { var cl = e.target.classList; if (cl && cl.contains('cf-log')) logOpen = e.target.open; if (cl && cl.contains('cf-opts')) { if (e.target.getAttribute('data-opts') === 'setup') setupOptsOpen = e.target.open; else fightOptsOpen = e.target.open; } };
     host.addEventListener('toggle', onToggle, true);
@@ -2573,6 +2616,8 @@
     offs.push(function () { document.removeEventListener('keydown', onEsc); });
     offs.push(function () { document.removeEventListener('keydown', onKey); host.removeEventListener('toggle', onToggle, true); });
     return function cleanup() {
+      if (openGuide && openGuide.el && openGuide.el.isConnected) openGuide.close();
+      openGuide = null;
       alive = false;
       unmountDice();
       offs.forEach(function (off) { off(); });

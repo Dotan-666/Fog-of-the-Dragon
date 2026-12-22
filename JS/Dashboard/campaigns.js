@@ -123,6 +123,8 @@
     const archivedList = container.querySelector('#archived-campaigns-list');
     const sort = container.querySelector('#campaign-sort-select');
     const pageMessage = container.querySelector('#campaigns-page-message');
+    const quota = container.querySelector('#campaigns-dm-quota');
+    const resume = container.querySelector('#campaigns-resume');
     const modal = container.querySelector('#join-campaign-modal');
     const codeInput = container.querySelector('#campaign-code-input');
     const joinStatus = container.querySelector('#join-campaign-status');
@@ -157,6 +159,22 @@
         if (!campaigns.length) { router.navigateTo('#create-campaign'); return; }
       }
       render();
+      drawResume();
+    }
+
+    /** "Resume Campaign: <name> — Next Session <day, time>" from the scheduler's next meeting in your campaigns. */
+    async function drawResume() {
+      if (!resume || !store.nextSession) return;
+      const next = await store.nextSession(campaigns);
+      if (!alive) return;
+      if (store.rememberResume) store.rememberResume(next);
+      resume.hidden = !next;
+      if (!next) { resume.innerHTML = ''; return; }
+      const when = new Date(next.startsAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const started = new Date(next.startsAt).getTime() <= Date.now();
+      resume.innerHTML = `<p class="cr-text"><span class="cr-label">Resume Campaign:</span> <span class="cr-name">${esc(next.campaignName)}</span>` +
+        `<span class="cr-when">${started ? 'Session started' : 'Next Session'} ${esc(when)}${next.title ? ' · ' + esc(next.title) : ''}</span></p>` +
+        `<a class="btn btn-primary btn-sm" href="${esc(campaignUrl(next.campaignId, 'overview'))}">Open campaign</a>`;
     }
 
     function render() {
@@ -167,14 +185,29 @@
       empty.hidden = active.length > 0;
       archivedList.innerHTML = archived.map(renderArchivedRow).join('');
       archivedSection.hidden = archived.length === 0;
+      drawQuota();
     }
 
-    function startCreate() {
-      if (campaigns.filter((c) => c.role === 'dm' && c.status === 'active').length >= store.plan().activeCampaigns) {
-        const plan = store.plan();
-        showMessage(`Your ${plan.name} plan allows ${plan.activeCampaigns} active campaign${plan.activeCampaigns === 1 ? '' : 's'}. Archive a campaign to make room, or upgrade your plan.`);
-        pageMessage.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        return;
+    /** "1 / 1 Active DM Campaign": only for accounts with the free limit (Supporters and older subscriptions have none). */
+    function dmActive() { return campaigns.filter((c) => c.role === 'dm' && c.status === 'active').length; }
+    function drawQuota() {
+      if (!quota) return;
+      const limit = store.plan().activeCampaigns;
+      quota.hidden = !Number.isFinite(limit);
+      if (quota.hidden) return;
+      const n = dmActive();
+      quota.textContent = `${n} / ${limit} Active DM Campaign${limit === 1 ? '' : 's'}`;
+      quota.classList.toggle('is-full', n >= limit);
+      quota.title = n >= limit ? 'A free account runs one active campaign as Dungeon Master. Joining as a player is unlimited.' : '';
+    }
+    global.addEventListener('fog:account', drawQuota);
+
+    async function startCreate() {
+      if (dmActive() >= store.plan().activeCampaigns) {
+        // Become a Supporter, archive the running campaign, or not now (FogCampaignStore.limitPrompt).
+        const v = store.limitPrompt ? await store.limitPrompt() : null;
+        if (!alive) return;
+        if (v !== 'archived') { if (!store.limitPrompt) showMessage(store.limitMessage ? store.limitMessage('Archive one to make room, or become a Supporter.') : ''); return; }
       }
       router.navigateTo('#create-campaign');
     }
@@ -311,6 +344,7 @@
     return function cleanup() {
       alive = false;
       document.removeEventListener('keydown', onKeydown);
+      global.removeEventListener('fog:account', drawQuota);
     };
   }
 

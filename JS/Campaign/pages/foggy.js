@@ -1,5 +1,5 @@
 /**
- * Campaign workspace → Foggy (Campaign Foggy): the Dungeon Master's AI helper for this campaign (free monthly credits, then Foggie credit packs).
+ * Campaign workspace → Foggy (Campaign Foggy): the Dungeon Master's AI helper for this campaign (paid with Gold Coins).
  * Infrastructure and visibility only for now: the shared Foggy interface (JS/Dashboard/foggy/foggy-ui.js) with the
  * campaign's own drafts; generation stays off until Foggy is switched on (see foggy-service.js).
  */

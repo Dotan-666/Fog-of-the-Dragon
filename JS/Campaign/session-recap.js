@@ -5,11 +5,14 @@
  *
  * Moved out of Clip That (removed 2026-12-22) so ending a session still turns its battles and Logbook entries into a
  * DRAFT recap the Dungeon Master reads, fixes and publishes.
+ * Since 2026-12-22 the draft is also made for a session with nothing logged when the session card noted who was at the
+ * table (session notes details.attendees, from the Yes answers): it starts with the date and "At the table: …".
  */
 (function (global) {
   'use strict';
 
   function D() { return global.FogCampaignData; }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function short(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; }
 
   /**
@@ -27,7 +30,19 @@
     var firstPara = function (t) { return String(t || '').split(/\n\s*\n/)[0].trim(); };
     var line = function (m) { var p = firstPara(m.content); return '• ' + m.title + (p && p !== m.title ? ': ' + short(p, 400) : ''); };
     var rc = {};
-    var happened = by(['battle', 'event', 'milestone', 'location']).map(line);
+    var happened = [];
+    // Who was at the table (noted at "Start session" from the Yes answers to the meeting)
+    var present = [];
+    if (D().getSessionNotes) {
+      var sn = await D().getSessionNotes(s.id);
+      var ids = sn.ok && sn.notes.details && Array.isArray(sn.notes.details.attendees) ? sn.notes.details.attendees : [];
+      present = ids.map(function (id) {
+        var m = ((c.campaign && c.campaign.roster) || []).find(function (x) { return x.userId === id; });
+        return m ? (m.characterName ? m.characterName + ' (' + m.displayName + ')' : m.displayName) : null;
+      }).filter(Boolean);
+    }
+    if (present.length) happened.push('At the table: ' + present.join(', ') + '.');
+    happened = happened.concat(by(['battle', 'event', 'milestone', 'location']).map(line));
     (s.results || []).forEach(function (x) {
       // a fight already written as a battle memory (End combat links them) isn't told twice
       if (!x || !x.title || mine.some(function (m) { return m.kind === 'battle' && (m.id === x.memoryId || m.title === x.title); })) return;

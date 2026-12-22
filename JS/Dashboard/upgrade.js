@@ -1,11 +1,11 @@
 /**
  * The #upgrade page since the free core (owner, 2026-12-22): Fog of the Dragon has no plans to sell. The page explains
- * what is free, sells optional one-time Foggie credit packs, links to the external Support Us page, and lets an account
+ * what is free, sells optional one-time Gold Coin packs (Pouch, Chest, Hoard, Vault), links to the external Support Us page, and lets an account
  * that still has a paid subscription from before manage it (Paddle's portal through FogPayments.manage, or the portal
  * link the server stored).
  *
- * Credit packs: the Buy buttons show only while payments are switched on (FogPayments.enabled()). The server decides
- * the price (Paddle) and how many credits a pack adds (private.credit_pack_credits); credits are added only by Paddle's
+ * Coin packs: the Buy buttons show only while payments are switched on (FogPayments.enabled()). The server decides
+ * the price (Paddle) and how many coins a pack adds (private.credit_pack_credits); coins are added only by Paddle's
  * signed webhook, never by this page. A pack the owner hasn't created yet answers "not on sale yet" from the server.
  */
 (function (global) {
@@ -28,7 +28,7 @@
     describe();
     global.addEventListener('fog:account', describe);
 
-    // ---- Foggie credit packs ----
+    // ---- Gold Coin packs ----
     const packButtons = Array.from(container.querySelectorAll('[data-pack]'));
     const packNote = container.querySelector('#fc-pack-note');
     const packStatus = container.querySelector('#fc-pack-status');
@@ -36,17 +36,18 @@
     const sayPack = (t) => { packStatus.textContent = t; packStatus.hidden = !t; };
     const onSale = !!(global.FogPayments && global.FogPayments.enabled());
     packButtons.forEach((b) => { b.hidden = !onSale; });
-    packNote.textContent = onSale ? 'The price is shown in the secure Paddle checkout before you pay. Credits are added as soon as Paddle confirms the payment.' : 'Not on sale yet.';
+    packNote.textContent = onSale ? 'The final price, with any tax, is shown in the secure Paddle checkout before you pay. Gold Coins are added as soon as Paddle confirms the payment.' : 'Not on sale yet.';
     function showBalance() {
-      const credits = account && account.getExtras ? account.getExtras().credits : 0;
-      balance.hidden = !(credits > 0);
-      if (credits > 0) balance.textContent = `You have ${credits.toLocaleString('en-US')} pack credits. They never expire.`;
+      const ex = account && account.getExtras ? account.getExtras() : { coins: 0 };
+      const n = Number(ex.coins) || 0;
+      balance.hidden = !(n > 0);
+      if (n > 0) balance.innerHTML = `<span class="fod-coin" aria-hidden="true"></span> You have <strong>${account.formatCoins(n)} Gold Coin${n === 1 ? '' : 's'}</strong>. They never expire.`;
     }
     showBalance();
     global.addEventListener('fog:account', showBalance);
     // Back from Paddle (?checkout=success): the webhook may take a few seconds; read the balance again.
     if (/[?&]checkout=success\b/.test(global.location.search) && account && account.refreshPlan) {
-      sayPack('Thank you! Your credits appear here as soon as Paddle confirms the payment.');
+      sayPack('Thank you! Your Gold Coins appear here as soon as Paddle confirms the payment.');
       global.setTimeout(() => { account.refreshPlan(); }, 4000);
     }
     const onPack = async (e) => {

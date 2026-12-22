@@ -21,32 +21,7 @@
 
   function signed(n) { return n == null ? '—' : (n >= 0 ? '+' : '') + n; }
 
-  // The quick guide ("What can I do on my turn?") is drawn by FogGuideView.renderTurn, shared with the character sheet.
-  // Its scripts are loaded the first time a character is opened (the Party route itself only needs the rules engine).
-  var GUIDE_SCRIPTS = ['character-engine/data/srd-5.2.1-glossary.js', 'character-engine/character-guide.js', 'Dashboard/characters/guide-view.js'];
-  var guideReady = null;
-  function loadGuide() {
-    if (global.FogGuideView && global.FogGuideView.renderTurn && global.FogCharacterGuide) return Promise.resolve(true);
-    if (!guideReady) {
-      guideReady = global.FogCampaignRouter && global.FogCampaignRouter.loadScripts
-        ? Promise.resolve(global.FogCampaignRouter.loadScripts(GUIDE_SCRIPTS)).then(function () { return !!(global.FogGuideView && global.FogGuideView.renderTurn); }, function () { guideReady = null; return false; })
-        : Promise.resolve(false);
-    }
-    return guideReady;
-  }
-
-  /** Link to a spell's full page in the Bestiary (same tab, "← Back to <character>" there). */
-  function spellHref(m) {
-    if (!global.FogNav || !global.FogCampaignRouter) return null;
-    var from = 'characters/' + encodeURIComponent(m.userId);
-    return function (id) { return global.FogNav.link(global.FogCampaignRouter.hrefFor('bestiary', ['spell', id]), m.characterName, { from: from }); };
-  }
-
-  function detailHtml(m, s) {
-    var ed = esc(global.FogEditions ? global.FogEditions.short(global.FogEditions.ofCharacter(m.character)) : '5e 2024');
-    var guide = global.FogGuideView.renderTurn(s.doc, s.derived, { spellHref: spellHref(m), footnote: 'Worked out from the character shared with the campaign, with the ' + ed + ' rules.' });
-    return '<div class="cw-detail"><header class="tg-head"><h2 class="cw-dialog-title">' + esc(m.characterName) + '</h2><p class="cw-muted">' + esc(s.line) + ' · played by ' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</p></header>' + guide + '</div>';
-  }
+  // The quick guide ("What can I do on my turn?") is a dialog shared with Combat: JS/Campaign/party-guide.js.
 
   function render(host, ctx, params) {
     var alive = true;
@@ -148,21 +123,10 @@
       if (!member) return;
       var a = b.getAttribute('data-ch');
       if (a === 'details') {
-        var s = P().summarize(member.character, c);
-        if (!s || !s.derived) { say('This character couldn\'t be read by the rules engine.'); return; }
-        if (!(await loadGuide())) { say('The character guide couldn\'t be loaded. Check your connection and try again.'); return; }
-        if (!alive) return;
-        var offTurn = function () {};
-        var d = UI().dialog('<div class="cw-dialog-body cw-turn-dialog">' + detailHtml(member, s) + '<div class="cw-dialog-actions">' +
-          (member.isMe && P().localSheetId(member.character) ? '<a class="btn btn-secondary btn-sm" href="' + esc(ctx.dashboardUrl('#characters/' + P().localSheetId(member.character))) + '">Full character sheet</a>' : '') +
-          '<button type="button" class="btn btn-secondary btn-sm" data-dialog-close>Close</button></div></div>', { label: member.characterName, onClose: function () { offTurn(); } });
-        d.el.classList.add('cw-dialog-turn');
-        openGuide = d;
-        offTurn = global.FogGuideView.bindTurn(d.el.querySelector('[data-turn-guide]'));
-        var firstTab = d.el.querySelector('.tg-tab.is-active');
-        if (firstTab) firstTab.focus();
-        // following a spell link leaves the page: close the dialog first (the way back reopens it via #characters/<id>)
-        d.el.addEventListener('click', function (ev) { if (ev.target.closest('a.tg-link')) d.close(); });
+        var g = await global.FogPartyGuide.open(ctx, member.userId, { from: 'characters/' + encodeURIComponent(member.userId) });
+        if (!alive) { if (g.dialog) g.dialog.close(); return; }
+        if (!g.ok) { say(g.message); return; }
+        openGuide = g.dialog;
       } else if (a === 'use') {
         var sel = host.querySelector('[data-pick-for="' + member.userId + '"]');
         var doc = sel && sel.value ? global.FogCharacterStore.get(sel.value) : null;

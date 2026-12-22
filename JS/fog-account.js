@@ -32,10 +32,12 @@
 
   // Fog of the Dragon is free (2026-12-22): no plans are sold. Subscriptions bought before then still exist in
   // public.account_plans (filled by the payment webhook) and keep their larger Foggie allowance until cancelled, so their
-  // names stay here, for those accounts only. Campaigns, party size, joined campaigns and characters are the same for
-  // everyone (private.plan_limits, migration 20261222120000_free_core.sql; 1000 there means no practical limit).
+  // names stay here, for those accounts only. Party size, joined campaigns and characters are the same for everyone
+  // (private.plan_limits, migration 20261222120000_free_core.sql; 1000 there means no practical limit).
+  // Owner, 2026-12-22 (phase 2): a free account runs 1 active campaign as DM; Supporters and older subscriptions run as
+  // many as they like (getPlan() lifts the limit for Supporters). Joining as a player is unlimited for everyone.
   var PLANS = {
-    free: { id: 'free', rank: 0, name: 'Free', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
+    free: { id: 'free', rank: 0, name: 'Free', activeCampaigns: 1, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
     adventurer: { id: 'adventurer', rank: 1, name: 'Adventurer', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
     'dungeon-master': { id: 'dungeon-master', rank: 2, name: 'Dungeon Master', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
     guildmaster: { id: 'guildmaster', rank: 3, name: 'Guildmaster', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
@@ -306,13 +308,16 @@
 
   async function loadPlan() {
     state.plan = null;
-    state.extras = { credits: 0, supporter: false };
+    state.extras = { credits: 0, coins: 0, supporter: false, mimicClaimed: false };
     var client = sb();
     if (!client || !state.user) return;
-    // Pack credits and the Supporter badge (my_entitlements, migration 20261223130000_foggie_credit_packs.sql), asked in
+    // Gold Coins and the Supporter badge (my_entitlements, migration 20261223130000_foggie_credit_packs.sql), asked in
     // parallel. Before that migration the answer simply lacks them.
     var extras = Promise.resolve(client.rpc('my_entitlements')).then(function (r) {
-      if (r && !r.error && r.data) state.extras = { credits: Math.max(0, Number(r.data.credits) || 0), supporter: r.data.supporter === true };
+      if (r && !r.error && r.data) {
+        var units = Math.max(0, Number(r.data.credits) || 0);
+        state.extras = { credits: units, coins: coins(units), supporter: r.data.supporter === true, mimicClaimed: r.data.mimicClaimed === true };
+      }
     }, function () { /* keep the defaults */ });
     try {
       var res = await client.from('account_plans').select('plan_id, status, current_period_end, portal_url').eq('user_id', state.user.id).maybeSingle();
@@ -333,13 +338,24 @@
     return getPlan();
   }
 
+  /** The account's plan; a Supporter runs as many campaigns as they like. */
   function getPlan() {
-    return PLANS[planId()];
+    var p = PLANS[planId()];
+    return state.extras && state.extras.supporter && Number.isFinite(p.activeCampaigns) ? Object.assign({}, p, { activeCampaigns: Infinity }) : p;
   }
 
-  /** { credits, supporter }: one-time Foggie pack credits left, and whether the owner marked this account a Supporter. */
+  // Gold Coins: the server counts AI work in meter units; 20 units are one Gold Coin ($0.01 of AI time).
+  // private.coin_units() in migration 20261223130000_foggie_credit_packs.sql; keep the two equal.
+  var COIN_UNITS = 20;
+  /** Meter units → Gold Coins, to one decimal (a picture is 3.5 coins). */
+  function coins(units) { return Math.round(((Number(units) || 0) / COIN_UNITS) * 10) / 10; }
+  /** "1,234" or "3.5" Gold Coins, for the page. */
+  function formatCoins(n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 1 }); }
+
+  /** { credits (meter units), coins, supporter, mimicClaimed }: Gold Coins left, whether the owner marked this account a
+   *  Supporter, and whether this month's Mimic Hunt reward is already claimed. */
   function getExtras() {
-    return state.extras || { credits: 0, supporter: false };
+    return state.extras || { credits: 0, coins: 0, supporter: false, mimicClaimed: false };
   }
 
   /** The short line under the name in the header menu and on the profile: Supporter, an old subscription, or Free. */
@@ -806,6 +822,9 @@
     getPlan: getPlan,
     getPlanInfo: getPlanInfo,
     getExtras: getExtras,
+    coins: coins,
+    formatCoins: formatCoins,
+    COIN_UNITS: COIN_UNITS,
     accountLabel: accountLabel,
     refreshPlan: refreshPlan,
     deleteAllLocalData: deleteAllLocalData,

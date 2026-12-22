@@ -1,7 +1,7 @@
 -- =====================================================================================================================
 -- Purge: Meeting in the Fog, the Community Marketplace and the Creator Program (owner's "Go", 2026-12-22)
 --
--- NOT APPLIED. Run it in the Supabase SQL editor (or `supabase db push`) when the owner decides. Safe to run twice.
+-- Applied to the FOD project on 2026-12-22 (supabase db push). Safe to run twice.
 --
 -- The website code for these features was deleted on branch cleanup/purge-and-routing (JS/Campaign/meeting/,
 -- clip-that.js, the marketplace pages, fog-cart.js, creators.html, the Edge Functions meeting-fog and
@@ -13,14 +13,10 @@
 --   2. Stops new Meeting rooms: drops the trigger that opened a room for every meeting held "in the Fog", and closes
 --      any room still open.
 --   3. Revokes the Meeting functions from signed-in users (nothing in the app calls them any more).
---   4. Drops the AI listing review (marketplace_ai_reviews + ai_publish_listing + its queue trigger) and the Creator
---      Program applications.
---   5. Drops three backup tables from the 2026-11-25 marketplace clean-up.
+--   4. Stops the AI listing review: removes its queue trigger and makes ai_publish_listing uncallable.
 --
--- PERMANENT: steps 4 and 5 delete these tables and their rows for good:
---   public.marketplace_ai_reviews, public.creator_applications, public.marketplace_library_backup_20261125,
---   public.marketplace_listings_backup_20261125, public.marketplace_reports_backup_20261125.
---   Export them first if you want a copy (Table editor → Export to CSV).
+-- NO TABLE IS DROPPED (owner, 2026-12-22: keep historical tables intact). marketplace_ai_reviews,
+-- creator_applications and the three *_backup_20261125 tables stay exactly as they are, rows included.
 --
 -- What it KEEPS, on purpose (removing these would break things that still work)
 --   * marketplace_orders / _order_items / _settings / _store_products / _listings / _library and the functions in
@@ -30,8 +26,8 @@
 --   * The scheduler functions defined in 20261118120300_meeting_in_the_fog.sql (schedule_try_auto_propose,
 --     schedule_write_proposal, confirm_schedule): the next-session scheduler runs on them.
 --   * meeting_rooms, meeting_room_participants, meeting_usage and the capacity_* tables: admin_overview() still reads
---     them (its numbers simply stay at zero), and they hold the history of calls already made. A later migration can
---     drop them together with a slimmer admin_overview().
+--     them (its numbers simply stay at zero), and they hold the history of calls already made. They are kept
+--     for good, like every other historical table.
 --   * campaign_meetings.venue: old meetings keep 'fog'; the website shows them without a place.
 -- =====================================================================================================================
 
@@ -88,17 +84,12 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- 4. AI listing review and Creator Program (PERMANENT)
+-- 4. AI listing review: nothing new is queued and the review can't be published (its tables are kept)
 -- ---------------------------------------------------------------------------------------------------------------------
 drop trigger if exists marketplace_queue_notify on public.marketplace_listings;
-drop function if exists private.marketplace_queue_notify();
-drop function if exists public.ai_publish_listing(uuid, timestamptz);
-drop table if exists public.marketplace_ai_reviews;
-drop table if exists public.creator_applications;
-
--- ---------------------------------------------------------------------------------------------------------------------
--- 5. Backups from the 2026-11-25 marketplace clean-up (PERMANENT)
--- ---------------------------------------------------------------------------------------------------------------------
-drop table if exists public.marketplace_library_backup_20261125;
-drop table if exists public.marketplace_listings_backup_20261125;
-drop table if exists public.marketplace_reports_backup_20261125;
+do $$
+begin
+  if to_regprocedure('public.ai_publish_listing(uuid, timestamptz)') is not null then
+    revoke all on function public.ai_publish_listing(uuid, timestamptz) from public, anon, authenticated;
+  end if;
+end $$;

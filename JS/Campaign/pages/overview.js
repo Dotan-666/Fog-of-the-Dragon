@@ -114,6 +114,15 @@
     return '<section class="cw-card"><div class="cw-card-head"><h2 class="cw-card-title">Party</h2><a class="cw-link" href="#characters">Open Party</a></div><ul class="cw-party">' + rows + '</ul></section>';
   }
 
+  /** The home page's "Resume Campaign" line (FogCampaignStore.rememberResume): this campaign's next session, or clear
+   *  it when the remembered one was this campaign's and nothing is scheduled any more. */
+  function rememberNext(next, ctx) {
+    var S = global.FogCampaignStore;
+    if (!S || !S.rememberResume) return;
+    if (next) { S.rememberResume({ campaignId: ctx.id, campaignName: ctx.campaign.name, title: next.title, startsAt: next.startsAt }); return; }
+    try { var r = JSON.parse(global.localStorage.getItem('fod_resume') || 'null'); if (r && r.campaignId === ctx.id) S.rememberResume(null); } catch (e) { /* storage blocked */ }
+  }
+
   async function render(root, ctx) {
     var alive = true;
     // Just created (create-campaign.js sets this): one short note that says what to do first.
@@ -141,6 +150,7 @@
       if (!alive) return;
       var meetings = results[0].ok ? results[0].meetings : [];
       state.meeting = results[0].ok ? { next: nextMeeting(meetings, Date.now()), error: null } : { next: null, error: results[0].message };
+      if (results[0].ok && ctx.campaign.status !== 'archived') rememberNext(state.meeting.next, ctx);
       var mem = results[1];
       var list = mem && mem.ok ? (mem.memories || []) : [];
       var recaps = list.filter(function (m) { return m.kind === 'recap' && (ctx.isDm || m.status === 'published'); })

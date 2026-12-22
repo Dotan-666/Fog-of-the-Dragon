@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://fogofthedragon.com/Assets/Pictures/FOD.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <title>Fog of the Dragon — D&amp;D Campaign Companion for DMs and Players</title>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://fogofthedragon.com/#org","name":"Fog of the Dragon","url":"https://fogofthedragon.com/","email":"support@fogofthedragon.com","sameAs":["https://discord.gg/8gJwdv6S7","https://www.youtube.com/channel/UCeiLoY5WbbPVeS5C5DJLhNA"]},{"@type":"WebSite","@id":"https://fogofthedragon.com/#site","url":"https://fogofthedragon.com/","name":"Fog of the Dragon","description":"A D&D campaign companion for Dungeon Masters and players.","publisher":{"@id":"https://fogofthedragon.com/#org"},"inLanguage":"en"},{"@type":"SoftwareApplication","name":"Fog of the Dragon","applicationCategory":"GameApplication","operatingSystem":"Any (web browser)","url":"https://fogofthedragon.com/","description":"A combat tracker, next-session scheduler, character quick-guide and session recaps for tabletop role-playing campaigns played at a physical table.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Free forever; optional AI credits"},"publisher":{"@id":"https://fogofthedragon.com/#org"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://fogofthedragon.com/#org","name":"Fog of the Dragon","url":"https://fogofthedragon.com/","email":"support@fogofthedragon.com","sameAs":["https://discord.gg/8gJwdv6S7","https://www.youtube.com/channel/UCeiLoY5WbbPVeS5C5DJLhNA"]},{"@type":"WebSite","@id":"https://fogofthedragon.com/#site","url":"https://fogofthedragon.com/","name":"Fog of the Dragon","description":"A D&D campaign companion for Dungeon Masters and players.","publisher":{"@id":"https://fogofthedragon.com/#org"},"inLanguage":"en"},{"@type":"SoftwareApplication","name":"Fog of the Dragon","applicationCategory":"GameApplication","operatingSystem":"Any (web browser)","url":"https://fogofthedragon.com/","description":"A combat tracker, next-session scheduler, character quick-guide and session recaps for tabletop role-playing campaigns played at a physical table.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Free forever; optional Gold Coins for AI help"},"publisher":{"@id":"https://fogofthedragon.com/#org"}}]}</script>
   <!-- Visitor routing (runs before the page paints): signed-in visitors go to the Dashboard's #start, which opens their
        only campaign, their list of campaigns, or the first-campaign form (the Dashboard still
        checks the session itself); everyone else sees this page, the only public home page.
@@ -85,6 +85,8 @@
     <div class="lp-fog" aria-hidden="true"><span class="lp-fog-a"></span><span class="lp-fog-b"></span><span class="lp-fog-c"></span></div>
     <div class="container fc-hero-grid">
       <div class="fc-hero-copy">
+        <!-- Signed in: "Resume Campaign: <name> — Next Session <day, time>" (JS/landing.js, from what the Dashboard saw) -->
+        <p class="fc-resume" id="fc-resume" hidden></p>
         <p class="fc-eyebrow">Free D&amp;D campaign companion</p>
         <h1 class="fc-title" id="lp-title">Run smoother D&amp;D sessions at your physical table.</h1>
         <p class="fc-lead">Four free tools for the Dungeon Master and every player: a fast combat tracker, a next-session scheduler, a “what can my character do?” guide, and session recaps. Your dice and maps stay on the table.</p>
@@ -248,7 +250,7 @@
     </div>
   </section>
 
-  <!-- Pricing: free core, optional AI credits -->
+  <!-- Pricing: free core, optional Gold Coins for Foggie (2026-12-22) -->
   <section class="lp-section fc-pricing" id="pricing" aria-labelledby="fc-pricing-title">
     <div class="container">
       <div class="fc-head">
@@ -260,7 +262,8 @@
           <h3>Core Companion</h3>
           <p class="fc-amount">$0 <span>forever</span></p>
           <ul>
-            <li>Unlimited campaigns</li>
+            <li>Run a campaign as Dungeon Master</li>
+            <li>Join unlimited campaigns as a player</li>
             <li>Fast combat tracker with 330 monsters</li>
             <li>Next-session scheduler</li>
             <li>Character quick-guide</li>
@@ -270,15 +273,16 @@
           <a href="Pages/Auth/register.html" class="btn btn-primary">Start a Free Campaign</a>
         </article>
         <article class="fc-price">
-          <h3>Foggie AI Credits</h3>
-          <p class="fc-amount fc-amount-small">Optional <span>pay as you go</span></p>
+          <h3><span class="fod-coin" aria-hidden="true"></span> Gold Coins for Foggie</h3>
+          <p class="fc-amount fc-amount-small">150 free <span>then optional packs</span></p>
           <ul>
-            <li>Small one-time credit packs, no subscription</li>
+            <li>150 Gold Coins free when you sign up</li>
+            <li>One-time coin packs from $4.99, no subscription</li>
             <li>Foggie drafts session recaps from your notes</li>
             <li>Writing help for NPCs, places and plot hooks</li>
             <li>You review everything before it is saved</li>
           </ul>
-          <p class="fc-price-note">Only buy credits if you want AI help. Everything else stays free.</p>
+          <p class="fc-price-note">Only buy Gold Coins if you want more AI help. Everything else stays free.</p>
         </article>
       </div>
       <p class="fc-book-note"><strong>Campaign Book:</strong> read your party’s book online for free. A printable export is an optional one-time purchase.</p>
@@ -316,10 +320,10 @@
         </div>
         <div class="faq-item">
           <button class="faq-trigger" aria-expanded="false">
-            <span>What do Foggie credits buy?</span>
+            <span>What do Gold Coins buy?</span>
             <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
-          <div class="faq-content"><p>AI writing help: Foggie drafts a session recap from your notes, or helps you write NPCs and places. It is optional, and you review every draft before it is saved.</p></div>
+          <div class="faq-content"><p>AI writing help: Foggie drafts a session recap from your notes, or helps you write NPCs and places. Every account gets 150 Gold Coins free; more come in one-time packs. It is optional, and you review every draft before it is saved.</p></div>
         </div>
       </div>
     </div>

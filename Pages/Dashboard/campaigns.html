@@ -35,10 +35,13 @@
 
   <p class="campaigns-page-message" id="campaigns-page-message" role="status" hidden></p>
 
+  <!-- Resume: the next scheduled session in your campaigns (JS/Dashboard/campaigns.js) -->
+  <div class="campaigns-resume" id="campaigns-resume" hidden></div>
+
   <!-- 3. ACTIVE CAMPAIGNS SECTION -->
   <section class="active-campaigns-section" id="active-campaigns-section">
     <div class="section-header-inline">
-      <h2 class="section-title">Active Campaigns</h2>
+      <h2 class="section-title">Active Campaigns <span class="campaigns-dm-quota" id="campaigns-dm-quota" hidden></span></h2>
       <div class="campaign-sort-control">
         <label for="campaign-sort-select">Sort by:</label>
         <select id="campaign-sort-select" class="form-select-dark">

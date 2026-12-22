@@ -509,6 +509,7 @@
 .fod-dialog-title { margin: 0 0 var(--fod-space-2); font-family: var(--fod-font-display); font-size: var(--fod-type-h3); line-height: 28px; font-weight: 600; color: var(--fod-text-strong); }
 .fod-dialog-text { margin: 0; font-size: var(--fod-type-body); line-height: 21px; color: var(--fod-text-muted); }
 .fod-dialog-actions { display: flex; justify-content: flex-end; gap: var(--fod-space-3); padding: var(--fod-space-4) var(--fod-space-6) var(--fod-space-6); }
+.fod-dialog-choices { flex-wrap: wrap; }
 @media (max-width: 479px) {
   .fod-dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: var(--fod-radius-lg) var(--fod-radius-lg) 0 0; }
   .fod-dialog-actions { flex-direction: column-reverse; }

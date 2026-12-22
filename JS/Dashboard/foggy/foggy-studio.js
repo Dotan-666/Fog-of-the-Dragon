@@ -305,8 +305,8 @@
     function draw() {
       if (!alive) return;
       if (env.access && env.access.images === false) {
-        host.innerHTML = '<div class="fs-images"><p class="fg-status is-locked">Foggie pictures and maps are paid with Foggie credit packs (70 credits a picture). ' +
-          'Your free monthly credits still write NPCs, places, encounters and handouts.</p></div>';
+        host.innerHTML = '<div class="fs-images"><p class="fg-status is-locked">Foggie pictures and maps are paid with Gold Coins (3.5 Gold Coins a picture), and you have too few. ' +
+          'Get more on the Gold Coins page.</p></div>';
         return;
       }
       host.innerHTML = '<div class="fs-images"><form class="fs-imgform" id="fs-imgform"><div class="fs-row"><label class="fg-field"><span>What</span><select name="kind">' + IMAGE_KINDS.map(function (k) { return '<option value="' + k[0] + '">' + esc(k[1]) + '</option>'; }).join('') + '</select></label>' +

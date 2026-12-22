@@ -8,7 +8,7 @@
  * session's private notes (campaign_session_notes: notes, events, locations, NPCs, encounters, decisions, rewards,
  * developments, mysteries, hooks, DM summary) — players never receive them (row-level security, not just hidden here).
  *
- * "Draft with Foggie (uses AI credits)" (DM): Foggy writes a player recap, a DM summary, open threads and hooks from the DM's notes and the
+ * "Draft with Foggie (uses Gold Coins)" (DM): Foggy writes a player recap, a DM summary, open threads and hooks from the DM's notes and the
  * encounter results. Nothing is saved until the DM reviews it: the recap goes in as a DRAFT memory (publish it like any other)
  * and the summary / threads / hooks go into the private notes.
  */
@@ -70,7 +70,7 @@
             (n.details.combat ? '<details><summary>Combat logs (' + Object.keys(n.details.combat).length + ')</summary>' + Object.keys(n.details.combat).map(function (k) { var c = n.details.combat[k]; return '<h5>' + esc(c.title) + '</h5>' + (c.hidden && c.hidden.length ? '<p class="cw-muted">Hidden from players: ' + esc(c.hidden.join(', ')) + '</p>' : '') + '<ol class="cw-fine">' + (c.log || []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ol>'; }).join('') + '</details>' : '') +
             '<div class="cw-actions"><button type="submit" class="btn btn-secondary btn-sm"' + (o.canWrite() ? '' : ' disabled') + '>Save notes</button>' +
             '<button type="button" class="btn btn-secondary btn-sm" data-ls="recap" data-id="' + esc(s.id) + '"' + (o.canWrite() ? '' : ' disabled') + '>Write the player recap</button>' +
-            '<button type="button" class="btn btn-secondary btn-sm" data-ls="foggy" data-id="' + esc(s.id) + '"' + (o.canWrite() ? '' : ' disabled') + ' title="Foggie writes a first draft from your notes. Uses Foggie AI credits.">Draft with Foggie <span class="ls-credit">(uses AI credits)</span></button>' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-ls="foggy" data-id="' + esc(s.id) + '"' + (o.canWrite() ? '' : ' disabled') + ' title="Foggie writes a first draft from your notes. Uses a little of your Gold Coins.">Draft with Foggie <span class="ls-credit">(uses <span class="fod-coin" aria-hidden="true"></span> Gold Coins)</span></button>' +
             (s.status === 'active' ? '<button type="button" class="cv-link-btn" data-ls="end" data-id="' + esc(s.id) + '">End this session</button>' : '') + '</div></form>') + '</details>';
       }
       var body = recapHtml || (s.results.length ? '' : '<p class="cw-muted">' + (isDm ? 'Nothing recorded yet.' : 'No recap published yet.') + '</p>');

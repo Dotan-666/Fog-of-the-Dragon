@@ -1,5 +1,5 @@
-<!-- Free core (owner, 2026-12-22): no plans to sell. This page says what is free, sells optional one-time Foggie credit
-     packs (once the owner switches payments on and creates them in Paddle; until then "Not on sale yet"), links to the
+<!-- Free core (owner, 2026-12-22): no plans to sell. This page says what is free, sells optional one-time Gold Coin
+     packs (phase 2, 2026-12-22: Foggie credits became Gold Coins; four packs) (once the owner switches payments on and creates them in Paddle; until then "Not on sale yet"), links to the
      external Support Us page, and lets an account that still has a paid subscription manage it. The old four-plan
      pricing page is in the repository history (Pages/Dashboard/upgrade.html before 2026-12-22).
      JS/Dashboard/upgrade.js fills in the account's own state. -->
@@ -13,7 +13,8 @@
     <section class="fc-free-card" aria-labelledby="fc-core-h">
       <h2 id="fc-core-h">Free forever</h2>
       <ul class="fc-free-list">
-        <li>Unlimited campaigns, up to 10 people each</li>
+        <li>Run 1 active campaign as Dungeon Master, up to 10 people</li>
+        <li>Join as many campaigns as you like as a player</li>
         <li>Fast combat tracker with 330 monsters</li>
         <li>Next-session scheduler</li>
         <li>Character quick-guide</li>
@@ -24,21 +25,22 @@
 
     <section class="fc-free-card" aria-labelledby="fc-support-h">
       <h2 id="fc-support-h">Support the project</h2>
-      <p>Fog of the Dragon stays free because some people choose to support it. Supporters get a <strong>Supporter</strong> badge on their profile; we add it by hand after your first contribution.</p>
+      <p>Fog of the Dragon stays free because some people choose to support it on Patreon. Supporters run <strong>as many campaigns as they like</strong> and get the <strong>Supporter</strong> badge, the Dragon Attack look and the Mimic Hunt. We add it by hand after your first contribution.</p>
       <a class="btn btn-secondary btn-sm" href="support.html" data-support-link hidden>Become a supporter</a>
       <p class="fc-free-muted" id="fc-support-closed">The supporter page isn't open yet.</p>
     </section>
 
     <section class="fc-free-card fc-free-foggie" aria-labelledby="fc-foggie-h">
-      <h2 id="fc-foggie-h">Foggie AI credits <span class="fc-free-tag">Optional</span></h2>
-      <p>Foggie drafts session recaps from your notes and helps you write NPCs, places and plot hooks. You review everything before it is saved.</p>
-      <p>Every account gets <strong>100 Foggie credits a month</strong> (up to 10 a day), free. The allowance renews on the 1st.</p>
+      <h2 id="fc-foggie-h"><span class="fod-coin" aria-hidden="true"></span> Gold Coins <span class="fc-free-tag">Optional</span></h2>
+      <p>Gold Coins pay for Foggie, the AI helper: it drafts session recaps from your notes and helps you write NPCs, places and plot hooks. You review everything before it is saved.</p>
+      <p>Every account gets <strong>150 Gold Coins once</strong>, free, when it is made. They never expire. A short answer costs about a tenth of a Gold Coin, a Logbook chapter about one, a Foggie picture 3.5.</p>
       <p class="fc-pack-balance" id="fc-pack-balance" hidden></p>
-      <p>Need more? A one-time pack adds credits that <strong>never expire</strong> and have no daily limit. Foggie uses your free monthly credits first. A Foggie picture costs 70 credits.</p>
-      <ul class="fc-packs" aria-label="Foggie credit packs">
-        <li class="fc-pack"><strong>1,000 credits</strong><span>Small pack</span><button type="button" class="btn btn-primary btn-sm" data-pack="credits_small" hidden>Buy</button></li>
-        <li class="fc-pack"><strong>3,000 credits</strong><span>Medium pack</span><button type="button" class="btn btn-primary btn-sm" data-pack="credits_medium" hidden>Buy</button></li>
-        <li class="fc-pack"><strong>8,000 credits</strong><span>Large pack</span><button type="button" class="btn btn-primary btn-sm" data-pack="credits_large" hidden>Buy</button></li>
+      <p>Need more? A one-time pack adds Gold Coins that <strong>never expire</strong>. No subscription.</p>
+      <ul class="fc-packs" aria-label="Gold Coin packs">
+        <li class="fc-pack"><span class="fc-pack-name">Pouch of Coins</span><strong><span class="fod-coin" aria-hidden="true"></span> 150</strong><span class="fc-pack-price">$4.99</span><button type="button" class="btn btn-primary btn-sm" data-pack="credits_pouch" hidden>Buy</button></li>
+        <li class="fc-pack"><span class="fc-pack-name">Adventurer's Chest</span><strong><span class="fod-coin" aria-hidden="true"></span> 400</strong><span class="fc-pack-price">$9.99</span><button type="button" class="btn btn-primary btn-sm" data-pack="credits_chest" hidden>Buy</button></li>
+        <li class="fc-pack"><span class="fc-pack-name">Dragon's Hoard</span><strong><span class="fod-coin" aria-hidden="true"></span> 1,000</strong><span class="fc-pack-price">$19.99</span><button type="button" class="btn btn-primary btn-sm" data-pack="credits_hoard" hidden>Buy</button></li>
+        <li class="fc-pack"><span class="fc-pack-name">Dwarf's Vault</span><strong><span class="fod-coin" aria-hidden="true"></span> 10,000</strong><span class="fc-pack-price">$189.99</span><button type="button" class="btn btn-primary btn-sm" data-pack="credits_vault" hidden>Buy</button></li>
       </ul>
       <p class="fc-free-muted" id="fc-pack-note">Not on sale yet.</p>
       <p class="upgrade-status" id="fc-pack-status" role="status" hidden></p>

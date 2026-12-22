@@ -3,7 +3,7 @@
  * Nothing is granted here: a plan or a book unlocks only when Paddle's signed webhook (payments-webhook) arrives.
  *
  * Deploy:  supabase functions deploy payments-checkout        (JWT verification stays ON: only signed-in users)
- * Request: POST { "product": "credits_small" | "credits_medium" | "credits_large" | "campaign_book"
+ * Request: POST { "product": "credits_pouch" | "credits_chest" | "credits_hoard" | "credits_vault" | "campaign_book"
  *                            | "plan_adventurer_monthly" | … (plans: kept for existing subscribers; not offered on the site),
  *                 "campaignId": "<uuid>"   (book only) }
  * Reply:   { "transactionId": "txn_…" }   the browser opens it with Paddle.Checkout.open({ transactionId })
@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
     return reply(400, { error: 'Unknown product.' });
   }
   const priceId = parsed.prices[product];
-  if (!priceId) return reply(503, { error: isCreditKey(product) ? 'Foggie credit packs are not on sale yet.' : 'That product is not set up yet.' });
+  if (!priceId) return reply(503, { error: isCreditKey(product) ? 'Gold Coin packs are not on sale yet.' : 'That product is not set up yet.' });
   const headers = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
 
   try {

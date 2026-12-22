@@ -111,7 +111,7 @@
     return { ok: true, campaign: c };
   }
 
-  /** Campaigns you run that are active (the plan limit counts only these). */
+  /** Campaigns you run that are active (the free limit, 1, counts only these; Supporters have none). */
   async function ownedActiveCount() {
     var nr = notReady();
     if (nr) return 0;
@@ -125,7 +125,71 @@
 
   function limitMessage(verb) {
     var p = plan();
-    return 'Your ' + p.name + ' plan allows ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's') + ' that you run. ' + verb;
+    return 'A free account runs ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's') + ' as Dungeon Master. ' + verb;
+  }
+
+  // ---- Resume: the next session, for the "Resume Campaign" banner (Campaigns page, Overview, and the home page) ----
+  var RESUME_KEY = 'fod_resume';
+  /**
+   * The soonest scheduled meeting (or one that started in the last 4 hours) in the given active campaigns:
+   * { campaignId, campaignName, title, startsAt } or null. From the scheduler's meetings (campaign_meetings).
+   */
+  async function nextSession(campaigns) {
+    var active = (campaigns || []).filter(function (c) { return c.status === 'active'; });
+    if (notReady() || !active.length) return null;
+    var since = new Date(Date.now() - 4 * 3600 * 1000).toISOString();
+    var res = await sb().from('campaign_meetings').select('campaign_id, title, starts_at, status').in('campaign_id', active.map(function (c) { return c.id; }))
+      .eq('status', 'scheduled').gte('starts_at', since).order('starts_at', { ascending: true }).limit(1);
+    if (res.error || !res.data || !res.data.length) return null;
+    var m = res.data[0];
+    var c = active.find(function (x) { return x.id === m.campaign_id; });
+    return { campaignId: m.campaign_id, campaignName: c ? c.name : '', title: m.title || '', startsAt: m.starts_at };
+  }
+  /**
+   * Keeps the next session in this browser (localStorage 'fod_resume': { v, uid, campaignId, campaignName, title,
+   * startsAt, savedAt }) so the home page, which loads no database code, can say "Resume Campaign" too. null clears it.
+   */
+  function rememberResume(next) {
+    try {
+      if (!next) { global.localStorage.removeItem(RESUME_KEY); return; }
+      global.localStorage.setItem(RESUME_KEY, JSON.stringify({ v: 1, uid: me(), campaignId: next.campaignId, campaignName: String(next.campaignName || '').slice(0, 120),
+        title: String(next.title || '').slice(0, 120), startsAt: next.startsAt || null, savedAt: new Date().toISOString() }));
+    } catch (e) { /* storage blocked */ }
+  }
+
+  /**
+   * The prompt when a free Dungeon Master tries to run another campaign: become a Supporter, archive the campaign they
+   * run now (kept in the Archive, can come back later), or not now. Resolves 'archived' when it archived one, so the
+   * caller can go on; otherwise null.
+   */
+  async function limitPrompt() {
+    var UI = global.FodUI;
+    if (!UI || !UI.choose) return null;
+    var p = plan();
+    var running = [];
+    if (!notReady()) {
+      var res = await sb().from('campaigns').select('id, name').eq('owner_id', me()).eq('status', 'active').order('updated_at', { ascending: false }).limit(5);
+      running = res.error ? [] : res.data;
+    }
+    var one = running.length === 1 ? running[0] : null;
+    var sup = global.FogSupport && global.FogSupport.config ? global.FogSupport.config() : null;
+    var inDashboard = /dashboard\.html$/i.test(global.location.pathname);
+    var v = await UI.choose({
+      title: one ? 'You already run “' + one.name + '”' : 'You already run ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's'),
+      message: 'A free account runs ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's') + ' as Dungeon Master; joining campaigns as a player is always unlimited. ' +
+        'Supporters run as many as they like. Or archive ' + (one ? '“' + one.name + '”' : 'one') + ': its party, Logbook and settings are kept, and you can bring it back later.',
+      cancelLabel: 'Not now',
+      choices: [
+        { value: 'support', label: 'Become a Supporter', primary: true, href: sup ? sup.url : (inDashboard ? '#upgrade' : 'dashboard.html#upgrade') },
+        one ? { value: 'archive', label: 'Archive “' + (one.name.length > 28 ? one.name.slice(0, 27) + '…' : one.name) + '”' }
+            : { value: 'choose', label: 'Choose one to archive', href: inDashboard ? '#campaigns' : 'dashboard.html#campaigns' },
+      ],
+    });
+    if (v !== 'archive' || !one) return null;
+    var r = await setStatus(one.id, 'archived');
+    if (!r.ok) { UI.toast(r.message, { kind: 'error' }); return null; }
+    UI.toast('“' + one.name + '” is archived. You can bring it back from the Archive on Campaigns.', { kind: 'success' });
+    return 'archived';
   }
 
   /** Validates editable fields. Returns an error message or null. */
@@ -191,7 +255,7 @@
     if (nr) return nr;
     var err = validate(data) || (data.adventureId ? null : 'Choose the adventure this campaign runs.');
     if (err) return { ok: false, message: err };
-    if (!(await canActivateAnother())) return { ok: false, message: limitMessage('Archive one to make room, or upgrade your plan.') };
+    if (!(await canActivateAnother())) return { ok: false, limit: true, message: limitMessage('Archive one to make room, or become a Supporter.') };
     var res = await sb().from('campaigns').insert(editionRow(data, Object.assign(toRow(data), { adventure_id: data.adventureId }))).select('id, name, invite_code').single();
     if (res.error) return fail(res.error, 'Could not create the campaign.');
     var id = res.data.id;
@@ -246,7 +310,7 @@
   async function setStatus(id, status) {
     var nr = notReady();
     if (nr) return nr;
-    if (status === 'active' && !(await canActivateAnother())) return { ok: false, message: limitMessage('Archive another campaign first, or upgrade your plan.') };
+    if (status === 'active' && !(await canActivateAnother())) return { ok: false, limit: true, message: limitMessage('Archive another campaign first, or become a Supporter.') };
     var res = await sb().from('campaigns').update({ status: status }).eq('id', id).eq('owner_id', me()).select('name');
     if (res.error) return fail(res.error, 'Could not change the campaign.');
     if (!res.data.length) return { ok: false, message: 'Only the Dungeon Master can do that.' };
@@ -421,6 +485,9 @@
     snapshot: snapshot,
     ownedActiveCount: ownedActiveCount,
     canActivateAnother: canActivateAnother,
+    limitPrompt: limitPrompt,
+    nextSession: nextSession,
+    rememberResume: rememberResume,
     validate: validate,
     compressCover: compressCover,
     isSafeCoverUrl: isSafeCoverUrl,
