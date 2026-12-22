@@ -1919,3 +1919,9 @@ button.cw-pip { cursor: pointer; width: 1.05rem; height: 1.05rem; }
 /* painted class portraits are half-length: keep the face in the crop */
 .cw-avatar-portrait, img.cw-portrait { object-position: 50% 20%; }
 .character-card-portrait img.portrait-plate, .sheet-portrait img.portrait-plate { object-position: 50% 20%; }
+
+/* Overview as the hub (2026-12-22): the scheduler card runs across the top, then Last session and Party side by side. */
+.cw-ov-schedule { grid-column: 1 / -1; min-width: 0; }
+.cw-ov-more { margin: 0.5rem 0 0; font-size: 0.85rem; }
+.cw-ov-recap-title { margin: 0 0 0.2rem; font-family: var(--fod-font-display, var(--font-heading, serif)); font-size: 1.15rem; }
+.cw-ov-recap-text { margin: 0.5rem 0 0.9rem; line-height: 1.6; }

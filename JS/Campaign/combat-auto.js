@@ -152,14 +152,14 @@
   function plan(o) {
     var enc = o.enc, c = o.actor;
     if (!c) return { ok: false, reason: 'Nobody is acting.' };
-    if (c.kind === 'pc') return { ok: false, reason: 'Foggy never plays player characters.' };
+    if (c.kind === 'pc') return { ok: false, reason: 'Full Auto never plays player characters.' };
     var blocked = (c.conditions || []).filter(function (x) { return NO_ACTIONS.indexOf(x) >= 0; });
     if (blocked.length) return { ok: false, reason: c.name + ' is ' + blocked.join(' and ') + ' and can\'t take actions this turn.', skip: true };
     var targets = enc.combatants.filter(function (t) { return t.kind === 'pc' && standing(t) && !t.hidden; });
     if (!targets.length) return { ok: false, reason: 'No player character is standing for ' + c.name + ' to attack.' };
     var spent = (enc.recharge && enc.recharge[c.id]) || {};
     var usable = (o.actions || []).filter(function (a) { return a.group === 'action' && (a.type === 'attack' || a.type === 'save') && (a.damage || []).length && !(rechargeMin(a.recharge) && spent[a.id]) && !/\/Day/i.test(a.recharge || ''); });
-    if (!usable.length) return { ok: false, reason: c.name + ' has no attack or saving-throw action Foggy can resolve (only text abilities, or none). Run this turn yourself.' };
+    if (!usable.length) return { ok: false, reason: c.name + ' has no attack or saving-throw action Full Auto can resolve (only text abilities, or none). Run this turn yourself.' };
     var weakest = targets.slice().sort(function (x, y) { return (x.hp - y.hp) || ((x.ac || 0) - (y.ac || 0)); })[0];
     // 1. Foggy's suggestion, when it names a real, usable action and real targets
     if (o.advice && o.advice.action) {
@@ -167,8 +167,8 @@
       var tids = (o.advice.targetIds || []).filter(function (id) { return targets.some(function (t) { return t.id === id; }); });
       if (sug) {
         if (!tids.length) tids = [weakest.id];
-        if (sug.type === 'save' && sug.multi) return { ok: true, steps: [{ action: sug, targetIds: tids }], why: 'Foggy chose ' + sug.name + '.' };
-        return { ok: true, steps: [{ action: sug, targetIds: [tids[0]] }], why: 'Foggy chose ' + sug.name + ' against ' + targets.find(function (t) { return t.id === tids[0]; }).name + '.' };
+        if (sug.type === 'save' && sug.multi) return { ok: true, steps: [{ action: sug, targetIds: tids }], byFoggy: true, why: 'Foggy chose ' + sug.name + '.' };
+        return { ok: true, steps: [{ action: sug, targetIds: [tids[0]] }], byFoggy: true, why: 'Foggy chose ' + sug.name + ' against ' + targets.find(function (t) { return t.id === tids[0]; }).name + '.' };
       }
     }
     // 2. A ready recharge ability that hits several creatures
@@ -200,7 +200,7 @@
     var enc = o.enc, c = o.actor, M = o.M, lines = [];
     var wait = function () { return new Promise(function (r) { setTimeout(r, o.delayMs == null ? 700 : o.delayMs); }); };
     function say(t) { lines.push(t); M.log(enc, '🤖 ' + t); if (o.onStep) o.onStep(t); }
-    say('Foggy plays ' + c.name + '\'s turn: ' + o.plan.why);
+    say((o.plan.byFoggy ? 'Foggy plays ' : 'Full Auto plays ') + c.name + '\'s turn: ' + o.plan.why);
     for (var s = 0; s < o.plan.steps.length; s++) {
       if (o.shouldStop && o.shouldStop()) { say('Stopped by the Dungeon Master: the rest of the turn is yours.'); return { ok: true, stopped: true, lines: lines }; }
       var step = o.plan.steps[s], a = step.action;

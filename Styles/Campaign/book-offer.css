@@ -149,7 +149,7 @@ body.bo-copy-open { overflow: hidden; }
   /* the on-site book (and the DM's design workspace): a notice instead of the content */
   body.bo-protected > * { display: none !important; }
   body.bo-protected { background: #fff !important; }
-  body.bo-protected::before { content: "This campaign book can't be printed from the website. It is available as a digital copy: open the campaign's Logbook, then Campaign book, and choose your binding."; display: block; margin: 3cm 2cm; color: #000; font: 15pt/1.5 Georgia, serif; }
+  body.bo-protected::before { content: "This campaign book can't be printed from the website. Open the campaign's Logbook, then Campaign book, and choose Export."; display: block; margin: 3cm 2cm; color: #000; font: 15pt/1.5 Georgia, serif; }
 
   /* the buyer's digital copy: the book alone, the cover first, their name on every page */
   body.bo-copy-open::before { content: none !important; display: none !important; }
@@ -167,4 +167,18 @@ body.bo-copy-open { overflow: hidden; }
   .bo-copy-sheet .bk-memory, .bo-copy-sheet .bk-quote, .bo-copy-sheet .bk-figure { break-inside: avoid; }
   .bo-copy-runfoot { display: block; position: fixed; left: 0; right: 0; bottom: 0; padding-top: 4pt; text-align: center; color: #555; font: 9pt Georgia, serif; }
   @page { margin: 1.6cm 1.6cm 2cm; }
+}
+
+/* Book tab: two actions (Read the book, Export) and the DM's rare text corrections under "More options" (memories.js) */
+.lb-book-bar { padding: 0.9rem 1rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-md); background: var(--cw-surface-2); }
+.lb-book-bar-text { flex: 1 1 260px; min-width: 0; }
+.cw-page .lb-book-bar .btn.btn-sm, .cw-page .lb-book-more-body .btn.btn-sm { min-height: 40px; }
+.lb-book-more { margin: -0.4rem 0 0.8rem; }
+.lb-book-more > summary { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; color: var(--cw-muted); font-size: 0.9rem; font-weight: 600; }
+.lb-book-more > summary:hover { color: var(--cw-text); }
+.lb-book-more-body { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.2rem 0 0.4rem; }
+.bo-reader:focus { outline: none; }
+@media (max-width: 600px) {
+  .lb-book-bar .cw-book-bar-actions { width: 100%; }
+  .lb-book-bar .cw-book-bar-actions .btn { flex: 1 1 auto; }
 }

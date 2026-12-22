@@ -8,7 +8,7 @@
  * session's private notes (campaign_session_notes: notes, events, locations, NPCs, encounters, decisions, rewards,
  * developments, mysteries, hooks, DM summary) — players never receive them (row-level security, not just hidden here).
  *
- * "Draft with Foggy+" (DM): Foggy writes a player recap, a DM summary, open threads and hooks from the DM's notes and the
+ * "Draft with Foggie (uses AI credits)" (DM): Foggy writes a player recap, a DM summary, open threads and hooks from the DM's notes and the
  * encounter results. Nothing is saved until the DM reviews it: the recap goes in as a DRAFT memory (publish it like any other)
  * and the summary / threads / hooks go into the private notes.
  */
@@ -70,7 +70,7 @@
             (n.details.combat ? '<details><summary>Combat logs (' + Object.keys(n.details.combat).length + ')</summary>' + Object.keys(n.details.combat).map(function (k) { var c = n.details.combat[k]; return '<h5>' + esc(c.title) + '</h5>' + (c.hidden && c.hidden.length ? '<p class="cw-muted">Hidden from players: ' + esc(c.hidden.join(', ')) + '</p>' : '') + '<ol class="cw-fine">' + (c.log || []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ol>'; }).join('') + '</details>' : '') +
             '<div class="cw-actions"><button type="submit" class="btn btn-secondary btn-sm"' + (o.canWrite() ? '' : ' disabled') + '>Save notes</button>' +
             '<button type="button" class="btn btn-secondary btn-sm" data-ls="recap" data-id="' + esc(s.id) + '"' + (o.canWrite() ? '' : ' disabled') + '>Write the player recap</button>' +
-            '<button type="button" class="btn btn-secondary btn-sm" data-ls="foggy" data-id="' + esc(s.id) + '"' + (o.canWrite() ? '' : ' disabled') + '>Draft with Foggy+</button>' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-ls="foggy" data-id="' + esc(s.id) + '"' + (o.canWrite() ? '' : ' disabled') + ' title="Foggie writes a first draft from your notes. Uses Foggie AI credits.">Draft with Foggie <span class="ls-credit">(uses AI credits)</span></button>' +
             (s.status === 'active' ? '<button type="button" class="cv-link-btn" data-ls="end" data-id="' + esc(s.id) + '">End this session</button>' : '') + '</div></form>') + '</details>';
       }
       var body = recapHtml || (s.results.length ? '' : '<p class="cw-muted">' + (isDm ? 'Nothing recorded yet.' : 'No recap published yet.') + '</p>');
@@ -123,13 +123,13 @@
     async function foggyDraft(s) {
       var form = host.querySelector('[data-ls-form="' + s.id + '"]');
       var cur = form ? collectNotes(form) : notes[s.id] || { notes: '', details: {} };
-      var d = UI().dialog('<div class="cw-dialog-body"><h2 class="cw-dialog-title">Foggy\'s drafts for session ' + s.number + '</h2><p class="cw-loading" role="status">Foggy is reading your notes…</p></div>', { label: 'Foggy drafts' });
+      var d = UI().dialog('<div class="cw-dialog-body"><h2 class="cw-dialog-title">Foggie\'s drafts for session ' + s.number + '</h2><p class="cw-loading" role="status">Foggie is reading your notes…</p></div>', { label: 'Foggie drafts' });
       var r = await global.FogFoggy.sessionRecap({ campaignId: ctx.id, session: { title: s.title, number: s.number, notes: cur.notes, details: cur.details, results: s.results } });
       if (!alive) { d.close(); return; }
       var box = d.el.querySelector('.cw-dialog-body');
-      if (!r.ok) { box.innerHTML = '<h2 class="cw-dialog-title">Foggy couldn\'t draft this</h2><p>' + esc(r.message) + '</p><div class="cw-dialog-actions"><button type="button" class="btn btn-secondary btn-sm" data-dialog-close>Close</button></div>'; return; }
+      if (!r.ok) { box.innerHTML = '<h2 class="cw-dialog-title">Foggie couldn\'t draft this</h2><p>' + esc(r.message) + '</p><div class="cw-dialog-actions"><button type="button" class="btn btn-secondary btn-sm" data-dialog-close>Close</button></div>'; return; }
       var res = r.result;
-      box.innerHTML = '<h2 class="cw-dialog-title">Review Foggy\'s drafts</h2><p class="cw-muted">Edit anything. The player recap is saved as a <strong>draft</strong> (publish it when you\'re happy); the rest goes into your private notes. Nothing is saved if you cancel.</p>' +
+      box.innerHTML = '<h2 class="cw-dialog-title">Review Foggie\'s drafts</h2><p class="cw-muted">Edit anything. The player recap is saved as a <strong>draft</strong> (publish it when you\'re happy); the rest goes into your private notes. Nothing is saved if you cancel.</p>' +
         '<form class="cw-editor"><fieldset class="cw-fieldset"><legend>Player recap (players will see this once published)</legend>' + B().RECAP_SECTIONS.map(function (x) { return '<label class="cw-field"><span>' + x[1] + '</span><textarea class="form-control" name="r_' + x[0] + '" rows="3">' + esc(res.playerRecap[x[0]] || '') + '</textarea></label>'; }).join('') + '</fieldset>' +
         '<fieldset class="cw-fieldset"><legend>🔒 For you only</legend><label class="cw-field"><span>DM summary</span><textarea class="form-control" name="dmSummary" rows="3">' + esc(res.dmSummary || '') + '</textarea></label>' +
         '<label class="cw-field"><span>Unresolved threads</span><textarea class="form-control" name="threads" rows="3">' + esc((res.threads || []).join('\n')) + '</textarea></label>' +

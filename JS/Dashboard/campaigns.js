@@ -136,6 +136,9 @@
       const active = campaigns.filter((c) => c.role === 'dm' && c.status === 'active').length;
       const limit = plan.activeCampaigns;
       const finite = Number.isFinite(limit);
+      // Free core (2026-12-22): with no limits there is nothing to count, so the quota panel (and its Upgrade button) goes.
+      const panel = container.querySelector('.campaign-quota-panel');
+      if (panel) panel.style.display = !finite && !Number.isFinite(store.PLAYER_CAMPAIGN_LIMIT) ? 'none' : '';
       container.querySelector('#campaign-quota-badge').textContent = finite ? `${active} / ${limit} Active` : `${active} Active`;
       const left = finite ? Math.max(0, limit - active) : Infinity;
       container.querySelector('#campaign-quota-description').textContent = !finite
@@ -260,6 +263,26 @@
       codeInput.value = '';
     }
 
+    // An invite link (#join/<code>, or one remembered before signing up) opens the join step with the code filled in:
+    // one tap on "Join" and the player is in.
+    (function inviteFromLink() {
+      let code = (/^#join\/([A-Za-z0-9_-]{3,40})$/.exec(global.location.hash || '') || [])[1] || '';
+      try {
+        if (!code) code = global.localStorage.getItem('fod_pending_join') || '';
+        global.localStorage.removeItem('fod_pending_join');
+      } catch (e) { /* storage blocked */ }
+      if (!code) return;
+      if (/^#join\//.test(global.location.hash)) global.history.replaceState(null, '', '#campaigns');
+      openModal();
+      codeInput.value = code;
+      const title = container.querySelector('#join-modal-title');
+      if (title) title.textContent = 'You were invited to a campaign';
+      const sub = container.querySelector('#join-campaign-modal .modal-subtitle');
+      if (sub) sub.textContent = 'Your Dungeon Master sent you this invite. Choose Join to enter the party.';
+      const submit = container.querySelector('#join-campaign-form [type=submit]');
+      setTimeout(() => (submit || codeInput).focus(), 120);
+    })();
+
     container.querySelector('#btn-join-campaign-header').addEventListener('click', openModal);
     container.querySelector('#btn-empty-join').addEventListener('click', openModal);
     container.querySelector('#modal-close-btn').addEventListener('click', closeModal);
@@ -282,8 +305,8 @@
         return;
       }
       closeModal();
-      // The first thing a new player does is choose a character, so the campaign opens on Characters.
-      global.location.href = campaignUrl(res.id, 'characters');
+      // A new player lands on the campaign hub (next session, last recap, party); choosing a character can wait.
+      global.location.href = campaignUrl(res.id, 'overview');
     });
 
     function onKeydown(e) {

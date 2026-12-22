@@ -1,5 +1,5 @@
 /**
- * Fog of the Dragon — public pages (Pages/home.html, Pages/library.html).
+ * Fog of the Dragon — public pages (Pages/library.html; Pages/home.html now forwards to index.html).
  * Loaded in <head>, before the page paints.
  *
  * - Applies the Dark or Light Mode chosen in Settings on this browser (fog_settings_v1), so the public pages match the app.

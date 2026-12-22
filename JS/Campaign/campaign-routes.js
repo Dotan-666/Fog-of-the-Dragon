@@ -36,10 +36,18 @@
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
   }
 
-  // Nine items in three groups (owner, 2026-12-04: "the fewest tabs", then "tab groups … maximum of 3"). Items follow
+  // (History: nine items in three groups on 2026-12-04, "the fewest tabs" / "tab groups … maximum of 3".) Items follow
   // navOrder inside their group. navAccess: 'dm' hides an item from players' sidebar while the page stays reachable (players open the shared map
   // from Combat). The Encounter Builder left the sidebar: Combat setup links to it, and its route is unchanged.
-  global.FogCampaignNavGroups = ['Campaign', 'Play', 'Story'];
+  // Free core (owner, 2026-12-22): four items, one plain list (a group named '' has no title): Overview (the hub, with
+  // the next session and the last recap), Combat, Party (each character's quick guide) and Logbook (recaps and the
+  // Campaign Book). Feed, Schedule, Map, Bestiary and Adventure left the sidebar; their pages still open from links
+  // (Overview → All meetings, Combat → Bestiary / Map, Settings → Adventure).
+  global.FogCampaignNavGroups = [''];
+  // Features switched off for everyone. Meeting in the Fog (voice/video) is hidden since 2026-12-22; its code stays in
+  // JS/Campaign/meeting/ and comes back by setting this to true.
+  global.FogFeatures = global.FogFeatures || {};
+  if (global.FogFeatures.meeting == null) global.FogFeatures.meeting = false;
   // Old links and notifications that used the former section name.
   // Old addresses that still open the right page. #sessionPrep was a second, broken copy of session preparation
   // (it looked for a service that does not exist); the working one is Foggy → Prepare the next session.
@@ -51,44 +59,45 @@
 
   global.FogCampaignRoutes = {
     overview: {
-      label: 'Overview', group: 'Campaign', navOrder: 1, access: 'all', page: 'overview',
+      label: 'Overview', group: '', navOrder: 1, access: 'all', page: 'overview',
       icon: icon('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
-      scripts: PARTY.concat(ADVENTURE, ['Campaign/session-card.js', 'Campaign/pages/overview.js']),
-      styles: [],
+      scripts: PARTY.concat(ADVENTURE, ['Campaign/schedule-model.js', 'Campaign/pages/scheduler-ui.js', 'Campaign/session-card.js', 'Campaign/pages/overview.js']),
+      styles: ['Dashboard/campaign-view.css'], // the scheduler card
     },
     feed: {
-      label: 'Feed', group: 'Campaign', navOrder: 4, access: 'all', page: 'feed',
+      label: 'Feed', nav: false, access: 'all', page: 'feed',
       icon: icon('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
       scripts: BASE.concat(['Campaign/pages/feed.js']),
       styles: [],
     },
     meetings: {
-      label: 'Schedule', group: 'Campaign', navOrder: 2, access: 'all', page: 'meetings',
+      label: 'Schedule', nav: false, access: 'all', page: 'meetings',
       icon: icon('<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'),
       scripts: BASE.concat(['Campaign/schedule-model.js', 'Campaign/pages/scheduler-ui.js', 'Campaign/pages/meetings.js']),
       styles: ['Dashboard/campaign-view.css'],
     },
     characters: {
-      label: 'Party', group: 'Campaign', navOrder: 3, access: 'all', page: 'characters',
+      label: 'Party', group: '', navOrder: 3, access: 'all', page: 'characters',
       icon: icon('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
-      scripts: PARTY.concat(['Campaign/pages/characters.js']),
+      // the quick guide's scripts load with the page, so "What can I do on my turn?" opens at once (pages/characters.js still loads them if missing)
+      scripts: PARTY.concat(['character-engine/data/srd-5.2.1-glossary.js', 'character-engine/character-guide.js', 'Dashboard/characters/guide-view.js', 'Campaign/pages/characters.js']),
       styles: ADMIN_STYLES,
     },
     combat: {
-      // The tracker is free; Foggy Assist (Adventurer) and Full Auto (Dungeon Master) are marked inside the page.
-      label: 'Combat', group: 'Play', navOrder: 5, access: 'all', page: 'combat',
+      // The tracker is free (2026-12-22): Manual and Full Auto (local rules) for every DM; Foggy Assist uses Foggie credits.
+      label: 'Combat', group: '', navOrder: 2, access: 'all', page: 'combat',
       icon: icon('<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M9.5 6.5L21 18v3h-3L6.5 9.5"/>'),
       scripts: PARTY.concat(COMPENDIUM, COMBAT, ['Campaign/pages/combat.js']),
       styles: ['Dashboard/compendium.css', 'Campaign/combat.css'], // the stat block dialog (rules scoped to .compendium-page); the combat layout
     },
     map: {
-      label: 'Map', group: 'Play', navOrder: 6, access: 'all', navAccess: 'dm', page: 'map',
+      label: 'Map', nav: false, access: 'all', page: 'map',
       icon: icon('<path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16"/><path d="M16 6v16"/>'),
       scripts: BASE.concat(ADVENTURE, ['Campaign/campaign-maps.js', 'Campaign/map-draw.js', 'Campaign/pages/map.js']),
       styles: [],
     },
     content: {
-      label: 'Adventure', group: 'Story', navOrder: 9, access: 'dm', page: 'content',
+      label: 'Adventure', nav: false, access: 'dm', page: 'content',
       icon: icon('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'),
       // (the DM's encounter tools load their own scripts after the page appears: see pages/content.js)
       scripts: PARTY.concat(ADVENTURE, ['Dashboard/adventures/adventure-pdf.js', 'Dashboard/adventures/adventure-reader.js', 'Campaign/pages/content.js']),
@@ -102,13 +111,13 @@
       styles: [],
     },
     bestiary: {
-      label: 'Bestiary', group: 'Play', navOrder: 7, access: 'all', page: 'bestiary',
+      label: 'Bestiary', nav: false, access: 'all', page: 'bestiary',
       icon: icon('<path d="M12 2l2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8z"/>'),
       scripts: BASE.concat(COMPENDIUM, COMBAT, ['Campaign/pages/bestiary.js']),
       styles: ['Dashboard/compendium.css'],
     },
     logbook: {
-      label: 'Logbook', group: 'Story', navOrder: 8, access: 'all', page: 'memories',
+      label: 'Logbook', group: '', navOrder: 4, access: 'all', page: 'memories',
       icon: icon('<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>'),
       scripts: BASE.concat(['fog-payments.js', 'Campaign/book-render.js', 'Campaign/book-editor.js', 'Dashboard/foggy/foggy-service.js', 'Campaign/logbook-editor.js', 'Campaign/logbook-sessions.js', 'Campaign/pages/memories.js']),
       styles: ['Dashboard/campaign-view.css', 'Campaign/book-offer.css'],

@@ -68,6 +68,10 @@
     if (parts[0] === 'grimoire' && parts[1]) {
       return { name: 'homebrew-edit', params: { id: parts[1] } };
     }
+    if (parts[0] === 'join') {
+      // #join/<invite code>: an invite link from a Dungeon Master. Campaigns opens with the join step ready (campaigns.js).
+      return { name: 'campaigns', params: { join: parts[1] || '' } };
+    }
     if (parts[0] === 'campaigns' && parts[1]) {
       return { name: 'campaign-view', params: { id: parts[1] } };
     }

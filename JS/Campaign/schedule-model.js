@@ -303,7 +303,10 @@
   function rhythmSummary(rh) {
     rh = effectiveRhythm(rh);
     if (!rhythmOn(rh)) return 'Off';
-    return EVERY_LABEL[rh.every] + ' · ' + (Number(rh.length) / 60) + ' h · ' + (WHERE_LABEL[rh.where] || WHERE_LABEL.fog);
+    // 'fog' is the database default; while Meeting in the Fog is hidden (FogFeatures.meeting, campaign-routes.js) it isn't named.
+    var where = rh.where || 'fog';
+    var hideFog = where === 'fog' && !(global.FogFeatures && global.FogFeatures.meeting);
+    return EVERY_LABEL[rh.every] + ' · ' + (Number(rh.length) / 60) + ' h' + (hideFog ? '' : ' · ' + (WHERE_LABEL[where] || WHERE_LABEL.fog));
   }
   /** "Plan the next session as soon as one is booked" (rhythm.early; off unless the DM switched it on). */
   function rhythmEarly(rh) { rh = effectiveRhythm(rh); return rhythmOn(rh) && rh.early === true; }

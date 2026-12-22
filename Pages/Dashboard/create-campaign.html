@@ -14,7 +14,7 @@
       <span>Back to Campaigns</span>
     </a>
     <h1 class="page-title">Create campaign</h1>
-    <p class="page-subtitle">A name and a party size are enough to begin. The rest can wait.</p>
+    <p class="page-subtitle">A name is enough to begin. Invite your players right after.</p>
   </header>
 
   <!-- Main Content Area / Form Shell -->
@@ -32,6 +32,9 @@
             <input type="text" id="campaign-name" class="form-control" placeholder="The Ashen Crown" required maxlength="80" autocomplete="off">
           </div>
 
+          <!-- Only the name is needed (2026-12-22): party size and cover wait under "More options". -->
+          <details class="cc-more">
+            <summary>More options <span class="cc-more-hint">party size, cover image</span></summary>
           <!-- How many people the party needs before the campaign can start (the plan sets the maximum) -->
           <div class="form-group cc-party">
             <label for="required-players" class="form-label">
@@ -62,6 +65,8 @@
               </div>
             </div>
           </div>
+
+          </details>
 
           <p class="cc-defaults-note">Everything else starts with sensible defaults, including an empty draft adventure named after the campaign. Change any of it in the campaign's Settings right after.</p>
         </div>

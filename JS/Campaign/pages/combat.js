@@ -1,20 +1,25 @@
 /**
  * Combat: the encounter tracker for the table (initiative, turns, hit points, conditions) with real actions.
  *
- * Layout, kept deliberately small (one list, one card):
+ * Layout, kept deliberately small (one list, one card), phone first:
+ *   Head        the title, one line, and the ways out: the full Bestiary, the Encounter Builder (DM) and the Map page.
  *   Empty       an emblem, "No encounter yet", one line and "Set up an encounter" (players: "No fight right now").
  *   Set up      one column, a numbered checklist, each step with its state in words (Done / Needs attention / Optional):
- *               1 Party (a toggle per character), 2 Monsters (grouped with counts, − / +, search, a custom creature, the
- *               Encounter Builder), 3 How you play (at the table / online, who plays the monsters), 4 Initiative (roll for
- *               everyone missing, or type what the players rolled; who is missing), 5 Map (with a map: place the tokens).
- *               Then a summary line and the one Start (monsters without initiative roll it as the fight starts).
+ *               1 Party (a toggle per character), 2 Monsters (grouped with counts, − / +, the bestiary search always in
+ *               sight with one tap to add, a custom creature, the full Bestiary and the Encounter Builder), 3 Initiative
+ *               (roll for everyone missing, or type what the players rolled; who is missing), 4 Map (with a map: place the
+ *               tokens). "How you play" (at the table / online, who plays the monsters) is folded under them: the defaults
+ *               suit a table. Then a summary line and the one Start (monsters without initiative roll it as it starts).
  *   Map button  the DM whenever the campaign has a map (the one shown to players, else the newest, with "Show to players"),
  *               a player when a map is shown; in setup and during the fight (bar and turn card), never on the result.
- *   The bar     round, whose turn, the adventure and the encounter music, then every control in sight: Undo, Map,
- *               End combat and NEXT TURN (no Previous or Pause since 2026-12-04). Under it, the encounter's settings
- *               (where the party plays, who plays the monsters), changeable during the fight. There is no "More" menu.
- *   The strip   the turn order as names with a life bar, ending in "+ Add creature". DM: a name opens that creature's tools
- *               (hit points, conditions, concentration, initiative, act out of turn, hide, remove).
+ *   The bar     round, whose turn, the adventure and the encounter music, then Undo, Map, End combat and NEXT TURN (no
+ *               Previous or Pause since 2026-12-04). On a phone Undo and Next turn sit in a bar stuck to the bottom of the
+ *               screen, under the thumb.
+ *   The order   one card per creature in initiative order (DM): the initiative, the name, hit points with − / + (type an
+ *               amount, or tap for 1), AC and the condition chips (+ Condition). Everything used less often (temporary hit
+ *               points, concentration, Reaction, Legendary Actions, a monster's death save, initiative, act out of turn,
+ *               hide, remove, stat block) is under that card's "More". The list ends in "+ Add creature". Players see the
+ *               same order, read-only, as one line per creature. The encounter's settings are folded under the order.
  *   The map     a floating panel (a side panel from 1280px) with Combat's map: in setup the DM places the tokens freely; in
  *               the fight the creature whose turn it is moves up to its Speed (the feet left reset every turn; Dash doubles
  *               them). The DM moves any token; a player only their own, on their turn, when the map allows it.
@@ -37,13 +42,13 @@
  * applies or rejects it (players never change the encounter). Foggy only suggests: in Foggy Assist its suggestion is picked
  * in the steps and nothing happens until the DM rolls.
  *
- * Plans (the campaign DM's plan, from FogCampaignData.featureAccess): the tracker itself is free on every plan (party and
- * monsters, initiative, turns and rounds, hit points, conditions, death saves, the players' view) with monster turns played
- * by hand (Manual). Foggy Assist needs the Adventurer plan or higher, Full Auto the Dungeon Master plan. Locked modes stay
- * visible with their plan and a link to the plans; an encounter saved with a mode the plan doesn't include plays manually.
+ * Free core (owner, 2026-12-22): the whole tracker is free for every Dungeon Master, with no plans. Monster turns are played
+ * Manually or by Full Auto (the local rules engine in combat-auto.js: no AI, no credits). Foggy Assist asks Foggy (AI, paid
+ * with Foggie credits) and is offered only when Foggy's own access check says it is available; otherwise it isn't shown,
+ * and an encounter saved with it plays manually.
  *
- * At the table: quick damage / heal / temporary HP on every card, Undo (U) for the last change, N / P for next and previous
- * turn, death saving throws, concentration checks, condition durations, Reactions, Legendary Action uses and recharges.
+ * At the table: quick damage / heal on every card (temporary HP under "More"), Undo (U) for the last change, N for the
+ * next turn, death saving throws, concentration checks, condition durations, Reactions, Legendary Action uses, recharges.
  */
 (function (global) {
   'use strict';
@@ -63,11 +68,7 @@
   var KIND_LABEL = { pc: 'Player character', monster: 'Monster', npc: 'NPC' };
   var HEALTH_LABEL = { unhurt: 'Unhurt', bloodied: 'Bloodied', defeated: 'Defeated' };
   var MODE_NAME = { manual: 'Manual', assist: 'Foggy Assist', auto: 'Full Auto' };
-  // Plan ids in the database → tier. Free = warlord (or none), Adventurer = dungeon-master, Dungeon Master = fogger-of-the-dragons.
-  var PLAN_TIER = { warlord: 0, free: 0, 'dungeon-master': 1, 'fogger-of-the-dragons': 2, guildmaster: 3 };
-  var PLAN_LABEL = { 0: 'Free', 1: 'Adventurer', 2: 'Dungeon Master', 3: 'Guildmaster' };
-  var MODE_NEED = { manual: 0, assist: 1, auto: 2 };
-  var MODE_HINT = { manual: 'You play every monster turn.', assist: 'Foggy suggests each monster\'s action; you roll and apply it.', auto: 'Foggy plays monster turns from their stat blocks; you can stop it at any time.' };
+  var MODE_HINT = { manual: 'You play every monster turn.', assist: 'Foggy (AI) suggests each monster\'s action; you roll and apply it. Uses Foggie credits.', auto: 'The tracker plays monster turns from their stat blocks (no AI); you can stop it at any time.' };
   var DURATIONS = [[0, 'Until removed'], [1, '1 round'], [2, '2 rounds'], [3, '3 rounds'], [10, '10 rounds (1 minute)']];
   var GROUP_LABEL = { action: 'Actions', bonus: 'Bonus actions', reaction: 'Reactions', legendary: 'Legendary actions', spell: 'Spells' };
   var TURN_PARTS = [
@@ -118,12 +119,10 @@
     var conditions = [], monsters = [];
     var pickerQuery = '';
     var loadError = null;
-    var inspectId = null;      // DM: the creature whose tools are open (from its name in the turn order)
     var actorId = null;        // DM: a creature acting out of turn (a Reaction, a Legendary Action); null = whoever's turn it is
     var lastResult = null;     // what the last action did { key, actionId, lines }, shown on the turn card
     var busy = false;          // rolling and applying an action
     var logOpen = false;
-    var addMonOpen = null;     // setup: the "Add monsters" box stays as the DM left it (null: open while there are no monsters)
     var flow = null;           // the attack / manual workflow in progress
     var advice = null;         // Foggy's last answer { loading, reply, action, targetIds, reason, error }
     var requests = [];         // player attack requests (DM: pending ones; players: their own)
@@ -145,18 +144,22 @@
     var summaries = {};        // characters' sheets read once (speed, Extra Attack)
     function advEncounters() { return advCache && advCache.content && advCache.content.encounters ? advCache.content.encounters : []; }
     function hasAdventure() { return !!ctx.campaign.adventureId; }
-    var plan = { loaded: !isDm, tier: 0, ownerPlan: null, error: null }; // the campaign DM's plan (DM view only)
-    var lockInfo = null;       // the locked mode the DM asked about (shows what it needs and the link to the plans)
     var undoStack = [];        // DM: snapshots before each change { enc, label }
+    var moreOpen = {};         // DM: the creature cards whose "More" is open (kept across redraws)
+    var setupOptsOpen = false; // DM: "How you play" in the setup (folded: the defaults suit a table)
+    var fightOptsOpen = false; // DM: the encounter's settings during the fight (folded)
     var diceOpen = false;
     try { diceOpen = global.localStorage.getItem('fog_combat_dice_open') === '1'; } catch (e) { /* preference only */ }
-    function modeAllowed(m) { return plan.tier >= (MODE_NEED[m] || 0); }
-    /** The mode that actually runs: a mode the DM's plan doesn't include plays as Manual. */
-    function effectiveMode() { var m = enc && enc.autoMode || 'manual'; return MODE_NEED[m] != null && modeAllowed(m) ? m : 'manual'; }
+    /** Who can play the monsters: Manual and Full Auto (no AI) for everyone; Foggy Assist only while Foggy is available. */
+    function modeAllowed(m) { return m === 'manual' || m === 'auto' || (m === 'assist' && foggyOk); }
+    function modeList() { return ['manual', 'auto'].concat(foggyOk ? ['assist'] : []); }
+    /** The mode that actually runs: Foggy Assist without Foggy plays as Manual. */
+    function effectiveMode() { var m = enc && enc.autoMode || 'manual'; return MODE_NAME[m] && modeAllowed(m) ? m : 'manual'; }
     var checklist = { turn: null, done: {} };
 
     host.innerHTML = '<div class="cw-page cw-combat"><header class="cw-page-head"><div><h2 class="cw-page-title">Combat</h2>' +
-      '<p class="cw-page-sub">' + (isDm ? 'Each turn: choose an action, choose a target, roll. The tracker does the math and keeps the log.' : 'On your turn: choose an action, choose a target, roll, and send it to the Dungeon Master.') + '</p></div>' +
+      '<p class="cw-page-sub">' + (isDm ? 'Add the monsters, roll initiative, start. Then track hit points and conditions, one turn at a time.' : 'Follow the turn order. On your turn, choose an action and a target, roll, and send it to the Dungeon Master.') + '</p>' +
+      '<nav class="cf-links" aria-label="Combat tools"><a href="#bestiary">Bestiary</a>' + (isDm ? '<a href="#encounterBuilder">Encounter Builder</a>' : '') + '<a href="#map">Map</a></nav></div>' +
       '<p class="cw-live" id="cb-save" aria-live="polite"></p></header>' +
       '<div class="cf-layout"><div id="cb-body"></div><div id="cb-map"></div></div>' +
       '<details class="cw-card cw-dice-card"' + (diceOpen ? ' open' : '') + '><summary><span class="cw-card-title">🎲 Dice</span> <span class="cw-muted cw-dice-sum" id="cb-dice-last">roll for anything at the table (rolls are private to you)</span></summary><div id="cb-dice"></div></details></div>';
@@ -487,7 +490,7 @@
     }
     /** Ends the fight: 'victory' | 'defeat' (by itself) or 'ended' (the DM's End combat), and opens the result. */
     function finishFight(outcome, auto) {
-      flow = null; advice = null; actorId = null; inspectId = null; addOpen = false; autoPassed = null;
+      flow = null; advice = null; actorId = null; addOpen = false; autoPassed = null;
       if (autoRun) autoRun.stop = true;
       mutate(function () {
         var xp = M().experience(enc, statOf);
@@ -668,22 +671,83 @@
       var pct = Math.max(0, Math.min(100, Math.round((c.hp / c.hpMax) * 100)));
       return '<span class="cf-life" aria-hidden="true"><i class="' + (pct <= 25 ? 'is-crit' : pct <= 50 ? 'is-low' : '') + '" style="width:' + pct + '%"></i></span>';
     }
-    /** The turn order: one strip of names in order (no numbers). DM: a name opens that creature's tools. */
-    function strip(list, curId, nextId, opts) {
+    /** The small word after a name in the order: Now / Next, then what the DM needs to know at a glance. */
+    function orderTags(c, curId, nextId, dead) {
+      var t = [];
+      if (c.id === curId) t.push('<span class="cf-tag-now">Now</span>');
+      else if (c.id === nextId) t.push('<span class="cf-tag-next">Next</span>');
+      if (dead) t.push('<span class="cf-tag-q">' + (c.kind === 'pc' && c.dead ? 'Dead' : 'Defeated') + '</span>');
+      else if (isDm && M().bloodied(c)) t.push('<span class="cf-tag-q">Bloodied</span>');
+      if (c.hidden) t.push('<span class="cf-tag-q">Hidden from players</span>');
+      if (isDm && c.concentration && !dead) t.push('<span class="cf-tag-q" title="Concentrating: damage asks for a Constitution save">◎ ' + esc(c.concentration) + '</span>');
+      return t.join('');
+    }
+    /**
+     * DM: the turn order as one card per creature. In sight: initiative, name, hit points with − / +, AC, conditions.
+     * The rest (temporary HP, concentration, Reaction, Legendary Actions, a monster's death save, initiative, act out of
+     * turn, hide, remove, stat block) is under the card's "More".
+     */
+    function roster(list, curId, nextId, opts) {
       if (!list.length) return '';
-      return '<nav class="cf-strip" aria-label="Turn order"><ol>' + list.map(function (c) {
-        var dead = opts.defeated(c);
-        var exact = opts.exact(c);
+      return '<section class="cf-roster" aria-label="Turn order"><h3 class="cw-visually-hidden">Turn order</h3><ol>' + list.map(function (c) { return rosterCard(c, curId, nextId); }).join('') +
+        (opts.add ? '<li class="cf-roster-add"><button type="button" class="btn btn-secondary btn-sm cf-ibtn" data-cb="add-open" aria-expanded="' + addOpen + '" aria-controls="cf-addmid">' + ICON_PLUS + 'Add creature</button></li>' : '') + '</ol></section>';
+    }
+    function rosterCard(c, curId, nextId) {
+      var ro = archived;
+      var dead = M().isDefeated(c);
+      var open = !!moreOpen[c.id];
+      var free = conditions.filter(function (n) { return c.conditions.indexOf(n) < 0; });
+      var missing = c.initiative == null;
+      var cls = 'cf-card' + (c.id === curId ? ' is-now' : '') + (c.id === nextId ? ' is-next' : '') + (dead ? ' is-out' : '') + (c.hidden ? ' is-hidden' : '') + (c.kind === 'pc' ? ' is-pc' : ' is-foe') + (open ? ' is-open' : '');
+      var ini = missing && !ro
+        ? '<label class="cw-visually-hidden" for="ini-' + esc(c.id) + '">Initiative for ' + esc(c.name) + '</label><input id="ini-' + esc(c.id) + '" class="cw-num cf-ini is-missing" type="number" inputmode="numeric" data-cb="init" data-id="' + esc(c.id) + '" placeholder="—" title="Type the initiative to put ' + esc(c.name) + ' in the order">'
+        : '<span class="cf-ini-n" title="Initiative">' + (missing ? '—' : c.initiative) + '</span>';
+      var hp = c.hpMax ? '<span class="cf-hp" title="Hit points"><strong>' + c.hp + '</strong><span>/ ' + c.hpMax + '</span>' + (c.tempHp ? ' <span class="cw-temp">+' + c.tempHp + ' temp</span>' : '') + '</span>' + lifeBar(c) : '';
+      var ctl = ro || c.dead ? '' : '<span class="cf-hpctl" role="group" aria-label="Hit points for ' + esc(c.name) + '">' +
+        '<button type="button" class="cf-hpbtn is-dmg" data-cb="qdmg" data-id="' + esc(c.id) + '" title="Damage: the amount typed, or 1" aria-label="Damage ' + esc(c.name) + '">−</button>' +
+        '<label class="cw-visually-hidden" for="qhp-' + esc(c.id) + '">Amount for ' + esc(c.name) + '</label>' +
+        '<input id="qhp-' + esc(c.id) + '" class="cw-num cf-hpamt" type="number" min="1" inputmode="numeric" placeholder="1" data-qhp="' + esc(c.id) + '" title="Type an amount, then − to damage or + to heal. Enter = damage, Shift+Enter = heal.">' +
+        '<button type="button" class="cf-hpbtn is-heal" data-cb="qheal" data-id="' + esc(c.id) + '" title="Heal: the amount typed, or 1 (up to the maximum)" aria-label="Heal ' + esc(c.name) + '">+</button></span>';
+      var conds = deathPips(c, !ro) + conditionChips(c, !ro) +
+        (free.length && !ro && !c.dead ? '<select class="cw-select cf-condadd" data-cb="addcond" data-id="' + esc(c.id) + '" aria-label="Add a condition to ' + esc(c.name) + '"><option value="">+ Condition</option>' + free.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' : '');
+      return '<li class="' + cls + '" id="cf-c-' + esc(c.id) + '"' + (c.id === curId ? ' aria-current="true"' : '') + '>' +
+        '<div class="cf-card-ini">' + ini + '</div>' +
+        '<div class="cf-card-who"><span class="cf-card-name">' + esc(c.name) + '</span><span class="cf-card-tags">' + orderTags(c, curId, nextId, dead) + '</span></div>' +
+        '<div class="cf-card-ac">' + acBadge(c.ac) + '</div>' +
+        '<div class="cf-card-hp">' + hp + ctl + '</div>' +
+        '<div class="cf-card-conds">' + conds + '<button type="button" class="cf-morebtn" data-cb="more" data-id="' + esc(c.id) + '" aria-expanded="' + open + '" aria-controls="cf-more-' + esc(c.id) + '">More<span class="cw-visually-hidden"> for ' + esc(c.name) + '</span></button></div>' +
+        (open ? cardMore(c) : '') + '</li>';
+    }
+    /** A card's "More": what is needed now and then, not every turn. */
+    function cardMore(c) {
+      var ro = archived;
+      var entry = monsterEntry(c);
+      var active = enc.status === 'active';
+      var defeated = M().isDefeated(c);
+      var links = (entry ? '<button type="button" class="cv-link-btn" data-cb="statblock" data-id="' + esc(c.id) + '">Stat block</button>' : '') +
+        (c.kind === 'pc' && c.userId ? '<a href="#characters/' + esc(c.userId) + '">Character sheet</a>' : '');
+      return '<div class="cf-more-body" id="cf-more-' + esc(c.id) + '">' +
+        '<p class="cf-kind">' + KIND_LABEL[c.kind] + (entry && entry.cr ? ' · CR ' + esc(entry.cr) : '') + (links ? ' · ' + links : '') + '</p>' +
+        (ro || c.dead ? '' : '<div class="cf-more-row"><label class="cf-field is-inline"><span>Temporary HP</span><input id="qtemp-' + esc(c.id) + '" class="cw-num" type="number" min="0" inputmode="numeric" data-qtemp="' + esc(c.id) + '" value="' + (c.tempHp || '') + '" placeholder="0"></label>' +
+          '<button type="button" class="cw-mini-btn is-temp" data-cb="qtemp" data-id="' + esc(c.id) + '" title="Set Temporary Hit Points (they don\'t stack: the new amount replaces the old one)">Set</button></div>') +
+        statusTags(c, active && !ro && !defeated) + (enc.turnId === c.id ? '' : deathBox(c)) + (ro ? '' : concentrationForm(c)) +
+        (ro ? '' : '<div class="cf-more-row cf-more-tools"><label class="cf-field is-inline"><span>Initiative</span><input id="inim-' + esc(c.id) + '" class="cw-num" type="number" inputmode="numeric" data-cb="init" data-id="' + esc(c.id) + '" value="' + (c.initiative == null ? '' : c.initiative) + '" placeholder="—"></label>' +
+          (active && !defeated && enc.turnId !== c.id && !playerRuns(c) ? '<button type="button" class="btn btn-secondary btn-sm" data-cb="act-as" data-id="' + esc(c.id) + '" title="Use a Reaction or a Legendary Action now">Act now</button>' : '') +
+          '<button type="button" class="cw-mini-btn" data-cb="hide" data-id="' + esc(c.id) + '">' + (c.hidden ? 'Reveal to players' : 'Hide from players') + '</button>' +
+          '<button type="button" class="cw-mini-btn is-dmg" data-cb="remove" data-id="' + esc(c.id) + '">Remove from combat</button></div>') + '</div>';
+    }
+    /** Players: the turn order, read-only, one line per creature (monsters show only how hurt they look). */
+    function playerOrder(list, curId, nextId) {
+      if (!list.length) return '';
+      return '<section class="cf-order" aria-label="Turn order"><h3 class="cw-visually-hidden">Turn order</h3><ol>' + list.map(function (c) {
         var me = c.userId && c.userId === ctx.me.id;
-        var tip = c.name + (c.id === curId ? ' (acting now)' : c.id === nextId ? ' (next)' : '') + (exact && c.hpMax ? ': ' + c.hp + ' of ' + c.hpMax + ' HP' : c.health ? ': ' + (HEALTH_LABEL[c.health] || '') : '') + (dead ? ', out of the fight' : '') + (c.hidden ? ', hidden from players' : '');
-        var cls = 'cf-chip' + (c.id === curId ? ' is-now' : '') + (c.id === nextId ? ' is-next' : '') + (dead ? ' is-out' : '') + (c.hidden ? ' is-hidden' : '') + (me ? ' is-mine' : '') + (c.kind === 'pc' ? ' is-pc' : ' is-foe') + (inspectId === c.id ? ' is-open' : '');
-        var inner = '<span class="cf-chip-name">' + esc(c.name) + (me ? ' (you)' : '') + '</span>' +
-          (exact ? lifeBar(c) : '<span class="cf-chip-sub">' + esc(HEALTH_LABEL[c.health] || '') + '</span>') +
-          (c.conditions && c.conditions.length ? '<span class="cf-chip-dot" aria-hidden="true" title="' + esc(c.conditions.join(', ')) + '"></span>' : '');
-        return '<li class="' + cls + '"' + (c.id === curId ? ' aria-current="true"' : '') + '>' + (opts.click
-          ? '<button type="button" data-cb="inspect" data-id="' + esc(c.id) + '" aria-pressed="' + (inspectId === c.id) + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + inner + '</button>'
-          : '<span class="cf-chip-in" title="' + esc(tip) + '">' + inner + '</span>') + '</li>';
-      }).join('') + (opts.add ? '<li class="cf-chip is-add"><button type="button" data-cb="add-open" aria-expanded="' + addOpen + '" aria-controls="cf-addmid">' + ICON_PLUS + 'Add creature</button></li>' : '') + '</ol></nav>';
+        var dead = !!c.defeated;
+        var cls = 'cf-orow' + (c.id === curId ? ' is-now' : '') + (c.id === nextId ? ' is-next' : '') + (dead ? ' is-out' : '') + (me ? ' is-mine' : '') + (c.kind === 'pc' ? ' is-pc' : ' is-foe');
+        var vit = c.kind === 'pc' && c.hpMax ? '<span class="cf-orow-hp"><strong>' + c.hp + '</strong>/' + c.hpMax + ' HP</span>' : '<span class="cf-orow-hp">' + esc(HEALTH_LABEL[c.health] || '') + '</span>';
+        return '<li class="' + cls + '"' + (c.id === curId ? ' aria-current="true"' : '') + '><span class="cf-ini-n">' + (c.initiative == null ? '—' : c.initiative) + '</span>' +
+          '<span class="cf-orow-name">' + esc(c.name) + (me ? ' (you)' : '') + (c.id === curId ? ' <span class="cf-tag-now">Now</span>' : c.id === nextId ? ' <span class="cf-tag-next">Next</span>' : '') + '</span>' + vit +
+          (c.conditions && c.conditions.length ? '<span class="cf-orow-conds">' + conditionChips(c, false) + '</span>' : '') + '</li>';
+      }).join('') + '</ol></section>';
     }
 
     /** The combat log, folded: the newest line shows; open it for everything, grouped by round. */
@@ -799,7 +863,7 @@
       }).join('') + '</ul></details>' : '';
       var empty = !playable.length ? '<p class="cf-hint">' + (c.kind === 'pc' ? 'No attacks found on this character sheet.' : c.ref ? 'No attacks in this stat block.' : 'A custom creature has no stat block.') + ' Use "Something else".</p>' : '';
       var tools = canAct ? '<div class="cf-act-tools"><button type="button" class="cv-link-btn" data-cb="manual" data-id="' + esc(c.id) + '">Something else (a spell, a move, a custom effect)…</button>' +
-        (foggyOk && isDm ? '<button type="button" class="cv-link-btn" data-cb="ask-foggy" data-id="' + esc(c.id) + '">Ask Foggy what it would do</button>' : '') + '</div>' : '';
+        (foggyOk && isDm ? '<button type="button" class="cv-link-btn" data-cb="ask-foggy" data-id="' + esc(c.id) + '" title="Foggy is the AI helper: each question uses Foggie credits">Ask Foggy what it would do (uses Foggie credits)</button>' : '') + '</div>' : '';
       return (btns ? '<div class="cf-acts">' + btns + '</div>' : '') + empty + others + tools;
     }
     function resolveBlock(c, f) {
@@ -1164,32 +1228,6 @@
     }
 
     // ---- DM view ------------------------------------------------------------------------------------------------
-    /** One creature's tools (opened from its name): hit points, conditions, concentration, initiative, hide, remove. */
-    function creaturePanel(c) {
-      var entry = monsterEntry(c);
-      var ro = archived;
-      var defeated = M().isDefeated(c);
-      var active = enc.status === 'active';
-      var free = conditions.filter(function (n) { return c.conditions.indexOf(n) < 0; });
-      return '<section class="cf-inspect" id="cf-inspect" aria-label="' + esc(c.name) + '">' +
-        '<header class="cf-inspect-head"><div><span class="cf-eyebrow">' + KIND_LABEL[c.kind] + (c.hidden ? ' · hidden from players' : '') + (defeated ? ' · ' + (c.kind === 'pc' ? 'dead' : 'defeated') : M().bloodied(c) ? ' · bloodied' : '') + '</span>' +
-        '<h3 class="cf-name">' + esc(c.name) + '</h3><span class="cf-kind">' + (entry ? 'CR ' + esc(entry.cr) + ' · <button type="button" class="cv-link-btn" data-cb="statblock" data-id="' + esc(c.id) + '">Stat block</button>' : '') +
-        (c.kind === 'pc' && c.userId ? '<a href="#characters/' + esc(c.userId) + '">Character sheet</a>' : '') + '</span></div>' +
-        '<button type="button" class="cf-x" data-cb="inspect-close" aria-label="Close ' + esc(c.name) + '\'s tools">×</button></header>' +
-        '<div class="cf-inspect-body"><div class="cf-vitals">' + vitalsCompact(c) + '</div>' +
-        (ro || c.dead ? '' : '<div class="cw-hpquick cf-hpquick" role="group" aria-label="Hit points for ' + esc(c.name) + '"><label class="cw-visually-hidden" for="qhp-' + esc(c.id) + '">Amount for ' + esc(c.name) + '</label>' +
-          '<input id="qhp-' + esc(c.id) + '" class="cw-num" type="number" min="1" inputmode="numeric" placeholder="HP" data-qhp="' + esc(c.id) + '" title="Type an amount. Enter = damage, Shift+Enter = heal.">' +
-          '<button type="button" class="cw-mini-btn is-dmg" data-cb="qdmg" data-id="' + esc(c.id) + '" title="Damage (temporary HP first)">Damage</button>' +
-          '<button type="button" class="cw-mini-btn is-heal" data-cb="qheal" data-id="' + esc(c.id) + '" title="Heal (up to the maximum)">Heal</button>' +
-          '<button type="button" class="cw-mini-btn is-temp" data-cb="qtemp" data-id="' + esc(c.id) + '" title="Set Temporary Hit Points (they don\'t stack: the new amount replaces the old one)">Temp HP</button></div>') +
-        '<div class="cw-row-conds">' + conditionChips(c, !ro) +
-        (free.length && !ro ? '<select class="cw-select cw-cond-add" data-cb="addcond" data-id="' + esc(c.id) + '" aria-label="Add a condition to ' + esc(c.name) + '"><option value="">+ Condition…</option>' + free.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
-        statusTags(c, active && !ro && !defeated) + (enc.turnId === c.id ? '' : deathBox(c)) + (ro ? '' : concentrationForm(c)) + '</div>' +
-        (ro ? '' : '<div class="cf-inspect-tools"><label class="cf-field is-inline"><span>Initiative</span><input id="ini-' + esc(c.id) + '" class="cw-num" type="number" inputmode="numeric" data-cb="init" data-id="' + esc(c.id) + '" value="' + (c.initiative == null ? '' : c.initiative) + '" placeholder="—"></label>' +
-          (active && !defeated && enc.turnId !== c.id && !playerRuns(c) ? '<button type="button" class="btn btn-secondary btn-sm" data-cb="act-as" data-id="' + esc(c.id) + '" title="Use a Reaction or a Legendary Action now">Act now</button>' : '') +
-          '<button type="button" class="cw-mini-btn" data-cb="hide" data-id="' + esc(c.id) + '">' + (c.hidden ? 'Reveal to players' : 'Hide from players') + '</button>' +
-          '<button type="button" class="cw-mini-btn is-dmg" data-cb="remove" data-id="' + esc(c.id) + '">Remove from combat</button></div>') + '</section>';
-    }
     function pickerResults() {
       var q = pickerQuery.trim().toLowerCase();
       if (!q) return '<p class="cf-hint">Type a name to search ' + monsters.length + ' monsters (official rules and your homebrew).</p>';
@@ -1210,32 +1248,21 @@
       return '<details class="cf-more"><summary>A custom creature</summary><form class="cw-custom" data-cb-form="custom"><input class="form-control" name="name" placeholder="Name" maxlength="80" required aria-label="Custom combatant name"><input class="cw-num" name="hp" type="number" min="1" placeholder="HP" aria-label="Hit points"><input class="cw-num" name="ac" type="number" min="0" placeholder="AC" aria-label="Armor Class"><input class="cw-num" name="mod" type="number" placeholder="Init ±" aria-label="Initiative modifier">' +
         '<select class="cw-select" name="kind" aria-label="Kind"><option value="monster">Monster</option><option value="npc">NPC</option></select><button type="submit" class="btn btn-secondary btn-sm">Add</button></form></details>';
     }
-    var MODE_SUB = { manual: 'You play them', assist: 'Foggy suggests, you confirm', auto: 'Foggy plays them' };
+    var MODE_SUB = { manual: 'You play them', assist: 'Foggy (AI) suggests, you confirm', auto: 'The tracker plays them' };
+    /** Who plays the monsters: Manual, Full Auto (rules engine, no AI), and Foggy Assist only while Foggy is available. */
     function modeSeg(compact) {
       var mode = effectiveMode();
-      return '<div class="cw-turnmodes cf-modes' + (compact ? ' is-compact' : '') + '" role="group" aria-label="Who plays the monsters\' turns">' + ['manual', 'assist', 'auto'].map(function (k) {
-        var locked = plan.loaded && !modeAllowed(k);
+      return '<div class="cw-turnmodes cf-modes' + (compact ? ' is-compact' : '') + '" role="group" aria-label="Who plays the monsters\' turns">' + modeList().map(function (k) {
         var on = mode === k;
-        return '<button type="button" class="cw-modebtn cf-mode' + (on ? ' is-on' : '') + (locked ? ' is-locked' : '') + '" data-cb="mode" data-mode="' + k + '" aria-pressed="' + on + '"' + (archived || !plan.loaded ? ' disabled' : '') +
-          ' title="' + esc(MODE_HINT[k] + (locked ? ' Comes with the ' + PLAN_LABEL[MODE_NEED[k]] + ' plan.' : '')) + '"><span class="cf-mode-name">' + MODE_NAME[k] +
-          (MODE_NEED[k] ? '<span class="cw-plan-tag' + (locked ? ' is-locked' : '') + '">' + (locked ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' : '') + PLAN_LABEL[MODE_NEED[k]] + '</span>' : '') + '</span>' +
+        return '<button type="button" class="cw-modebtn cf-mode' + (on ? ' is-on' : '') + '" data-cb="mode" data-mode="' + k + '" aria-pressed="' + on + '"' + (archived ? ' disabled' : '') +
+          ' title="' + esc(MODE_HINT[k]) + '"><span class="cf-mode-name">' + MODE_NAME[k] + (k === 'assist' ? '<span class="cf-credit-tag">Foggie credits</span>' : '') + '</span>' +
           (compact ? '' : '<span class="cf-mode-sub">' + MODE_SUB[k] + '</span>') + '</button>';
       }).join('') + '</div>';
     }
-    function lockNoteHtml() {
+    /** An encounter saved with Foggy Assist while Foggy isn't available plays manually: said once, quietly. */
+    function modeNote() {
       var chosen = enc.autoMode || 'manual';
-      var mode = effectiveMode();
-      var out = '';
-      if (lockInfo && !modeAllowed(lockInfo)) {
-        out = '<div class="cw-locknote" role="status"><p><strong>' + MODE_NAME[lockInfo] + '</strong> comes with the <strong>' + PLAN_LABEL[MODE_NEED[lockInfo]] + '</strong> plan' + (lockInfo === 'assist' ? ' or higher' : '') + '. ' + esc(MODE_HINT[lockInfo]) +
-          ' This campaign\'s Dungeon Master is on the ' + PLAN_LABEL[plan.tier] + ' plan; the tracker, turns, hit points, conditions and death saves stay free.</p>' +
-          '<p class="cw-actions"><a class="btn btn-primary btn-sm" href="' + esc(ctx.dashboardUrl('#upgrade')) + '">See the plans</a><button type="button" class="cv-link-btn" data-cb="lock-close">Not now</button></p></div>';
-      } else if (chosen !== mode && plan.loaded) {
-        out = '<p class="cw-locknote is-quiet">This encounter was set to <strong>' + MODE_NAME[chosen] + '</strong>, which needs the ' + PLAN_LABEL[MODE_NEED[chosen]] + ' plan, so monster turns are played manually. <a href="' + esc(ctx.dashboardUrl('#upgrade')) + '">See the plans</a></p>';
-      }
-      if (plan.error) out += '<p class="cw-locknote is-quiet">The Dungeon Master\'s plan couldn\'t be checked (' + esc(plan.error) + '), so only Manual is available. <button type="button" class="cv-link-btn" data-cb="plan-retry">Try again</button></p>';
-      if (mode === 'assist' && !foggyOk) out += '<p class="cw-locknote is-quiet">Foggy isn\'t available right now, so no suggestions appear; you can still play every turn yourself.</p>';
-      return out;
+      return chosen !== effectiveMode() ? '<p class="cf-hint cf-modenote">This encounter was set to <strong>' + esc(MODE_NAME[chosen] || chosen) + '</strong>, but Foggy isn\'t available right now, so monster turns are played manually.</p>' : '';
     }
     function setupRow(c) {
       var miss = c.initiative == null;
@@ -1303,23 +1330,23 @@
           (ro ? '' : '<span class="cf-group-tools"><button type="button" class="cw-mini-btn" data-cb="group-less" data-id="' + esc(last.id) + '" aria-label="One ' + esc(g.name) + ' less">−</button>' +
             (g.ref && monsters.some(function (m) { return m.key === g.ref; }) ? '<button type="button" class="cw-mini-btn" data-cb="group-more" data-key="' + esc(g.ref) + '" aria-label="One more ' + esc(g.name) + '">+</button>' : '') + '</span>') + '</li>';
       }).join('') + '</ul>' : '<p class="cf-hint">No monsters yet. Search below, or build a balanced encounter first.</p>';
+      // The bestiary search stays in sight: type a name, tap Add (the number defaults to one).
       if (!ro) {
-        mons += '<details class="cf-more cf-addmon"' + ((addMonOpen == null ? !groups.length : addMonOpen) ? ' open' : '') + '><summary>Add monsters</summary>' +
-          '<label class="cw-field"><span class="cw-visually-hidden">Search monsters</span><input class="form-control" type="search" id="cb-search" value="' + esc(pickerQuery) + '" placeholder="Search monsters…" autocomplete="off"></label>' +
-          '<div id="cb-picker">' + pickerResults() + '</div>' + customForm() + '</details>' +
-          '<p class="cf-hint">Want it balanced for the party? <a href="#encounterBuilder">Open the Encounter Builder</a>, then send it to Combat.</p>';
+        mons += '<div class="cf-addmon"><label class="cw-field"><span class="cf-subhead">Add monsters</span><input class="form-control cf-search" type="search" id="cb-search" value="' + esc(pickerQuery) + '" placeholder="Search ' + monsters.length + ' monsters: goblin, wolf, dragon…" autocomplete="off"></label>' +
+          '<div id="cb-picker">' + pickerResults() + '</div>' + customForm() +
+          '<p class="cf-hint"><a href="#bestiary">Browse the full Bestiary</a> (its "Add to encounter" sends a monster here) · <a href="#encounterBuilder">Encounter Builder</a> to balance the fight for the party.</p></div>';
       }
       var foeText = groups.length ? plural(foes.length - npcs, 'monster') + (npcs ? ' and ' + plural(npcs, 'NPC') : '') : 'none yet';
       var s2 = setupStep(2, 'Monsters', foes.length ? 'done' : 'todo', foeText, mons);
 
-      // 3. How you play: where the party is, who plays the monsters
+      // How you play (folded under the steps: the defaults suit a table): where the party is, who plays the monsters
       var pm = playMode();
-      var how = '<div class="cf-howrow"><span class="cf-howl">The party plays</span>' + playSeg() + '</div>' +
+      var how = '<details class="cf-opts" data-opts="setup"' + (setupOptsOpen ? ' open' : '') + '><summary><span class="cf-opts-t">How you play</span><span class="cf-opts-v">' + PLAY_NAME[pm] + ' · monsters: ' + MODE_NAME[effectiveMode()] + '</span></summary>' +
+        '<div class="cf-opts-body"><div class="cf-howrow"><span class="cf-howl">The party plays</span>' + playSeg() + '</div>' +
         '<p class="cf-hint">At the table you type the real dice and the players\' screens follow; online, players act from their own screens and you approve what they send.' + (!enc.playMode && inCall() ? ' Online is chosen because a Meeting in the Fog call is connected.' : '') + '</p>' +
-        '<div class="cf-howrow"><span class="cf-howl">The monsters are played by</span>' + modeSeg() + '</div>' + lockNoteHtml();
-      var s3 = setupStep(3, 'How you play', 'done', PLAY_NAME[pm] + ' · ' + MODE_NAME[effectiveMode()], how);
+        '<div class="cf-howrow"><span class="cf-howl">The monsters are played by</span>' + modeSeg() + '</div>' + modeNote() + '</div></details>';
 
-      // 4. Initiative: roll for everyone or type what the players rolled; who is missing
+      // 3. Initiative: roll for everyone or type what the players rolled; who is missing
       var ini = list.length ? '<ol class="cf-srows">' + list.map(setupRow).join('') + '</ol>' : '<p class="cf-hint">Add the party and the monsters first.</p>';
       if (list.length && !ro) {
         ini = '<div class="cf-initools"><button type="button" class="btn btn-secondary btn-sm" data-cb="rollmissing"' + (missing.length ? '' : ' disabled') + '>' + (missing.length ? 'Roll for everyone missing (' + missing.length + ')' : 'Everyone has rolled') + '</button>' +
@@ -1328,15 +1355,15 @@
       if (missPc.length) ini += '<p class="cf-miss-line"><strong>Missing:</strong> ' + esc(nameList(missPc)) + '.' + (missFoe.length ? ' The monsters roll theirs when you start.' : '') + '</p>';
       var iniState = !list.length ? 'todo' : missPc.length ? 'todo' : 'done';
       var iniText = !list.length ? 'nobody yet' : missPc.length ? plural(missPc.length, 'character') + ' missing' : missFoe.length ? 'the monsters roll when you start' : 'everyone has rolled';
-      var s4 = setupStep(4, 'Initiative', iniState, iniText, ini);
+      var s3 = setupStep(3, 'Initiative', iniState, iniText, ini);
 
-      // 5. Map (only when the campaign has one): open it to place the tokens
-      var s5 = '';
+      // 4. Map (only when the campaign has one): open it to place the tokens
+      var s4 = '';
       var cm = combatMap();
       if (cm) {
         var noTok = tokenless(cm);
         var shown = maps.shownId === cm.id;
-        s5 = setupStep(5, 'Map', noTok.length && list.length ? 'optional' : 'done', noTok.length && list.length ? plural(noTok.length, 'creature') + ' without a token' : 'tokens placed, ' + (shown ? 'shown to players' : 'not shown to players yet'),
+        s4 = setupStep(4, 'Map', noTok.length && list.length ? 'optional' : 'done', noTok.length && list.length ? plural(noTok.length, 'creature') + ' without a token' : 'tokens placed, ' + (shown ? 'shown to players' : 'not shown to players yet'),
           '<p class="cf-hint">"' + esc(cm.title) + '" ' + (shown ? 'is shown to players.' : 'isn\'t shown to players yet.') + ' Open it to place the tokens before you start.</p>' +
           '<div class="cf-initools">' + mapBtn() + (noTok.length && list.length && !ro ? '<button type="button" class="btn btn-secondary btn-sm" data-cb="map-sync">Add tokens (' + noTok.length + ')</button>' : '') + '</div>');
       }
@@ -1348,8 +1375,8 @@
       var why = !canStart ? 'Add at least two creatures to start.' : missPc.length ? esc(nameList(missPc)) + (missPc.length === 1 ? ' has' : ' have') + ' no initiative yet: Start offers to roll it.' : missFoe.length ? 'The monsters roll their initiative as the fight starts.' : '';
       return '<section class="cf-setup" aria-label="Set up the encounter">' +
         '<header class="cf-setup-head"><span class="cf-eyebrow">Set up</span><h3 class="cf-setup-title">' + esc(enc.name) + '</h3>' +
-        '<p class="cf-hint">Check each step, then start. Every turn is then three steps: action, target, roll.</p></header>' +
-        '<ol class="cf-checklist">' + s1 + s2 + s3 + s4 + s5 + '</ol>' +
+        '<p class="cf-hint">Pick who fights, roll initiative, start.</p></header>' +
+        '<ol class="cf-checklist">' + s1 + s2 + s3 + s4 + '</ol>' + how +
         (ro ? '' : '<footer class="cf-setup-go"><p class="cf-setup-sum" id="cf-setup-sum">' + sum + '</p>' +
           '<div class="cf-setup-start"><button type="button" class="btn btn-primary cf-start" data-cb="start"' + (canStart ? '' : ' disabled') + ' aria-describedby="cf-setup-why">Start combat</button>' +
           '<span class="cf-hint" id="cf-setup-why">' + why + '</span></div>' +
@@ -1390,11 +1417,24 @@
         '<strong class="cf-now-name">' + (cur ? esc(cur.name) : 'Nobody left in the order') + '</strong>' + (up && cur && up.id !== cur.id ? '<span class="cf-next">then ' + esc(up.name) + '</span>' : '') + barMeta() + '</div>' +
         tools + '</section>';
     }
-    /** The encounter's settings, in sight during the fight: where the party plays and who plays the monsters. */
+    /** The encounter's settings during the fight, folded (rarely changed): where the party plays, who plays the monsters. */
     function settingsRow() {
       if (archived) return '';
-      return '<section class="cf-settings" aria-label="Encounter settings"><div class="cf-setting"><span class="cf-setting-l" id="cf-set-party">Party</span>' + playSeg() + '</div>' +
-        '<div class="cf-setting"><span class="cf-setting-l">Monsters</span>' + modeSeg(true) + '</div></section>';
+      return '<details class="cf-opts cf-settings" data-opts="fight"' + (fightOptsOpen ? ' open' : '') + '><summary><span class="cf-opts-t">Encounter settings</span><span class="cf-opts-v">Party: ' + PLAY_NAME[playMode()] + ' · monsters: ' + MODE_NAME[effectiveMode()] + '</span></summary>' +
+        '<div class="cf-opts-body"><div class="cf-setting"><span class="cf-setting-l" id="cf-set-party">Party</span>' + playSeg() + '</div>' +
+        '<div class="cf-setting"><span class="cf-setting-l">Monsters</span>' + modeSeg(true) + '</div>' + modeNote() + '</div></details>';
+    }
+    /** Phones: Undo, whose turn (a tap jumps to the turn card) and Next turn, stuck to the bottom of the screen. */
+    function dock() {
+      if (archived || enc.status !== 'active') return '';
+      var cur = M().currentCombatant(enc);
+      var u = undoStack[undoStack.length - 1];
+      return '<div class="cf-dock" role="group" aria-label="Turn controls">' +
+        '<button type="button" class="btn btn-secondary cf-ibtn cf-dock-undo" data-cb="undo"' + (u ? ' title="Undo: ' + esc(u.label.slice(0, 120)) + '"' : ' disabled') + '>' + ICON_UNDO + '<span>Undo</span></button>' +
+        '<button type="button" class="cf-dock-now" data-cb="goto-turn" title="Show the turn card"><span class="cf-dock-r">Round ' + enc.round + '</span><strong>' + (cur ? esc(cur.name) : '—') + '</strong></button>' +
+        (enc.paused ? '<button type="button" class="btn btn-secondary cf-dock-next" data-cb="resume">Resume</button>'
+          : cur && playerRuns(cur) ? '<button type="button" class="btn btn-secondary cf-dock-next" data-cb="skip" aria-haspopup="dialog">Skip turn</button>'
+          : '<button type="button" class="btn btn-primary cf-dock-next" data-cb="next">Next turn →</button>') + '</div>';
     }
     function dmView() {
       if (!enc) {
@@ -1419,17 +1459,15 @@
       order.forEach(function (c) { ids[c.id] = 1; });
       var rest = enc.combatants.filter(function (c) { return !ids[c.id] && !c.removed; });
       var all = order.concat(rest);
-      var inspect = inspectId ? M().find(enc, inspectId) : null;
-      if (inspect && inspect.removed) { inspect = null; inspectId = null; }
-      if (enc.status === 'ended') {
-        return resultPanel() + strip(all, null, null, { defeated: M().isDefeated, exact: function () { return true; }, click: true }) + (inspect ? creaturePanel(inspect) : '') + logCard();
-      }
+      if (enc.status === 'ended') return resultPanel() + roster(all, null, null, { add: false }) + logCard();
       var up = M().nextUp(enc);
       // Reinforcements: creatures can join a running fight; monsters and NPCs roll their initiative as they join.
       var midAdd = addOpen && !archived ? '<section class="cf-addmid" id="cf-addmid" aria-label="Add a creature"><header class="cf-inspect-head"><div><span class="cf-eyebrow">Reinforcements</span><h3 class="cf-name">Add a creature to the fight</h3><span class="cf-kind">Monsters and NPCs roll initiative as they join; characters type theirs.</span></div><button type="button" class="cf-x" data-cb="add-close" aria-label="Close">×</button></header>' + addBody() + '</section>' : '';
-      return dmBar() + settingsRow() + lockNoteHtml() + strip(all, enc.turnId, up && up.id, { defeated: M().isDefeated, exact: function () { return true; }, click: true, add: !archived }) +
-        (inspect ? creaturePanel(inspect) : '') + midAdd + checksPanel() + '<div id="cb-requests">' + requestsPanel() + '</div>' +
-        turnCard(actorNow()) + logCard();
+      // The bar, what waits for the DM (checks, player actions), the order with its cards, the turn card, the folded
+      // settings and the log; on a phone the dock (Undo, Next turn) stays at the bottom of the screen.
+      return dmBar() + checksPanel() + '<div id="cb-requests">' + requestsPanel() + '</div>' +
+        roster(all, enc.turnId, up && up.id, { add: !archived }) + midAdd +
+        turnCard(actorNow()) + settingsRow() + logCard() + dock();
     }
 
     // ---- player view --------------------------------------------------------------------------------------------
@@ -1451,7 +1489,7 @@
       var nextC = enc.nextId ? byId[enc.nextId] : null;
       var me = enc.combatants.find(function (c) { return c.userId === ctx.me.id; });
       var wait = me && cur ? turnsUntil(orderIds, cur.id, me.id) : null;
-      if (enc.status === 'ended') return publicResult(enc) + strip(ordered.length ? ordered : enc.combatants, null, null, { defeated: function (c) { return c.defeated; }, exact: function (c) { return c.kind === 'pc'; }, click: false });
+      if (enc.status === 'ended') return publicResult(enc) + playerOrder(ordered.length ? ordered : enc.combatants, null, null);
       if (enc.status !== 'active') {
         return '<section class="cf-bar is-ended" role="status"><div class="cf-now"><span class="cf-eyebrow">' + esc(enc.name || 'Encounter') + '</span><strong class="cf-now-name">The encounter is being set up</strong>' +
           '<span class="cf-next">Roll initiative when the DM asks and tell them the result.</span></div>' + (hasMap() ? '<div class="cf-bar-tools">' + mapBtn() + '</div>' : '') + '</section>';
@@ -1463,7 +1501,7 @@
         (nextC ? '<span class="cf-next">then ' + esc(nextC.name) + (nextC.userId === ctx.me.id ? ' (you)' : '') + '</span>' : '') + barMeta() + '</div>' +
         // the shared map opens over Combat (only when the DM shows one)
         (hasMap() ? '<div class="cf-bar-tools">' + mapBtn() + '</div>' : '') + '</section>';
-      var railHtml = strip(ordered, enc.turnId, enc.nextId, { defeated: function (c) { return c.defeated; }, exact: function (c) { return c.kind === 'pc'; }, click: false });
+      var railHtml = playerOrder(ordered, enc.turnId, enc.nextId);
       var card = me ? (mine ? turnCard(me) : waitCard(me, wait, cur)) : '';
       var how = playMode() === 'online' ? 'On your turn you act from here; the Dungeon Master applies every attack.' : 'You are playing at the table: the Dungeon Master enters what happens.';
       return bar + railHtml + card + '<p class="cf-hint cf-foot-note">' + how + ' Monsters show only how hurt they look.</p>';
@@ -1659,7 +1697,7 @@
 
     // ---- Foggy Assist / Full Auto ---------------------------------------------------------------------------------
     function maybeAuto() {
-      if (!isDm || archived || !plan.loaded || !enc || enc.status !== 'active' || enc.paused || !X()) return;
+      if (!isDm || archived || !enc || enc.status !== 'active' || enc.paused || !X()) return;
       var cur = M().currentCombatant(enc);
       if (!cur || cur.kind === 'pc') return;
       var k = X().turnKey(enc);
@@ -1669,7 +1707,7 @@
         return;
       }
       if (mode !== 'auto' || autoRun || enc.autoRanFor === k) return;
-      autoRun = { key: k, id: cur.id, stop: false, status: 'Foggy will play ' + cur.name + '\'s turn…' };
+      autoRun = { key: k, id: cur.id, stop: false, status: 'Full Auto will play ' + cur.name + '\'s turn…' };
       setTimeout(runAuto, 1200); // a moment to press Stop before anything happens
       setTimeout(draw, 0);
     }
@@ -1682,21 +1720,15 @@
       var cur = M().find(enc, run.id);
       var acts = actionsOf(cur);
       X().startOfTurn(enc, cur, acts).forEach(function (l) { M().log(enc, l); });
-      var adv = null;
-      if (foggyOk && global.FogFoggy && global.FogFoggy.combatAdvice) {
-        run.status = 'Foggy is choosing ' + cur.name + '\'s action…'; draw();
-        var r = await global.FogFoggy.combatAdvice({ campaignId: ctx.id, state: combatStateFor(cur), question: 'Choose this creature\'s action for this turn.' });
-        if (!alive) return;
-        if (r.ok && r.result) adv = r.result;
-      }
+      // Full Auto is the local rules engine only (free core, 2026-12-22): it never asks Foggy, so it never spends credits.
       if (run.stop) { M().log(enc, '🤖 Stopped by the Dungeon Master before ' + cur.name + ' acted.'); autoRun = null; draw(); persist(); return; }
-      var p = X().plan({ enc: enc, actor: cur, actions: acts, entry: monsterEntry(cur), advice: adv });
+      var p = X().plan({ enc: enc, actor: cur, actions: acts, entry: monsterEntry(cur), advice: null });
       if (!p.ok) {
         M().log(enc, '🤖 ' + p.reason + ' Over to you.');
         UI().notice(p.reason + ' Over to you.', 'error');
         autoRun = null; draw(); persist(); return;
       }
-      run.status = 'Foggy is playing ' + cur.name + '\'s turn…'; draw();
+      run.status = 'Full Auto is playing ' + cur.name + '\'s turn…'; draw();
       var res = await X().execute({ enc: enc, actor: cur, plan: p, M: M(), dice: global.FogDice, saveBonus: saveBonus, defensesOf: defensesOf, conditionNames: conditions,
         shouldStop: function () { return run.stop || !alive; }, onStep: function () { draw(); persist(); }, delayMs: 900 });
       if (!alive) return;
@@ -1956,23 +1988,13 @@
       return { round: enc.round, actor: { id: c.id, name: c.name, kind: c.kind, hp: isDm || c.kind === 'pc' ? c.hp : null, hpMax: isDm || c.kind === 'pc' ? c.hpMax : null, conditions: c.conditions, actions: acts }, others: others };
     }
 
-    // ---- helpers: plan, dialogs ----------------------------------------------------------------------------------
+    // ---- helpers: dialogs ----------------------------------------------------------------------------------------
     function cssEsc(v) { return global.CSS && CSS.escape ? CSS.escape(v) : String(v).replace(/"/g, '\\"'); }
     function setTemp(id, v) {
       var r = M().setTempHp(enc, id, v);
       var c = M().find(enc, id);
       if (r.ok && c) M().log(enc, c.name + (c.tempHp ? ' has ' + c.tempHp + ' Temporary Hit Points.' : ' has no Temporary Hit Points.'));
       return r;
-    }
-    /** The campaign DM's plan decides which monster-turn modes are available (checked again whenever the page opens). */
-    async function loadPlan() {
-      if (!isDm) return;
-      if (!D().featureAccess) { plan = { loaded: true, tier: 0, ownerPlan: null, error: 'not available' }; return; }
-      try {
-        var r = await D().featureAccess(ctx.id);
-        if (r.ok) plan = { loaded: true, tier: PLAN_TIER[r.access.ownerPlan] || 0, ownerPlan: r.access.ownerPlan || 'warlord', error: null };
-        else plan = { loaded: true, tier: 0, ownerPlan: null, error: r.message || 'unknown error' };
-      } catch (err) { plan = { loaded: true, tier: 0, ownerPlan: null, error: 'network error' }; }
     }
     function rulesHtml(text) {
       var R = global.FogCompendiumRender;
@@ -2109,18 +2131,20 @@
       if (a === 'hitset' && flow) { flow.hit[b.getAttribute('data-target')] = b.getAttribute('data-v') === '1'; flow.perTarget = {}; draw(); return; }
       if (a === 'table' && flow) { flow.table = !flow.table; draw(); return; }
       if (a === 'doit' && flow) { doIt(); return; }
+      // A card's "More" (the turn card's name opens it too, and brings the card into view).
+      if (a === 'more' && isDm) { moreOpen[id] = !moreOpen[id]; draw(); return; }
       if (a === 'inspect' && isDm) {
-        inspectId = inspectId === id ? null : id;
+        moreOpen[id] = true;
         draw();
-        var ip = host.querySelector('#cf-inspect');
-        if (ip && ip.scrollIntoView) ip.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        var ip = host.querySelector('#cf-c-' + cssEsc(id));
+        if (ip && ip.scrollIntoView) ip.scrollIntoView({ block: 'center', behavior: 'smooth' });
         return;
       }
-      if (a === 'inspect-close') { inspectId = null; draw(); return; }
+      if (a === 'goto-turn') { var gt = host.querySelector('#cf-turn'); if (gt && gt.scrollIntoView) gt.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
       if (a === 'add-close') { addOpen = false; draw(); return; }
       if (a === 'add-open') { addOpen = !addOpen; draw(); if (!addOpen) return; var am = host.querySelector('#cf-addmid'); if (am && am.scrollIntoView) am.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); var sr = host.querySelector('#cb-search'); if (sr) sr.focus(); return; }
       if (a === 'map-toggle') { setMapOpen(!mapOpen); return; }
-      if (a === 'act-as' && isDm && !playerRuns(M().find(enc, id))) { actorId = id; flow = null; advice = null; inspectId = null; draw(); var tc = host.querySelector('#cf-turn'); if (tc && tc.scrollIntoView) tc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+      if (a === 'act-as' && isDm && !playerRuns(M().find(enc, id))) { actorId = id; flow = null; advice = null; moreOpen[id] = false; draw(); var tc = host.querySelector('#cf-turn'); if (tc && tc.scrollIntoView) tc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
       if (a === 'act-done') { actorId = null; flow = null; draw(); return; }
       if (a === 'manual') { var c1 = enc.combatants.find(function (x) { return x.id === id; }); if (c1 && mayPlay(c1.id)) { startFlow(c1, null, []); draw(); } return; }
       if (a === 'flow-cancel') { flow = null; draw(); return; }
@@ -2136,7 +2160,7 @@
         if (!global.FogMusicPlayer) { UI().notice('The music player couldn\'t be loaded.', 'error'); return; }
         var okm = await global.FogMusicPlayer.play(enc.music);
         if (okm === false) UI().notice((global.FogMusicPlayer.state().error || 'That track couldn\'t be played.'), 'error');
-        else UI().notice('Playing the encounter music' + (ctx.meeting && ctx.meeting.state().audioShare ? ' for everyone in the call.' : '. Share it in Meeting in the Fog so the players hear it.'));
+        else UI().notice('Playing the encounter music' + (ctx.meeting && ctx.meeting.state().audioShare ? ' for everyone in the call.' : global.FogFeatures && global.FogFeatures.meeting === false ? '.' : '. Share it in Meeting in the Fog so the players hear it.'));
         return;
       }
       if (a === 'use-advice' && advice && advice.action) {
@@ -2184,8 +2208,6 @@
       if (a === 'goto-req') { e.preventDefault(); var rq = host.querySelector('#cb-requests'); if (rq) rq.scrollIntoView({ behavior: 'smooth' }); return; }
       if (!isDm) return;
       if (a === 'statblock') { statblockDialog(id); return; }
-      if (a === 'lock-close') { lockInfo = null; draw(); return; }
-      if (a === 'plan-retry') { await loadPlan(); draw(); return; }
       if (archived) { UI().notice('This campaign is archived: restore it to run combat.', 'error'); return; }
       if (a === 'apply' && flow) applyFlow(false);
       else if (a === 'apply-end' && flow) applyFlow(true);
@@ -2208,16 +2230,15 @@
       else if (a === 'not-over') resumeFight();
       else if (a === 'mode') {
         var mk2 = b.getAttribute('data-mode');
-        if (!enc || MODE_NEED[mk2] == null) return;
-        if (!modeAllowed(mk2)) { lockInfo = mk2; draw(); return; }
-        lockInfo = null;
+        if (!enc || !MODE_NAME[mk2] || !modeAllowed(mk2)) return;
         if ((enc.autoMode || 'manual') === mk2) { draw(); return; }
         mutate(function () { enc.autoMode = mk2; M().log(enc, 'Monster turns: ' + MODE_NAME[mk2] + '.'); return { ok: true }; });
       }
       else if (a === 'qdmg' || a === 'qheal' || a === 'qtemp') {
-        var qel = host.querySelector('[data-qhp="' + cssEsc(id) + '"]');
-        var qv = qel ? qel.value : '';
+        var qel = host.querySelector((a === 'qtemp' ? '[data-qtemp="' : '[data-qhp="') + cssEsc(id) + '"]');
+        var qv = qel ? qel.value.trim() : '';
         if (qel) qel.value = '';
+        if (qv === '' && a !== 'qtemp') qv = '1'; // − / + with an empty box: one hit point
         mutate(function () { return a === 'qdmg' ? M().damage(enc, id, qv) : a === 'qheal' ? M().heal(enc, id, qv) : setTemp(id, qv); });
       }
       else if (a === 'pip') {
@@ -2506,7 +2527,6 @@
     if (global.FogFoggy && global.FogFoggy.access) {
       try { var acc = await global.FogFoggy.access(null); foggyOk = !!(acc.ok && acc.access && acc.access.dashboard && (acc.source === 'local' || acc.access.enabled)); } catch (err) { foggyOk = false; }
     }
-    await loadPlan();
     await load();
     if (isDm) checkOutcome(); // a fight won or lost outside this page (the meeting drawer) ends here, as it would have
     loadRequests();
@@ -2532,7 +2552,7 @@
     offs.push(function () { clearTimeout(mapTimer); });
     loadMaps();
     // The log keeps its open state across redraws.
-    var onToggle = function (e) { var cl = e.target.classList; if (cl && cl.contains('cf-log')) logOpen = e.target.open; if (cl && cl.contains('cf-addmon')) addMonOpen = e.target.open; };
+    var onToggle = function (e) { var cl = e.target.classList; if (cl && cl.contains('cf-log')) logOpen = e.target.open; if (cl && cl.contains('cf-opts')) { if (e.target.getAttribute('data-opts') === 'setup') setupOptsOpen = e.target.open; else fightOptsOpen = e.target.open; } };
     host.addEventListener('toggle', onToggle, true);
     // Desktop shortcuts for the DM: N next turn, P previous turn, U undo (not while typing or in a dialog).
     var onKey = function (e) {

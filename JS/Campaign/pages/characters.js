@@ -21,42 +21,31 @@
 
   function signed(n) { return n == null ? '—' : (n >= 0 ? '+' : '') + n; }
 
-  /** Spells of the character, each a link to its full text in the Bestiary (same tab, "← Back to <character>" there). */
-  function spellLinks(m, d, ctx) {
-    var sc = d.spellcasting;
-    var Api = global.FogRulesApi;
-    if (!sc || !Api || !global.FogNav || !global.FogCampaignRouter) return '';
-    var ids = [].concat(sc.cantrips || [], sc.prepared || [], sc.alwaysPrepared || [], sc.spellbook || []);
-    var seen = {};
-    var items = ids.filter(function (id) { if (!id || seen[id]) return false; seen[id] = 1; return true; }).map(function (id) { var sp = Api.getSpell(id); return sp ? { id: id, name: sp.name, level: sp.level } : null; }).filter(Boolean)
-      .sort(function (a, b) { return (a.level - b.level) || a.name.localeCompare(b.name); });
-    if (!items.length) return '';
-    var from = 'characters/' + encodeURIComponent(m.userId);
-    return '<h3 class="cv-subheading">Spells</h3><ul class="cw-plain-list cw-cols">' + items.slice(0, 40).map(function (sp) {
-      var href = global.FogNav.link(global.FogCampaignRouter.hrefFor('bestiary', ['spell', sp.id]), m.characterName, { from: from });
-      return '<li><a class="cw-ref-in" href="' + esc(href) + '">' + esc(sp.name) + '</a> <span class="cw-muted">' + (sp.level ? 'L' + sp.level : 'cantrip') + '</span></li>';
-    }).join('') + '</ul>';
+  // The quick guide ("What can I do on my turn?") is drawn by FogGuideView.renderTurn, shared with the character sheet.
+  // Its scripts are loaded the first time a character is opened (the Party route itself only needs the rules engine).
+  var GUIDE_SCRIPTS = ['character-engine/data/srd-5.2.1-glossary.js', 'character-engine/character-guide.js', 'Dashboard/characters/guide-view.js'];
+  var guideReady = null;
+  function loadGuide() {
+    if (global.FogGuideView && global.FogGuideView.renderTurn && global.FogCharacterGuide) return Promise.resolve(true);
+    if (!guideReady) {
+      guideReady = global.FogCampaignRouter && global.FogCampaignRouter.loadScripts
+        ? Promise.resolve(global.FogCampaignRouter.loadScripts(GUIDE_SCRIPTS)).then(function () { return !!(global.FogGuideView && global.FogGuideView.renderTurn); }, function () { guideReady = null; return false; })
+        : Promise.resolve(false);
+    }
+    return guideReady;
   }
 
-  function detailHtml(m, s, ctx) {
-    var d = s.derived;
-    var abil = Object.keys(d.abilities || {}).map(function (k) {
-      var a = d.abilities[k];
-      return '<div class="cw-abil"><span>' + esc(k.toUpperCase()) + '</span><strong>' + esc(a.score != null ? a.score : '—') + '</strong><em>' + signed(a.modifier) + '</em></div>';
-    }).join('');
-    var attacks = (d.attacks || []).slice(0, 8).map(function (a) {
-      return '<li><strong>' + esc(a.name) + '</strong>' + (a.attackBonus != null ? ' ' + signed(a.attackBonus) + ' to hit' : (a.bonus != null ? ' ' + esc(String(a.bonus)) : '')) + (a.damage ? ' · ' + esc(a.damage) : '') + '</li>';
-    }).join('');
-    var features = (d.features || []).slice(0, 14).map(function (f) { return '<li>' + esc(f.name || f.title || String(f)) + '</li>'; }).join('');
-    return '<div class="cw-detail"><header><h2 class="cw-dialog-title">' + esc(m.characterName) + '</h2><p class="cw-muted">' + esc(s.line) + ' · played by ' + esc(m.displayName) + '</p></header>' +
-      '<div class="cw-abilities">' + abil + '</div>' +
-      '<dl class="cw-facts"><div><dt>Hit points</dt><dd>' + esc(d.combat.hpMax != null ? d.combat.hpMax : '—') + '</dd></div><div><dt>Armor Class</dt><dd>' + esc(d.combat.ac) + '</dd></div>' +
-      '<div><dt>Initiative</dt><dd>' + signed(d.combat.initiative) + '</dd></div><div><dt>Speed</dt><dd>' + esc(d.combat.speed) + ' ft.</dd></div>' +
-      '<div><dt>Proficiency</dt><dd>' + signed(d.proficiencyBonus) + '</dd></div><div><dt>Passive Perception</dt><dd>' + esc(d.passivePerception != null ? d.passivePerception : '—') + '</dd></div></dl>' +
-      (attacks ? '<h3 class="cv-subheading">Attacks</h3><ul class="cw-plain-list">' + attacks + '</ul>' : '') +
-      (features ? '<h3 class="cv-subheading">Features</h3><ul class="cw-plain-list cw-cols">' + features + '</ul>' : '') +
-      spellLinks(m, d, ctx) +
-      '<p class="cv-note">Computed from the shared character with the ' + esc(global.FogEditions ? global.FogEditions.short(global.FogEditions.ofCharacter(m.character)) : '5e 2024') + ' rules engine.</p></div>';
+  /** Link to a spell's full page in the Bestiary (same tab, "← Back to <character>" there). */
+  function spellHref(m) {
+    if (!global.FogNav || !global.FogCampaignRouter) return null;
+    var from = 'characters/' + encodeURIComponent(m.userId);
+    return function (id) { return global.FogNav.link(global.FogCampaignRouter.hrefFor('bestiary', ['spell', id]), m.characterName, { from: from }); };
+  }
+
+  function detailHtml(m, s) {
+    var ed = esc(global.FogEditions ? global.FogEditions.short(global.FogEditions.ofCharacter(m.character)) : '5e 2024');
+    var guide = global.FogGuideView.renderTurn(s.doc, s.derived, { spellHref: spellHref(m), footnote: 'Worked out from the character shared with the campaign, with the ' + ed + ' rules.' });
+    return '<div class="cw-detail"><header class="tg-head"><h2 class="cw-dialog-title">' + esc(m.characterName) + '</h2><p class="cw-muted">' + esc(s.line) + ' · played by ' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</p></header>' + guide + '</div>';
   }
 
   function render(host, ctx, params) {
@@ -73,8 +62,12 @@
       var recruiting = c.phase === 'recruiting' && c.status === 'active';
       var s = P().summarize(m.character, c);
       var portrait = P().portraitOf(m.character, s && s.className);
-      var head = '<div class="cw-char-head">' + (portrait ? '<img class="cw-portrait" src="' + esc(portrait) + '" alt="Portrait of ' + esc(m.characterName) + '">' : '<span class="cw-portrait cw-portrait-empty" aria-hidden="true">' + esc((m.characterName || m.displayName || '?').charAt(0).toUpperCase()) + '</span>') +
-        '<div><h3>' + esc(s ? m.characterName : 'No character yet') + '</h3><p class="cw-muted">Player: ' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</p></div></div>';
+      var headInner = (portrait ? '<img class="cw-portrait" src="' + esc(portrait) + '" alt="">' : '<span class="cw-portrait cw-portrait-empty" aria-hidden="true">' + esc((m.characterName || m.displayName || '?').charAt(0).toUpperCase()) + '</span>') +
+        '<span class="cw-char-head-text"><span class="cw-char-name">' + esc(s ? m.characterName : 'No character yet') + '</span><span class="cw-muted">Player: ' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</span></span>';
+      // Tapping the character (portrait and name) opens what it can do on a turn.
+      var head = s && s.derived
+        ? '<h3 class="cw-char-head-h"><button type="button" class="cw-char-head cw-char-open" data-ch="details" data-user="' + esc(m.userId) + '" aria-label="' + esc('What can ' + m.characterName + ' do? Open the quick guide') + '">' + headInner + '</button></h3>'
+        : '<h3 class="cw-char-head-h"><span class="cw-char-head">' + headInner + '</span></h3>';
       var info = '';
       if (s) {
         var ok = !s.errors.length;
@@ -86,7 +79,7 @@
       }
       var actions = [];
       if (s) {
-        actions.push('<button type="button" class="btn btn-secondary btn-sm" data-ch="details" data-user="' + esc(m.userId) + '">View details</button>');
+        if (s.derived) actions.push('<button type="button" class="btn ' + (m.isMe ? 'btn-primary' : 'btn-secondary') + ' btn-sm cw-char-guide-btn" data-ch="details" data-user="' + esc(m.userId) + '">' + (m.isMe ? 'What can I do on my turn?' : 'What can ' + esc(m.characterName) + ' do?') + '</button>');
         var local = m.isMe ? P().localSheetId(m.character) : null;
         if (local) actions.push('<a class="btn btn-secondary btn-sm" href="' + esc(ctx.dashboardUrl('#characters/' + local)) + '">Open character sheet</a>');
         if (m.isMe || ctx.isDm) actions.push('<button type="button" class="cv-link-btn" data-ch="copy" data-user="' + esc(m.userId) + '">Add a copy to my characters</button>');
@@ -128,7 +121,7 @@
         ? '<p class="cw-muted">Characters can be chosen, built or replaced until the DM starts the campaign. After that the party is locked.</p>'
         : '<p class="cw-muted">The party is locked: characters can\'t be swapped or removed. They can gain one level at a time, and the DM can correct a mistake with a written reason (recorded in the campaign history).</p>';
       body.innerHTML = note + (players.length
-        ? '<div class="cw-grid cw-grid-cards">' + players.map(function (m) { return seatCard(c, m); }).join('') + '</div>'
+        ? '<div class="cw-grid cw-grid-cards">' + players.slice().sort(function (a, b) { return (b.isMe ? 1 : 0) - (a.isMe ? 1 : 0); }).map(function (m) { return seatCard(c, m); }).join('') + '</div>'
         : '<div class="cw-empty cw-empty-lg">' + UI().emptyArt('armor') + '<h3>No players yet</h3><p>Share the invite code from <a href="#settings/members">Campaign Settings → Members</a>. Characters appear here once players join.</p></div>');
     }
 
@@ -146,6 +139,7 @@
       } finally { busy = false; }
     }
 
+    var openGuide = null; // the quick guide is full screen on phones: it closes when the page is left (Back, a link)
     host.addEventListener('click', async function (e) {
       var b = e.target.closest('[data-ch]');
       if (!b) return;
@@ -155,10 +149,20 @@
       var a = b.getAttribute('data-ch');
       if (a === 'details') {
         var s = P().summarize(member.character, c);
-        if (s && s.derived) { var d = UI().dialog('<div class="cw-dialog-body">' + detailHtml(member, s, ctx) + '<div class="cw-dialog-actions"><button type="button" class="btn btn-secondary btn-sm" data-dialog-close>Close</button></div></div>', { label: member.characterName }); d.el.querySelector('button').focus();
-          // following a spell link leaves the page: close the dialog first (the way back reopens it via #characters/<id>)
-          d.el.addEventListener('click', function (ev) { if (ev.target.closest('a.cw-ref-in')) d.close(); }); }
-        else say('This character couldn\'t be read by the rules engine.');
+        if (!s || !s.derived) { say('This character couldn\'t be read by the rules engine.'); return; }
+        if (!(await loadGuide())) { say('The character guide couldn\'t be loaded. Check your connection and try again.'); return; }
+        if (!alive) return;
+        var offTurn = function () {};
+        var d = UI().dialog('<div class="cw-dialog-body cw-turn-dialog">' + detailHtml(member, s) + '<div class="cw-dialog-actions">' +
+          (member.isMe && P().localSheetId(member.character) ? '<a class="btn btn-secondary btn-sm" href="' + esc(ctx.dashboardUrl('#characters/' + P().localSheetId(member.character))) + '">Full character sheet</a>' : '') +
+          '<button type="button" class="btn btn-secondary btn-sm" data-dialog-close>Close</button></div></div>', { label: member.characterName, onClose: function () { offTurn(); } });
+        d.el.classList.add('cw-dialog-turn');
+        openGuide = d;
+        offTurn = global.FogGuideView.bindTurn(d.el.querySelector('[data-turn-guide]'));
+        var firstTab = d.el.querySelector('.tg-tab.is-active');
+        if (firstTab) firstTab.focus();
+        // following a spell link leaves the page: close the dialog first (the way back reopens it via #characters/<id>)
+        d.el.addEventListener('click', function (ev) { if (ev.target.closest('a.tg-link')) d.close(); });
       } else if (a === 'use') {
         var sel = host.querySelector('[data-pick-for="' + member.userId + '"]');
         var doc = sel && sel.value ? global.FogCharacterStore.get(sel.value) : null;
@@ -198,7 +202,7 @@
       if (dl) dl.click();
     }
     var off = ctx.on('campaign', draw);
-    return function cleanup() { alive = false; off(); };
+    return function cleanup() { alive = false; off(); if (openGuide && openGuide.el && openGuide.el.isConnected) openGuide.close(); openGuide = null; };
   }
 
   global.FogCampaignPages = global.FogCampaignPages || {};

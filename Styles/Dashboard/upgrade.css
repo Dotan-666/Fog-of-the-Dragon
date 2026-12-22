@@ -44,3 +44,23 @@
 .upgrade-page-container .plan-emblem { display: block; width: 72px; height: 72px; margin: 0 0 0.85rem; object-fit: cover; border: 1px solid var(--fod-gold-line, rgba(212, 168, 83, 0.35)); border-radius: var(--fod-radius-sm, 4px); background: var(--fod-surface-2); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); }
 :root[data-theme="light"] .upgrade-page-container .plan-emblem { box-shadow: 0 3px 10px rgba(60, 35, 25, 0.12); }
 @media (max-width: 479px) { .upgrade-page-container .plan-emblem { width: 64px; height: 64px; margin-bottom: 0.7rem; } }
+
+/* ==========================================================================
+   Free core page (2026-12-22): the page that replaced the four plans. Theme tokens, so Light and Dark Mode both work.
+   ========================================================================== */
+.fc-free { max-width: 960px; }
+.fc-free-head { margin: 0.5rem 0 1.5rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--fod-border); }
+.fc-free-title { font-family: var(--fod-font-display); font-size: 2.1rem; font-weight: 700; line-height: 1.1; margin: 0 0 0.5rem; }
+.fc-free-lead { margin: 0; color: var(--fod-text-muted); max-width: 60ch; }
+.fc-free-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.fc-free-card { padding: 1.25rem 1.35rem; border: 1px solid var(--fod-border); border-radius: 8px; background: var(--fod-surface); }
+.fc-free-card h2 { font-family: var(--fod-font-display); font-size: 1.25rem; margin: 0 0 0.75rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.fc-free-card p { margin: 0 0 0.75rem; line-height: 1.6; }
+.fc-free-tag { font-family: var(--fod-font-ui, inherit); font-size: 0.72rem; font-weight: 600; padding: 0.1rem 0.45rem; border-radius: 2px; border: 1px solid var(--fod-border); color: var(--fod-text-muted); }
+.fc-free-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.fc-free-list li { position: relative; padding-left: 1.4rem; line-height: 1.5; }
+.fc-free-list li::before { content: ''; position: absolute; left: 0.15rem; top: 0.45em; width: 0.55rem; height: 0.3rem; border-left: 1.5px solid var(--fod-accent-text, #e85a6a); border-bottom: 1.5px solid var(--fod-accent-text, #e85a6a); transform: rotate(-45deg); }
+.fc-free-muted { color: var(--fod-text-muted); font-size: 0.9rem; }
+.fc-free-sub { margin-top: 1rem; }
+.fc-free-book { margin-top: 1.25rem; }
+@media (max-width: 700px) { .fc-free-grid { grid-template-columns: 1fr; } .fc-free-title { font-size: 1.7rem; } }

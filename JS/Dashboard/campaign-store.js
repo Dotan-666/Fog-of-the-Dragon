@@ -411,7 +411,7 @@
     removeAllOwned: removeAllOwned,
     join: join,
     setAdventure: setAdventure,
-    PLAYER_CAMPAIGN_LIMIT: 3, // enforced by join_campaign (migration 20261107120000_player_campaign_limit.sql)
+    PLAYER_CAMPAIGN_LIMIT: Infinity, // free core (2026-12-22): join_campaign allows 1000 (migration 20261222120000_free_core.sql)
     removeMember: removeMember,
     setCharacter: setCharacter,
     clearCharacter: clearCharacter,

@@ -69,7 +69,7 @@
     var paid = !!(info && plan && plan.id !== 'free' && !(t && t.planProvider === 'demo'));
     var actions = '<div class="bl-actions">' + (paid && payments ? '<button type="button" class="btn btn-secondary btn-sm" data-bl-manage>Manage subscription</button>'
         : paid && info.portalUrl ? '<a class="btn btn-secondary btn-sm" href="' + esc(info.portalUrl) + '" target="_blank" rel="noopener">Manage subscription</a>' : '') +
-      '<button type="button" class="btn btn-primary btn-sm" data-bl-go="#upgrade">See the plans</button><button type="button" class="btn btn-secondary btn-sm" data-bl-go="#marketplace/orders">Order history</button></div>';
+      '<button type="button" class="btn btn-primary btn-sm" data-bl-go="#upgrade">Foggie credits</button><button type="button" class="btn btn-secondary btn-sm" data-bl-go="#marketplace/orders">Order history</button></div>';
     return '<section class="bl-card bl-real" aria-labelledby="bl-real-h"><h2 class="bl-h" id="bl-real-h">Your account</h2>' +
       '<p class="bl-muted">This is real: your plan as our server records it. Purchases you make for a campaign (like its book) are shown in that campaign\'s Logbook.</p>' + rows + actions +
       '<p class="bl-sim-note" id="bl-manage-note" role="status" aria-live="polite"></p></section>';
@@ -92,8 +92,10 @@
     var lim = a && a.ent && a.ent.limits;
     var run = lim ? lim.campaignsRun : plan && plan.activeCampaigns, party = lim ? lim.partySize : plan && plan.maxPeople;
     var joined = lim ? lim.campaignsJoined : plan && plan.campaignsJoined, chars = lim ? lim.characters : plan && plan.characters;
-    var facts = '<dl class="bl-facts"><div><dt>Campaigns you run</dt><dd>up to ' + esc(run) + '</dd></div><div><dt>People per campaign</dt><dd>up to ' + esc(party) + ' (incl. you)</dd></div>' +
-      '<div><dt>Campaigns you can join</dt><dd>up to ' + esc(joined) + '</dd></div><div><dt>Characters</dt><dd>up to ' + esc(chars) + '</dd></div></dl>';
+    // Free core (2026-12-22): 1000 on the server means no practical limit.
+    var cap = function (n) { return n == null || n === Infinity || Number(n) >= 1000 ? 'unlimited' : 'up to ' + n; };
+    var facts = '<dl class="bl-facts"><div><dt>Campaigns you run</dt><dd>' + esc(cap(run)) + '</dd></div><div><dt>People per campaign</dt><dd>up to ' + esc(party) + ' (incl. you)</dd></div>' +
+      '<div><dt>Campaigns you can join</dt><dd>' + esc(cap(joined)) + '</dd></div><div><dt>Characters</dt><dd>up to ' + esc(chars) + '</dd></div></dl>';
     var body;
     if (!a) body = '<p class="bl-muted">Checking this month\'s use…</p>';
     else if (!a.ent) body = '<p class="bl-muted">This month\'s use will appear here once the server has been updated. The limits above are your plan\'s.</p>';

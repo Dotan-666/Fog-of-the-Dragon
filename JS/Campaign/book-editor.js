@@ -174,10 +174,13 @@
       '<div class="bke-pop-menu" role="menu" aria-label="' + esc(menuLabel) + '" hidden><p class="bke-pop-title">' + esc(menuLabel) + '</p><div class="bke-swatches">' + list + '</div></div></div>';
   }
 
+  // Simplified (owner, 2026-12-22): fonts, sizes, colours, highlights and alignment are no longer offered. Their controls
+  // stay in the page, hidden, so every code path (and books designed with them) keeps working; the book font is the default.
+  var HIDE = ' style="display:none" aria-hidden="true"';
   function workspaceHtml() {
     return '<div class="bke-ws" role="dialog" aria-modal="true" aria-labelledby="bke-title">' +
       '<header class="bke-top">' +
-        '<div class="bke-top-title"><span class="bke-eyebrow">Campaign book</span><h2 id="bke-title">Design the book</h2></div>' +
+        '<div class="bke-top-title"><span class="bke-eyebrow">Campaign book</span><h2 id="bke-title">Correct the book\'s text</h2></div>' +
         '<p class="bke-status" data-state="clean" role="status" aria-live="polite"><span class="bke-status-dot" aria-hidden="true"></span><span class="bke-status-text">No changes yet</span></p>' +
         '<div class="bke-top-actions">' +
           '<div class="bke-history">' + btn('undo', 'undo', 'Undo (Ctrl+Z)', ' disabled') + btn('redo', 'redo', 'Redo (Ctrl+Y)', ' disabled') + '</div>' +
@@ -187,13 +190,13 @@
         '</div>' +
       '</header>' +
       '<div class="bke-toolbar" role="toolbar" aria-label="Formatting">' +
-        '<div class="bke-group bke-group-type">' + selectHtml('block', 'Text style', STYLES, 'bke-field-style') + selectHtml('font', 'Font', FONTS, 'bke-field-font') + selectHtml('size', 'Text size', SIZES, 'bke-field-size') + '</div>' +
+        '<div class="bke-group bke-group-type">' + selectHtml('block', 'Text style', STYLES, 'bke-field-style') + '<span' + HIDE + '>' + selectHtml('font', 'Font', FONTS, 'bke-field-font') + selectHtml('size', 'Text size', SIZES, 'bke-field-size') + '</span></div>' +
         '<div class="bke-group">' + btn('bold', 'bold', 'Bold (Ctrl+B)') + btn('italic', 'italic', 'Italic (Ctrl+I)') + btn('underline', 'underline', 'Underline (Ctrl+U)') + '</div>' +
-        '<div class="bke-group">' +
+        '<div class="bke-group"' + HIDE + '>' +
           popover('pop-color', 'Text colour', '<span class="bke-color-a">A<span class="bke-color-bar" data-bke-swatch="color"></span></span>', swatches('color', COLORS), 'Text colour') +
           popover('pop-hilite', 'Highlight', '<span class="bke-hilite-chip" data-bke-swatch="hilite"></span>', swatches('hilite', HIGHLIGHTS), 'Highlight') +
         '</div>' +
-        '<div class="bke-group">' + btn('justifyLeft', 'left', 'Align left') + btn('justifyCenter', 'center', 'Align centre') + btn('justifyRight', 'right', 'Align right') + btn('justifyFull', 'justify', 'Justify') + '</div>' +
+        '<div class="bke-group"' + HIDE + '>' + btn('justifyLeft', 'left', 'Align left') + btn('justifyCenter', 'center', 'Align centre') + btn('justifyRight', 'right', 'Align right') + btn('justifyFull', 'justify', 'Justify') + '</div>' +
         '<div class="bke-group">' +
           '<button type="button" class="bke-btn bke-btn-text" data-bke="image" title="Insert a picture below the selected paragraph">' + icon('image') + '<span>Picture</span></button>' +
           '<button type="button" class="bke-btn bke-btn-text" data-bke="divider" title="Insert a divider">' + icon('divider') + '<span>Divider</span></button>' +
@@ -202,7 +205,7 @@
       '</div>' +
       '<div class="bke-desk">' +
         '<div class="bke-sheet"><article class="cw-book bke-page" aria-label="Book page" spellcheck="true"></article></div>' +
-        '<p class="bke-desk-note">Click any text on the page to edit it. Your design is kept in this browser.</p>' +
+        '<p class="bke-desk-note">Click any text on the page to edit it.</p>' +
       '</div>' +
     '</div>';
   }
@@ -257,16 +260,16 @@
       var actions = '';
       var stale = false;
       if (saved && !canEdit) {
-        text = 'This book was designed by your Dungeon Master.';
+        text = 'Your Dungeon Master corrected this book.';
       } else if (saved) {
         stale = !!(saved.source && saved.source !== defaultSource);
         var whenSaved = saved.savedAt ? ' on ' + esc(when(saved.savedAt)) : '';
         text = stale
-          ? '<strong>New or changed memories aren\'t in your designed book yet.</strong> The campaign changed after this design was saved' + whenSaved + '.'
-          : 'You\'re viewing your designed version of the book, ' + (store ? 'saved for the whole campaign' : 'saved in this browser') + whenSaved + (store && saved.by ? ' by ' + esc(saved.by) : '') + '.' + (store ? ' Every player sees this version.' : '');
+          ? '<strong>New or changed memories aren\'t in your corrected book yet.</strong> The campaign changed after your corrections were saved' + whenSaved + '.'
+          : 'You\'re viewing your corrected version of the book, ' + (store ? 'saved for the whole campaign' : 'saved in this browser') + whenSaved + (store && saved.by ? ' by ' + esc(saved.by) : '') + '.' + (store ? ' Every player sees this version.' : '');
         actions = '<button type="button" class="btn btn-secondary btn-sm" data-bke-note="latest">' + (stale ? 'Use the latest book' : 'Show the latest book') + '</button>';
       } else if (browserDesign) {
-        text = '<strong>You have a book design saved only in this browser.</strong> Save it to the campaign so every device and every player sees it.';
+        text = '<strong>You have book corrections saved only in this browser.</strong> Save them to the campaign so every device and every player sees them.';
         actions = '<button type="button" class="btn btn-primary btn-sm" data-bke-note="migrate">Save it to the campaign</button> <button type="button" class="btn btn-secondary btn-sm" data-bke-note="forget">Discard it</button>';
       }
       if (!text) return;
@@ -596,8 +599,8 @@
       page = ws.querySelector('.bke-page');
       page.innerHTML = bookEl.innerHTML;
       ws.querySelector('.bke-desk-note').textContent = store
-        ? 'Click any text on the page to edit it. When you save, every player in the campaign sees this design, and digital copies use it.'
-        : 'Click any text on the page to edit it. Your design is kept in this browser.';
+        ? 'Click any text on the page to edit it. When you save, every player in the campaign sees your corrections, and exported copies use them.'
+        : 'Click any text on the page to edit it. Your corrections are kept in this browser.';
       page.setAttribute('contenteditable', 'true');
       document.body.appendChild(ws);
       if (global.FogBookRender && global.FogBookRender.protect) guard = global.FogBookRender.protect(ws.querySelector('.bke-sheet'), { name: opts.readerName, editable: true, onBlocked: opts.onBlocked });

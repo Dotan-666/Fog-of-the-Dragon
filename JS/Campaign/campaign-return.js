@@ -22,7 +22,11 @@
 
   var FALLBACK = [
     [/^bestiary\/(monster|spell)\//, '#bestiary', 'Monsters & Spells'],
-    [/^characters\/[^/]+/, '#characters', 'Characters'],
+    [/^characters\/[^/]+/, '#characters', 'Party'],
+    // Pages that left the sidebar on 2026-12-22 lead back to where they are opened from.
+    [/^(meetings|feed)\b/, '#overview', 'Overview'],
+    [/^(bestiary|map)\b/, '#combat', 'Combat'],
+    [/^content\b/, '#overview', 'Overview'],
   ];
   var configured = false;
   function setup() {

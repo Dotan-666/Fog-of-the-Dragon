@@ -1241,17 +1241,17 @@
       html += '<p class="wizard-foggie-status" role="status">Checking whether Foggie is available…</p>';
     } else if (f.status === 'blocked') {
       html += '<div class="wizard-foggie-state is-blocked" role="status"><p>' + esc(f.error.message) + '</p>' +
-        '<div class="wizard-foggie-actions">' + (f.error.reason === 'plan' ? '<button type="button" class="btn btn-primary btn-sm" data-act="foggie-plans">See the plans</button>' : '') +
+        '<div class="wizard-foggie-actions">' + (f.error.reason === 'plan' ? '<button type="button" class="btn btn-primary btn-sm" data-act="foggie-plans">Foggie credits</button>' : '') +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="foggie-close">Build step by step</button></div></div>';
     } else if (f.status === 'loading') {
       html += '<p class="wizard-foggie-status is-loading" role="status"><span class="wizard-foggie-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
         (f.lastKind === 'start' ? 'Foggie is building your character…' : 'Foggie is thinking…') + '</p>';
     } else if (f.status === 'error') {
       var limit = f.error.state === 'limit';
-      html += '<div class="wizard-foggie-state ' + (limit ? 'is-limit' : 'is-error') + '" role="alert"><p><strong>' + (limit ? 'Today\'s Foggie limit is reached.' : f.error.state === 'plan' ? 'Not included in your plan.' : f.error.state === 'unavailable' ? 'Foggie isn\'t available right now.' : 'Foggie couldn\'t answer.') + '</strong> ' + esc(f.error.message) + '</p>' +
+      html += '<div class="wizard-foggie-state ' + (limit ? 'is-limit' : 'is-error') + '" role="alert"><p><strong>' + (limit ? 'Today\'s Foggie limit is reached.' : f.error.state === 'plan' ? 'Foggie isn\'t available on this account.' : f.error.state === 'unavailable' ? 'Foggie isn\'t available right now.' : 'Foggie couldn\'t answer.') + '</strong> ' + esc(f.error.message) + '</p>' +
         '<div class="wizard-foggie-actions">' +
         (limit || f.error.state === 'plan' || f.error.state === 'unavailable' ? '' : '<button type="button" class="btn btn-primary btn-sm" data-act="foggie-retry">Try again</button>') +
-        (f.error.state === 'plan' ? '<button type="button" class="btn btn-primary btn-sm" data-act="foggie-plans">See the plans</button>' : '') +
+        (f.error.state === 'plan' ? '<button type="button" class="btn btn-primary btn-sm" data-act="foggie-plans">Foggie credits</button>' : '') +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="foggie-close">Build step by step</button></div></div>';
     }
     if (f.status === 'proposal') html += foggieProposal(f);

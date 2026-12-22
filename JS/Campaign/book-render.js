@@ -15,7 +15,7 @@
   };
   var RECAP_SECTIONS = [
     ['happened', 'What happened'], ['decisions', 'Important decisions'], ['changes', 'What changed in the campaign'],
-    ['moments', 'Character moments'], ['discoveries', 'New discoveries'], ['threads', 'Unresolved threads'],
+    ['moments', 'Key moments'], ['discoveries', 'New discoveries'], ['threads', 'Unresolved threads'],
   ];
   // Memories that aren't tied to a meeting are grouped like this at the back of the book.
   var GROUPS = [

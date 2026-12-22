@@ -53,7 +53,7 @@
     const limitNote = form.querySelector('#required-players-limit');
     if (limitNote) {
       limitNote.textContent = Number.isFinite(plan.maxPeople)
-        ? `Your ${plan.name} plan allows up to ${plan.maxPeople} people.`
+        ? `Up to ${plan.maxPeople} people.`
         : `Your ${plan.name} plan has no party size limit.`;
     }
 
@@ -144,7 +144,7 @@
 
       // Open the new campaign's Settings; the welcome note there reads this key once.
       try { global.sessionStorage.setItem(CREATED_KEY, res.campaign.id); } catch (err) { /* private mode: no welcome note */ }
-      global.location.href = 'campaign.html?c=' + encodeURIComponent(res.campaign.id) + '#settings';
+      global.location.href = 'campaign.html?c=' + encodeURIComponent(res.campaign.id) + '#overview'; // the Overview leads with the invite link
     });
 
     return null;

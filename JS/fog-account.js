@@ -30,14 +30,16 @@
   var AVATAR_MAX_SIDE = 256;
   var AVATAR_MAX_CHARS = 120000;
 
-  // The approved plans (2026-12-11). The same numbers as private.plan_limits on the server, which is what enforces
-  // them; these only shape the page (for example the party-size field). An account is on the free plan unless
-  // public.account_plans (filled by the payment webhook) says otherwise.
+  // The plans (2026-12-11), with the free core of 2026-12-22: campaigns, party size, joined campaigns and characters are
+  // the same on every plan (private.plan_limits, migration 20261222120000_free_core.sql, which is what enforces them;
+  // 1000 there means no practical limit, Infinity here). Only AI and picture storage still differ by plan. These only
+  // shape the page (for example the party-size field). An account is on the free plan unless public.account_plans
+  // (filled by the payment webhook) says otherwise.
   var PLANS = {
-    free: { id: 'free', rank: 0, name: 'Free', priceLabel: 'Free', activeCampaigns: 2, maxPeople: 6, campaignsJoined: 3, characters: 6 },
-    adventurer: { id: 'adventurer', rank: 1, name: 'Adventurer', priceLabel: '$6.99 / month', activeCampaigns: 4, maxPeople: 7, campaignsJoined: 6, characters: 30 },
-    'dungeon-master': { id: 'dungeon-master', rank: 2, name: 'Dungeon Master', priceLabel: '$14.99 / month', activeCampaigns: 8, maxPeople: 8, campaignsJoined: 10, characters: 100 },
-    guildmaster: { id: 'guildmaster', rank: 3, name: 'Guildmaster', priceLabel: '$29.99 / month', activeCampaigns: 20, maxPeople: 10, campaignsJoined: 20, characters: 300 },
+    free: { id: 'free', rank: 0, name: 'Free', priceLabel: 'Free', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
+    adventurer: { id: 'adventurer', rank: 1, name: 'Adventurer', priceLabel: '$6.99 / month', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
+    'dungeon-master': { id: 'dungeon-master', rank: 2, name: 'Dungeon Master', priceLabel: '$14.99 / month', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
+    guildmaster: { id: 'guildmaster', rank: 3, name: 'Guildmaster', priceLabel: '$29.99 / month', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
   };
   // Backward compatibility: old plan IDs map to the new ones.
   PLANS.warlord = PLANS.free;

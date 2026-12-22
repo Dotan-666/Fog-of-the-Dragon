@@ -169,7 +169,7 @@
         '<li class="' + (you === 1 ? 'is-you' : '') + '"><strong>Adventurer</strong><span>Foggie: 1,500 credits and 10 pictures a month</span></li>' +
         '<li class="' + (you === 2 ? 'is-you' : '') + '"><strong>Dungeon Master</strong><span>Foggie+: 2,500 credits, 20 pictures and listening</span></li>' +
         '<li class="' + (you === 3 ? 'is-you' : '') + '"><strong>Guildmaster</strong><span>Foggie+: 6,000 credits, 40 pictures and more listening</span></li></ul>' +
-        '<p class="fg-muted">Credits are counted by how much Foggie writes; a short answer is about 2–3 credits, a Logbook chapter about 17.' + (opts.navigate ? ' <button type="button" class="fg-link" data-fg="plans">See the plans</button>' : '') + '</p>' +
+        '<p class="fg-muted">Credits are counted by how much Foggie writes; a short answer is about 2–3 credits, a Logbook chapter about 17.' + (opts.navigate ? ' <button type="button" class="fg-link" data-fg="plans">Foggie credits</button>' : '') + '</p>' +
         (acc.source === 'local' ? '<p class="fg-muted">Checked from your plan in this browser; the server will confirm once Foggy is set up there.</p>' : '');
     }
 

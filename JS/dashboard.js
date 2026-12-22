@@ -3,6 +3,10 @@
  */
 
 function goToLogin(reason) {
+  // An invite link (#join/<code>) is remembered on this browser too, so it survives signing up and confirming the email
+  // address (that round trip loses ?next=); Campaigns picks it up after sign-in.
+  const invite = /^#join\/([A-Za-z0-9_-]{3,40})$/.exec(window.location.hash || "");
+  if (invite) { try { localStorage.setItem("fod_pending_join", invite[1]); } catch (e) { /* storage blocked: ?next= still carries it */ } }
   const next = encodeURIComponent(window.location.hash || "#campaigns");
   window.location.replace(`Auth/login.html?next=${next}${reason ? `&reason=${reason}` : ""}`);
 }
@@ -106,7 +110,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     e.preventDefault();
     loggingOut = true;
     await window.FogAccount.signOut();
-    window.location.replace("home.html"); // the public home page (owner, 2026-12-05)
+    window.location.replace("../index.html"); // the public home page (one home since 2026-12-22)
   });
 
   // ==================== 2c. NOTIFICATIONS PANEL ====================

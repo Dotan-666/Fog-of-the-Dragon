@@ -454,3 +454,10 @@
 .create-campaign-wrapper .page-header { display: block; }
 .create-campaign-wrapper .page-header .btn-back { display: flex; width: fit-content; margin-bottom: var(--fod-space-3); }
 .create-campaign-wrapper .page-title { text-align: left; }
+
+/* "More options" (2026-12-22): a new campaign needs only its name; party size and cover wait here. */
+.create-campaign-form .cc-more { margin: 0.5rem 0 1rem; border-top: 1px solid var(--fod-border); }
+.create-campaign-form .cc-more > summary { cursor: pointer; padding: 0.9rem 0; font-weight: 600; color: inherit; list-style-position: inside; }
+.create-campaign-form .cc-more > summary:focus-visible { outline: 2px solid var(--fod-accent-text, #e85a6a); outline-offset: 2px; }
+.create-campaign-form .cc-more-hint { margin-left: 0.4rem; font-weight: 400; color: var(--fod-text-muted); font-size: 0.9em; }
+.create-campaign-form .cc-more[open] > summary { margin-bottom: 0.5rem; }

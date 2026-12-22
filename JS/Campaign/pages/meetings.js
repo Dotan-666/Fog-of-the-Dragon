@@ -163,7 +163,9 @@
         '<label class="cw-field"><span>Ends (optional)</span><input class="form-control" type="datetime-local" name="end" value="' + esc(UI().toLocalInput(m.endsAt)) + '"></label></div>' +
         '<p class="cw-muted">Times use your device\'s time zone (' + esc(Intl.DateTimeFormat().resolvedOptions().timeZone || 'local') + '); everyone sees them in their own.</p>' +
         '<div class="cw-field-row"><label class="cw-field"><span>Where</span><select class="form-control" name="venue">' +
-          [['in_person', 'In person'], ['fog', 'Meeting in the Fog (video in the campaign)'], ['', 'Not decided']].map(function (o) { return '<option value="' + o[0] + '"' + ((m.venue || (existing ? '' : 'in_person')) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+          [['in_person', 'In person'], ['fog', 'Meeting in the Fog (video in the campaign)'], ['', 'Not decided']].filter(function (o) {
+            return o[0] !== 'fog' || m.venue === 'fog' || (global.FogFeatures && global.FogFeatures.meeting); // hidden since 2026-12-22
+          }).map(function (o) { return '<option value="' + o[0] + '"' + ((m.venue || (existing ? '' : 'in_person')) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
         '<label class="cw-field" data-mt-loc><span>Location</span><input class="form-control" name="location" maxlength="200" value="' + esc(m.venue === 'fog' ? '' : m.location || '') + '" placeholder="Address"></label></div>' +
         '<p class="cw-muted cw-fine" data-mt-fog hidden>Meeting in the Fog: you open the room from the Campaign Feed at meeting time; everyone gets a Join button. No link needed.</p>' +
         '<label class="cw-field"><span>Description</span><textarea class="form-control" name="description" rows="3" maxlength="2000" placeholder="What to bring, what to prepare, where the story left off…">' + esc(m.description || '') + '</textarea></label>' +

@@ -66,7 +66,7 @@
       '<div class="form-group"><label for="cs-description" class="form-label">Short description</label><textarea id="cs-description" class="form-control form-textarea" rows="3" maxlength="2000">' + esc(c.description) + '</textarea></div>' +
       '<div class="form-row"><div class="form-group col-half"><label for="cs-level" class="form-label">Starting level</label><input type="number" id="cs-level" class="form-control" min="1" max="20" value="' + c.startingLevel + '" required' + disLock + '>' + (locked ? '<span class="cv-note">Locked since the start.</span>' : '') + '</div>' +
       '<div class="form-group col-half"><label for="cs-players" class="form-label">People needed to start (incl. DM)</label><input type="number" id="cs-players" class="form-control" min="' + Math.max(1, c.roster.length) + '"' + maxPeople + ' value="' + c.requiredPlayers + '" required' + disLock + '>' +
-      '<span class="cv-note">' + esc(plan.name) + ' plan: up to ' + (Number.isFinite(plan.maxPeople) ? plan.maxPeople : 'unlimited') + ' people.</span></div></div>' +
+      '<span class="cv-note">Up to ' + (Number.isFinite(plan.maxPeople) ? plan.maxPeople : 'any number of') + ' people.</span></div></div>' +
       '<div class="form-row"><div class="form-group col-half"><label for="cs-edition" class="form-label">Rules edition</label><select id="cs-edition" class="form-control" aria-describedby="cs-edition-note"' + disEd + '>' +
       editions.map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === c.rulesEdition ? ' selected' : '') + (e.available || e.id === c.rulesEdition ? '' : ' disabled') + '>' + esc(e.label) + (e.available ? '' : ' (coming soon)') + '</option>'; }).join('') +
       '</select><span class="cv-note" id="cs-edition-note">' + edNote + '</span></div></div>' +
@@ -93,7 +93,9 @@
   var LENGTH = [[120, '2 hours'], [180, '3 hours'], [240, '4 hours'], [300, '5 hours'], [360, '6 hours']];
   var AHEAD = [[7, '1 week'], [14, '2 weeks'], [21, '3 weeks']];
   var NOTICE = [[1, '1 day'], [2, '2 days'], [3, '3 days'], [5, '5 days'], [7, '1 week']];
-  var WHERE = [['fog', 'Meeting in the Fog'], ['link', 'Our own link'], ['in_person', 'In person']];
+  var WHERE = [['fog', 'Meeting in the Fog'], ['link', 'Our own link'], ['in_person', 'In person']].filter(function (w) {
+    return w[0] !== 'fog' || (global.FogFeatures && global.FogFeatures.meeting); // Meeting in the Fog is hidden (campaign-routes.js)
+  });
   var SAVED = {
     proposed: 'Scheduling saved. A time that fits everyone was proposed; each person was notified.',
     asked: 'Scheduling saved. Nothing fits everyone, so only the people who could unlock a time were asked.',
@@ -215,18 +217,6 @@
       '<div id="cs-adventure" class="cv-adventure"><p class="cv-note">Loading your adventures…</p></div>', 'cv-adventure-card');
   }
 
-  function featuresCard(plan) {
-    var rows = [
-      ['Schedule', 'Schedule sessions; the scheduler finds a time that suits everyone from their usual times, and everyone confirms.'],
-      ['Meeting in the Fog', 'Voice and video for the campaign\'s members, opened by the Dungeon Master from the Campaign Feed.'],
-      ['Music', 'The shared music player; in Meeting in the Fog the Dungeon Master can share what is playing.'],
-      ['Combat', 'An encounter tracker with initiative, conditions and dice.'],
-    ];
-    return card('Plan & features', 'The ' + esc(plan.name) + ' plan allows ' + (Number.isFinite(plan.activeCampaigns) ? plan.activeCampaigns : 'unlimited') + ' active campaign' + (plan.activeCampaigns === 1 ? '' : 's') + ' that you run and ' + (Number.isFinite(plan.maxPeople) ? 'up to ' + plan.maxPeople : 'any number of') + ' people per campaign.',
-      '<ul class="cw-plain-list">' + rows.map(function (r) { return '<li><strong>' + r[0] + ':</strong> ' + r[1] + '</li>'; }).join('') + '</ul>' +
-      '<p class="cv-note">Plans are managed on the Upgrade page of the Dashboard.</p>');
-  }
-
   function actionsCard(c, isDm) {
     if (!isDm) {
       return c.phase === 'recruiting'
@@ -283,7 +273,7 @@
       if (!alive) return;
       var c = ctx.campaign;
       var plan = S().plan();
-      body.innerHTML = lockCard(c, ctx.isDm) + infoCard(c, ctx.isDm) + '<div id="cs-members-slot"></div>' + (ctx.isDm ? settingsCard(c, plan) : '') + '<div id="cs-scheduling-slot"></div>' + (ctx.isDm ? adventureCard() + featuresCard(plan) : '') + actionsCard(c, ctx.isDm);
+      body.innerHTML = lockCard(c, ctx.isDm) + infoCard(c, ctx.isDm) + '<div id="cs-members-slot"></div>' + (ctx.isDm ? settingsCard(c, plan) : '') + '<div id="cs-scheduling-slot"></div>' + (ctx.isDm ? adventureCard() : '') /* the "Plan & features" card left on 2026-12-22: no plans to explain */ + actionsCard(c, ctx.isDm);
       var slot = body.querySelector('#cs-members-slot');
       if (slot && membersHost) slot.appendChild(membersHost);
       var sslot = body.querySelector('#cs-scheduling-slot');

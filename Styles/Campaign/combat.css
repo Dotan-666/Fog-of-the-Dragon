@@ -1,10 +1,10 @@
 /*
  * Combat (Campaign SPA, #combat): the "Live table" working surface (Tier 0: dense, no ornament, no ambient motion).
  * The setup checklist (one column of numbered steps with their state in words, a summary line and one Start).
- * One bar (round, whose turn, every control in sight: Undo, Previous, Pause, Map, End combat, Next turn), the encounter's
- * settings row, one strip (the turn order, then "Add creature"), one turn card with three steps (action → target → roll),
- * a creature's tools when its name is opened, the floating map (a side panel from 1280px), the result of a finished fight
- * and the folded log.
+ * One bar (round, whose turn, Undo, Map, End combat, Next turn; on a phone Undo and Next turn move to a dock stuck to the
+ * bottom of the screen), the turn order as one card per creature (initiative, name, hit points with − / +, AC, conditions,
+ * "More"), one turn card with three steps (action → target → roll), the folded encounter settings, the floating map (a
+ * side panel from 1280px), the result of a finished fight and the folded log. Players: the same order, one line each.
  * Loaded only by the combat route (JS/Campaign/campaign-routes.js). Colours come from the theme variables (--cw-*, --fog-*),
  * so Light and Dark Mode follow theme.css.
  */
@@ -45,13 +45,12 @@
 .cf-ibtn { display: inline-flex; align-items: center; gap: 0.4rem; }
 .cf-ibtn[aria-pressed="true"] { border-color: var(--cw-accent); color: var(--cw-accent-text); background: var(--fod-accent-soft, color-mix(in srgb, var(--cw-accent) 14%, transparent)); }
 
-/* the encounter's settings: where the party plays, who plays the monsters (in sight during the fight, no menu) */
-.cf-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.4rem; padding: 0 0.2rem; }
-.cf-setting { display: inline-flex; align-items: center; gap: 0.6rem; }
+/* the encounter's settings during the fight (folded): where the party plays, who plays the monsters */
+.cf-setting { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
 .cf-setting-l { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-muted); }
-.cf-settings .cf-seg-btn { min-height: 2rem; padding: 0.2rem 0.75rem; font-size: 0.82rem; }
+.cf-settings .cf-seg-btn { min-height: 2.5rem; padding: 0.2rem 0.75rem; font-size: 0.82rem; }
 .cf-modes.is-compact { grid-auto-columns: auto; }
-.cf-modes.is-compact .cf-mode.cw-modebtn { flex-direction: row; align-items: center; min-height: 2rem; padding: 0.2rem 0.75rem; font-size: 0.82rem; }
+.cf-modes.is-compact .cf-mode.cw-modebtn { flex-direction: row; align-items: center; min-height: 2.5rem; padding: 0.2rem 0.75rem; font-size: 0.82rem; }
 .cf-modes.is-compact .cf-mode-name { font-weight: 600; }
 
 /* who plays the monsters */
@@ -62,27 +61,98 @@
 .cf-mode-sub { font-size: 0.75rem; font-weight: 500; color: var(--cw-muted); }
 .cf-mode.is-on .cf-mode-sub { color: rgba(255, 255, 255, 0.82); }
 
-/* ---- the strip: the turn order ------------------------------------------------------------------------------------- */
-.cf-strip ol { list-style: none; margin: 0; padding: 0.15rem 0.1rem 0.35rem; display: flex; gap: 0.45rem; overflow-x: auto; scrollbar-width: thin; }
-.cf-chip { flex: none; }
-.cf-chip > button, .cf-chip > .cf-chip-in { position: relative; display: grid; gap: 0.3rem; min-width: 7.5rem; max-width: 11rem; padding: 0.5rem 0.75rem 0.55rem; border: 1px solid var(--cw-border); border-radius: 10px; background: var(--cw-surface); color: var(--cw-text); font: inherit; text-align: left; }
-.cf-chip > button { cursor: pointer; }
-.cf-chip > button:hover, .cf-chip > button:focus-visible { border-color: color-mix(in srgb, var(--cw-accent) 55%, var(--cw-border)); outline: none; }
-.cf-chip-name { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cf-chip-sub { font-size: 0.72rem; color: var(--cw-muted); }
-.cf-chip.is-foe .cf-chip-name::before { content: ''; display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.4rem; border-radius: 2px; background: color-mix(in srgb, var(--cw-accent) 75%, transparent); transform: rotate(45deg) translateY(-0.1rem); }
-.cf-chip.is-now > button, .cf-chip.is-now > .cf-chip-in { border-color: var(--cw-accent); background: color-mix(in srgb, var(--cw-accent) 18%, var(--cw-surface)); box-shadow: 0 0 0 1px var(--cw-accent) inset; }
-.cf-chip.is-now > *::after { content: 'Now'; position: absolute; top: -0.55rem; right: 0.5rem; padding: 0 0.4rem; border-radius: 99px; background: var(--cw-accent); color: #fff; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.1rem; }
-.cf-chip.is-next > *::after { content: 'Next'; position: absolute; top: -0.55rem; right: 0.5rem; padding: 0 0.4rem; border-radius: 99px; background: var(--cw-surface-2); border: 1px solid var(--cw-border); color: var(--cw-muted); font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1rem; }
-.cf-chip.is-open > button { border-color: var(--fog-brass, var(--cw-accent-text)); }
-.cf-chip.is-out { opacity: 0.45; }
-.cf-chip.is-out .cf-chip-name { text-decoration: line-through; }
-.cf-chip.is-hidden > * { border-style: dashed; }
-.cf-chip.is-mine .cf-chip-name { color: var(--cw-accent-text); }
-.cf-chip-dot { position: absolute; top: 0.45rem; right: 0.45rem; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--fog-arcane, var(--cw-warn)); }
-.cf-chip.is-now .cf-chip-dot, .cf-chip.is-next .cf-chip-dot { top: auto; bottom: 0.45rem; }
-.cf-chip.is-add > button { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; height: 100%; min-height: 2.6rem; border-style: dashed; color: var(--cw-muted); font-size: 0.84rem; font-weight: 600; }
-.cf-chip.is-add > button:hover, .cf-chip.is-add > button[aria-expanded="true"] { color: var(--cw-text); }
+/* ---- the turn order: one card per creature (DM), one line per creature (players) ----------------------------------- */
+.cf-roster ol, .cf-order ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.cf-card { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; grid-template-areas: "ini who ac" "ini hp hp" "ini conds conds" "more more more"; align-items: center; gap: 0.5rem 0.8rem; padding: 0.65rem 0.85rem 0.65rem 0.65rem; border: 1px solid var(--cw-border); border-left: 3px solid var(--cw-border); border-radius: var(--fod-radius-md, 6px); background: var(--cw-surface); }
+.cf-card.is-foe { border-left-color: color-mix(in srgb, var(--cw-accent) 45%, var(--cw-border)); }
+.cf-card.is-now { border-color: color-mix(in srgb, var(--cw-accent) 70%, var(--cw-border)); border-left-color: var(--cw-accent); background: color-mix(in srgb, var(--cw-accent) 9%, var(--cw-surface)); }
+.cf-card.is-hidden { border-style: dashed; border-left-style: solid; }
+.cf-card.is-out { opacity: 0.55; }
+.cf-card.is-out .cf-card-name { text-decoration: line-through; }
+.cf-card-ini { grid-area: ini; align-self: start; }
+.cf-ini-n { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-sm, 4px); background: var(--cw-surface-2); font-family: var(--fod-font-display); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cw-text); }
+.cf-card.is-now .cf-ini-n { border-color: var(--cw-accent); background: var(--cw-accent); color: #fff; }
+.cf-card-ini .cf-ini { width: 2.75rem; height: 2.75rem; padding: 0; border-radius: var(--fod-radius-sm, 4px); }
+.cf-card-who { grid-area: who; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; }
+.cf-card-name { font-weight: 700; font-size: 1rem; line-height: 1.2; color: var(--cw-text); overflow-wrap: anywhere; }
+.cf-card-tags { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
+.cf-tag-now, .cf-tag-next, .cf-tag-q { display: inline-block; padding: 0 0.4rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-xs, 2px); font-size: 0.68rem; font-weight: 700; line-height: 1.35rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--cw-muted); white-space: nowrap; }
+.cf-tag-now { border-color: var(--cw-accent); background: var(--cw-accent); color: #fff; }
+.cf-tag-q { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.cf-card-ac { grid-area: ac; align-self: start; }
+.cf-card-hp { grid-area: hp; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; }
+.cf-card-hp .cf-life { flex: 1 1 4rem; max-width: 9rem; min-width: 3rem; }
+.cf-hpctl { display: inline-flex; align-items: stretch; margin-left: auto; }
+.cf-hpbtn { min-width: 2.75rem; min-height: 2.75rem; padding: 0; border: 1px solid var(--cw-border); background: var(--cw-surface-2); color: var(--cw-text); font: inherit; font-size: 1.4rem; font-weight: 700; line-height: 1; cursor: pointer; }
+.cf-hpbtn.is-dmg { border-radius: var(--fod-radius-sm, 4px) 0 0 var(--fod-radius-sm, 4px); color: var(--fod-danger, var(--cw-warn)); }
+.cf-hpbtn.is-heal { border-radius: 0 var(--fod-radius-sm, 4px) var(--fod-radius-sm, 4px) 0; color: var(--fod-success, var(--cw-ok)); }
+.cf-hpbtn:hover { border-color: currentColor; }
+.cf-hpbtn:focus-visible { outline: 2px solid var(--cw-accent-text); outline-offset: 1px; position: relative; }
+.cf-hpctl .cf-hpamt::placeholder { color: var(--cw-muted); opacity: 0.55; }
+.cf-hpctl .cf-hpamt { width: 3.6rem; min-height: 2.75rem; border-radius: 0; border-left: 0; border-right: 0; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cf-card-conds { grid-area: conds; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.4rem; }
+.cf-card .cw-cond { min-height: 2.5rem; padding: 0 0.15rem 0 0.55rem; font-size: 0.82rem; }
+.cf-card .cw-cond-name { min-height: 2.5rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: help; }
+.cf-card .cw-cond-x { min-width: 2rem; min-height: 2.5rem; font-size: 1.05rem; }
+.cf-card .cw-death { min-height: 2.5rem; }
+.cf-card button.cw-pip { width: 1.5rem; height: 1.5rem; }
+.cf-condadd.cw-select { min-height: 2.5rem; padding: 0.3rem 0.5rem; border-radius: var(--fod-radius-sm, 4px); font-size: 0.85rem; }
+.cf-morebtn { margin-left: auto; min-height: 2.5rem; padding: 0 0.85rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-sm, 4px); background: none; color: var(--cw-muted); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.cf-morebtn::after { content: ''; display: inline-block; width: 0.38em; height: 0.38em; margin-left: 0.45em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-0.15em) rotate(45deg); }
+.cf-morebtn[aria-expanded="true"] { color: var(--cw-text); border-color: color-mix(in srgb, var(--cw-accent) 60%, var(--cw-border)); }
+.cf-morebtn[aria-expanded="true"]::after { transform: translateY(0.05em) rotate(-135deg); }
+.cf-morebtn:hover, .cf-morebtn:focus-visible { color: var(--cw-text); outline: none; border-color: var(--cw-accent); }
+.cf-more-body { grid-area: more; min-width: 0; display: grid; gap: 0.6rem; padding-top: 0.65rem; border-top: 1px solid var(--cw-border); }
+.cf-more-body .cf-kind { margin: 0; }
+.cf-more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; }
+.cf-more-body .cw-mini-btn, .cf-more-body .cw-num, .cf-more-body .form-control { min-height: 2.5rem; border-radius: var(--fod-radius-sm, 4px); }
+.cf-more-body .cw-stags, .cf-more-body .cw-deathbox, .cf-more-body .cw-concform { margin: 0; }
+.cf-more-tools { padding-top: 0.6rem; border-top: 1px dashed var(--cw-border); }
+.cf-roster-add > .btn { min-height: 2.75rem; border-style: dashed; }
+@media (min-width: 900px) {
+  /* a wide screen: one line per creature (initiative, name, hit points, AC), its conditions under it */
+  .cf-card { grid-template-columns: 2.75rem minmax(8rem, 1fr) minmax(0, auto) auto; grid-template-areas: "ini who hp ac" "ini conds conds conds" "more more more more"; }
+  .cf-card-hp { justify-content: flex-end; }
+  .cf-card-hp .cf-life { width: 7rem; flex: none; }
+}
+
+/* players: one line per creature, read-only */
+.cf-orow { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; grid-template-areas: "ini name hp" "ini conds conds"; align-items: center; gap: 0.15rem 0.7rem; min-height: 2.75rem; padding: 0.35rem 0.75rem 0.35rem 0.4rem; border: 1px solid var(--cw-border); border-left: 3px solid var(--cw-border); border-radius: var(--fod-radius-md, 6px); background: var(--cw-surface); }
+.cf-orow.is-foe { border-left-color: color-mix(in srgb, var(--cw-accent) 45%, var(--cw-border)); }
+.cf-orow.is-now { border-color: color-mix(in srgb, var(--cw-accent) 70%, var(--cw-border)); border-left-color: var(--cw-accent); background: color-mix(in srgb, var(--cw-accent) 9%, var(--cw-surface)); }
+.cf-orow.is-out { opacity: 0.5; }
+.cf-orow.is-out .cf-orow-name { text-decoration: line-through; }
+.cf-orow .cf-ini-n { grid-area: ini; width: 2.4rem; height: 2.4rem; font-size: 1rem; }
+.cf-orow.is-now .cf-ini-n { border-color: var(--cw-accent); background: var(--cw-accent); color: #fff; }
+.cf-orow-name { grid-area: name; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.cf-orow.is-mine .cf-orow-name { color: var(--cw-accent-text); }
+.cf-orow-hp { grid-area: hp; font-size: 0.85rem; color: var(--cw-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cf-orow-hp strong { color: var(--cw-text); font-size: 1rem; }
+.cf-orow-conds { grid-area: conds; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.cf-orow-conds .cw-cond-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: help; }
+.cf-orow .cf-tag-now, .cf-orow .cf-tag-next { margin-left: 0.35rem; vertical-align: 0.1em; }
+
+/* the ways out of Combat, under the title: the full Bestiary, the Encounter Builder, the Map page */
+.cf-links { display: flex; flex-wrap: wrap; gap: 0 1.1rem; margin-top: 0.25rem; }
+.cf-links a { display: inline-flex; align-items: center; min-height: 2.5rem; color: var(--cw-accent-text); font-size: 0.88rem; font-weight: 600; text-decoration: none; }
+.cf-links a:hover, .cf-links a:focus-visible { text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* folded settings: "How you play" in the setup, "Encounter settings" during the fight */
+.cf-opts { padding: 0 0.95rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-md, 6px); background: var(--cw-surface); }
+.cf-setup .cf-opts { background: none; }
+.cf-opts > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.8rem; min-height: 2.75rem; padding: 0.3rem 0; cursor: pointer; list-style: none; }
+.cf-opts > summary::-webkit-details-marker { display: none; }
+.cf-opts > summary::before { content: ''; flex: none; width: 0.45em; height: 0.45em; border-right: 2px solid var(--cw-muted); border-bottom: 2px solid var(--cw-muted); transform: rotate(-45deg); transition: transform 0.2s; }
+.cf-opts[open] > summary::before { transform: rotate(45deg); }
+.cf-opts-t { font-weight: 700; font-size: 0.9rem; color: var(--cw-text); }
+.cf-opts-v { font-size: 0.82rem; color: var(--cw-muted); }
+.cf-opts-body { display: grid; gap: 0.7rem; padding: 0.2rem 0 0.95rem; }
+.cf-mode.is-on .cf-credit-tag { color: #fff; }
+.cf-credit-tag { display: inline-block; padding: 0 0.35rem; border: 1px solid currentColor; border-radius: var(--fod-radius-xs, 2px); font-size: 0.66rem; font-weight: 700; line-height: 1.25rem; color: var(--fog-brass, var(--cw-accent-text)); white-space: nowrap; }
+.cf-modenote { margin: 0; }
+
+/* phones: Undo, whose turn and Next turn stay at the bottom of the screen, under the thumb */
+.cf-dock { display: none; }
 
 .cf-life { display: block; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--cw-border) 80%, transparent); overflow: hidden; }
 .cf-life i { display: block; height: 100%; border-radius: inherit; background: var(--cw-ok); transition: width 0.5s var(--fog-ease, ease); }
@@ -179,20 +249,16 @@
 .cf-guide { margin-top: 0.9rem; }
 .cf-foot-note { text-align: center; }
 
-/* ---- a creature's tools, reinforcements ----------------------------------------------------------------------------- */
-.cf-inspect, .cf-addmid { padding: 1rem 1.15rem; border: 1px solid color-mix(in srgb, var(--fog-brass, var(--cw-accent-text)) 40%, var(--cw-border)); border-radius: var(--cf-radius); background: var(--cw-surface-2); display: grid; gap: 0.75rem; }
+/* ---- reinforcements: a creature joins the fight ------------------------------------------------------------------- */
+.cf-addmid { padding: 1rem 1.15rem; border: 1px solid color-mix(in srgb, var(--fog-brass, var(--cw-accent-text)) 40%, var(--cw-border)); border-radius: var(--cf-radius); background: var(--cw-surface-2); display: grid; gap: 0.75rem; }
 .cf-inspect-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .cf-inspect-head .cf-name { font-size: 1.2rem; }
 .cf-inspect-head .cf-kind { display: flex; flex-wrap: wrap; gap: 0 0.6rem; }
-.cf-inspect-body { display: grid; gap: 0.65rem; }
-.cf-hpquick { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-.cf-hpquick .cw-num { width: 5.5rem; }
-.cf-inspect-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--cw-border); }
 .cf-field.is-inline .cw-num { width: 4.5rem; }
 .cf-addmid .cw-field { display: grid; gap: 0.3rem; }
 .cf-addparty { justify-self: start; }
 
-/* ---- set up: one column, a numbered checklist (1 Party, 2 Monsters, 3 How you play, 4 Initiative, 5 Map), then Start --- */
+/* ---- set up: one column, a numbered checklist (1 Party, 2 Monsters, 3 Initiative, 4 Map), How you play, then Start ---- */
 .cf-setup { display: grid; gap: 1rem; padding: 1.1rem 1.25rem 1.2rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-md, 6px); background: var(--cw-surface); }
 .cf-setup-head { display: grid; gap: 0.15rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--cw-border); }
 .cf-setup-title { margin: 0.1rem 0 0.2rem; font-family: var(--fod-font-display); font-size: 1.45rem; color: var(--cw-text); overflow-wrap: anywhere; }
@@ -203,7 +269,7 @@
 .cf-setup .cf-seg-btn.is-on, .cf-setup .cw-modebtn.is-on { background: color-mix(in srgb, var(--cw-accent) 16%, transparent); color: var(--cw-accent-text); box-shadow: inset 0 0 0 1px var(--cw-accent); }
 .cf-setup .cf-mode.is-on .cf-mode-name { color: var(--cw-text); }
 .cf-setup .cf-mode.is-on .cf-mode-sub { color: var(--cw-muted); }
-.cf-setup .cw-modebtn.is-on .cw-plan-tag { color: var(--cw-accent-text); border-color: currentColor; }
+.cf-setup .cw-modebtn.is-on .cf-credit-tag { color: var(--cw-accent-text); }
 
 .cf-checklist { list-style: none; margin: 0; padding: 0; display: grid; }
 .cf-cstep { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.85rem; padding-bottom: 1.35rem; }
@@ -243,9 +309,15 @@
 .cf-group-who { min-width: 0; }
 .cf-group-who strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cf-group-tools { display: inline-flex; gap: 0.3rem; }
-.cf-group-tools .cw-mini-btn { min-width: 2.25rem; min-height: 2.25rem; font-size: 1rem; line-height: 1; }
-.cf-addmon[open] { display: grid; gap: 0.55rem; }
+.cf-group-tools .cw-mini-btn { min-width: 2.5rem; min-height: 2.5rem; font-size: 1.05rem; line-height: 1; }
+/* the bestiary search, always in sight: one tap on Add puts the monster in */
+.cf-addmon { display: grid; gap: 0.55rem; padding-top: 0.2rem; }
 .cf-addmon .cw-field { display: grid; gap: 0.3rem; }
+.cf-addmon .cf-subhead { margin: 0; }
+.cf-search.form-control { min-height: 2.75rem; font-size: 1rem; }
+.cf-addmon .cw-picker-list .btn, .cf-addmid .cw-picker-list .btn { min-height: 2.5rem; min-width: 4rem; }
+.cf-addmon .cw-picker-list .cw-num, .cf-addmid .cw-picker-list .cw-num { min-height: 2.5rem; width: 3.6rem; }
+.cf-addmon .cf-hint a { color: var(--cw-accent-text); }
 .cf-cstep-body .cf-hint a { color: var(--cw-accent-text); }
 
 /* 3. how you play */
@@ -255,6 +327,9 @@
 
 /* 4. initiative */
 .cf-initools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; }
+.cf-initools .btn, .cf-srow .cf-roll, .cf-srow .cf-ini, .cf-srow .cf-x { min-height: 2.5rem; height: auto; }
+.cf-setup-links .cv-link-btn { min-height: 2.5rem; }
+.cf-srow .cf-x { width: 2.5rem; }
 .cf-srows { list-style: none; margin: 0; padding: 0; display: grid; }
 .cf-srow { display: grid; grid-template-columns: 4.2rem auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0; border-bottom: 1px solid color-mix(in srgb, var(--cw-border) 70%, transparent); }
 .cf-srow:last-child { border-bottom: 0; }
@@ -291,9 +366,13 @@
   .cf-round strong { font-size: 1.5rem; }
   .cf-bar-tools { width: 100%; justify-content: stretch; }
   .cf-bar-tools > .btn { flex: 1 1 auto; justify-content: center; }
-  .cf-bar-tools .cw-nextbtn { flex: 1 1 100%; order: 9; }
-  .cf-settings { gap: 0.5rem 1rem; }
-  .cf-setting { flex-wrap: wrap; width: 100%; }
+  /* every small button is a full finger high on a phone (the shared .btn-sm is 32px) */
+  .cw-page.cw-combat .btn.btn-sm, .cw-page.cw-combat .cw-mini-btn, .cw-page.cw-combat .cv-link-btn { min-height: 2.5rem; }
+  .cw-page.cw-combat .cf-seg-btn, .cw-page.cw-combat .cw-custom .cw-num, .cw-page.cw-combat .cw-custom .cw-select, .cw-page.cw-combat .cw-custom .form-control, .cw-page.cw-combat .cw-dice-card button { min-height: 2.5rem; }
+  /* Undo and Next turn are in the dock at the bottom of the screen */
+  .cf-bar .cw-undo, .cf-bar .cw-nextbtn { display: none; }
+  .cf-bar-tools > .btn { min-height: 2.5rem; }
+  .cf-setting { width: 100%; }
   .cf-setting > .cf-seg, .cf-setting > .cf-modes { flex: 1 1 100%; }
   .cf-setting > .cf-seg .cf-seg-btn { flex: 1 1 0; }
   .cf-turn { padding: 0.95rem 0.9rem 1rem; }
@@ -309,6 +388,10 @@
   .cf-cstep:not(:last-child)::before { left: calc(0.85rem - 1px); top: 1.95rem; }
   .cf-cstep-head { min-height: 1.7rem; }
   .cf-toggle { flex: 1 1 100%; }
+  /* a search result stays one line: the name, then how many and Add under the thumb */
+  .cf-addmon .cw-picker-list li, .cf-addmid .cw-picker-list li { flex-direction: row; align-items: center; padding: 0.35rem 0.4rem 0.35rem 0.65rem; }
+  .cf-addmon .cw-picker-add, .cf-addmid .cw-picker-add { display: inline-flex; flex: none; gap: 0.3rem; }
+  .cf-addmon .cw-picker-list .cw-num, .cf-addmid .cw-picker-list .cw-num { width: 3rem; }
   .cf-howl { min-width: 0; width: 100%; }
   .cf-howrow > .cf-seg { width: 100%; }
   .cf-howrow > .cf-seg .cf-seg-btn { flex: 1 1 0; }
@@ -321,6 +404,19 @@
   .cf-srow .cf-roll { grid-column: 2; grid-row: 2; }
   .cf-modes { grid-auto-flow: row; width: 100%; }
   .cf-modes .cf-mode + .cf-mode { border-left: 0; border-top: 1px solid var(--cw-border); }
+  /* the order on a phone: initiative, name and AC on the first line, hit points and − / + under them, then conditions */
+  .cf-card { grid-template-columns: 2.75rem minmax(0, 1fr) auto; grid-template-areas: "ini who ac" "hp hp hp" "conds conds conds" "more more more"; padding: 0.6rem 0.65rem; gap: 0.5rem 0.6rem; }
+  .cf-card-who { align-self: center; }
+  .cf-dock { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; position: sticky; bottom: 0; z-index: 5; padding: 0.5rem 0.55rem calc(0.5rem + env(safe-area-inset-bottom, 0px)); border: 1px solid var(--cw-border); border-top-color: color-mix(in srgb, var(--cw-accent) 55%, var(--cw-border)); border-radius: var(--fod-radius-md, 6px) var(--fod-radius-md, 6px) 0 0; background: var(--cw-surface); box-shadow: 0 -10px 22px -14px rgba(0, 0, 0, 0.75); }
+  .cf-dock .btn { min-height: 2.9rem; }
+  .cf-dock-undo { padding-inline: 0.8rem; }
+  .cf-dock-next { padding-inline: 1.1rem; font-size: 1rem; white-space: nowrap; }
+  .cf-dock-now { min-width: 0; min-height: 2.9rem; display: grid; align-content: center; padding: 0 0.2rem; border: 0; background: none; color: var(--cw-text); font: inherit; text-align: left; cursor: pointer; }
+  .cf-dock-r { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-muted); }
+  .cf-dock-now strong { font-family: var(--fod-font-display); font-size: 0.98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* the campaign's "Clip that" button and the notices step up above the dock, as they do for the call's dock */
+  body:has(.cf-dock) .ct-root { --ct-lift: 4.6rem; }
+  body:has(.cf-dock) .cw-notices { bottom: calc(16px + 8.2rem); }
 }
 
 /* ---- this turn: action used, feet left, the way to the map --------------------------------------------------------- */

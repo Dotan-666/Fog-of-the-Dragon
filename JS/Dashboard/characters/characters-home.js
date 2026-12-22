@@ -39,8 +39,7 @@
     var esc = UI().escapeHtml;
     box.innerHTML = message
       ? '<p>' + esc(message) + '</p>'
-      : '<h3>' + esc(limitTitle()) + '</h3><p>You can still open, edit, level up and delete the characters you have. To create more, delete one you no longer need, or move to a plan with more characters (' + esc(Registry() && Registry().PLANS_TEXT || 'Free 6, Adventurer 30, Dungeon Master 100, Guildmaster 300') + ').</p>' +
-        '<div class="characters-limit-actions"><button type="button" class="btn btn-primary btn-sm" data-open="#upgrade">See the plans</button></div>';
+      : '<h3>' + esc(limitTitle()) + '</h3><p>You can still open, edit, level up and delete the characters you have. To create more, delete one you no longer need.</p>';
     box.hidden = false;
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }

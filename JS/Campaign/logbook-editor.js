@@ -3,6 +3,7 @@
  *
  * FogLogbookEditor.create(container, {
  *   value, placeholder, maxLength, onChange,
+ *   simple                (optional: start with bold, italic and lists only; "More tools" opens the full toolbar)
  *   uploadImage(file)     → Promise<{ ok, path, url, message }>   (optional: without it there is no "Picture" button)
  *   resolveImages(paths)  → Promise<{ path: url }>                 (optional: shows pictures already in the content)
  * }) → { getValue, setValue, getImagePaths, focus, destroy, el }
@@ -294,9 +295,20 @@
       return '<button type="button" class="le-ins" data-le="' + action + '" title="' + esc(tip) + '"' + (extra || '') + '>' + icon + '<span>' + esc(label) + '</span></button>';
     }
 
-    var html = '<div class="le-wrap">' +
+    // simple: only bold, italic and lists show at first; "More tools" opens the full toolbar (fonts, colours, boxes,
+    // pictures, videos, columns…). Everything still works the same once it is open.
+    var simple = !!opts.simple;
+    var hideFull = simple ? ' style="display:none"' : '';
+    var html = '<div class="le-wrap' + (simple ? ' is-simple' : '') + '">' +
       '<div class="le-toolbar" role="toolbar" aria-label="Text editor">' +
-        '<div class="le-row le-row-format" role="group" aria-label="Format">' +
+        (simple ? '<div class="le-row le-row-simple" role="group" aria-label="Basic formatting">' +
+          '<div class="le-group">' + btn('bold', '<b>B</b>', 'Bold (Ctrl+B)') + btn('italic', '<i>I</i>', 'Italic (Ctrl+I)') + '</div>' +
+          '<span class="le-sep" aria-hidden="true"></span>' +
+          '<div class="le-group">' + btn('insertUnorderedList', ICON.bullets, 'Bullet list') + btn('insertOrderedList', ICON.numbers, 'Numbered list') + '</div>' +
+          '<span class="le-spacer" aria-hidden="true"></span>' +
+          '<button type="button" class="le-ins le-more-tools" data-le-more aria-expanded="false" aria-controls="' + id + '-full">' + ICON.chevron + '<span>More tools</span></button>' +
+        '</div>' : '') +
+        '<div class="le-row le-row-format" role="group" aria-label="Format" id="' + id + '-full"' + hideFull + '>' +
           '<span class="le-row-label" aria-hidden="true">Format</span>' +
           '<select class="le-select" data-le="block" title="Paragraph or heading" aria-label="Paragraph or heading">' +
             '<option value="p">Paragraph</option><option value="h3">Heading</option><option value="h4">Subheading</option><option value="h5">Small heading</option>' +
@@ -337,7 +349,7 @@
           '<span class="le-spacer" aria-hidden="true"></span>' +
           '<div class="le-group">' + btn('undo', ICON.undo, 'Undo (Ctrl+Z)') + btn('redo', ICON.redo, 'Redo (Ctrl+Y)') + '</div>' +
         '</div>' +
-        '<div class="le-row le-row-insert" role="group" aria-label="Insert">' +
+        '<div class="le-row le-row-insert" role="group" aria-label="Insert"' + hideFull + '>' +
           '<span class="le-row-label" aria-hidden="true">Insert</span>' +
           '<div class="le-dropdown">' +
             '<button type="button" class="le-ins" data-le="menu" data-menu="boxes" title="Insert a text box: note, read-aloud or callout" aria-haspopup="true" aria-expanded="false">' + ICON.box + '<span>Text box</span>' + ICON.chevron + '</button>' +
@@ -821,6 +833,18 @@
     });
 
     toolbar.addEventListener('keydown', menuKeys);
+
+    var moreTools = toolbar.querySelector('[data-le-more]');
+    if (moreTools) {
+      moreTools.addEventListener('click', function () {
+        var open = moreTools.getAttribute('aria-expanded') !== 'true';
+        moreTools.setAttribute('aria-expanded', String(open));
+        moreTools.querySelector('span').textContent = open ? 'Fewer tools' : 'More tools';
+        wrap.classList.toggle('is-simple', !open);
+        toolbar.querySelectorAll('.le-row-format, .le-row-insert').forEach(function (r) { r.style.display = open ? '' : 'none'; });
+        if (!open) closeDropdowns();
+      });
+    }
 
     // Escape closes the innermost editor thing (menu, video panel, block selection), never the surrounding dialog with it.
     wrap.addEventListener('keydown', function (e) {

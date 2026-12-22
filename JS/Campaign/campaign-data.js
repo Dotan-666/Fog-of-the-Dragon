@@ -601,8 +601,8 @@
     } catch (e) { return { ok: false, message: 'no connection' }; }
   }
   function storageFullMessage(st) {
-    return 'Your picture storage is full: ' + sizeText(st.used) + ' of ' + sizeText(st.allowed) + ' used on the ' + st.title +
-      ' plan. Text memories still work. Delete pictures you no longer need, or choose a larger plan for more room.';
+    return 'Your picture storage is full: ' + sizeText(st.used) + ' of ' + sizeText(st.allowed) + ' used.' +
+      ' Text memories still work. Delete pictures you no longer need to make room.';
   }
   /** Before an upload: refuse at once (with the numbers) when a picture can't fit. */
   async function storageCheck() {

@@ -4,34 +4,29 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#080506">
-  <meta name="description" content="A free D&amp;D campaign companion for Dungeon Masters and players: schedule sessions, build characters, run combat, keep a Logbook and meet by voice or video.">
+  <meta name="description" content="Free D&amp;D companion for physical tables: a fast combat tracker, a next-session scheduler, a character quick-guide and session recaps. Free forever for DMs and players.">
   <link rel="canonical" href="https://fogofthedragon.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Fog of the Dragon">
   <meta property="og:title" content="Fog of the Dragon — D&D Campaign Companion for DMs and Players">
-  <meta property="og:description" content="A free D&amp;D campaign companion for Dungeon Masters and players: schedule sessions, build characters, run combat, keep a Logbook and meet by voice or video.">
+  <meta property="og:description" content="Free D&amp;D companion for physical tables: a fast combat tracker, a next-session scheduler, a character quick-guide and session recaps. Free forever for DMs and players.">
   <meta property="og:url" content="https://fogofthedragon.com/">
   <meta property="og:image" content="https://fogofthedragon.com/Assets/Pictures/FOD.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <title>Fog of the Dragon — D&amp;D Campaign Companion for DMs and Players</title>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://fogofthedragon.com/#org","name":"Fog of the Dragon","url":"https://fogofthedragon.com/","email":"support@fogofthedragon.com","sameAs":["https://discord.gg/8gJwdv6S7","https://www.youtube.com/channel/UCeiLoY5WbbPVeS5C5DJLhNA"]},{"@type":"WebSite","@id":"https://fogofthedragon.com/#site","url":"https://fogofthedragon.com/","name":"Fog of the Dragon","description":"A D&D campaign companion for Dungeon Masters and players.","publisher":{"@id":"https://fogofthedragon.com/#org"},"inLanguage":"en"},{"@type":"SoftwareApplication","name":"Fog of the Dragon","applicationCategory":"GameApplication","operatingSystem":"Any (web browser)","url":"https://fogofthedragon.com/","description":"Schedule sessions, build characters, run combat, keep a Logbook, play music and meet by voice or video for tabletop role-playing campaigns.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Free plan; paid plans add allowances"},"publisher":{"@id":"https://fogofthedragon.com/#org"}}]}</script>
-  <!-- Visitor routing (runs before the page paints):
-       first visit on this browser → this introduction (and it is remembered, across browser sessions);
-       returning and signed in → the Dashboard (which still checks the session itself);
-       returning and signed out → the public home page (Pages/home.html).
-       index.html?intro, or any #section link, always shows the introduction. -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://fogofthedragon.com/#org","name":"Fog of the Dragon","url":"https://fogofthedragon.com/","email":"support@fogofthedragon.com","sameAs":["https://discord.gg/8gJwdv6S7","https://www.youtube.com/channel/UCeiLoY5WbbPVeS5C5DJLhNA"]},{"@type":"WebSite","@id":"https://fogofthedragon.com/#site","url":"https://fogofthedragon.com/","name":"Fog of the Dragon","description":"A D&D campaign companion for Dungeon Masters and players.","publisher":{"@id":"https://fogofthedragon.com/#org"},"inLanguage":"en"},{"@type":"SoftwareApplication","name":"Fog of the Dragon","applicationCategory":"GameApplication","operatingSystem":"Any (web browser)","url":"https://fogofthedragon.com/","description":"A combat tracker, next-session scheduler, character quick-guide and session recaps for tabletop role-playing campaigns played at a physical table.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Free forever; optional AI credits"},"publisher":{"@id":"https://fogofthedragon.com/#org"}}]}</script>
+  <!-- Visitor routing (runs before the page paints): signed-in visitors go to their campaigns (the Dashboard still
+       checks the session itself); everyone else sees this page, the only public home page.
+       index.html?intro, or any #section link, always shows this page. -->
   <script>
     (function () {
       try {
         var ls = window.localStorage, ss = window.sessionStorage;
-        var visited = ls.getItem('fod_visited') === '1';
-        ls.setItem('fod_visited', '1');
         if (/[?&]intro\b/.test(location.search) || location.hash.length > 1) return;
         var token = Object.keys(ls).some(function (k) { return /^sb-.+-auth-token$/.test(k); });
         var ephemeralGone = ls.getItem('fog_session_ephemeral') === '1' && ss.getItem('fog_session_active') !== '1';
         if (token && !ephemeralGone) location.replace('Pages/dashboard.html#campaigns');
-        else if (visited) location.replace('Pages/home.html');
-      } catch (e) { /* storage blocked: show the introduction */ }
+      } catch (e) { /* storage blocked: show this page */ }
     })();
   </script>
 
@@ -61,17 +56,15 @@
       </a>
 
       <nav class="nav-links" id="navLinks" aria-label="Main Navigation">
-        <a href="#problem">Why Fog</a>
         <a href="#features">Features</a>
-        <a href="#logbook">Logbook</a>
-        <a href="#philosophy">Philosophy</a>
+        <a href="#bestiary">Monsters</a>
         <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
       </nav>
 
       <div class="nav-actions">
         <a href="Pages/Auth/login.html" class="btn btn-secondary btn-sm">Log In</a>
-        <a href="Pages/Auth/register.html" class="btn btn-primary btn-sm">Start Your Campaign</a>
+        <a href="Pages/Auth/register.html" class="btn btn-primary btn-sm">Start Free</a>
         <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="navLinks">
           <span></span>
           <span></span>
@@ -82,968 +75,250 @@
   </header>
 
   <main id="main">
-  <!-- Hero: the fog lifts off the emblem (the page's one authored motion moment) -->
+
+  <!-- Hero: what it is in one line, the four tools in one sentence, one button, and the app itself beside it -->
   <section class="lp-hero" aria-labelledby="lp-title">
     <div class="lp-hero-art">
-      <img src="Assets/Pictures/FOD.jpg" alt="Fog of the Dragon emblem: a red dragon holding a glowing d20" width="1200" height="800">
+      <img src="Assets/Pictures/FOD.jpg" alt="" width="1200" height="800">
     </div>
     <div class="lp-fog" aria-hidden="true"><span class="lp-fog-a"></span><span class="lp-fog-b"></span><span class="lp-fog-c"></span></div>
-    <div class="lp-embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-
-    <div class="container lp-hero-inner">
-      <h1 class="lp-title" id="lp-title"><span class="lp-title-of">Fog of the</span><span class="lp-title-dragon">Dragon</span></h1>
-      <p class="lp-tagline">Make the table better.</p>
-      <p class="lp-lead">Everything your campaign needs between sessions — and beside the table. Built for DMs and players who want deeper immersion, zero admin drag, and effortless focus on the narrative.</p>
-      <div class="lp-cta">
-        <a href="Pages/Auth/register.html" class="btn btn-primary">Start Your Campaign</a>
-        <a href="#philosophy" class="lp-link">See how it works</a>
-      </div>
-      <ul class="lp-promises" aria-label="What stays the same at your table">
-        <li><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>No VTT overhead</li>
-        <li><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Keep physical dice &amp; maps</li>
-        <li><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Zero session prep drag</li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- The friction -->
-  <section class="lp-section lp-friction" id="problem">
-    <div class="lp-bg-castle" aria-hidden="true"></div>
-    <div class="lp-section-creature lp-creature-right" aria-hidden="true">
-      <img src="Assets/Images/monsters/ancient-red-dragon.webp" alt="" loading="lazy" width="768" height="768">
-    </div>
-    <span class="lp-cr lp-cr-eyes" data-fog-creature="eyes"></span><span class="lp-cr lp-cr-eyes lp-cr-eyes-b" data-fog-creature="eyes"></span>
-    <div class="container lp-split">
-      <div class="lp-split-head fade-in">
-        <h2 class="lp-h2">Great stories get lost in the friction.</h2>
-        <p class="lp-body">Campaign drag rarely happens during the narrative. It happens in the two weeks between games — in forgotten notes, rule disputes, and scheduling paralysis.</p>
-      </div>
-      <ul class="lp-questions fade-in">
-        <li>
-          <svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <div><h3>“What happened last session?”</h3><p>Scattered notebooks, forgotten NPC names, and lost quest hooks force your party to waste the first 30 minutes catching up.</p><span class="lp-asker">The players’ question</span></div>
-        </li>
-        <li>
-          <svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <div><h3>“When are we playing next?”</h3><p>Endless group chat pinging and scheduling delays break your campaign’s momentum and stall great stories indefinitely.</p><span class="lp-asker">The group’s question</span></div>
-        </li>
-        <li>
-          <svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          <div><h3>“What can my character do?”</h3><p>Flipping through rulebook PDFs during turn orders kills combat rhythm while the DM manually tracks creature stats and spells.</p><span class="lp-asker">The question in every combat</span></div>
-        </li>
-      </ul>
-    </div>
-    <div class="container">
-      <p class="lp-vow fade-in">Fog of the Dragon handles campaign management quietly in the background — so your table stays focused on rolling dice and telling stories.</p>
-    </div>
-  </section>
-
-  <!-- Features: one game night, in order -->
-  <section class="lp-section lp-features" id="features">
-    <div class="lp-section-creature lp-creature-left" aria-hidden="true">
-      <img src="Assets/Images/monsters/cloud-giant.webp" alt="" loading="lazy" width="768" height="768">
-    </div>
-    <span class="lp-cr lp-cr-spider" data-fog-creature="spider"></span>
-    <div class="container">
-      <div class="lp-head-row fade-in">
-        <h2 class="lp-h2">Designed to assist, never to distract.</h2>
-        <p class="lp-body">Seven core tools that take care of the bookkeeping before, during, and after game night — for physical and remote tables alike.</p>
+    <div class="container fc-hero-grid">
+      <div class="fc-hero-copy">
+        <p class="fc-eyebrow">Free D&amp;D campaign companion</p>
+        <h1 class="fc-title" id="lp-title">Run smoother D&amp;D sessions at your physical table.</h1>
+        <p class="fc-lead">Four free tools for the Dungeon Master and every player: a fast combat tracker, a next-session scheduler, a “what can my character do?” guide, and session recaps. Your dice and maps stay on the table.</p>
+        <a href="Pages/Auth/register.html" class="btn btn-primary fc-cta">Start a Free Campaign — No Credit Card</a>
+        <p class="fc-note">Free forever for DMs and players. Players join with a link.</p>
       </div>
 
-      <div class="lp-night">
-        <article class="lp-phase lp-phase-brass fade-in">
-          <header class="lp-phase-mark"><span class="lp-numeral" aria-hidden="true">I</span><h3>Before the session</h3></header>
-          <div class="lp-feature lp-feature-lead">
-            <h4>Campaign Hub</h4>
-            <p>Keep session logs, active quests, party objectives, and lore centralized. Everyone stays aligned between sessions effortlessly.</p>
-            <figure class="lp-mock lp-mock-map" aria-label="Illustration of a campaign hub">
-              <figcaption>Campaign: Shadows of Oakhaven</figcaption>
-              <dl>
-                <div><dt>Main quest</dt><dd><strong>Recover the Ancient Sunstone</strong></dd></div>
-                <div><dt>NPC</dt><dd>Gilded Goblin Bartender (The Drunken Wyvern)</dd></div>
-                <div><dt>Next session</dt><dd class="lp-ember">Friday, 7:00 PM</dd></div>
-              </dl>
-            </figure>
-          </div>
-          <div class="lp-feature"><h4>Character Builder</h4><p>Guided, step-by-step creation for new players, alongside a rapid mode for veterans.</p></div>
-          <div class="lp-feature"><h4>Character Guide</h4><p>Reference spell synergies, action options, and ability breakdowns instantly without pausing the game.</p></div>
-        </article>
-
-        <article class="lp-phase lp-phase-ember fade-in">
-          <header class="lp-phase-mark"><span class="lp-numeral" aria-hidden="true">II</span><h3>At the table</h3></header>
-          <div class="lp-feature lp-feature-lead">
-            <h4>Faster Combat</h4>
-            <p>Maintain high combat energy. Track initiative, status effects, and creature conditions seamlessly without distracting from your physical battlemap.</p>
-            <figure class="lp-mock lp-mock-init" aria-label="Illustration of an initiative order">
-              <figcaption>Initiative order <span>Round 3</span></figcaption>
-              <ol>
-                <li class="is-now"><b>21</b><span>Lyra (Ranger)</span><em>Current turn</em></li>
-                <li><b>16</b><span>Greedy Goblin Skirmisher</span><em class="lp-warn">Prone</em></li>
-                <li><b>12</b><span>Thorin (Cleric)</span><em>Next up</em></li>
-              </ol>
-            </figure>
-          </div>
-          <div class="lp-feature"><h4>Session Music &amp; Audio</h4><p>Set the mood with adaptive soundscapes — ranging from cozy tavern chatter to intense dragon boss encounters.</p></div>
-        </article>
-
-        <article class="lp-phase lp-phase-mist fade-in">
-          <header class="lp-phase-mark"><span class="lp-numeral" aria-hidden="true">III</span><h3>After the session</h3></header>
-          <div class="lp-feature lp-feature-lead"><h4>Campaign Logbook</h4><p>Recaps, memorable moments, quotes, pictures and videos, kept for the whole party and bound into a campaign book. <a href="#logbook" class="lp-link">See the Logbook</a></p></div>
-          <div class="lp-feature"><h4>Foggy, your writing assistant</h4><p>AI help to draft recaps, decision logs and campaign material, which you review before anything is saved.</p></div>
-        </article>
-      </div>
-
-      <!-- Monster showcase strip -->
-      <div class="lp-monster-strip fade-in">
-        <div class="lp-monster-card">
-          <img src="Assets/Images/monsters/ancient-red-dragon.webp" alt="Ancient Red Dragon" loading="lazy" width="220" height="220">
-          <span>Ancient Red Dragon</span>
+      <!-- A small working preview of the tracker (the Bestiary below adds monsters to it) -->
+      <figure class="fc-app" aria-label="Preview of the combat tracker">
+        <div class="fc-app-bar">
+          <span class="fc-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="fc-app-name">The Ashen Crown</span>
+          <span class="fc-app-round">Round <b id="fc-round">3</b></span>
         </div>
-        <div class="lp-monster-card">
-          <img src="Assets/Images/monsters/cloud-giant.webp" alt="Cloud Giant" loading="lazy" width="220" height="220">
-          <span>Cloud Giant</span>
-        </div>
-        <div class="lp-monster-card">
-          <img src="Assets/Images/monsters/basilisk.webp" alt="Basilisk" loading="lazy" width="220" height="220">
-          <span>Basilisk</span>
-        </div>
-        <div class="lp-monster-card">
-          <img src="Assets/Images/monsters/erinyes.webp" alt="Erinyes" loading="lazy" width="220" height="220">
-          <span>Erinyes</span>
-        </div>
-        <div class="lp-monster-card">
-          <img src="Assets/Images/monsters/adult-gold-dragon.webp" alt="Adult Gold Dragon" loading="lazy" width="220" height="220">
-          <span>Adult Gold Dragon</span>
-        </div>
-        <div class="lp-monster-card">
-          <img src="Assets/Images/monsters/deva.webp" alt="Deva" loading="lazy" width="220" height="220">
-          <span>Deva</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Campaign Logbook: the campaign's memories -->
-  <section class="lp-section lp-logbook" id="logbook" aria-labelledby="lp-logbook-title">
-    <div class="container lp-logbook-grid">
-      <div class="lp-logbook-copy fade-in">
-        <p class="lp-eyebrow">Campaign Logbook</p>
-        <h2 class="lp-h2" id="lp-logbook-title">Every session becomes part of the legend.</h2>
-        <p class="lp-body lp-body-lg">The Logbook keeps the story your table tells: a recap after every meeting, the moments worth remembering, the lines nobody should forget, and the pictures and maps that go with them. Then it binds everything into a campaign book.</p>
-        <ul class="lp-logbook-list">
-          <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><div><h3>Recaps after every meeting</h3><p>What happened, who was there and what is still unresolved, ready before the next session starts.</p></div></li>
-          <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.9L22 9.5l-5.5 4.8L18.2 22 12 18.3 5.8 22l1.7-7.7L2 9.5l7.1-.6z"/></svg><div><h3>Moments, quotes, NPCs and discoveries</h3><p>Keep the critical hit, the deal with the devil and the joke the whole table still repeats.</p></div></li>
-          <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><div><h3>Text boxes, pictures, maps and videos</h3><p>Build each memory the way you want to remember it, with read-aloud boxes, images and video clips in the online Logbook.</p></div></li>
-          <li><svg class="lp-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><div><h3>Shared with players, or kept for the DM</h3><p>Publish memories to the party, keep secret notes private, and read it all back as a book you can print.</p></div></li>
-        </ul>
-        <div class="lp-cta lp-logbook-cta">
-          <a href="Pages/Auth/register.html" class="btn btn-primary">Start your campaign's Logbook</a>
-        </div>
-      </div>
-
-      <figure class="lp-logbook-art fade-in" aria-label="Illustration of a Logbook entry">
-        <div class="lp-lb-page lp-lb-page-back" aria-hidden="true"></div>
-        <div class="lp-lb-page">
-          <figcaption class="lp-lb-head"><span class="lp-lb-chip">Session 12</span><span>The Ashen Crown</span><time>14 March</time></figcaption>
-          <h3 class="lp-lb-title">The night the bell tolled twice</h3>
-          <div class="lp-lb-media">
-            <img src="Assets/Pictures/originals/fod-drowned-bellringer.webp" alt="The drowned bellringer rising from the flooded belfry" loading="lazy" width="520" height="520">
-            <span class="lp-lb-cap">The bellringer, moments before the second toll</span>
-          </div>
-          <div class="lp-lb-box">
-            <span class="lp-lb-box-label">Read aloud</span>
-            <p>Salt water pours from the rafters. Somewhere above you, a rope creaks, and the bell answers.</p>
-          </div>
-          <blockquote class="lp-lb-quote"><p>“I said <em>don't</em> pull the rope.”</p><cite>Brann, dwarf fighter</cite></blockquote>
-          <div class="lp-lb-video">
-            <span class="lp-lb-play" aria-hidden="true"><svg viewBox="0 0 24 24"><polygon points="8 5 19 12 8 19 8 5"/></svg></span>
-            <span><strong>Table highlight</strong><em>Video · online Logbook</em></span>
-          </div>
-          <p class="lp-lb-foot"><span class="lp-lb-dot" aria-hidden="true"></span>Published to the party</p>
+        <ol class="fc-init" id="fc-hero-init" aria-live="polite">
+          <li class="is-turn" data-init="21"><b>21</b><span class="fc-who">Lyra<em>Ranger</em></span><span class="fc-hp" style="--hp:80%"><i></i><small>32 / 40</small></span></li>
+          <li data-init="16"><b>16</b><span class="fc-who">Goblin Warrior<em>Monster</em></span><span class="fc-hp is-low" style="--hp:30%"><i></i><small>3 / 10</small></span><span class="fc-chip">Prone</span></li>
+          <li data-init="12"><b>12</b><span class="fc-who">Thorin<em>Cleric</em></span><span class="fc-hp" style="--hp:100%"><i></i><small>38 / 38</small></span></li>
+        </ol>
+        <div class="fc-app-foot">
+          <button type="button" class="btn btn-secondary btn-sm" id="fc-next-turn">Next turn</button>
+          <span class="fc-next-session"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Next session: Friday, 7:00 PM</span>
         </div>
       </figure>
     </div>
   </section>
 
-  <!-- Dungeon Master Academy: hidden from the site for now (the course lives in code: #academy route,
-       Pages/Dashboard/academy.html, docs/academy/). Restore this section and the nav link to relaunch it.
-  <section class="lp-section lp-academy" id="academy" aria-labelledby="lp-academy-title">
+  <!-- The four tools, one tab each -->
+  <section class="lp-section fc-tools" id="features" aria-labelledby="fc-tools-title">
     <div class="container">
-      <div class="lp-academy-band fade-in">
-        <div class="lp-academy-copy">
-          <p class="lp-eyebrow">New · Dungeon Master Academy</p>
-          <h2 class="lp-h2" id="lp-academy-title">Never been the Dungeon Master? Start here.</h2>
-          <p class="lp-body">A free, practical course that takes you from your first rules question to running a real session: short lessons, examples of what works and what falls flat, knowledge checks, printable worksheets, and a starter adventure written for new DMs.</p>
-          <div class="lp-cta lp-academy-cta">
-            <a href="Pages/Auth/register.html?next=%23academy" class="btn btn-primary">Start the Academy free</a>
-          </div>
-        </div>
-        <ul class="lp-academy-facts" aria-label="What Stage 1 includes">
-          <li><strong>18</strong><span>short lessons in Stage 1</span></li>
-          <li><strong>5</strong><span>knowledge checks</span></li>
-          <li><strong>1</strong><span>starter adventure, ready to run</span></li>
-          <li><strong>4</strong><span>ready-made characters</span></li>
-        </ul>
+      <div class="fc-head">
+        <h2 class="lp-h2" id="fc-tools-title">Four tools. Nothing else to learn.</h2>
+        <p class="lp-body">Each one answers a question your table asks every week.</p>
       </div>
-    </div>
-  </section>
 
-  -->
+      <div class="fc-tabs" role="tablist" aria-label="The four tools">
+        <button type="button" role="tab" id="fc-tab-combat" aria-controls="fc-panel-combat" aria-selected="true">Fast Combat</button>
+        <button type="button" role="tab" id="fc-tab-schedule" aria-controls="fc-panel-schedule" aria-selected="false" tabindex="-1">Next Session</button>
+        <button type="button" role="tab" id="fc-tab-character" aria-controls="fc-panel-character" aria-selected="false" tabindex="-1">My Character</button>
+        <button type="button" role="tab" id="fc-tab-recap" aria-controls="fc-panel-recap" aria-selected="false" tabindex="-1">Last Session</button>
+      </div>
 
-  <!-- Philosophy -->
-  <section class="lp-section lp-philosophy" id="philosophy">
-    <div class="container">
-      <div class="lp-philo-top">
-        <div class="lp-philo-head fade-in">
-          <h2 class="lp-display">Your physical table is where the game lives.</h2>
-          <p class="lp-body lp-body-lg">Fog of the Dragon is <strong>not a Virtual Tabletop (VTT)</strong>. We believe the true magic of tabletop RPGs happens through real human connection, physical dice rolls, and theater of the mind.</p>
+      <div class="fc-panel" role="tabpanel" id="fc-panel-combat" aria-labelledby="fc-tab-combat">
+        <div class="fc-panel-copy">
+          <p class="fc-q">“Whose turn is it?”</p>
+          <h3>Fast Combat Tracker</h3>
+          <p>Initiative order, hit points and conditions in one list, with any of 330 monsters one tap away. Faster than pen and paper.</p>
         </div>
-        <figure class="lp-arch fade-in">
-          <img src="Assets/Pictures/landing/table-miniatures.jpg" alt="Painted miniatures facing off across a felt battlefield on a real table" width="960" height="560" loading="lazy">
-          <figcaption>Photo: <a href="https://commons.wikimedia.org/wiki/File:Tabletop-Saga.jpg" target="_blank" rel="noopener">MagHoxpox</a>, CC BY-SA 4.0</figcaption>
+        <figure class="fc-mock" aria-label="Illustration of the combat tracker">
+          <figcaption>Initiative <span>Round 2</span></figcaption>
+          <ol class="fc-init fc-init-static">
+            <li class="is-turn"><b>18</b><span class="fc-who">Owlbear<em>Monster · AC 13</em></span><span class="fc-hp" style="--hp:66%"><i></i><small>39 / 59</small></span></li>
+            <li><b>15</b><span class="fc-who">Brann<em>Fighter · AC 18</em></span><span class="fc-hp" style="--hp:55%"><i></i><small>24 / 44</small></span><span class="fc-chip">Grappled</span></li>
+            <li><b>9</b><span class="fc-who">Mira<em>Wizard · AC 12</em></span><span class="fc-hp" style="--hp:100%"><i></i><small>27 / 27</small></span><span class="fc-chip fc-chip-good">Concentrating</span></li>
+          </ol>
         </figure>
       </div>
 
-      <div class="lp-ledger fade-in">
-        <div class="lp-ledger-col lp-ledger-keep">
-          <h3>We do not replace</h3>
-          <ul>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>Physical dice and the thrill of natural 20s</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>Miniatures, battlemaps, and physical terrain</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>Face-to-face eye contact and table atmosphere</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>Pure theater of the mind storytelling</li>
-          </ul>
+      <div class="fc-panel" role="tabpanel" id="fc-panel-schedule" aria-labelledby="fc-tab-schedule" hidden>
+        <div class="fc-panel-copy">
+          <p class="fc-q">“When are we playing next?”</p>
+          <h3>Next Session Scheduler</h3>
+          <p>Fog picks a time that works and asks each player one question. Everyone sees the date on the campaign page.</p>
         </div>
-        <div class="lp-ledger-col lp-ledger-add">
-          <h3>We enhance</h3>
-          <ul>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Between-session recaps &amp; memory tracking</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Frictionless party scheduling &amp; session links</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Instant rule clarifications &amp; ability breakdowns</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Immersive audio soundscapes &amp; combat tracking</li>
-          </ul>
+        <figure class="fc-mock fc-mock-schedule" aria-label="Illustration of the next session card">
+          <figcaption>Next session</figcaption>
+          <p class="fc-date">Friday, 19 December <span>7:00 PM</span></p>
+          <p class="fc-ask">Can you make it?</p>
+          <div class="fc-yesno" role="group" aria-label="Your answer (preview)">
+            <button type="button" class="btn btn-sm btn-primary" aria-pressed="true">Yes</button>
+            <button type="button" class="btn btn-sm btn-secondary" aria-pressed="false">No</button>
+          </div>
+          <p class="fc-going" id="fc-going">4 of 5 players are coming</p>
+        </figure>
+      </div>
+
+      <div class="fc-panel" role="tabpanel" id="fc-panel-character" aria-labelledby="fc-tab-character" hidden>
+        <div class="fc-panel-copy">
+          <p class="fc-q">“What can my character do?”</p>
+          <h3>Character Quick-Guide</h3>
+          <p>Every action, bonus action and spell for your turn on one phone screen, already worked out. No PDF flipping.</p>
         </div>
+        <figure class="fc-mock" aria-label="Illustration of the character guide">
+          <figcaption>Lyra <span>Level 5 Ranger</span></figcaption>
+          <dl class="fc-moves">
+            <div><dt>Action</dt><dd><strong>Longbow</strong> ×2 (Extra Attack) · +7 to hit · 1d8 + 4 piercing</dd></div>
+            <div><dt>Bonus action</dt><dd><strong>Hunter’s Mark</strong> · +1d6 damage to the marked target</dd></div>
+            <div><dt>Spell</dt><dd><strong>Cure Wounds</strong> · 2d8 + 2 hit points · touch</dd></div>
+          </dl>
+        </figure>
       </div>
 
-      <blockquote class="lp-quote fade-in"><p>Technology should handle the bookkeeping, memory, and math — leaving players free to do what humans do best: roleplay, improvise, and build legendary stories together.</p></blockquote>
-    </div>
-  </section>
-
-  <!-- Bestiary Gallery -->
-  <section class="lp-section lp-bestiary-showcase" id="bestiary">
-    <div class="container">
-      <div class="lp-head-row fade-in">
-        <h2 class="lp-h2">330 monsters. Every one illustrated.</h2>
-        <p class="lp-body">The complete 5e 2024 bestiary at your fingertips — with original artwork for every creature. Search, filter, and drop any monster into combat instantly.</p>
-      </div>
-    </div>
-
-    <div class="lp-gallery-track" aria-label="Scrolling monster artwork gallery">
-      <div class="lp-gallery-row lp-gallery-row-1">
-        <img src="Assets/Images/monsters/ancient-red-dragon.webp" alt="Ancient Red Dragon" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/aboleth.webp" alt="Aboleth" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/adult-gold-dragon.webp" alt="Adult Gold Dragon" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/animated-armor.webp" alt="Animated Armor" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/air-elemental.webp" alt="Air Elemental" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/adult-black-dragon.webp" alt="Adult Black Dragon" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/ankheg.webp" alt="Ankheg" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/adult-green-dragon.webp" alt="Adult Green Dragon" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/adult-silver-dragon.webp" alt="Adult Silver Dragon" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/ancient-black-dragon.webp" alt="Ancient Black Dragon" loading="lazy" width="220" height="220">
-        <!-- duplicated for seamless loop -->
-        <img src="Assets/Images/monsters/ancient-red-dragon.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/aboleth.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/adult-gold-dragon.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/animated-armor.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/air-elemental.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/adult-black-dragon.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/ankheg.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/adult-green-dragon.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/adult-silver-dragon.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/ancient-black-dragon.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-      </div>
-      <div class="lp-gallery-row lp-gallery-row-2">
-        <img src="Assets/Images/monsters/adult-bronze-dragon.webp" alt="Adult Bronze Dragon" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/ancient-bronze-dragon.webp" alt="Ancient Bronze Dragon" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/ancient-copper-dragon.webp" alt="Ancient Copper Dragon" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/ancient-white-dragon.webp" alt="Ancient White Dragon" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/allosaurus.webp" alt="Allosaurus" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/adult-red-dragon.webp" alt="Adult Red Dragon" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/archelon.webp" alt="Archelon" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/ankylosaurus.webp" alt="Ankylosaurus" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/awakened-shrub.webp" alt="Awakened Shrub" loading="lazy" width="220" height="220">
-        <img src="Assets/Images/monsters/ape.webp" alt="Ape" loading="lazy" width="220" height="220">
-        <!-- duplicated for seamless loop -->
-        <img src="Assets/Images/monsters/adult-bronze-dragon.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/ancient-bronze-dragon.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/ancient-copper-dragon.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/ancient-white-dragon.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/allosaurus.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/adult-red-dragon.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/archelon.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/ankylosaurus.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/awakened-shrub.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-        <img src="Assets/Images/monsters/ape.webp" alt="" loading="lazy" width="220" height="220" aria-hidden="true">
-      </div>
-    </div>
-
-    <div class="container">
-      <div class="lp-bestiary-cta fade-in">
-        <a href="Pages/dashboard.html#bestiary-spells" class="btn btn-primary">Explore the Bestiary</a>
-        <a href="Pages/dashboard.html#marketplace" class="lp-link">The Marketplace: coming soon</a>
+      <div class="fc-panel" role="tabpanel" id="fc-panel-recap" aria-labelledby="fc-tab-recap" hidden>
+        <div class="fc-panel-copy">
+          <p class="fc-q">“What happened last session?”</p>
+          <h3>Session Recaps</h3>
+          <p>A short recap and the key moments of every session, in order, for the whole party.</p>
+          <p class="fc-bonus"><strong>Bonus: the Campaign Book.</strong> Every recap, bound into one book you can read in a click.</p>
+        </div>
+        <figure class="fc-mock" aria-label="Illustration of a session recap">
+          <figcaption>Session 12 <span>14 March</span></figcaption>
+          <h4 class="fc-recap-title">The night the bell tolled twice</h4>
+          <ul class="fc-moments">
+            <li>The party reached the drowned belfry at midnight.</li>
+            <li>Brann pulled the rope. The bellringer rose.</li>
+            <li>Mira found the second key behind the altar.</li>
+          </ul>
+          <blockquote class="fc-quote">“I said <em>don’t</em> pull the rope.” <cite>Mira</cite></blockquote>
+        </figure>
       </div>
     </div>
   </section>
 
-  <!-- PRICING SECTION -->
-  <section class="section pricing-section" id="pricing">
-  <div class="container">
-
-    <div class="section-header text-center fade-in">
-      <h2 class="section-title">Simple, transparent pricing.</h2>
-      <p class="section-description">
-        Start for free, prepare with Foggie as an Adventurer, run the weekly table as a Dungeon Master,
-        or keep several long campaigns going as a Guildmaster. Players never pay to join.
-      </p>
-
-      <!-- Pricing Period Selector -->
-      <div class="pricing-tabs">
-        <button class="tab-btn active" id="tabMonthlyBtn" onclick="switchPricingTab('monthly')">
-          <span>Monthly</span>
-        </button>
-
-        <button class="tab-btn" id="tabYearlyBtn" onclick="switchPricingTab('yearly')">
-          <span>Yearly</span>
-          <span class="save-badge">Save ~17%</span>
-        </button>
-      </div>
-    </div>
-
-
-    <!-- PARTY BENEFIT -->
-    <div class="party-benefit-banner fade-in">
-      <div class="banner-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-
-      <div class="banner-text">
-        <strong>One DM, one campaign, one experience.</strong>
-        The Dungeon Master's plan sets the campaign's party size, Meeting voice time and picture storage,
-        and the whole group shares them.
-        <strong>Players join and play for free.</strong>
-      </div>
-    </div>
-
-
-    <!-- ========================================================= -->
-    <!-- MONTHLY -->
-    <!-- ========================================================= -->
-
-    <div class="pricing-grid-wrapper active" id="monthlyView">
-      <div class="pricing-grid">
-
-        <!-- FREE -->
-        <div class="pricing-card fade-in">
-
-          <div class="pricing-card-header">
-            <h3 class="plan-name">Free</h3>
-
-            <p class="plan-desc">
-              Everything you need to start playing and try every part of FOD.
-            </p>
-
-            <div class="plan-price">
-              <span class="price-amount">$0</span>
-              <span class="price-period">/ forever</span>
-            </div>
-
-          </div>
-
-
-          <div class="plan-features">
-
-            <div class="feature-group-title">Campaigns</div>
-            <ul>
-              <li><strong>2 campaigns</strong> you run</li>
-              <li>Join up to 3 campaigns as a player</li>
-              <li>Up to 6 people per campaign (incl. the DM)</li>
-              <li>6 characters</li>
-            </ul>
-
-            <div class="feature-group-title">Meeting in the Fog</div>
-            <ul>
-              <li><strong>5 hours of voice</strong> a month</li>
-              <li>No video</li>
-              <li>Shared music, combat and battlemap in the call</li>
-            </ul>
-
-            <div class="feature-group-title">Foggie (AI)</div>
-            <ul>
-              <li><strong>100 credits</strong> a month (about 40 short answers)</li>
-            </ul>
-
-            <div class="feature-group-title">Logbook &amp; tools</div>
-            <ul>
-              <li>Unlimited Logbook text; <strong>200 MB</strong> of pictures</li>
-              <li>Combat tracker, Scheduler, Music, Bestiary &amp; Spells</li>
-              <li>Character Builder &amp; Guide</li>
-              <li>Campaign book: $24.99 once, for the whole group</li>
-            </ul>
-
-          </div>
-
-
-          <a href="Pages/Auth/register.html?plan=free" class="btn btn-secondary card-btn">
-            Get Started Free
-          </a>
-
-        </div>
-
-
-        <!-- ADVENTURER -->
-        <div class="pricing-card fade-in">
-
-          <div class="pricing-card-header">
-            <h3 class="plan-name">Adventurer</h3>
-
-            <p class="plan-desc">
-              For Dungeon Masters who prepare with Foggie.
-            </p>
-
-            <div class="plan-price">
-              <span class="price-amount">$6.99</span>
-              <span class="price-period">/ month</span>
-            </div>
-
-            <div class="annual-price">
-              <strong>$69.99 / year</strong>
-              <span>Save ~17% with annual billing</span>
-            </div>
-
-          </div>
-
-
-          <div class="plan-features">
-
-            <div class="feature-group-title">Campaigns</div>
-            <ul>
-              <li><strong>4 campaigns</strong> you run</li>
-              <li>Join up to 6 campaigns</li>
-              <li>Up to 7 people per campaign</li>
-              <li>30 characters</li>
-            </ul>
-
-            <div class="feature-group-title">Meeting in the Fog</div>
-            <ul>
-              <li><strong>30 hours of voice</strong> a month</li>
-              <li>No video</li>
-            </ul>
-
-            <div class="feature-group-title">Foggie (AI)</div>
-            <ul>
-              <li><strong>1,500 credits</strong> a month (about 85 Logbook chapters)</li>
-              <li><strong>10 pictures</strong> a month</li>
-              <li>Foggie Assist in combat</li>
-            </ul>
-
-            <div class="feature-group-title">Logbook &amp; tools</div>
-            <ul>
-              <li><strong>1 GB</strong> of pictures</li>
-              <li>Everything in Free</li>
-              <li>Campaign book: $19.99 once, for the whole group</li>
-            </ul>
-
-          </div>
-
-
-          <a href="Pages/Auth/register.html?plan=adventurer" class="btn btn-secondary card-btn">
-            Become an Adventurer
-          </a>
-
-        </div>
-
-
-        <!-- DUNGEON MASTER -->
-        <div class="pricing-card featured-card fade-in">
-
-          <div class="popular-badge">For the weekly table</div>
-
-          <div class="pricing-card-header">
-            <h3 class="plan-name">Dungeon Master</h3>
-
-            <p class="plan-desc">
-              The complete toolkit for the weekly table.
-            </p>
-
-            <div class="plan-price">
-              <span class="price-amount">$14.99</span>
-              <span class="price-period">/ month</span>
-            </div>
-
-            <div class="annual-price">
-              <strong>$149.99 / year</strong>
-              <span>Save ~17% with annual billing</span>
-            </div>
-
-          </div>
-
-
-          <div class="plan-features">
-
-            <div class="feature-group-title">Campaigns</div>
-            <ul>
-              <li><strong>8 campaigns</strong> you run</li>
-              <li>Join up to 10 campaigns</li>
-              <li>Up to 8 people per campaign</li>
-              <li>100 characters</li>
-            </ul>
-
-            <div class="feature-group-title">Meeting in the Fog</div>
-            <ul>
-              <li><strong>50 hours of voice</strong> a month</li>
-              <li><strong>15 hours of video</strong> a month</li>
-            </ul>
-
-            <div class="feature-group-title">Foggie (AI)</div>
-            <ul>
-              <li><strong>2,500 credits</strong> a month (about 145 Logbook chapters)</li>
-              <li><strong>20 pictures</strong> a month</li>
-              <li>Foggie listens during a session (about 1.8 h)</li>
-              <li>Full Auto combat</li>
-            </ul>
-
-            <div class="feature-group-title">Logbook &amp; tools</div>
-            <ul>
-              <li><strong>3 GB</strong> of pictures</li>
-              <li>Everything in Adventurer</li>
-              <li>Campaign book: $14.99 once, for the whole group</li>
-            </ul>
-
-          </div>
-
-
-          <a href="Pages/Auth/register.html?plan=dungeon-master" class="btn btn-primary card-btn">
-            Become a Dungeon Master
-          </a>
-
-        </div>
-
-
-        <!-- GUILDMASTER -->
-        <div class="pricing-card guild-card fade-in">
-
-          <div class="pricing-card-header">
-            <h3 class="plan-name">Guildmaster</h3>
-
-            <p class="plan-desc">
-              For Dungeon Masters running several long campaigns.
-            </p>
-
-            <div class="plan-price">
-              <span class="price-amount">$29.99</span>
-              <span class="price-period">/ month</span>
-            </div>
-
-            <div class="annual-price">
-              <strong>$299.99 / year</strong>
-              <span>Save ~17% with annual billing</span>
-            </div>
-
-          </div>
-
-
-          <div class="plan-features">
-
-            <div class="feature-group-title">Campaigns</div>
-            <ul>
-              <li><strong>20 campaigns</strong> you run</li>
-              <li>Join up to 20 campaigns</li>
-              <li>Up to 10 people per campaign</li>
-              <li>300 characters</li>
-            </ul>
-
-            <div class="feature-group-title">Meeting in the Fog</div>
-            <ul>
-              <li><strong>100 hours of voice</strong> a month</li>
-              <li><strong>30 hours of video</strong> a month</li>
-              <li>First in line when calls are busy</li>
-            </ul>
-
-            <div class="feature-group-title">Foggie (AI)</div>
-            <ul>
-              <li><strong>6,000 credits</strong> a month (about 350 Logbook chapters)</li>
-              <li><strong>40 pictures</strong> a month</li>
-              <li>Foggie listens during a session (about 3.6 h)</li>
-              <li>Full Auto combat</li>
-            </ul>
-
-            <div class="feature-group-title">Logbook &amp; tools</div>
-            <ul>
-              <li><strong>6 GB</strong> of pictures</li>
-              <li>Everything in Dungeon Master</li>
-              <li><strong>Campaign books included</strong>; a campaign finished while you're a Guildmaster keeps its book for good</li>
-            </ul>
-
-          </div>
-
-
-          <a href="Pages/Auth/register.html?plan=guildmaster" class="btn btn-secondary card-btn">
-            Become a Guildmaster
-          </a>
-
-        </div>
-
-      </div>
-    </div>
-
-
-
-    <!-- ========================================================= -->
-    <!-- YEARLY -->
-    <!-- ========================================================= -->
-
-    <div class="pricing-grid-wrapper" id="yearlyView">
-
-      <div class="passes-intro text-center">
-        <h3>Commit to the Campaign</h3>
-
-        <p>
-          Pay once for the whole year and save ~17% compared with monthly billing.
-          Your subscription includes everything in your chosen plan for the entire year.
-        </p>
-      </div>
-
-
-      <div class="pricing-grid">
-
-        <!-- YEARLY FREE -->
-        <div class="pricing-card fade-in">
-
-          <div class="pricing-card-header">
-            <h3 class="plan-name">Free</h3>
-
-            <p class="plan-desc">
-              Everything you need to start playing and try every part of FOD.
-            </p>
-
-            <div class="plan-price">
-              <span class="price-amount">$0</span>
-              <span class="price-period">/ forever</span>
-            </div>
-
-          </div>
-
-
-          <div class="plan-features">
-
-            <div class="feature-group-title">Campaigns</div>
-            <ul>
-              <li><strong>2 campaigns</strong> you run</li>
-              <li>Join up to 3 campaigns as a player</li>
-              <li>Up to 6 people per campaign (incl. the DM)</li>
-              <li>6 characters</li>
-            </ul>
-
-            <div class="feature-group-title">Meeting in the Fog</div>
-            <ul>
-              <li><strong>5 hours of voice</strong> a month</li>
-              <li>No video</li>
-              <li>Shared music, combat and battlemap in the call</li>
-            </ul>
-
-            <div class="feature-group-title">Foggie (AI)</div>
-            <ul>
-              <li><strong>100 credits</strong> a month (about 40 short answers)</li>
-            </ul>
-
-            <div class="feature-group-title">Logbook &amp; tools</div>
-            <ul>
-              <li>Unlimited Logbook text; <strong>200 MB</strong> of pictures</li>
-              <li>Combat tracker, Scheduler, Music, Bestiary &amp; Spells</li>
-              <li>Character Builder &amp; Guide</li>
-              <li>Campaign book: $24.99 once, for the whole group</li>
-            </ul>
-
-          </div>
-
-
-          <a href="Pages/Auth/register.html?plan=free" class="btn btn-secondary card-btn">
-            Get Started Free
-          </a>
-
-        </div>
-
-
-        <!-- YEARLY ADVENTURER -->
-        <div class="pricing-card fade-in">
-
-          <div class="pricing-card-header">
-            <h3 class="plan-name">Adventurer</h3>
-
-            <p class="plan-desc">
-              For Dungeon Masters who prepare with Foggie.
-            </p>
-
-            <div class="plan-price">
-              <span class="price-amount">$69.99</span>
-              <span class="price-period">/ year</span>
-            </div>
-
-            <div class="annual-price">
-              <strong>Save ~17%</strong>
-              <span>vs. $6.99/mo ($83.88/yr)</span>
-            </div>
-
-          </div>
-
-
-          <div class="plan-features">
-
-            <div class="feature-group-title">Campaigns</div>
-            <ul>
-              <li><strong>4 campaigns</strong> you run</li>
-              <li>Join up to 6 campaigns</li>
-              <li>Up to 7 people per campaign</li>
-              <li>30 characters</li>
-            </ul>
-
-            <div class="feature-group-title">Meeting in the Fog</div>
-            <ul>
-              <li><strong>30 hours of voice</strong> a month</li>
-              <li>No video</li>
-            </ul>
-
-            <div class="feature-group-title">Foggie (AI)</div>
-            <ul>
-              <li><strong>1,500 credits</strong> a month (about 85 Logbook chapters)</li>
-              <li><strong>10 pictures</strong> a month</li>
-              <li>Foggie Assist in combat</li>
-            </ul>
-
-            <div class="feature-group-title">Logbook &amp; tools</div>
-            <ul>
-              <li><strong>1 GB</strong> of pictures</li>
-              <li>Everything in Free</li>
-              <li>Campaign book: $19.99 once, for the whole group</li>
-            </ul>
-
-          </div>
-
-
-          <a href="Pages/Auth/register.html?plan=adventurer" class="btn btn-secondary card-btn">
-            Get Adventurer Yearly
-          </a>
-
-        </div>
-
-
-        <!-- YEARLY DUNGEON MASTER -->
-        <div class="pricing-card featured-card fade-in">
-
-          <div class="popular-badge">For the weekly table</div>
-
-          <div class="pricing-card-header">
-            <h3 class="plan-name">Dungeon Master</h3>
-
-            <p class="plan-desc">
-              The complete toolkit for the weekly table.
-            </p>
-
-            <div class="plan-price">
-              <span class="price-amount">$149.99</span>
-              <span class="price-period">/ year</span>
-            </div>
-
-            <div class="annual-price">
-              <strong>Save ~17%</strong>
-              <span>vs. $14.99/mo ($179.88/yr)</span>
-            </div>
-
-          </div>
-
-
-          <div class="plan-features">
-
-            <div class="feature-group-title">Campaigns</div>
-            <ul>
-              <li><strong>8 campaigns</strong> you run</li>
-              <li>Join up to 10 campaigns</li>
-              <li>Up to 8 people per campaign</li>
-              <li>100 characters</li>
-            </ul>
-
-            <div class="feature-group-title">Meeting in the Fog</div>
-            <ul>
-              <li><strong>50 hours of voice</strong> a month</li>
-              <li><strong>15 hours of video</strong> a month</li>
-            </ul>
-
-            <div class="feature-group-title">Foggie (AI)</div>
-            <ul>
-              <li><strong>2,500 credits</strong> a month (about 145 Logbook chapters)</li>
-              <li><strong>20 pictures</strong> a month</li>
-              <li>Foggie listens during a session (about 1.8 h)</li>
-              <li>Full Auto combat</li>
-            </ul>
-
-            <div class="feature-group-title">Logbook &amp; tools</div>
-            <ul>
-              <li><strong>3 GB</strong> of pictures</li>
-              <li>Everything in Adventurer</li>
-              <li>Campaign book: $14.99 once, for the whole group</li>
-            </ul>
-
-          </div>
-
-
-          <a href="Pages/Auth/register.html?plan=dungeon-master" class="btn btn-primary card-btn">
-            Get Dungeon Master Yearly
-          </a>
-
-        </div>
-
-
-        <!-- YEARLY GUILDMASTER -->
-        <div class="pricing-card guild-card fade-in">
-
-          <div class="pricing-card-header">
-            <h3 class="plan-name">Guildmaster</h3>
-
-            <p class="plan-desc">
-              For Dungeon Masters running several long campaigns.
-            </p>
-
-            <div class="plan-price">
-              <span class="price-amount">$299.99</span>
-              <span class="price-period">/ year</span>
-            </div>
-
-            <div class="annual-price">
-              <strong>Save ~17%</strong>
-              <span>vs. $29.99/mo ($359.88/yr)</span>
-            </div>
-
-          </div>
-
-
-          <div class="plan-features">
-
-            <div class="feature-group-title">Campaigns</div>
-            <ul>
-              <li><strong>20 campaigns</strong> you run</li>
-              <li>Join up to 20 campaigns</li>
-              <li>Up to 10 people per campaign</li>
-              <li>300 characters</li>
-            </ul>
-
-            <div class="feature-group-title">Meeting in the Fog</div>
-            <ul>
-              <li><strong>100 hours of voice</strong> a month</li>
-              <li><strong>30 hours of video</strong> a month</li>
-              <li>First in line when calls are busy</li>
-            </ul>
-
-            <div class="feature-group-title">Foggie (AI)</div>
-            <ul>
-              <li><strong>6,000 credits</strong> a month (about 350 Logbook chapters)</li>
-              <li><strong>40 pictures</strong> a month</li>
-              <li>Foggie listens during a session (about 3.6 h)</li>
-              <li>Full Auto combat</li>
-            </ul>
-
-            <div class="feature-group-title">Logbook &amp; tools</div>
-            <ul>
-              <li><strong>6 GB</strong> of pictures</li>
-              <li>Everything in Dungeon Master</li>
-              <li><strong>Campaign books included</strong>; a campaign finished while you're a Guildmaster keeps its book for good</li>
-            </ul>
-
-          </div>
-
-
-          <a href="Pages/Auth/register.html?plan=guildmaster" class="btn btn-secondary card-btn">
-            Get Guildmaster Yearly
-          </a>
-
-        </div>
-
-      </div>
-
-    </div>
-
-    <p class="pricing-footnote fade-in">
-      Meeting hours are participant-hours: one person in a call for one hour, so a 3-hour session with 5 people uses 15.
-      Voice comes from the plan of the campaign's Dungeon Master; video, Foggie and characters come from each person's own plan.
-      Allowances reset on the 1st of each month. When Meeting in the Fog is very busy, new calls open by plan priority; calls already running are never cut off.
-    </p>
-
-  </div>
-</section>
-
-  <!-- How it works: a real sequence, so it is numbered -->
-  <section class="lp-section lp-steps" id="how-it-works">
-    <div class="lp-section-creature lp-creature-right" aria-hidden="true">
-      <img src="Assets/Images/monsters/deva.webp" alt="" loading="lazy" width="768" height="768">
-    </div>
-    <span class="lp-cr lp-cr-wisps" data-fog-creature="wisps"></span>
+  <!-- Bestiary: search, then drop a monster into the encounter -->
+  <section class="lp-section fc-bestiary" id="bestiary" aria-labelledby="fc-bestiary-title">
+    <span class="lp-cr lp-cr-eyes" data-fog-creature="eyes"></span>
     <div class="container">
-      <div class="lp-head-row fade-in">
-        <h2 class="lp-h2">Three steps to a smoother table.</h2>
-        <p class="lp-body">Setup takes less than five minutes. No client downloads, no complex grid mapping, and zero learning curve.</p>
+      <div class="fc-head">
+        <h2 class="lp-h2" id="fc-bestiary-title">330 monsters. One tap into combat.</h2>
+        <p class="lp-body">The full 5e 2024 bestiary, with original art for every creature. Try it: add a monster to the fight.</p>
       </div>
-      <ol class="lp-steplist fade-in">
-        <li><span class="lp-numeral" aria-hidden="true">1</span><h3>Create Your Campaign</h3><p>Set up your campaign workspace, select your game system, and generate an instant join link for your party.</p></li>
-        <li><span class="lp-numeral" aria-hidden="true">2</span><h3>Bring Your Party Together</h3><p>Link character sheets, schedule upcoming session dates, and record key campaign lore in your shared hub.</p></li>
-        <li><span class="lp-numeral" aria-hidden="true">3</span><h3>Gather &amp; Play</h3><p>Sit at the table, roll your physical dice, and let Fog of the Dragon handle the bookkeeping quietly.</p></li>
-      </ol>
+
+      <div class="fc-beast-grid">
+        <div class="fc-beast-search">
+          <label class="fc-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span class="visually-hidden">Search monsters</span>
+            <input type="search" id="fc-beast-q" placeholder="Search 330 monsters…" autocomplete="off" spellcheck="false">
+          </label>
+          <p class="fc-beast-status" id="fc-beast-status" aria-live="polite"></p>
+          <ul class="fc-beasts" id="fc-beasts">
+            <li data-id="goblin-warrior" data-name="Goblin Warrior" data-meta="Small Fey · CR 1/4" data-ac="15" data-hp="10" data-init="2">
+              <img src="Assets/Images/monsters/goblin-warrior.webp" alt="" width="88" height="88" loading="lazy">
+              <div><h3>Goblin Warrior</h3><p>Small Fey · CR 1/4</p><p class="fc-stats"><span>AC 15</span><span>HP 10</span><span>Init +2</span></p></div>
+              <button type="button" class="btn btn-sm btn-secondary">Add</button>
+            </li>
+            <li data-id="wolf" data-name="Wolf" data-meta="Medium Beast · CR 1/4" data-ac="12" data-hp="11" data-init="2">
+              <img src="Assets/Images/monsters/wolf.webp" alt="" width="88" height="88" loading="lazy">
+              <div><h3>Wolf</h3><p>Medium Beast · CR 1/4</p><p class="fc-stats"><span>AC 12</span><span>HP 11</span><span>Init +2</span></p></div>
+              <button type="button" class="btn btn-sm btn-secondary">Add</button>
+            </li>
+            <li data-id="owlbear" data-name="Owlbear" data-meta="Large Monstrosity · CR 3" data-ac="13" data-hp="59" data-init="1">
+              <img src="Assets/Images/monsters/owlbear.webp" alt="" width="88" height="88" loading="lazy">
+              <div><h3>Owlbear</h3><p>Large Monstrosity · CR 3</p><p class="fc-stats"><span>AC 13</span><span>HP 59</span><span>Init +1</span></p></div>
+              <button type="button" class="btn btn-sm btn-secondary">Add</button>
+            </li>
+            <li data-id="young-red-dragon" data-name="Young Red Dragon" data-meta="Large Dragon · CR 10" data-ac="18" data-hp="178" data-init="4">
+              <img src="Assets/Images/monsters/young-red-dragon.webp" alt="" width="88" height="88" loading="lazy">
+              <div><h3>Young Red Dragon</h3><p>Large Dragon · CR 10</p><p class="fc-stats"><span>AC 18</span><span>HP 178</span><span>Init +4</span></p></div>
+              <button type="button" class="btn btn-sm btn-secondary">Add</button>
+            </li>
+          </ul>
+        </div>
+
+        <figure class="fc-mock fc-encounter" aria-label="Your encounter (preview)">
+          <figcaption>Your encounter <span id="fc-enc-count">0 monsters</span></figcaption>
+          <ol class="fc-init" id="fc-enc" aria-live="polite"></ol>
+          <p class="fc-enc-empty" id="fc-enc-empty">Tap <strong>Add</strong> on a monster. Fog rolls its initiative and puts it in order.</p>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing: free core, optional AI credits -->
+  <section class="lp-section fc-pricing" id="pricing" aria-labelledby="fc-pricing-title">
+    <div class="container">
+      <div class="fc-head">
+        <h2 class="lp-h2" id="fc-pricing-title">Free forever. Really.</h2>
+        <p class="lp-body">Every core tool is free for Dungeon Masters and players. No trial, no card, no plan to pick.</p>
+      </div>
+      <div class="fc-prices">
+        <article class="fc-price fc-price-main">
+          <h3>Core Companion</h3>
+          <p class="fc-amount">$0 <span>forever</span></p>
+          <ul>
+            <li>Unlimited campaigns</li>
+            <li>Fast combat tracker with 330 monsters</li>
+            <li>Next-session scheduler</li>
+            <li>Character quick-guide</li>
+            <li>Session recaps</li>
+            <li>Players always join free</li>
+          </ul>
+          <a href="Pages/Auth/register.html" class="btn btn-primary">Start a Free Campaign</a>
+        </article>
+        <article class="fc-price">
+          <h3>Foggie AI Credits</h3>
+          <p class="fc-amount fc-amount-small">Optional <span>pay as you go</span></p>
+          <ul>
+            <li>Small one-time credit packs, no subscription</li>
+            <li>Foggie drafts session recaps from your notes</li>
+            <li>Writing help for NPCs, places and plot hooks</li>
+            <li>You review everything before it is saved</li>
+          </ul>
+          <p class="fc-price-note">Only buy credits if you want AI help. Everything else stays free.</p>
+        </article>
+      </div>
+      <p class="fc-book-note"><strong>Campaign Book:</strong> read your party’s book online for free. A printable export is an optional one-time purchase.</p>
     </div>
   </section>
 
   <!-- FAQ -->
   <section class="lp-section lp-faq" id="faq">
-    <div class="lp-section-creature lp-creature-left" aria-hidden="true">
-      <img src="Assets/Images/monsters/erinyes.webp" alt="" loading="lazy" width="768" height="768">
-    </div>
-    <span class="lp-cr lp-cr-mimic" data-fog-creature="mimic"></span>
     <div class="container lp-split">
-      <div class="lp-split-head fade-in">
-        <h2 class="lp-h2">Frequently asked questions</h2>
+      <div class="lp-split-head">
+        <h2 class="lp-h2">Questions</h2>
         <p class="lp-body">Something else? <a class="lp-link" href="Pages/contact.html">Ask us directly</a>.</p>
       </div>
-      <div class="faq-accordion lp-accordion fade-in">
+      <div class="faq-accordion lp-accordion">
         <div class="faq-item">
           <button class="faq-trigger" aria-expanded="false">
-            <span>Is Fog of the Dragon a Virtual Tabletop (VTT)?</span>
+            <span>Is this a virtual tabletop?</span>
             <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
-          <div class="faq-content">
-            <p>No. Fog of the Dragon is an interactive campaign companion, not a grid-based VTT. It runs alongside your physical game or voice chat to streamline scheduling, recaps, audio, character sheets, and initiative without forcing you onto a virtual map grid.</p>
-          </div>
+          <div class="faq-content"><p>No. You play at a real table with real dice and maps. Fog of the Dragon keeps the bookkeeping on a phone or laptop beside you.</p></div>
         </div>
         <div class="faq-item">
           <button class="faq-trigger" aria-expanded="false">
-            <span>Do players need a paid subscription to join my campaign?</span>
+            <span>Do players have to pay?</span>
             <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
-          <div class="faq-content">
-            <p>No. The Dungeon Master’s plan sets the campaign’s party size, Meeting in the Fog voice time and picture storage, and the whole group shares them. Players join, build their characters and use the party tools for free. A player’s own plan only matters for their own extras, such as video time, Foggie credits and a higher character limit.</p>
-          </div>
+          <div class="faq-content"><p>Never. The Dungeon Master and every player use all four tools for free.</p></div>
         </div>
         <div class="faq-item">
           <button class="faq-trigger" aria-expanded="false">
-            <span>Can I bring homebrew campaigns and custom monsters?</span>
+            <span>I’m new to D&amp;D. Is that a problem?</span>
             <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
-          <div class="faq-content">
-            <p>Yes. Every plan, including Free, can write homebrew monsters, spells, items and adventures and use them in combat.</p>
-          </div>
+          <div class="faq-content"><p>Not at all. The character guide shows what you can do on your turn, and the combat tracker keeps the order for everyone.</p></div>
         </div>
         <div class="faq-item">
           <button class="faq-trigger" aria-expanded="false">
-            <span>What happens if I reach my active campaign limit on the Free plan?</span>
+            <span>What do Foggie credits buy?</span>
             <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
-          <div class="faq-content">
-            <p>The Free plan lets you run 2 active campaigns at a time (and join up to 3 as a player). When a campaign finishes, you can archive it and start a new one. The limit is on campaigns that are active at the same time, not your lifetime total.</p>
-          </div>
+          <div class="faq-content"><p>AI writing help: Foggie drafts a session recap from your notes, or helps you write NPCs and places. It is optional, and you review every draft before it is saved.</p></div>
         </div>
       </div>
     </div>
@@ -1053,15 +328,9 @@
   <section class="lp-final">
     <span class="lp-cr lp-cr-dragon" data-fog-creature="dragon"></span>
     <div class="lp-final-art" aria-hidden="true"><img src="Assets/Pictures/FOD.jpg" alt="" width="1200" height="800" loading="lazy"></div>
-    <div class="lp-final-monsters" aria-hidden="true">
-      <img src="Assets/Images/monsters/ancient-red-dragon.webp" alt="" loading="lazy" class="lp-final-m lp-final-m1">
-      <img src="Assets/Images/monsters/basilisk.webp" alt="" loading="lazy" class="lp-final-m lp-final-m2">
-      <img src="Assets/Images/monsters/adult-gold-dragon.webp" alt="" loading="lazy" class="lp-final-m lp-final-m3">
-    </div>
-    <div class="container lp-final-inner fade-in">
-      <h2 class="lp-display">Make your table better tonight.</h2>
-      <p class="lp-body lp-body-lg">Join thousands of DMs and players who enjoy immersive tabletop sessions without the administrative drag.</p>
-      <a href="Pages/Auth/register.html" class="btn btn-primary btn-large">Start Your Campaign Free</a>
+    <div class="container lp-final-inner">
+      <h2 class="lp-display">Your next session starts here.</h2>
+      <a href="Pages/Auth/register.html" class="btn btn-primary btn-large">Start a Free Campaign</a>
     </div>
   </section>
   </main>
@@ -1081,26 +350,25 @@
         <p class="footer-tagline">"Make the table better."</p>
         <p class="copyright">&copy; 2026 Fog of the Dragon. All rights reserved.</p>
       </div>
-
       <div class="footer-nav">
         <div class="footer-col">
-          <h4>Platform</h4>
-          <a href="Pages/dashboard.html#marketplace">Marketplace (soon)</a>
-          <a href="Pages/library.html">Monsters &amp; Spells</a>
+          <h4>Product</h4>
+          <a href="#features">Features</a>
           <a href="#pricing">Pricing</a>
-          <a href="#features">Meeting in the Fog</a>
+          <a href="Pages/library.html">Monsters &amp; Spells</a>
         </div>
-
-
         <div class="footer-col">
-          <h4>Legal &amp; Support</h4>
-          <a href="Pages/Terms&Privacy/terms.html">Terms of Service</a>
-          <a href="Pages/Terms&Privacy/privacy.html">Privacy Policy</a>
-          <a href="Pages/contact.html">Contact &amp; Support</a>
-          <a href="Pages/about.html">About Us</a>
+          <h4>Company</h4>
+          <a href="Pages/about.html">About</a>
+          <a href="Pages/contact.html">Contact</a>
           <a href="Pages/support.html" data-support-link hidden>Support Us</a>
           <a href="https://discord.gg/8gJwdv6S7" target="_blank" rel="noopener noreferrer">Discord</a>
           <a href="https://www.youtube.com/channel/UCeiLoY5WbbPVeS5C5DJLhNA" target="_blank" rel="noopener noreferrer">YouTube</a>
+        </div>
+        <div class="footer-col">
+          <h4>Legal</h4>
+          <a href="Pages/Terms&Privacy/terms.html">Terms of Service</a>
+          <a href="Pages/Terms&Privacy/privacy.html">Privacy Policy</a>
         </div>
       </div>
     </div>

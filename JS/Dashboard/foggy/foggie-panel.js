@@ -77,7 +77,7 @@
     function locked() {
       gate('<div class="foggie-lock">' + LOCK + '<div><p class="foggie-lock-title">Foggie isn\'t available for this account right now.</p>' +
         '<p>Nothing here is sent anywhere. Every plan includes Foggie; the plans differ in how much it can do each month.</p>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-foggie="plans">See the plans</button></div></div>', 'locked');
+        '<button type="button" class="btn btn-secondary btn-sm" data-foggie="plans">Foggie credits</button></div></div>', 'locked');
     }
     function off() {
       var T = acc && acc.ok && acc.access.tier && F().TIERS[acc.access.tier];

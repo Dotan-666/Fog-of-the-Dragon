@@ -167,7 +167,7 @@
     global.addEventListener('hashchange', closeMenu);
     $('logoutLink').addEventListener('click', function (e) {
       e.preventDefault();
-      global.FogAccount.signOut().then(function () { global.location.replace('home.html'); }); // the public home page (owner, 2026-12-05)
+      global.FogAccount.signOut().then(function () { global.location.replace('../index.html'); }); // the public home page (one home since 2026-12-22)
     });
     var side = $('dashboardSidebar');
     var backdrop = $('sidebarBackdrop');
@@ -301,7 +301,9 @@
     global.addEventListener('pagehide', stop);
 
     // Meeting in the Fog: the call lives here, at shell level, so moving between sections never drops it.
-    try {
+    // Hidden since 2026-12-22 (FogFeatures.meeting, campaign-routes.js): without it ctx.meeting stays null, as when it fails.
+    if (!(global.FogFeatures && global.FogFeatures.meeting)) ctx.meeting = null;
+    else try {
       await global.FogCampaignRouter.loadScripts(['Campaign/meeting/fog-media.js', 'Campaign/meeting/shared-audio.js', 'Campaign/meeting/meeting-session.js', 'Campaign/meeting/meeting-window.js', 'Campaign/meeting/meeting-handoff.js', 'Campaign/meeting/meeting-ui.js', 'Campaign/meeting/meeting-card.js']);
       ctx.meeting = global.FogMeetingSession.create(ctx, { provider: global.FogMeetingProvider || 'livekit' });
       global.addEventListener('pagehide', function () { ctx.meeting.destroy(); });

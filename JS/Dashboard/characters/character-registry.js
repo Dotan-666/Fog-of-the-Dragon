@@ -20,12 +20,12 @@
   'use strict';
 
   var state = { usage: null, granted: {}, mode: 'unknown', error: null, loading: null };
-  var PLANS_TEXT = 'Free 6, Adventurer 30, Dungeon Master 100, Guildmaster 300';
+  var PLANS_TEXT = '300 on every account since the free core of 2026-12-22';
   /** The refusal, with the limit the server gave (it decides; this only words it). */
   function limitText() {
     var u = state && state.usage;
     var n = u && u.limit != null ? u.limit : null;
-    return 'You\'ve reached your plan\'s limit of ' + (n != null ? n + ' ' : '') + 'characters. Delete a character you no longer need, or move to a plan with more (' + PLANS_TEXT + ').';
+    return 'You\'ve reached the limit of ' + (n != null ? n + ' ' : '') + 'characters. Delete a character you no longer need to make room.';
   }
 
   function sb() { return global.FogSupabase && global.FogSupabase.client; }

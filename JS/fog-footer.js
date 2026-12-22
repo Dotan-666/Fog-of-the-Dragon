@@ -22,7 +22,7 @@
     return '<footer class="site-footer">' +
       '<div class="container footer-container">' +
         '<div class="footer-brand">' +
-          '<a href="' + PREFIX + 'Pages/home.html" class="brand-logo" aria-label="Fog of the Dragon home">' +
+          '<a href="' + PREFIX + 'index.html" class="brand-logo" aria-label="Fog of the Dragon home">' +
             '<svg class="brand-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">' +
               '<path d="M16 3L4 9L16 15L28 9L16 3Z" stroke="currentColor" stroke-width="2"/>' +
               '<path d="M4 17L16 23L28 17" stroke="currentColor" stroke-width="2"/>' +
@@ -35,11 +35,10 @@
         '</div>' +
         '<div class="footer-nav">' +
           '<div class="footer-col">' +
-            '<h4>Platform</h4>' +
-            '<a href="' + PREFIX + 'Pages/dashboard.html#marketplace">Marketplace (soon)</a>' +
-            '<a href="' + PREFIX + 'Pages/library.html">Monsters &amp; Spells</a>' +
+            '<h4>Product</h4>' +
+            '<a href="' + PREFIX + 'index.html#features">Features</a>' +
             '<a href="' + PREFIX + 'index.html#pricing">Pricing</a>' +
-            '<a href="' + PREFIX + 'index.html#features">Meeting in the Fog</a>' +
+            '<a href="' + PREFIX + 'Pages/library.html">Monsters &amp; Spells</a>' +
           '</div>' +
           '<div class="footer-col">' +
             '<h4>Legal &amp; Support</h4>' +
