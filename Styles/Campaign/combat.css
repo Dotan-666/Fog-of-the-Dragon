@@ -15,7 +15,7 @@
 .cw-combat #cb-body > *:empty { display: none; }
 
 .cf-eyebrow { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-accent-text); }
-.cf-hint { margin: 0; font-size: 0.82rem; color: var(--cw-muted); }
+.cf-hint { margin: 0; font-size: 0.95rem; color: var(--cw-muted); }
 .cf-note { margin: 0.4rem 0 0; padding: 0.65rem 0.85rem; border-left: 3px solid var(--cw-border); color: var(--cw-text); font-size: 0.92rem; }
 .cf-note.is-soon { border-left-color: var(--fog-brass, var(--cw-warn)); }
 .cf-subhead { display: block; margin: 0 0 0.45rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-muted); }
@@ -33,7 +33,7 @@
 .cf-round strong { font-family: var(--fod-font-display); font-size: 1.9rem; line-height: 1; color: var(--fog-brass, var(--cw-accent-text)); }
 .cf-now { flex: 1 1 12rem; min-width: 12rem; display: grid; gap: 0.1rem; }
 .cf-now-name { font-family: var(--fod-font-display); font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.15; color: var(--cw-text); overflow-wrap: break-word; }
-.cf-next { font-size: 0.85rem; color: var(--cw-muted); }
+.cf-next { font-size: 0.95rem; color: var(--cw-muted); }
 .cf-bar-tools { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
 .cf-bar-tools .cw-nextbtn { min-height: 2.5rem; padding-inline: 1.2rem; font-size: 0.98rem; }
 .cf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 1rem; margin-top: 0.15rem; font-size: 0.8rem; }
@@ -65,13 +65,14 @@
 .cf-roster ol, .cf-order ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .cf-card { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; grid-template-areas: "ini who ac" "ini hp hp" "ini conds conds" "more more more"; align-items: center; gap: 0.5rem 0.8rem; padding: 0.65rem 0.85rem 0.65rem 0.65rem; border: 1px solid var(--cw-border); border-left: 3px solid var(--cw-border); border-radius: var(--fod-radius-md, 6px); background: var(--cw-surface); }
 .cf-card.is-foe { border-left-color: color-mix(in srgb, var(--cw-accent) 45%, var(--cw-border)); }
-.cf-card.is-now { border-color: color-mix(in srgb, var(--cw-accent) 70%, var(--cw-border)); border-left-color: var(--cw-accent); background: color-mix(in srgb, var(--cw-accent) 9%, var(--cw-surface)); }
+/* The creature whose turn it is: first in the list and in red (combat.js dmView, 2026-12-24). */
+.cf-card.is-now { border-color: var(--primary-crimson, #8b1523); border-left: 4px solid var(--primary-crimson, #8b1523); background: color-mix(in srgb, var(--primary-crimson, #8b1523) 12%, var(--cw-surface)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-crimson, #8b1523) 45%, transparent); }
 .cf-card.is-hidden { border-style: dashed; border-left-style: solid; }
 .cf-card.is-out { opacity: 0.55; }
 .cf-card.is-out .cf-card-name { text-decoration: line-through; }
 .cf-card-ini { grid-area: ini; align-self: start; }
 .cf-ini-n { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-sm, 4px); background: var(--cw-surface-2); font-family: var(--fod-font-display); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cw-text); }
-.cf-card.is-now .cf-ini-n { border-color: var(--cw-accent); background: var(--cw-accent); color: #fff; }
+.cf-card.is-now .cf-ini-n { border-color: var(--primary-crimson, #8b1523); background: var(--primary-crimson, #8b1523); color: #fff; }
 .cf-card-ini .cf-ini { width: 2.75rem; height: 2.75rem; padding: 0; border-radius: var(--fod-radius-sm, 4px); }
 .cf-card-who { grid-area: who; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; }
 .cf-card-name { font-weight: 700; font-size: 1rem; line-height: 1.2; color: var(--cw-text); overflow-wrap: anywhere; }
@@ -97,11 +98,6 @@
 .cf-card .cw-death { min-height: 2.5rem; }
 .cf-card button.cw-pip { width: 1.5rem; height: 1.5rem; }
 .cf-condadd.cw-select { min-height: 2.5rem; padding: 0.3rem 0.5rem; border-radius: var(--fod-radius-sm, 4px); font-size: 0.85rem; }
-.cf-morebtn { margin-left: auto; min-height: 2.5rem; padding: 0 0.85rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-sm, 4px); background: none; color: var(--cw-muted); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
-.cf-morebtn::after { content: ''; display: inline-block; width: 0.38em; height: 0.38em; margin-left: 0.45em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-0.15em) rotate(45deg); }
-.cf-morebtn[aria-expanded="true"] { color: var(--cw-text); border-color: color-mix(in srgb, var(--cw-accent) 60%, var(--cw-border)); }
-.cf-morebtn[aria-expanded="true"]::after { transform: translateY(0.05em) rotate(-135deg); }
-.cf-morebtn:hover, .cf-morebtn:focus-visible { color: var(--cw-text); outline: none; border-color: var(--cw-accent); }
 .cf-more-body { grid-area: more; min-width: 0; display: grid; gap: 0.6rem; padding-top: 0.65rem; border-top: 1px solid var(--cw-border); }
 .cf-more-body .cf-kind { margin: 0; }
 .cf-more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; }
@@ -360,7 +356,7 @@
 .cf-log > summary::before { content: ''; flex: none; width: 0.45em; height: 0.45em; border-right: 2px solid var(--cw-muted); border-bottom: 2px solid var(--cw-muted); transform: rotate(-45deg); transition: transform 0.2s; }
 .cf-log[open] > summary::before { transform: rotate(45deg); }
 .cf-log-t { flex: none; font-weight: 700; font-size: 0.9rem; }
-.cf-log-last { min-width: 0; font-size: 0.85rem; color: var(--cw-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-log-last { min-width: 0; font-size: 0.95rem; color: var(--cw-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cf-log[open] .cf-log-last { visibility: hidden; }
 .cf-log ol { margin: 0.2rem 0 0.4rem; padding-left: 1.2rem; display: grid; gap: 0.2rem; font-size: 0.86rem; }
 .cf-log li.is-auto { color: var(--cw-accent-text); }
@@ -443,6 +439,51 @@
 /* ---- the floating map: a popover over Combat, a side panel from 1280px ---------------------------------------------- */
 .cf-layout { display: grid; gap: var(--cf-gap); align-items: start; }
 .cf-layout > * { min-width: 0; }
+.cf-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cf-gap); align-content: start; min-width: 0; } /* a single column that can shrink: the dice row never widens the page */
+/* Dice rail: always open beside the fight; on narrow screens a compact strip above it. */
+.cf-rail { padding: 0.75rem 0.85rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-lg, 10px); background: var(--cw-surface); }
+.cf-rail-t { margin: 0 0 0.5rem; font-family: var(--fod-font-display); font-size: 1rem; color: var(--cw-text); }
+.cf-rail .cw-dice-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
+.cf-rail .cw-dice-form { margin-top: 0.5rem; }
+@media (min-width: 1100px) {
+  .cf-layout { grid-template-columns: minmax(0, 1fr) 15rem; }
+  .cf-side { position: sticky; top: calc(var(--header-height, 64px) + 1rem); }
+}
+@media (max-width: 1099.98px) {
+  .cf-side { order: -1; }
+  .cf-rail { padding: 0.5rem 0.6rem; }
+  .cf-rail-t, .cf-rail .cw-dice-history { display: none; }
+  .cf-rail .cw-dice-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+  .cf-rail .cw-dice-quick { display: flex; flex-wrap: wrap; }
+  .cf-rail .cw-dice-form { margin: 0; }
+  .cf-rail .cw-dice-result { margin: 0; }
+}
+
+/* Top of the fight: who plays the monsters (Foggy included) and where the party is, in sight. */
+.cf-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+.cf-top .cf-setting { display: flex; align-items: center; gap: 0.5rem; }
+.cf-top .cf-setting-l { font-size: 0.85rem; font-weight: 700; color: var(--cw-muted); }
+/* The active card's own tools */
+.cf-active { grid-column: 1 / -1; display: grid; gap: 0.65rem; padding-top: 0.65rem; border-top: 1px solid color-mix(in srgb, var(--primary-crimson, #8b1523) 35%, var(--cw-border)); min-width: 0; }
+.cf-strike { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.cf-strike-amt { width: 5rem; min-height: 2.75rem; }
+.cf-strike-tgt { flex: 1 1 10rem; min-width: 0; min-height: 2.75rem; }
+.cf-strike-btn { min-height: 2.75rem; padding: 0 1rem; font-weight: 700; color: #fff; border: 0; }
+.cf-strike-btn.is-dmg { background: var(--primary-crimson, #8b1523); }
+.cf-strike-btn.is-heal { background: #2f7d4f; }
+.cf-active-tools { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.cf-sb .cmp-portrait { display: none; }
+.cf-sb { max-height: 26rem; overflow: auto; padding: 0.6rem 0.75rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-md, 6px); background: var(--cw-surface-2); font-size: 0.95rem; }
+.cf-card-turn .cf-turn { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.cf-ini-btn { cursor: pointer; color: inherit; }
+.cf-ini-btn:hover, .cf-ini-btn:focus-visible { outline: none; border-color: var(--cw-accent); }
+.cf-wrap { padding: 0.15rem 0.25rem; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-muted); border-bottom: 1px solid var(--cw-border); }
+/* The no-AI turn runner's report: who acted, on whom, how much; one Continue */
+.cf-report { display: grid; gap: 0.6rem; padding: 0.9rem 1rem; border: 1px solid var(--primary-crimson, #8b1523); border-radius: var(--fod-radius-lg, 10px); background: var(--cw-surface); }
+.cf-report-t { margin: 0; font-family: var(--fod-font-display); font-size: 1.15rem; color: var(--cw-text); }
+.cf-report-list { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; font-size: 1rem; }
+.cf-report-go { justify-self: start; min-height: 2.75rem; padding: 0 1.4rem; }
+.cf-guide-row { margin: 0.5rem 0 0; }
 #cb-map:empty { display: none; }
 .cf-mapdock { display: grid; gap: 0.55rem; padding: 0.75rem; border: 1px solid var(--fod-border-strong, var(--cw-border)); border-radius: var(--fod-radius-lg, 10px); background: var(--cw-surface); box-shadow: var(--fod-elev-3, 0 12px 32px rgba(0, 0, 0, 0.55)); }
 .cf-mapdock-head { display: flex; align-items: center; gap: 0.6rem; }
@@ -458,11 +499,9 @@
 .cf-mapdock .mp-token.is-mine { animation: none; }
 .cf-mapdock .mp-token.is-now { box-shadow: 0 0 0 3px var(--fod-gold, #d4a853); z-index: 3; }
 .cf-reach { position: absolute; pointer-events: none; border: 2px dashed var(--fod-gold, #d4a853); background: var(--fod-gold-soft, rgba(212, 168, 83, 0.14)); border-radius: 2px; }
-.cf-mapdock > .cf-hint { font-size: 0.76rem; }
 
 @media (min-width: 1280px) {
   .cw-combat.has-map .cf-layout { grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem); }
-  .cw-combat.has-map #cb-map { position: sticky; top: calc(var(--header-height, 64px) + 1rem); }
   .cw-combat.has-map .cf-mapdock { box-shadow: none; max-height: calc(100vh - var(--header-height, 64px) - 2rem); overflow: auto; }
 }
 /* The page's one-time entrance animation keeps a transform, which would pin a fixed panel to the page instead of the screen. */
@@ -510,3 +549,19 @@
 .cf-cstep.is-plain .cf-cstate-t { color: var(--cw-muted); font-size: 0.85rem; }
 .cf-ini-opts { margin-top: 0.75rem; }
 @media (max-width: 600px) { .cf-cstep.is-plain { grid-template-columns: minmax(0, 1fr); } }
+
+/* Phones (2026-12-24): the top switches stay one row each; the dice strip is one row of dice and the last result. */
+@media (max-width: 767.98px) {
+  .cf-top { gap: 0.4rem; }
+  .cf-top .cf-setting { flex: 1 1 100%; }
+  .cf-top .cf-setting-l { min-width: 4.6rem; font-size: 0.78rem; }
+  .cf-top .cf-modes { grid-auto-flow: column; width: auto; flex: 1 1 auto; }
+  .cf-top .cf-modes .cf-mode + .cf-mode { border-top: 0; border-left: 1px solid var(--cw-border); }
+  .cf-top .cf-modes.is-compact .cf-mode.cw-modebtn { padding: 0.2rem 0.45rem; font-size: 0.78rem; justify-content: center; }
+  .cf-top .cf-credit-tag { display: none; }
+  .cf-rail .cw-dice-quick { flex-wrap: nowrap; overflow-x: auto; gap: 0.3rem; min-width: 0; max-width: 100%; }
+  .cf-rail .cw-die-btn { min-width: 2.6rem; min-height: 2.5rem; }
+  .cf-rail .cw-dice-form { display: none; }
+  .cf-top .cf-setting > .cf-seg { flex: 1 1 auto; }
+}
+.cf-rail .cw-dice-result:empty { display: none; }

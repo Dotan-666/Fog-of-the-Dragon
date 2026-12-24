@@ -198,11 +198,12 @@
    */
   async function execute(o) {
     var enc = o.enc, c = o.actor, M = o.M, lines = [];
+    var summary = []; // one plain line per target: "Scimitar on Brienne: hit, 5 damage." (the report card)
     var wait = function () { return new Promise(function (r) { setTimeout(r, o.delayMs == null ? 700 : o.delayMs); }); };
     function say(t) { lines.push(t); M.log(enc, '🤖 ' + t); if (o.onStep) o.onStep(t); }
     say((o.plan.byFoggy ? 'Foggy plays ' : 'Full Auto plays ') + c.name + '\'s turn: ' + o.plan.why);
     for (var s = 0; s < o.plan.steps.length; s++) {
-      if (o.shouldStop && o.shouldStop()) { say('Stopped by the Dungeon Master: the rest of the turn is yours.'); return { ok: true, stopped: true, lines: lines }; }
+      if (o.shouldStop && o.shouldStop()) { say('Stopped by the Dungeon Master: the rest of the turn is yours.'); return { ok: true, stopped: true, lines: lines, summary: summary }; }
       var step = o.plan.steps[s], a = step.action;
       var types = (a.damage || []).map(function (d) { return d.type; });
       var conds = conditionsIn(a.type === 'attack' ? a.onHit : a.onFail);
@@ -218,7 +219,7 @@
           var crit = nat === 20, hit = crit || (nat !== 1 && t.ac != null && total >= t.ac);
           var head = c.name + ' → ' + t.name + ', ' + a.name + ': ' + (rm.mode !== 'normal' ? rm.mode + ' (' + rm.why.join('; ') + '), d20 ' + d20.join('/') + ' → ' : 'd20 ' + nat + ' ') + (a.bonus >= 0 ? '+' : '') + a.bonus + ' = ' + total + (t.ac != null ? ' vs AC ' + t.ac : ' (no AC recorded)');
           if (t.ac == null && !crit && nat !== 1) { say(head + ' — no AC to compare with: decide it yourself.'); continue; }
-          if (!hit) { say(head + ' — ' + (nat === 1 ? 'natural 1, miss.' : 'miss.')); continue; }
+          if (!hit) { say(head + ' — ' + (nat === 1 ? 'natural 1, miss.' : 'miss.')); summary.push(a.name + ' on ' + t.name + ': miss.'); continue; }
           var dmgText = [], dmg = 0;
           (a.damage || []).forEach(function (d) {
             var m = /^(\d+)d(\d+)([+-]\d+)?$/.exec(d.dice);
@@ -230,6 +231,7 @@
           if (adj.amount > 0) M.damage(enc, t.id, adj.amount);
           var condTxt = applyConditions(o, t, conds, def);
           say(head + ' — ' + (crit ? 'critical hit! ' : 'hit: ') + adj.amount + ' damage (' + dmgText.join(' + ') + (adj.note ? '; ' + adj.note : '') + ').' + condTxt);
+          summary.push(a.name + ' on ' + t.name + ': ' + (crit ? 'critical hit, ' : 'hit, ') + adj.amount + ' damage.');
         } else {
           var bonus = o.saveBonus ? o.saveBonus(t, a.ability) : null;
           var sr = rollDice(o.dice.rollSpec, o.dice.parse, '1d20', o.rng).total;
@@ -241,6 +243,7 @@
           var adj2 = adjust(base, types, def);
           if (adj2.amount > 0) M.damage(enc, t.id, adj2.amount);
           var condTxt2 = ok ? '' : applyConditions(o, t, conds, def);
+          summary.push(a.name + ' on ' + t.name + ': ' + (ok ? 'saved' : 'failed the save') + ', ' + adj2.amount + ' damage.');
           say(t.name + ' makes a DC ' + a.dc + ' ' + a.abilityName + ' save against ' + a.name + ': ' + sr + (bonus != null ? (bonus >= 0 ? ' +' : ' ') + bonus : ' (no save bonus known: +0 used)') + ' = ' + st + ' — ' + (ok ? 'success' : 'failure') + ', ' + adj2.amount + ' damage' + (raw ? ' (' + parts.join(' + ') + (ok && a.half ? ', halved' : '') + (adj2.note ? '; ' + adj2.note : '') + ')' : '') + '.' + condTxt2);
         }
       }
@@ -248,7 +251,7 @@
       if (s < o.plan.steps.length - 1) await wait();
     }
     if (/\b(within|feet|ft\.)/.test(o.plan.steps.map(function (x) { return x.action.reach || x.action.area || ''; }).join(' '))) say('Movement and range aren\'t tracked: move ' + c.name + ' on the map if needed.');
-    return { ok: true, stopped: false, lines: lines };
+    return { ok: true, stopped: false, lines: lines, summary: summary };
   }
 
   function applyConditions(o, t, conds, def) {

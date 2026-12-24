@@ -276,7 +276,7 @@
         } else if (req.adventureId) {
           msg.text = 'Here is your draft. It is in your library (this kind of draft isn\'t an adventure asset, so copy what you need into a chapter).';
         }
-        if (typeof res.remainingToday === 'number' && res.remainingToday <= 5) msg.text += ' ' + (res.remainingToday === 0 ? 'That was your last draft for today.' : res.remainingToday + ' drafts left today.');
+        if (res.remainingToday === 0) msg.text += ' That used your last Gold Coins.'; // remainingToday = meter units left (coins included)
       }
       thread.push(msg);
       busy = false;

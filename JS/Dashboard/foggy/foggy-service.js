@@ -87,6 +87,7 @@
     var client = sb();
     if (!client || !client.functions) return { ok: false, code: 'error', message: 'Foggy can\'t reach the server.' };
     var res = await client.functions.invoke('foggy-generate', { body: { kind: request.kind, scope: request.scope, campaignId: request.campaignId || null, adventureId: request.adventureId || null, prompt: request.prompt, options: request.options || {} } });
+    coinsChanged();
     if (res.error) {
       var msg = 'Foggy couldn\'t make that.';
       var code = 'error';
@@ -154,6 +155,8 @@
   // Foggy assistant (Edge Functions foggy-assistant, foggy-image, foggy-listen). The browser holds no AI key; everything
   // Foggy proposes is applied only when the user saves or approves it, through the existing stores.
   // ===================================================================================================================
+  /** After any Foggie answer or refusal, re-read the real balance (FogAccount.refreshCoins). */
+  function coinsChanged() { if (global.FogAccount && global.FogAccount.refreshCoins) global.FogAccount.refreshCoins(); }
   /** Calls one of Foggy's server functions. Tests can stand in with window.FogFoggyBackend(fn, body). Never throws. */
   async function invoke(fn, body) {
     if (typeof global.FogFoggyBackend === 'function') return global.FogFoggyBackend(fn, body);
@@ -161,6 +164,7 @@
     if (!client || !client.functions) return { ok: false, code: 'unavailable', message: 'Foggy can\'t reach the server.' };
     try {
       var res = await client.functions.invoke(fn, { body: body });
+      coinsChanged();
       if (res.error) {
         var msg = 'Foggy couldn\'t answer.'; var code = 'error';
         try { if (res.error.context && res.error.context.json) { var j = await res.error.context.json(); msg = j.error || msg; code = j.code || code; } } catch (e) { /* keep generic */ }

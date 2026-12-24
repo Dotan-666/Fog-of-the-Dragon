@@ -42,13 +42,11 @@
 .cw-skip { position: absolute; left: -999px; top: 0; z-index: 100; padding: 0.6rem 1rem; background: var(--cw-accent); color: #fff; }
 .cw-skip:focus { left: 8px; top: 8px; color: #fff; }
 .cw-muted { color: var(--cw-muted); }
-.cw-fine { font-size: 0.8rem; }
+.cw-fine { font-size: 0.95rem; } /* readable body size: no tiny helper text (2026-12-24) */
 
 /* ---------- Campaign bar (under the Dashboard header: which campaign this is) ---------- */
 .cw-content-area { padding-top: 20px; }
 .cw-campaignbar { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; margin: 0 auto 1.25rem; max-width: 1180px; padding-bottom: 1rem; border-bottom: 1px solid var(--cw-border); }
-.cw-back { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--cw-muted) !important; text-decoration: none; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.6rem; border-radius: 8px; white-space: nowrap; border: 1px solid var(--cw-border); }
-.cw-back:hover { color: var(--cw-text) !important; background: var(--cw-surface-2); }
 .cw-title-block { min-width: 0; flex: 1 1 200px; }
 .cw-eyebrow { margin: 0; font-size: 0.78rem; font-weight: 600; color: var(--cw-muted); }
 .cw-campaign-name { font-family: var(--fod-font-display); font-size: 1.7rem; font-weight: 700; letter-spacing: 0; line-height: 1.1; overflow-wrap: anywhere; }
@@ -56,6 +54,7 @@
 .cw-settings-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; flex: none; }
 
 .cw-pill { display: inline-flex; align-items: center; padding: 0.15rem 0.6rem; border-radius: var(--fod-radius-sm); font-size: 0.76rem; font-weight: 600; letter-spacing: 0; border: 1px solid var(--cw-border); background: var(--cw-surface-2); color: var(--cw-muted); white-space: nowrap; }
+.cw-pill[hidden] { display: none; }
 .cw-pill-started, .cw-pill-done { color: var(--cw-ok); border-color: color-mix(in srgb, var(--cw-ok) 50%, transparent); }
 .cw-pill-recruiting, .cw-pill-upcoming { color: var(--cw-warn); border-color: color-mix(in srgb, var(--cw-warn) 50%, transparent); }
 .cw-pill-warn { color: var(--cw-warn); border-color: color-mix(in srgb, var(--cw-warn) 50%, transparent); }
@@ -106,7 +105,7 @@
 .cw-banner ul { margin: 0.4rem 0 0.7rem; padding-left: 1.2rem; }
 .cw-ov-invite { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; }
 .cw-ov-invite .cv-code { font-family: var(--fod-font-mono, monospace); font-size: 1.05rem; font-weight: 700; letter-spacing: 0.12em; padding: 0.15rem 0.55rem; border: 1px dashed var(--fod-border-control, var(--cw-border)); border-radius: var(--fod-radius-sm, 4px); color: var(--fod-text-strong, var(--cw-text)); }
-.cw-ov-invite .cw-muted { flex-basis: 100%; font-size: 0.82rem; }
+.cw-ov-invite .cw-muted { flex-basis: 100%; font-size: 0.95rem; }
 .cw-description { white-space: pre-wrap; margin: 0 0 0.9rem; }
 .cw-link { color: var(--cw-accent-text); font-size: 0.88rem; }
 .cw-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1rem; }
@@ -338,7 +337,7 @@ a.cw-activity-row:hover { background: var(--cw-surface-2); }
   .cw-hpform, .cw-row-more { justify-content: flex-start; }
 }
 @media (max-width: 560px) {
-  .cw-back span, .cw-eyebrow { display: none; }
+  .cw-eyebrow { display: none; }
   .cw-campaign-name { font-size: 1.05rem; }
   .cw-field-row { grid-template-columns: 1fr; }
   .cw-next { flex-direction: column; }
@@ -1017,7 +1016,12 @@ a.cw-activity-row:hover { background: var(--cw-surface-2); }
 .cw-return[hidden] { display: none; }
 .cw-return-link, .cw-return .fog-back-link { font-weight: 700; color: var(--cw-accent-text); text-decoration: none; }
 .cw-return-link:hover, .cw-return-link:focus-visible { text-decoration: underline; }
-.cw-return-hint, .cw-return .fog-back-hint { font-size: 0.8rem; color: var(--cw-muted); }
+.cw-return-hint, .cw-return .fog-back-hint { font-size: 0.95rem; color: var(--cw-muted); }
+/* Phones: the main actions on Schedule, Overview and Adventure are a comfortable 40px tap (2026-12-24 QA) */
+@media (max-width: 767.98px) {
+  .cw-page.cw-meetings .btn.btn-sm, .cw-page.cw-overview .btn.btn-sm, .cw-page.cw-content .btn.btn-sm { min-height: 2.5rem; }
+  .cw-return-link, .cw-return .fog-back-link { display: inline-flex; align-items: center; min-height: 2.5rem; }
+}
 .cw-return .fog-back-link:hover, .cw-return .fog-back-link:focus-visible { text-decoration: underline; }
 .cw-ref-in { color: var(--cw-accent-text); text-decoration: underline dotted; }
 .cw-newtab { font-size: 0.8em; text-decoration: none; color: var(--cw-muted); padding: 0 0.15rem; }
@@ -1294,7 +1298,7 @@ button.cw-pip { cursor: pointer; width: 1.05rem; height: 1.05rem; }
 .cw-addmid > summary::-webkit-details-marker { display: none; }
 .cw-addmid > summary::before { content: '+'; display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid var(--cw-accent-text); color: var(--cw-accent-text); font-weight: 800; }
 .cw-addmid[open] > summary { margin-bottom: 0.8rem; }
-.cw-addmid .cw-muted { font-size: 0.82rem; }
+.cw-addmid .cw-muted { font-size: 0.95rem; }
 .cw-empty-actions { justify-content: center; }
 
 /* Encounters → Combat */
@@ -1441,7 +1445,7 @@ button.cw-pip { cursor: pointer; width: 1.05rem; height: 1.05rem; }
 .eb-built-ph { width: 36px; height: 36px; border-radius: 50%; background: var(--cw-surface); border: 1px solid var(--cw-border); flex: none; }
 .eb-built-info { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
 .eb-built-info strong { font-size: 0.92rem; }
-.eb-built-info .cw-muted { font-size: 0.78rem; }
+.eb-built-info .cw-muted { font-size: 0.95rem; }
 .eb-built-count { font-family: var(--fod-font-display); font-size: 1.1rem; font-weight: 700; color: var(--cw-accent-text); min-width: 2rem; text-align: center; }
 .eb-xp-bar { height: 8px; border-radius: 999px; background: var(--cw-surface-2); border: 1px solid var(--cw-border); overflow: hidden; margin-bottom: 0.4rem; }
 .eb-xp-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--cw-ok), var(--cw-warn) 60%, var(--cw-accent) 90%); transition: width 0.4s ease; }
@@ -1468,7 +1472,7 @@ button.cw-pip { cursor: pointer; width: 1.05rem; height: 1.05rem; }
 .eb-saved-row { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.8rem; border-radius: var(--fod-radius-md); border: 1px solid var(--cw-border); background: var(--cw-surface-2); }
 .eb-saved-info { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
 .eb-saved-info strong { font-size: 0.92rem; }
-.eb-saved-info .cw-muted { font-size: 0.78rem; }
+.eb-saved-info .cw-muted { font-size: 0.95rem; }
 .eb-saved-actions { display: flex; gap: 0.35rem; flex-shrink: 0; }
 .eb-save-dialog { border-radius: var(--fod-radius-lg); border: 1px solid var(--cw-border); background: var(--cw-surface); color: var(--cw-text); padding: 1.5rem; max-width: 420px; width: 90vw; }
 .eb-save-dialog::backdrop { background: rgba(0,0,0,0.5); }
@@ -1745,7 +1749,10 @@ button.cw-pip { cursor: pointer; width: 1.05rem; height: 1.05rem; }
 .cw-auto-rsvp { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 0.9rem; padding: 0.7rem 0.9rem; border: 1px solid var(--cw-border); border-left: 3px solid var(--cw-accent-text); border-radius: var(--fod-radius-md); background: var(--cw-surface-2); }
 .cw-auto-rsvp-q { margin: 0; }
 .cw-auto-rsvp-opts { display: flex; gap: 0.4rem; }
-@media (max-width: 480px) { .cw-auto-rsvp-opts { width: 100%; } .cw-auto-rsvp-opts .cw-chip { flex: 1; justify-content: center; } }
+@media (max-width: 480px) { .cw-auto-rsvp-opts { width: 100%; flex-wrap: wrap; } .cw-auto-rsvp-opts .btn { flex: 1 1 auto; justify-content: center; } }
+/* DM: add a time in one row (scheduler-ui.js addTimeHtml) */
+.cw-auto-add { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.9rem; }
+.cw-auto-add .form-control { flex: 1 1 14rem; max-width: 18rem; }
 
 /* Session loop (session-card.js, overview.js, 2026-12-24): the DM card above the hero, the ready check, the "Still playing?"
    line, and the players' strip before a session */

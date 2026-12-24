@@ -114,7 +114,8 @@ Deno.serve(async (request) => {
   // Pack credits (one-time, no daily cap) still pay when the allowance is used up: then the reservation decides.
   const packCredits = Number((ent.data as { credits?: number } | null)?.credits || 0);
   if (pool && packCredits < 1 && typeof pool.monthly === 'number' && typeof pool.monthlyUsed === 'number') {
-    const reason = pool.monthlyUsed >= pool.monthly ? 'monthly' : typeof pool.daily === 'number' && typeof pool.dailyUsed === 'number' && pool.dailyUsed >= pool.daily ? 'daily' : null;
+    // No monthly allowance at all (every free account since the free core): the answer is "no Gold Coins left".
+    const reason = pool.monthly <= 0 ? 'plan' : pool.monthlyUsed >= pool.monthly ? 'monthly' : typeof pool.daily === 'number' && typeof pool.dailyUsed === 'number' && pool.dailyUsed >= pool.daily ? 'daily' : null;
     if (reason) { const no = refusal('text', { ...pool, ok: false, reason, resetsOn: (ent.data as { resetsOn?: string }).resetsOn }); return reply(no.status, no.body); }
   }
 
@@ -181,10 +182,11 @@ Deno.serve(async (request) => {
   if (!hold) return reply(503, { error: 'Foggie couldn’t check your allowance. Try again in a moment.', code: 'error' });
   if (!hold.ok) { const no = refusal('text', hold); return reply(no.status, no.body); }
   const g = await callGemini(key, MODEL, gem, 60_000, maxOutputFor(r.action));
-  // Charge what the call really cost (Gemini's token count; an estimate if it gives none; 1 credit for a failed call).
-  const credits = g.ok ? actualCredits(MODEL, gem, g.json) : 1;
+  // Charge what the call really cost (Gemini's token count; an estimate if it gives none). A failed call costs nothing:
+  // the reservation is given back in full (2026-12-24; it used to keep 1 unit).
+  const credits = g.ok ? actualCredits(MODEL, gem, g.json) : 0;
   const after = (await settleUsage(admin, hold.key, credits)) || hold;
-  const creditsLeft = leftOf(after) ?? 0;
+  const creditsLeft = leftOf(after, 'text') ?? 0;
   if (!g.ok) return reply(g.status === 429 ? 429 : 502, { error: g.message, code: g.code });
 
   // Parse and validate
@@ -241,5 +243,5 @@ Deno.serve(async (request) => {
     if (!ins.error) drafts.push(...(ins.data || []));
   }
   // remainingToday: about how many more requests of this size fit today (what the apps show); credits: the exact budget.
-  return reply(200, { ok: true, threadId, result, drafts, remainingToday: Math.floor(creditsLeft / credits), credits: { charged: credits, left: creditsLeft, daily: after.daily ?? null, monthly: after.monthly ?? null, monthlyUsed: after.monthlyUsed ?? null, resetsOn: after.resetsOn ?? null }, isDm });
+  return reply(200, { ok: true, threadId, result, drafts, remainingToday: Math.floor(creditsLeft / Math.max(1, credits)), credits: { charged: credits, left: creditsLeft, coins: after.credits ?? null, daily: after.daily ?? null, monthly: after.monthly ?? null, monthlyUsed: after.monthlyUsed ?? null, resetsOn: after.resetsOn ?? null }, isDm });
 });

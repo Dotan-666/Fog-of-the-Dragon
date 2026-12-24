@@ -56,9 +56,9 @@ Deno.serve(async (request) => {
     return reply(no.status, no.body);
   }
   const g = await callGemini(key, MODEL, gem, 30_000, 256);
-  const after = (await settleUsage(admin, hold.key, g.ok ? actualCredits(MODEL, gem, g.json) : 1)) || hold;
+  const after = (await settleUsage(admin, hold.key, g.ok ? actualCredits(MODEL, gem, g.json) : 0)) || hold;
   if (!g.ok) return reply(g.status === 429 ? 429 : 502, { error: g.message, code: g.code });
   const out = parseListen(g.json, v.cues);
   if (!out) return reply(502, { error: 'The speech couldn’t be understood.', code: 'ai_error' });
-  return reply(200, { ok: true, ...out, listenLeft: leftOf(after), resetsOn: after.resetsOn ?? null });
+  return reply(200, { ok: true, ...out, listenLeft: leftOf(after, 'listen'), resetsOn: after.resetsOn ?? null });
 });

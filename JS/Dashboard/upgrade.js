@@ -40,8 +40,10 @@
     function showBalance() {
       const ex = account && account.getExtras ? account.getExtras() : { coins: 0 };
       const n = Number(ex.coins) || 0;
-      balance.hidden = !(n > 0);
-      if (n > 0) balance.innerHTML = `<span class="fod-coin" aria-hidden="true"></span> You have <strong>${account.formatCoins(n)} Gold Coin${n === 1 ? '' : 's'}</strong>`;
+      // The same number as the header pill (both read FogAccount.getExtras().coins), zero included.
+      const signedIn = !!(account && account.isSignedIn && account.isSignedIn());
+      balance.hidden = !signedIn;
+      if (signedIn) balance.innerHTML = `<span class="fod-coin" aria-hidden="true"></span> You have <strong>${account.formatCoins(n)} Gold Coin${n === 1 ? '' : 's'}</strong>`;
     }
     showBalance();
     // The header's "+" (JS/fod-coin-pill.js) lands here on the packs.

@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
   if (!hold) return reply(503, { error: 'Foggie couldn’t check your allowance. Try again in a moment.', code: 'error', generated: false });
   if (!hold.ok) { const no = refusal('text', hold); return reply(no.status, { ...no.body, generated: false }); }
   const g = await callGemini(key, MODEL, gem, 45_000, 4096);
-  const after = (await settleUsage(admin!, hold.key, g.ok ? actualCredits(MODEL, gem, g.json) : 1)) || hold;
+  const after = (await settleUsage(admin!, hold.key, g.ok ? actualCredits(MODEL, gem, g.json) : 0)) || hold;
   if (!g.ok) return reply(g.status === 429 ? 429 : 502, { error: g.message + ' Nothing was saved.', code: g.code, generated: false });
   const draft = parseGenerated(r.kind, g.json);
   if (!draft) {
@@ -106,5 +106,5 @@ Deno.serve(async (req) => {
     console.error('foggy-generate: insert failed', ins.error.code);
     return reply(500, { error: 'The draft was written but couldn’t be saved. Try again.', code: 'error', generated: false });
   }
-  return reply(200, { generated: true, draft: ins.data, remainingToday: leftOf(after) ?? 0, resetsOn: after.resetsOn ?? null });
+  return reply(200, { generated: true, draft: ins.data, remainingToday: leftOf(after, 'text') ?? 0, coins: after.credits ?? null, resetsOn: after.resetsOn ?? null });
 });

@@ -130,14 +130,10 @@
       '<form class="cw-dice-form" novalidate><label class="cw-visually-hidden" for="cw-dice-expr">Dice to roll</label>' +
       '<input id="cw-dice-expr" class="form-control" name="expr" value="d20" maxlength="14" autocomplete="off" spellcheck="false" placeholder="2d6+3">' +
       '<button type="submit" class="btn btn-primary btn-sm">Roll</button></form>' +
-      '<p class="cw-dice-result" id="cw-dice-result" role="status" aria-live="polite"><span class="cw-muted">Only you see your rolls.</span></p>' +
-      '<ol class="cw-dice-history" id="cw-dice-history" aria-label="Recent rolls"></ol>' +
-      '<p class="cw-muted cw-fine" id="cw-dice-note"></p></div>';
+      '<p class="cw-dice-result" id="cw-dice-result" role="status" aria-live="polite"></p>' +
+      '<ol class="cw-dice-history" id="cw-dice-history" aria-label="Recent rolls"></ol></div>';
     var out = el.querySelector('#cw-dice-result');
     var hist = el.querySelector('#cw-dice-history');
-    var note = el.querySelector('#cw-dice-note');
-    function drawNote() { note.textContent = animationOn() ? 'Animated dice are on (Dashboard → Settings → 3D Animated Dice).' : 'Animated dice are off, so rolls show as text (turn them on in Dashboard → Settings).'; }
-    drawNote();
     async function run(text) {
       if (busy) return;
       busy = true;
@@ -168,9 +164,7 @@
     }
     el.addEventListener('click', onClick);
     el.addEventListener('submit', onSubmit);
-    var onSettings = function () { drawNote(); };
-    global.addEventListener('fog:settings', onSettings);
-    return function cleanup() { el.removeEventListener('click', onClick); el.removeEventListener('submit', onSubmit); global.removeEventListener('fog:settings', onSettings); };
+    return function cleanup() { el.removeEventListener('click', onClick); el.removeEventListener('submit', onSubmit); };
   }
 
   global.FogDice = { parse: parse, rollSpec: rollSpec, roll: roll, animationOn: animationOn, mountTray: mountTray, cryptoInt: cryptoInt };

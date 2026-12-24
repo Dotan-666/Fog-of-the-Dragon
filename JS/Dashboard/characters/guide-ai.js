@@ -115,6 +115,7 @@
     if (cached) return Promise.resolve(Object.assign({ cached: true }, cached));
     var facts = factsFrom(guide, derived);
     return global.FogSupabase.functions.invoke('character-guide-ai', { body: { facts: facts } }).then(function (res) {
+      if (global.FogAccount && global.FogAccount.refreshCoins) global.FogAccount.refreshCoins(); // the true balance after the charge
       if (res.error) {
         var status = res.error.context && res.error.context.status;
         throw new Error(status === 429 ? 'The AI service is busy or you asked too often. Try again in a minute.'
@@ -288,6 +289,7 @@
     if (!client || !client.functions) return { ok: false, code: 'unavailable', message: 'Foggie can\'t reach the server.' };
     try {
       var res = await client.functions.invoke('foggy-assistant', { body: body });
+      if (global.FogAccount && global.FogAccount.refreshCoins) global.FogAccount.refreshCoins(); // the true balance after the charge
       if (res.error) {
         var msg = 'Foggie couldn\'t answer.';
         var code = 'error';

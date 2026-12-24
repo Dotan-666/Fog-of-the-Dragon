@@ -193,11 +193,13 @@
       else if (a === 'recap' && s) o.openEditor(null, { kind: 'recap', title: 'Recap: Session ' + s.number, meetingId: s.meetingId || '', occurredOn: (s.startedAt || '').slice(0, 10), visibility: 'players', sessionId: s.id });
       else if (a === 'foggy' && s) foggyDraft(s);
       else if (a === 'end' && s) {
-        if (!(await UI().confirm({ title: 'End session ' + s.number + '?', message: 'It is marked as finished. Notes and the recap can still be written.', confirmLabel: 'End session' }))) return;
+        var cap = global.FogSessionRecap && global.FogSessionRecap.capture ? await global.FogSessionRecap.capture('session ' + s.number)
+          : (await UI().confirm({ title: 'End session ' + s.number + '?', confirmLabel: 'End session' })) ? {} : null;
+        if (!cap) return;
         var r = await D().endSession(s.id);
         if (!r.ok) { UI().notice(r.message, 'error'); return; }
-        var dr = global.FogSessionRecap ? await global.FogSessionRecap.draft(ctx, s) : { made: false };
-        if (dr.made) { UI().notice('Session ' + s.number + ' ended. A recap draft was made from its battles and notes.'); ctx.emit('memory'); }
+        var dr = global.FogSessionRecap ? await global.FogSessionRecap.draft(ctx, s, cap) : { made: false };
+        if (dr.made) { UI().notice('Session ' + s.number + ' ended. ' + (dr.merged ? 'Your answers were added to its recap.' : 'A recap draft was made from your answers, battles and notes.')); ctx.emit('memory'); }
         load();
       }
     });

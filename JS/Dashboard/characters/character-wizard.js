@@ -1268,7 +1268,7 @@
         (f.inputError ? '<p class="wizard-foggie-input-error" role="alert">' + esc(f.inputError) + '</p>' : '') + '</div>';
     }
     html += '<p class="wizard-foggie-foot">Foggie only proposes. Each pick is checked against the rules data, and nothing is saved until you finish the creator.' +
-      (typeof f.remaining === 'number' ? ' About ' + f.remaining + ' more Foggie request' + (f.remaining === 1 ? '' : 's') + ' this size left today.' : ' Each message uses a little of your Gold Coins.') + '</p></section>';
+      (typeof f.remaining === 'number' ? ' About ' + f.remaining + ' more Foggie request' + (f.remaining === 1 ? '' : 's') + ' this size left.' : ' Each message uses a little of your Gold Coins.') + '</p></section>';
     return html;
   }
 

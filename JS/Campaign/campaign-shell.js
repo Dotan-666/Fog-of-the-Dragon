@@ -53,7 +53,7 @@
     $('dashboardSidebar').hidden = true;
     var main = $('campaign-content');
     main.innerHTML = '<div class="cw-page"><div class="cw-empty cw-empty-lg">' + (global.FogCampaignUI ? global.FogCampaignUI.emptyArt('lantern') : '') + '<h2>' + esc(title) + '</h2><p>' + esc(message) + '</p>' +
-      '<a class="btn btn-primary" href="dashboard.html#campaigns">Back to the Dashboard</a></div></div>';
+      '<a class="btn btn-primary" href="dashboard.html#home">Go Home</a></div></div>';
     document.title = title + ' — Fog of the Dragon';
   }
 
@@ -121,13 +121,12 @@
     var c = ctx.campaign;
     $('cw-name').textContent = c.name;
     document.title = c.name + ' — Fog of the Dragon';
+    // Only a state that changes what you can do gets a pill (Archived, Gathering party); "In progress" and the role
+    // pill said nothing new and are gone.
     var st = $('cw-status');
-    st.hidden = false;
+    st.hidden = statusOf(c) === 'started';
     st.textContent = STATUS[statusOf(c)];
     st.className = 'cw-pill cw-pill-' + statusOf(c);
-    var role = $('cw-role');
-    role.hidden = false;
-    role.textContent = ctx.isDm ? 'Dungeon Master' : 'Player';
     $('cw-settings-btn').hidden = false;
   }
 

@@ -97,5 +97,5 @@ Deno.serve(async (request) => {
   }).select('*').single();
   if (ins.error) return reply(500, { error: 'The picture couldn’t be recorded.', code: 'error' });
   const signed = await admin.storage.from('foggy-images').createSignedUrl(path, 3600);
-  return reply(200, { ok: true, image: ins.data, url: signed.data?.signedUrl || null, remainingToday: leftOf(after) ?? 0, resetsOn: after.resetsOn ?? null });
+  return reply(200, { ok: true, image: ins.data, url: signed.data?.signedUrl || null, remainingToday: leftOf(after, 'image') ?? 0, coins: after.credits ?? null, resetsOn: after.resetsOn ?? null });
 });

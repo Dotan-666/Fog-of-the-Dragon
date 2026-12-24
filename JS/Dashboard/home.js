@@ -5,7 +5,7 @@
  *    meeting in your active campaigns since four hours ago). With nothing scheduled, the campaign you touched last, with
  *    "No session scheduled". With no campaign at all, "Start your first campaign" and "Join with a code".
  * 2. Up to three shortcuts into that campaign: Go to Combat, Last recap, Quick guide (players: their own character).
- * 3. The four places: Campaigns, Characters, Adventures, Homebrew (static links in the fragment).
+ * The sidebar lists the Dashboard's places, so Home doesn't repeat them as tiles.
  * Everything comes from the database; a failed load says so and keeps the links working.
  */
 (function (global) {
@@ -42,7 +42,6 @@
     var resume = container.querySelector('#fh-resume');
     var quick = container.querySelector('#fh-quick');
     var nameEl = container.querySelector('#fh-name');
-    var campSub = container.querySelector('#fh-campaigns-sub');
     var timer = null;
 
     function drawName() {
@@ -52,10 +51,9 @@
     }
 
     function firstCampaign() {
-      resume.innerHTML = '<p class="fh-kicker" id="fh-resume-h">Start here</p>' +
-        '<h2 class="fh-campaign">Your first campaign</h2>' +
-        '<p class="fh-when">Make one in a minute, or join your Dungeon Master\'s with an invite code.</p>' +
-        '<div class="fh-actions"><a class="btn btn-primary" href="#create-campaign">Create a campaign</a>' +
+      // The same promise and first step as the landing page (index.html #lp-title), now one click away.
+      resume.innerHTML = '<h2 class="fh-campaign" id="fh-resume-h">Run smoother D&amp;D sessions at your table.</h2>' +
+        '<div class="fh-actions"><a class="btn btn-primary" href="#create-campaign">Start a free campaign</a>' +
         '<a class="btn btn-secondary" href="#join">Join with a code</a></div>';
       quick.hidden = true;
     }
@@ -74,8 +72,7 @@
       }
       resume.innerHTML = '<p class="fh-kicker" id="fh-resume-h">Resume Campaign</p>' +
         '<h2 class="fh-campaign">' + esc(c.name) + '</h2>' + when +
-        '<div class="fh-actions"><a class="btn btn-primary" href="' + esc(campaignUrl(c.id, 'overview')) + '">Resume</a>' +
-        '<span class="fh-role">' + (c.role === 'dm' ? 'Dungeon Master' : 'Player') + '</span></div>';
+        '<div class="fh-actions"><a class="btn btn-primary" href="' + esc(campaignUrl(c.id, 'overview')) + '">Resume</a></div>';
 
       var me = A && A.getAccount && A.getAccount() ? A.getAccount().id : '';
       var guideHref = c.role === 'dm' || !me ? campaignUrl(c.id, 'characters') : campaignUrl(c.id, 'characters/' + encodeURIComponent(me));
@@ -97,7 +94,6 @@
         return;
       }
       var active = res.campaigns.filter(function (c) { return c.status === 'active'; });
-      campSub.textContent = active.length ? active.length + ' active' : 'Run or join a table';
       if (!active.length) { firstCampaign(); return; }
       var next = store.nextSession ? await store.nextSession(res.campaigns) : null;
       if (!alive) return;

@@ -31,7 +31,8 @@
     { id: 'weekend-eve', label: 'Weekend evenings', days: WEEKEND, blocks: ['evening'] },
     { id: 'any-evening', label: 'Any evening', days: ALLDAYS, blocks: ['evening'] },
   ];
-  var RSVP = [['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']];
+  // The answer buttons say what they mean (owner, 2026-12-24): "I can make this time" is the main one.
+  var RSVP = [['yes', 'I can make this time'], ['maybe', 'Maybe'], ['no', 'I can\'t']];
   var LEVEL_SHORT = { free: 'Free', sometimes: 'Some', no: 'No' };
 
   function mountAuto(host, ctx, hooks) {
@@ -86,9 +87,10 @@
       var yes = m.rsvps.filter(function (r) { return r.response === 'yes'; }).length;
       var waiting = Math.max(0, ctx.campaign.roster.length - m.rsvps.length);
       return '<div class="cw-auto-rsvp" role="group" aria-labelledby="sa-rsvp-h"><p class="cw-auto-rsvp-q"><strong id="sa-rsvp-h">' + (mine ? 'You\'re ' + (mine === 'yes' ? 'coming' : mine === 'maybe' ? 'a maybe' : 'not coming') : 'Coming?') + '</strong> ' +
-        '<span class="cw-muted">' + esc(M().whenLabel(m.startsAt)) + ' · ' + yes + ' yes' + (waiting ? ' · ' + waiting + ' waiting' : '') + '</span></p>' +
+        '<span>' + esc(M().whenLabel(m.startsAt)) + ' · ' + yes + ' coming' + (waiting ? ' · ' + waiting + ' to answer' : '') + '</span></p>' +
         '<div class="cw-auto-rsvp-opts">' + RSVP.map(function (a) {
-          return '<button type="button" class="cw-chip' + (mine === a[0] ? ' is-on' : '') + '" data-sa="rsvp" data-id="' + esc(m.id) + '" data-answer="' + a[0] + '" aria-pressed="' + (mine === a[0]) + '">' + a[1] + '</button>';
+          var cls = mine === a[0] || (!mine && a[0] === 'yes') ? 'btn-primary' : 'btn-secondary';
+          return '<button type="button" class="btn btn-sm ' + cls + (mine === a[0] ? ' is-on' : '') + '" data-sa="rsvp" data-id="' + esc(m.id) + '" data-answer="' + a[0] + '" aria-pressed="' + (mine === a[0]) + '">' + (mine === a[0] ? '&#10003; ' : '') + a[1] + '</button>';
         }).join('') + '</div></div>';
     }
 
@@ -101,10 +103,9 @@
       return '<details class="cw-auto-part" data-sa-part="times"' + (openIt ? ' open' : '') + '><summary><span class="cw-auto-part-title">Your usual times</span><span class="cw-auto-part-sum">' + esc(summary) + '</span></summary>' +
         '<div class="cw-auto-body">' +
         presetsHtml() +
-        '<p class="cw-muted cw-fine">Private to the scheduler · ' + esc(zone) + ' · saves itself</p>' +
         '<button type="button" class="cv-link-btn cw-fine-toggle" data-sa="fine" aria-expanded="' + fine + '">' + (fine ? 'Hide fine-tuning' : 'Fine-tune by day, or add busy dates') + '</button>' +
         (fine ? '<div class="cw-fine-body">' : '<div class="cw-fine-body" hidden>') +
-        '<div class="cw-auto-toolbar"><span class="cw-auto-label" id="sa-paint-l">Tap a cell to mark it</span><div class="cw-seg" role="group" aria-labelledby="sa-paint-l">' + M().LEVELS.map(function (l) {
+        '<div class="cw-auto-toolbar"><span class="cw-visually-hidden" id="sa-paint-l">Mark cells as</span><div class="cw-seg" role="group" aria-labelledby="sa-paint-l">' + M().LEVELS.map(function (l) {
           return '<button type="button" data-sa="paint" data-level="' + l.id + '" aria-pressed="' + (paint === l.id) + '"' + (archived ? ' disabled' : '') + '><span class="cw-seg-swatch is-' + l.id + '" aria-hidden="true"></span>' + esc(l.label) + '</button>';
         }).join('') + '</div></div>' +
         gridHtml() +
@@ -113,7 +114,7 @@
           var i = busy.indexOf(b);
           return '<li><span>' + esc(M().busyLabel(b)) + (b.note ? ' <span class="cw-muted">· ' + esc(b.note) + '</span>' : '') + '</span>' +
             (archived ? '' : '<button type="button" class="cw-icon-btn" data-sa="busy-del" data-i="' + i + '" aria-label="Remove busy dates ' + esc(M().busyLabel(b)) + '">&#10005;</button>') + '</li>';
-        }).join('') + '</ul>' : '<p class="cw-muted cw-fine">No busy dates.</p>') +
+        }).join('') + '</ul>' : '') +
         (archived ? '' : '<div class="cw-busy-add"><label class="cw-field"><span>From</span><input class="form-control" type="date" name="sa-from" min="' + today + '"></label>' +
           '<label class="cw-field"><span>To (optional)</span><input class="form-control" type="date" name="sa-to" min="' + today + '"></label>' +
           '<button type="button" class="btn btn-secondary btn-sm" data-sa="busy-add">Add busy dates</button></div>') +
@@ -141,13 +142,23 @@
         var rid = esc(ask.request.id);
         return '<div class="cw-auto-ask is-one" role="group" aria-labelledby="sa-ask-h" aria-describedby="sa-ask-d"><p><strong id="sa-ask-h">Could you make ' + esc(label(s1)) + '?</strong> ' +
           '<span id="sa-ask-d">' + (ask.onlyMe ? 'Everyone else can.' : 'It works for most of the party.') + '</span></p><div class="cw-auto-ask-opts">' +
-          '<button type="button" class="btn btn-primary btn-sm" data-sa="ask" data-one="1" data-id="' + rid + '" data-slot="' + esc(s1.id) + '">Yes, I can</button>' +
-          '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask-none" data-one="1"' + (ask.last ? ' data-last="1"' : '') + ' data-id="' + rid + '">No, I can\'t</button></div></div>';
+          '<button type="button" class="btn btn-primary btn-sm" data-sa="ask" data-one="1" data-id="' + rid + '" data-slot="' + esc(s1.id) + '">I can make this time</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask-none" data-one="1"' + (ask.last ? ' data-last="1"' : '') + ' data-id="' + rid + '">I can\'t</button></div></div>';
       }
       return '<div class="cw-auto-ask" role="group" aria-labelledby="sa-ask-h"><p id="sa-ask-h"><strong>Could you make one of these?</strong> ' +
         (ask.onlyMe ? 'Everyone else can.' : 'They work for most of the party.') + '</p><div class="cw-auto-ask-opts">' +
-        ask.slots.map(function (s) { return '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask" data-id="' + esc(ask.request.id) + '" data-slot="' + esc(s.id) + '">' + esc(label(s)) + ' works</button>'; }).join('') +
-        '<button type="button" class="cv-link-btn" data-sa="ask-none" data-id="' + esc(ask.request.id) + '">None of these</button></div></div>';
+        ask.slots.map(function (s) { return '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask" data-id="' + esc(ask.request.id) + '" data-slot="' + esc(s.id) + '">I can make ' + esc(label(s)) + '</button>'; }).join('') +
+        '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask-none" data-id="' + esc(ask.request.id) + '">None of these</button></div></div>';
+    }
+
+    /** DM: add a time in one row (a date-time and a button). It is a real meeting (FogCampaignData.createMeeting), so the
+     *  party answers it with "I can make this time" right here; the full form stays on Meetings for details. */
+    function addTimeHtml() {
+      if (!isDm || archived) return '';
+      var min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      return '<form class="cw-auto-add" data-sa-add><label class="cw-visually-hidden" for="sa-add-at">Date and time</label>' +
+        '<input class="form-control" type="datetime-local" id="sa-add-at" name="sa-add-at" min="' + min + '" required>' +
+        '<button type="submit" class="btn btn-secondary btn-sm">Add a time</button></form>';
     }
 
     function draw() {
@@ -173,7 +184,7 @@
       host.innerHTML = '<section class="cw-card cw-auto" aria-labelledby="sa-h"><header class="cw-auto-head"><h3 class="cw-auto-title" id="sa-h">Next session</h3>' +
         '<span class="cw-pill ' + (on ? 'cw-pill-role' : 'cw-pill-none') + '">' + (on ? esc(M().rhythmSummary(st.rhythm)) : 'Automatic scheduling off') + '</span>' +
         (isDm ? '<a class="cv-link-btn cw-auto-settings" href="' + esc(settingsHref) + '" data-sa="settings">Scheduling settings</a>' : '') + '</header>' +
-        '<p class="cw-auto-state" data-sa-state="' + esc(state.kind) + '" tabindex="-1">' + esc(state.text) + link + '</p>' + confirm + rsvpHtml() + askHtml(state.ask) +
+        '<p class="cw-auto-state" data-sa-state="' + esc(state.kind) + '" tabindex="-1">' + esc(state.text) + link + '</p>' + confirm + rsvpHtml() + askHtml(state.ask) + addTimeHtml() +
         '<div class="cw-auto-parts">' + timesHtml() + '</div></section>';
       // After answering a question the card is redrawn: keep the focus in place (the waiting line, or the state line),
       // also through later refreshes of the card.
@@ -230,6 +241,25 @@
       var part = e.target.getAttribute && e.target.getAttribute('data-sa-part');
       if (part) open[part] = e.target.open;
     }, true);
+
+    host.addEventListener('submit', async function (e) {
+      var f = e.target.closest('[data-sa-add]');
+      if (!f) return;
+      e.preventDefault();
+      var at = f.querySelector('input'), go = f.querySelector('button');
+      if (!at.value) { at.focus(); return; }
+      var startsAt = new Date(at.value);
+      if (!(startsAt > new Date())) { UI().notice('Pick a time in the future.', 'error'); at.focus(); return; }
+      go.disabled = true;
+      var res = await D().createMeeting(campaignId, { title: 'Session', startsAt: startsAt.toISOString(), endsAt: null, location: '', description: '' });
+      if (!alive) return;
+      go.disabled = false;
+      if (!res.ok) { UI().notice(res.message, 'error'); return; }
+      UI().notice('Added ' + M().whenLabel(res.meeting.startsAt) + '. The party can answer it now.', 'success');
+      st.meetings = (st.meetings || []).concat([Object.assign({ rsvps: [] }, res.meeting)]);
+      draw();
+      changed();
+    });
 
     host.addEventListener('click', async function (e) {
       var b = e.target.closest('[data-sa]');

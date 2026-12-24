@@ -20,12 +20,51 @@
    * decisions) into a DRAFT recap linked to it, unless it already has one. The DM rewrites and publishes it (or asks Foggie).
    * Returns { ok, made, message }.
    */
-  async function draftRecap(c, s) {
+  /**
+   * "End session" asks three short questions at once (owner, 2026-12-24): what happened, what stood out, what matters
+   * next. Resolves null when the DM cancels (the session keeps running), else { happened, stood, next } (any may be '').
+   * The answers lead the recap draft (What happened, Key moments, Unresolved threads), which players see once published
+   * (their "Last recap" before the next session).
+   */
+  function capture(title) {
+    var UI = global.FogCampaignUI;
+    var esc = UI.esc;
+    return new Promise(function (resolve) {
+      var answer = null;
+      var box = function (name, label) { return '<label class="cw-field"><span>' + label + '</span><textarea class="form-control" name="' + name + '" rows="2" maxlength="1200"></textarea></label>'; };
+      var d = UI.dialog('<form class="cw-dialog-body cw-endcap" novalidate><h2 class="cw-dialog-title">End ' + esc(title) + '</h2>' +
+        box('happened', 'What happened?') + box('stood', 'What stood out?') + box('next', 'What matters next?') +
+        '<div class="cw-dialog-actions"><button type="button" class="btn btn-secondary btn-sm" data-dialog-close>Keep playing</button>' +
+        '<button type="submit" class="btn btn-primary btn-sm">End session</button></div></form>', { label: 'End ' + title, onClose: function () { resolve(answer); } });
+      var f = d.el.querySelector('form');
+      // Typed answers are not lost to a stray click outside or Escape: then only "Keep playing" closes it.
+      var typed = function () { return !!(f.happened.value.trim() || f.stood.value.trim() || f.next.value.trim()); };
+      d.el.addEventListener('click', function (e) { if (e.target === d.el && typed()) e.stopImmediatePropagation(); }, true);
+      d.el.addEventListener('cancel', function (e) { if (typed()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        answer = { happened: f.happened.value.trim(), stood: f.stood.value.trim(), next: f.next.value.trim() };
+        d.close();
+      });
+      f.happened.focus();
+    });
+  }
+
+  async function draftRecap(c, s, cap) {
     if (!c || !c.isDm || !s || !D().listMemories) return { ok: false, made: false };
     var r = await D().listMemories(c.id);
     if (!r.ok) return { ok: false, made: false, message: r.message };
     var mine = r.memories.filter(function (m) { return m.sessionId === s.id; });
-    if (mine.some(function (m) { return m.kind === 'recap'; })) return { ok: true, made: false };
+    var had = mine.find(function (m) { return m.kind === 'recap'; });
+    if (had) {
+      // A recap was already started (Logbook): the end-of-session answers are added on top of it, never dropped.
+      if (!cap || !(cap.happened || cap.stood || cap.next)) return { ok: true, made: false };
+      var rc0 = Object.assign({}, had.recap || {});
+      var add = function (key, text) { if (text) rc0[key] = rc0[key] ? text + '\n' + rc0[key] : text; };
+      add('happened', cap.happened); add('moments', cap.stood); add('threads', cap.next);
+      var up = await D().saveMemory(c.id, Object.assign({}, had, { recap: rc0 }));
+      return up.ok ? { ok: true, made: true, merged: true, memory: up.memory } : { ok: false, made: false, message: up.message };
+    }
     var by = function (kinds) { return mine.filter(function (m) { return kinds.indexOf(m.kind) >= 0; }).sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); }); };
     var firstPara = function (t) { return String(t || '').split(/\n\s*\n/)[0].trim(); };
     var line = function (m) { var p = firstPara(m.content); return '• ' + m.title + (p && p !== m.title ? ': ' + short(p, 400) : ''); };
@@ -48,12 +87,15 @@
       if (!x || !x.title || mine.some(function (m) { return m.kind === 'battle' && (m.id === x.memoryId || m.title === x.title); })) return;
       happened.push('• ' + x.title + ': ' + x.rounds + ' round' + (x.rounds === 1 ? '' : 's') + (x.defeated && x.defeated.length ? '; ' + x.defeated.join(', ') + ' fell' : '') + '.');
     });
+    if (cap && cap.happened) happened.unshift(cap.happened);
     if (happened.length) rc.happened = happened.join('\n');
     var moments = by(['quote', 'character']).map(function (m) {
       var words = firstPara(m.content) || m.title;
       return '• ' + (m.kind === 'quote' && !/^“/.test(words) ? '“' + words + '”' : words) + (m.subject ? ' — ' + m.subject : '');
     });
+    if (cap && cap.stood) moments.unshift(cap.stood);
     if (moments.length) rc.moments = moments.join('\n');
+    if (cap && cap.next) rc.threads = cap.next;
     var disc = by(['discovery', 'npc', 'map']).map(line);
     if (disc.length) rc.discoveries = disc.join('\n');
     var dec = by(['decision']).map(line);
@@ -63,5 +105,5 @@
     return { ok: res.ok, made: res.ok, message: res.message };
   }
 
-  global.FogSessionRecap = { draft: draftRecap };
+  global.FogSessionRecap = { draft: draftRecap, capture: capture };
 })(typeof window !== 'undefined' ? window : globalThis);

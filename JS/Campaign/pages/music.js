@@ -125,7 +125,7 @@
         '<li><kbd>Tab</kbd> next cue · <kbd>Shift</kbd>+<kbd>Tab</kbd> previous cue <span class="cw-muted">(cue mode only)</span></li></ul>' +
         '<div class="cw-cuemode"><button type="button" class="cw-mode-toggle' + (cueMode ? ' is-on' : '') + '" data-cm="cuemode" aria-pressed="' + cueMode + '"' + (cues.length ? '' : ' disabled') + '>Cue mode: ' + (cueMode ? 'on' : 'off') + '</button>' +
         '<span class="cw-muted cw-fine">' + (cues.length ? (cueMode ? 'Tab now advances the cue instead of moving keyboard focus. Press Esc or switch it off to use Tab normally.' : 'Switch on while you run the scene: Tab then plays the next cue. Off, Tab moves focus as usual.') : 'Add cues below to use Tab.') + '</span></div>' +
-        '<p class="cw-muted cw-fine">Shortcuts work while you aren\'t typing in a field or focused on a button.</p>';
+        '';
     }
 
     // ---- Controller is mounted above; scenes & cues -------------------------------------------------------------

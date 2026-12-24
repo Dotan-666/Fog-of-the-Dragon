@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
   if (!hold) return reply(503, { error: 'The AI guide couldn’t check your allowance. Try again in a moment.' });
   if (!hold.ok) { const no = refusal('text', hold); return reply(no.status, no.body); }
 
-  let charged = 1; // a call that fails after reaching the AI service costs 1 credit, as in Foggie
+  let charged = 0; // a call that fails costs nothing: the reservation is given back (2026-12-24)
   try {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
       method: 'POST',
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
     const sections = parseGeminiResponse(json);
     const after = await settleUsage(admin, hold.key, charged);
     charged = -1; // settled
-    return reply(200, { hash: facts.hash, model: MODEL, sections, credits: { charged: after?.amount ?? null, left: leftOf(after), resetsOn: after?.resetsOn ?? null } });
+    return reply(200, { hash: facts.hash, model: MODEL, sections, credits: { charged: after?.amount ?? null, left: leftOf(after, 'text'), coins: after?.credits ?? null, resetsOn: after?.resetsOn ?? null } });
   } catch (e) {
     console.error('character-guide-ai', e instanceof Error ? e.message : e);
     return reply(502, { error: 'The AI service could not answer.' });

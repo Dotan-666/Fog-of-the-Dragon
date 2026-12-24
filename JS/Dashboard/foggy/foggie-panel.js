@@ -145,10 +145,12 @@
       fail: function (res) {
         api.busy(null);
         var code = res && res.code;
-        if (code === 'plan') { locked(); return; }
-        if (code === 'not_enabled') { off(); return; }
         // The server's wording says "Foggy"; this page's assistant is "Foggie".
         var msg = String((res && res.message) || 'Foggie couldn\'t answer. Try again.').replace(/\bFoggy\b/g, 'Foggie');
+        // Out of Gold Coins: say so and keep the work on screen (the last task already finished, server grace rule).
+        if (code === 'plan' && /Gold Coins/.test(msg)) { api.alert(msg + ' What you have so far is kept.', 'limit'); return; }
+        if (code === 'plan') { locked(); return; }
+        if (code === 'not_enabled') { off(); return; }
         if (code === 'daily_limit') { api.alert(msg + ' Nothing was written, and what you have so far is kept.', 'limit'); return; }
         if (code === 'not_configured' || code === 'not_set_up') { api.alert('Foggie isn\'t set up on the server yet (no AI service is configured there), so nothing was written.', 'setup'); return; }
         api.alert(msg);
@@ -158,9 +160,12 @@
         if (typeof n !== 'number' || n > 5) return '';
         var FA = global.FogAccount || {};
         var c = function (u) { return FA.formatCoins && FA.coins ? FA.formatCoins(FA.coins(u)) : String(u); };
-        var left = credits && typeof credits.left === 'number' && typeof credits.daily === 'number' ? ' (' + c(credits.left) + ' of ' + c(credits.daily) + ' Gold Coins left)' : '';
-        if (n === 0) return (credits && credits.left > 0 ? 'Not enough Gold Coins left today for another request this size' : 'That was your last Foggie request for today') + left + '.';
-        return 'About ' + n + ' more Foggie request' + (n === 1 ? '' : 's') + ' this size left today' + left + '.';
+        // Gold Coins (credits.coins, meter units) never reset; only an old subscription's allowance is "today".
+        var coinsOnly = credits && typeof credits.coins === 'number' && !(typeof credits.monthly === 'number' && credits.monthly > 0);
+        var left = credits && typeof credits.coins === 'number' ? ' (' + c(credits.coins) + ' Gold Coins left)' : '';
+        var when = coinsOnly ? '' : ' today';
+        if (n === 0) return 'Not enough Gold Coins left for another request this size' + left + '.';
+        return 'About ' + n + ' more Foggie request' + (n === 1 ? '' : 's') + ' this size left' + when + left + '.';
       },
       scrollTop: function () { var b = $('.foggie-body'); if (b) b.scrollTop = 0; },
     };

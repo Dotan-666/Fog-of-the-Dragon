@@ -43,7 +43,7 @@
 .fg-side { display: grid; gap: 1rem; }
 .fg-card { padding: 1rem 1.1rem; border-radius: var(--fod-radius-md); border: 1px solid var(--fod-border); background: var(--fod-surface); }
 .fg-card h3 { margin: 0 0 0.6rem; font-size: 1rem; }
-.fg-muted { color: var(--fod-text-muted); font-size: 0.85rem; margin: 0.2rem 0; }
+.fg-muted { color: var(--fod-text-muted); font-size: 0.95rem; margin: 0.2rem 0; }
 .fg-error { color: var(--fod-accent-text); margin: 0 0 0.5rem; }
 .fg-empty { padding: 0.8rem; border: 1px dashed var(--fod-border); border-radius: 10px; }
 .fg-empty p { margin: 0 0 0.2rem; }
@@ -183,7 +183,7 @@
 .foggie-alert[hidden], .foggie-busy[hidden], .foggie-note[hidden] { display: none; }
 .foggie-spin { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: foggie-spin 0.8s linear infinite; }
 @keyframes foggie-spin { to { transform: rotate(360deg); } }
-.foggie-fine { margin: 0; font-size: 12px; line-height: 1.5; color: var(--fod-text-muted); }
+.foggie-fine { margin: 0; font-size: 0.95rem; line-height: 1.5; color: var(--fod-text-muted); }
 .foggie-kicker { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 700; color: var(--fod-text-muted); }
 
 /* Locked plan, switch off, access error (the Design System's locked state) */

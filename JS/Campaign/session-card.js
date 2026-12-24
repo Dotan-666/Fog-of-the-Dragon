@@ -190,15 +190,17 @@
       if (act === 'end') {
         var a = active();
         if (!a) return;
-        var ok = await UI().confirm({ title: 'End ' + a.title + '?', message: 'A recap draft is made for you in the Logbook.', confirmLabel: 'End session' });
-        if (!ok) return;
+        // Three quick answers while the table is still fresh; they lead the recap draft (session-recap.js capture).
+        var cap = global.FogSessionRecap && global.FogSessionRecap.capture ? await global.FogSessionRecap.capture(a.title)
+          : (await UI().confirm({ title: 'End ' + a.title + '?', confirmLabel: 'End session' })) ? {} : null;
+        if (!cap) return;
         busy = true; draw();
         var en = await D().endSession(a.id);
         busy = false;
         if (!alive) return;
         if (!en.ok) { st.error = en.message; draw(); return; }
         await load();
-        var dr = global.FogSessionRecap ? await global.FogSessionRecap.draft(ctx, a) : { made: false };
+        var dr = global.FogSessionRecap ? await global.FogSessionRecap.draft(ctx, a, cap) : { made: false };
         if (!alive) return;
         global.dispatchEvent(new CustomEvent('fod:session-ended')); // Mimic Hunt (fod-perks.js): a session survived
         var openRecap = function () { ctx.goBack('logbook', ['recaps'], 'the Overview'); };

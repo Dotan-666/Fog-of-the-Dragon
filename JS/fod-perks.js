@@ -211,6 +211,9 @@
     if (!dragon || !mimic) return function () {};
     function draw() {
       var p = read(), sup = isSupporter();
+      // Only Supporters see the perks: no teaser of locked extras for everyone else (owner, 2026-12-24).
+      var sec = root.querySelector('#perks-section');
+      if (sec) sec.hidden = !sup;
       dragon.checked = sup && p.dragon; mimic.checked = sup && p.mimic;
       dragon.disabled = mimic.disabled = !sup;
       var cfg = global.FogSupport && global.FogSupport.config ? global.FogSupport.config() : null;

@@ -259,6 +259,9 @@
         useLocalDataOf(state.user.id);
         await loadProfile();
         await loadPlan();
+        // Tell what drew before the balance arrived (the header Gold Coins pill) to redraw with it. Without this the pill
+        // kept showing 0 while the Gold Coins page showed the real balance (seen on the live site, 2026-12-24).
+        emit('fog:account', {});
       }
       return { session: state.session, user: state.user, profile: state.profile, error: got.error ? friendlyAuthError(got.error) : null };
     })();
@@ -331,6 +334,40 @@
     await extras;
   }
 
+  /**
+   * Re-reads the Gold Coin balance from the database (my_entitlements) and tells the page (`fog:account`), so the header
+   * pill (fod-coin-pill.js) and the Gold Coins page always show what the server holds. Called after every Foggie call
+   * (foggy-service.js, guide-ai.js), which is where coins are spent. Calls close together share one read.
+   */
+  // Calls during the short wait share one read. A call that arrives once the read is already on its way may have just
+  // been charged after that read was taken, so it gets one more read when the current one finishes.
+  var coinWait = null, coinInFlight = null, coinAgain = null;
+  function readCoins(client) {
+    return client.rpc('my_entitlements').then(function (r) {
+      if (r && !r.error && r.data) {
+        var units = Math.max(0, Number(r.data.credits) || 0);
+        state.extras = Object.assign({}, getExtras(), { credits: units, coins: coins(units), supporter: r.data.supporter === true, mimicClaimed: r.data.mimicClaimed === true });
+        emit('fog:account', {});
+      }
+      return getExtras();
+    }, function () { return getExtras(); });
+  }
+  function refreshCoins() {
+    var client = sb();
+    if (!client || !state.user) return Promise.resolve(getExtras());
+    if (coinWait) return coinWait;
+    if (coinInFlight) {
+      if (!coinAgain) coinAgain = coinInFlight.then(function () { coinAgain = null; return refreshCoins(); });
+      return coinAgain;
+    }
+    coinWait = new Promise(function (r) { setTimeout(r, 250); }).then(function () {
+      coinWait = null;
+      coinInFlight = readCoins(client).then(function (x) { coinInFlight = null; return x; });
+      return coinInFlight;
+    });
+    return coinWait;
+  }
+
   /** Re-reads the plan (for example after returning from a checkout) and tells the page. */
   async function refreshPlan() {
     await loadPlan();
@@ -348,9 +385,10 @@
   // private.coin_units() in migration 20261223130000_foggie_credit_packs.sql; keep the two equal.
   var COIN_UNITS = 20;
   /** Meter units → Gold Coins, to one decimal (a picture is 3.5 coins). */
-  function coins(units) { return Math.round(((Number(units) || 0) / COIN_UNITS) * 10) / 10; }
+  function coins(units) { return Math.floor(((Number(units) || 0) / COIN_UNITS) * 10 + 1e-9) / 10; } // down: 2,999 units are 149.9, not 150
   /** "1,234" or "3.5" Gold Coins, for the page. */
-  function formatCoins(n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 1 }); }
+  // Rounded DOWN to a tenth: never shows more than the account holds (149.95 coins reads 149.9, not 150).
+  function formatCoins(n) { return (Math.floor((Number(n) || 0) * 10 + 1e-9) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }); }
 
   /** { credits (meter units), coins, supporter, mimicClaimed }: Gold Coins left, whether the owner marked this account a
    *  Supporter, and whether this month's Mimic Hunt reward is already claimed. */
@@ -827,6 +865,7 @@
     COIN_UNITS: COIN_UNITS,
     accountLabel: accountLabel,
     refreshPlan: refreshPlan,
+    refreshCoins: refreshCoins,
     deleteAllLocalData: deleteAllLocalData,
     countStored: countStored,
     compressImage: compressImage,

@@ -59,12 +59,23 @@ export async function settleUsage(db: Rpc, key: string, actual: number): Promise
   return data as PoolState;
 }
 
-/** Monthly credits (or pictures) left, or null when unknown. */
-export function leftOf(s: PoolState | null | undefined): number | null {
-  if (!s || typeof s.monthly !== 'number' || typeof s.monthlyUsed !== 'number') return null;
-  const m = Math.max(0, s.monthly - s.monthlyUsed);
-  if (typeof s.daily === 'number' && typeof s.dailyUsed === 'number') return Math.min(m, Math.max(0, s.daily - s.dailyUsed));
-  return m;
+/** Meter units one pool credit costs when paid from Gold Coins: private.credit_pack_rate() in migration
+ *  20261223130000_foggie_credit_packs.sql (text 1, a picture 70; listening has no coin price). Keep the two equal. */
+export const PACK_RATE: Record<Pool, number | null> = { text: 1, image: 70, listen: null };
+
+/**
+ * What this pool can still pay for, in pool credits (text: meter units; image: pictures): the monthly allowance left
+ * (capped by today's) PLUS what the Gold Coin balance (`credits`, meter units) buys. Before 2026-12-24 this counted only
+ * the monthly allowance, so a free account with coins was told it had 0 left after every answer. null when unknown.
+ */
+export function leftOf(s: PoolState | null | undefined, pool: Pool = 'text'): number | null {
+  if (!s) return null;
+  const rate = PACK_RATE[pool];
+  const coins = rate && typeof s.credits === 'number' ? Math.floor(Math.max(0, s.credits) / rate) : null;
+  if (typeof s.monthly !== 'number' || typeof s.monthlyUsed !== 'number') return coins;
+  let m = Math.max(0, s.monthly - s.monthlyUsed);
+  if (typeof s.daily === 'number' && typeof s.dailyUsed === 'number') m = Math.min(m, Math.max(0, s.daily - s.dailyUsed));
+  return m + (coins ?? 0);
 }
 
 const NOUN: Record<Pool, string> = { text: 'Gold Coins', image: 'Foggie pictures', listen: 'listening credits' };
