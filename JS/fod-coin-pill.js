@@ -10,7 +10,8 @@
 (function (global) {
   'use strict';
 
-  var inCampaign = /campaign\.html$/i.test(global.location.pathname);
+  // The live host serves clean addresses (/Pages/campaign), localhost the file (/Pages/campaign.html).
+  var inCampaign = /\/campaign(\.html)?$/i.test(global.location.pathname);
   var HREF = inCampaign ? 'dashboard.html#upgrade' : '#upgrade';
   var pill = null;
 

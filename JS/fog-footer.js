@@ -8,7 +8,7 @@
   var PREFIX = '';
   if (location.pathname.indexOf('/Pages/') !== -1) PREFIX = '../';
 
-  var isSPA = /\/(dashboard|campaign)\.html/.test(location.pathname);
+  var isSPA = /\/(dashboard|campaign)(\.html)?$/.test(location.pathname); // clean addresses on the live host too
   var termsHref = isSPA ? '#terms' : PREFIX + 'Pages/Terms&Privacy/terms.html';
   var privacyHref = isSPA ? '#privacy' : PREFIX + 'Pages/Terms&Privacy/privacy.html';
 

@@ -173,7 +173,7 @@
     }
     var one = running.length === 1 ? running[0] : null;
     var sup = global.FogSupport && global.FogSupport.config ? global.FogSupport.config() : null;
-    var inDashboard = /dashboard\.html$/i.test(global.location.pathname);
+    var inDashboard = /\/dashboard(\.html)?$/i.test(global.location.pathname); // clean address on the live host too
     var v = await UI.choose({
       title: one ? 'You already run “' + one.name + '”' : 'You already run ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's'),
       message: 'A free account runs ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's') + ' as Dungeon Master; joining campaigns as a player is always unlimited. ' +
