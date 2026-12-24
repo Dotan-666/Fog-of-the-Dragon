@@ -373,3 +373,38 @@
 .adventure-editor-page .adv-extras > .adv-linked-assets { margin: 0 1rem 1rem; }
 .adventure-editor-page .adv-more > .adv-fields { padding: 0 1rem 1rem; }
 @media (prefers-reduced-motion: reduce) { .adventure-editor-page .adv-extras > summary::before, .adventure-editor-page .adv-more > summary::before { transition: none; } }
+
+/* Undo / redo (adventure-editor.js, 2026-12-24) */
+.adventure-editor-page .adv-undo { display: inline-flex; gap: 0.25rem; }
+.adventure-editor-page .adv-undo-btn { min-width: 2.2rem; justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+.adventure-editor-page .adv-undo-btn:disabled { opacity: 0.45; }
+.adventure-editor-page .adv-fight-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin: 0.25rem 0 1rem; padding: 0.7rem 0.9rem; border: 1px solid var(--bg-dark-border); border-left: 3px solid var(--primary-crimson, #b41e2d); border-radius: var(--fod-radius-xs); background: var(--bg-dark-surface); }
+.adventure-editor-page .adv-fight-row .btn { margin-left: auto; }
+
+/* Encounters panel (adventure-encounters.js): it had no styles of its own; one card per fight, the open one shows its form.
+   2026-12-24 */
+.adventure-editor-page .enc-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+.adventure-editor-page .enc-item { border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-xs); background: var(--bg-dark-surface); padding: 0.65rem 0.85rem; }
+.adventure-editor-page .enc-item.is-open { border-left: 3px solid var(--primary-crimson, #b41e2d); }
+.adventure-editor-page .enc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+.adventure-editor-page .enc-num { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid var(--bg-dark-border); font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); }
+.adventure-editor-page .enc-title { flex: 1 1 12rem; min-width: 0; padding: 0.2rem 0; border: 0; background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.adventure-editor-page .enc-title strong { font-size: 1rem; }
+.adventure-editor-page .enc-title:hover strong, .adventure-editor-page .enc-title:focus-visible strong { text-decoration: underline; }
+.adventure-editor-page .enc-tools { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.7rem; margin-left: auto; }
+.adventure-editor-page .enc-sum { margin: 0.35rem 0 0; font-size: 0.85rem; color: var(--text-secondary); }
+.adventure-editor-page .enc-form { display: grid; gap: 0.85rem; margin-top: 0.85rem; padding-top: 0.85rem; border-top: 1px solid var(--bg-dark-border); }
+.adventure-editor-page .enc-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
+.adventure-editor-page .enc-monsters { margin: 0; padding: 0.65rem 0.8rem 0.8rem; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-xs); display: grid; gap: 0.5rem; }
+.adventure-editor-page .enc-monsters legend { padding: 0 0.3rem; font-weight: 700; font-size: 0.85rem; }
+.adventure-editor-page .enc-monsters legend em { font-weight: 400; color: var(--text-secondary); }
+.adventure-editor-page .enc-monsters ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.adventure-editor-page .enc-monsters li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; }
+.adventure-editor-page .enc-count { width: 4rem; }
+.adventure-editor-page .enc-hits { list-style: none; margin: 0; padding: 0.25rem 0; display: grid; gap: 0.15rem; max-height: 16rem; overflow: auto; }
+.adventure-editor-page .enc-hits .link-btn { text-align: left; }
+@media (max-width: 560px) { .adventure-editor-page .enc-tools { margin-left: 0; width: 100%; } }
+/* Text buttons in the editor (encounter tools, section tools, image tools): one base look; the rules above refine it */
+.adventure-editor-page .link-btn { padding: 0.2rem 0; border: 0; background: none; color: var(--fod-accent-text); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.adventure-editor-page .link-btn:hover:not(:disabled), .adventure-editor-page .link-btn:focus-visible { text-decoration: underline; }
+.adventure-editor-page .link-btn:disabled { opacity: 0.4; cursor: default; }

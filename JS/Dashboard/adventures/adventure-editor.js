@@ -6,6 +6,12 @@
  * The status only says "Saved" after the database confirmed the write. Until then every change is also kept as a
  * local backup in this browser, so leaving the page, a failed save or a closed tab doesn't lose work: the next time the
  * adventure opens, the editor offers to restore it.
+ *
+ * Undo (2026-12-24): every change is kept as a snapshot (typing in one field within ~1.5 s counts as one step), up to
+ * 80 steps. Undo / Redo in the header, and Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or Ctrl+Y when the focus is not in a text field
+ * (inside a field the browser's own undo works on the text). Deleting a chapter or a section happens at once and the
+ * toast offers Undo, instead of asking first. Pictures whose files were already deleted from storage are left out of
+ * an undone version (they can't come back).
  */
 (function (global) {
   'use strict';
@@ -49,6 +55,13 @@
     var conflict = false;
     var uploads = []; // images being uploaded: { hostId, name }
     var pendingDeletes = []; // removed image files, deleted from storage after the next confirmed save
+    var undoStack = [];      // earlier versions of the adventure (JSON, without version/updatedAt)
+    var redoStack = [];
+    var lastSnap = null;     // the version after the last recorded change
+    var lastSnapAt = 0;
+    var lastSnapField = null;
+    var goneForGood = {};    // image paths already deleted from storage
+    var UNDO_MAX = 80;
 
     // -------------------------------------------------------------------------
     // Lookup helpers
@@ -81,7 +94,7 @@
       else if (state === 'saved') el.innerHTML = '<span class="adv-dot"></span>' + (lastSaved ? 'All changes saved · ' + esc(clock(lastSaved)) : 'Saved');
       else el.innerHTML = '<span class="adv-dot"></span>Not saved: ' + esc(saveError || 'unknown error') +
         (conflict ? ' <button type="button" class="link-btn" data-ed-act="reload">Reload</button>' : ' <button type="button" class="link-btn" data-ed-act="retry">Retry</button>');
-      $('#adv-save-now').disabled = !doc || saving || (!dirty && !saveError) || conflict;
+      renderUndo();
     }
 
     function writeBackup() {
@@ -100,7 +113,8 @@
       try { return JSON.parse(global.localStorage.getItem(BACKUP_KEY) || 'null'); } catch (e) { return null; }
     }
 
-    function changed() {
+    function changed(field) {
+      record(typeof field === 'string' ? field : null);
       dirty = true;
       saveError = null;
       writeBackup();
@@ -154,7 +168,72 @@
       var used = M().imagePaths(doc);
       var gone = pendingDeletes.filter(function (p) { return used.indexOf(p) < 0; });
       pendingDeletes = [];
-      if (gone.length) global.FogContentImages.remove(gone);
+      if (gone.length) { gone.forEach(function (p) { goneForGood[p] = true; }); global.FogContentImages.remove(gone); }
+    }
+
+    // -------------------------------------------------------------------------
+    // Undo / redo (snapshots of the whole adventure, see the header comment)
+    // -------------------------------------------------------------------------
+    function snapshot() { return JSON.stringify(Object.assign({}, doc, { version: null, updatedAt: null })); }
+    function resetHistory() { undoStack = []; redoStack = []; lastSnap = doc ? snapshot() : null; lastSnapAt = 0; lastSnapField = null; renderUndo(); }
+    /** Called by changed(): keeps the version before this change, merging quick typing in one field into one step. */
+    function record(field) {
+      if (!doc || lastSnap === null) return;
+      var now = snapshot();
+      if (now === lastSnap) return;
+      var merge = field && field === lastSnapField && Date.now() - lastSnapAt < 1500 && undoStack.length;
+      if (!merge) {
+        undoStack.push(lastSnap);
+        if (undoStack.length > UNDO_MAX) undoStack.shift();
+      }
+      redoStack = [];
+      lastSnap = now;
+      lastSnapAt = Date.now();
+      lastSnapField = field || null;
+      renderUndo();
+    }
+    function stripGone(d) {
+      var keep = function (im) { return !goneForGood[im.path]; };
+      (d.content.chapters || []).forEach(function (c) {
+        if (c.images) c.images = c.images.filter(keep);
+        (c.sections || []).forEach(function (s) { if (s.images) s.images = s.images.filter(keep); });
+      });
+      (d.content.assets || []).forEach(function (x) { if (x.images) x.images = x.images.filter(keep); });
+      return d;
+    }
+    function restoreSnap(json) {
+      var keep = { id: doc.id, version: doc.version, updatedAt: doc.updatedAt };
+      doc = stripGone(Object.assign(JSON.parse(json), keep));
+      lastSnap = snapshot();
+      lastSnapField = null;
+      sel = validSel(sel);
+      dirty = true;
+      saveError = null;
+      writeBackup();
+      clearTimeout(saveTimer);
+      if (!conflict) saveTimer = setTimeout(saveNow, AUTOSAVE_MS);
+      renderAll(false);
+    }
+    function undo() {
+      if (!undoStack.length || !doc) return false;
+      redoStack.push(snapshot());
+      restoreSnap(undoStack.pop());
+      return true;
+    }
+    function redo() {
+      if (!redoStack.length || !doc) return false;
+      undoStack.push(snapshot());
+      restoreSnap(redoStack.pop());
+      return true;
+    }
+    function renderUndo() {
+      var u = $('#adv-undo'), r = $('#adv-redo');
+      if (u) u.disabled = !undoStack.length;
+      if (r) r.disabled = !redoStack.length;
+    }
+    /** "Section deleted" with Undo, instead of a confirmation first. */
+    function undoToast(text) {
+      if (global.FodUI && global.FodUI.toast) global.FodUI.toast(text, { actionLabel: 'Undo', onAction: function () { undo(); }, duration: 8000 });
     }
 
     // -------------------------------------------------------------------------
@@ -243,7 +322,7 @@
         '<div class="adv-cover-actions"><span class="adv-label">Cover image</span>' +
         '<label class="btn btn-secondary btn-sm adv-file-btn">Choose image<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-ed-file="cover" hidden></label>' +
         (doc.coverImage ? ' <button type="button" class="link-btn" data-ed-act="remove-cover">Remove</button>' : '') +
-        '<p class="adv-help">Resized to 640 px and stored with the adventure (JPEG, up to about 150 KB).</p><p class="adv-form-error" id="adv-cover-error" role="alert" hidden></p></div></div>' +
+        '<p class="adv-help">Resized to 640 px.</p><p class="adv-form-error" id="adv-cover-error" role="alert" hidden></p></div></div>' +
         '<div class="adv-fields">' +
         input('adv.title', doc.title, 'Title', { max: 100, wide: true, required: true }) +
         area('adv.description', doc.description, 'Short description', { rows: 3, max: 1000, placeholder: 'A one-paragraph pitch: what the adventure is about.' }) +
@@ -259,7 +338,7 @@
         '</div>' +
         '<section class="adv-linked"><h3>Campaigns using this adventure</h3>' + (campaigns.length
           ? '<ul>' + campaigns.map(function (c) { return '<li><a href="#campaigns/' + esc(c.id) + '" data-fog-go="#campaigns/' + esc(c.id) + '">' + esc(c.name) + '</a>' + (c.status === 'archived' ? ' <span class="adv-muted">(archived)</span>' : '') + '</li>'; }).join('') + '</ul>'
-          : '<p class="adv-help">None yet. To run it, open one of your campaigns and choose this adventure in its Settings. The adventure stays here; nothing is copied.</p>') + '</section>' +
+          : '<p class="adv-help">None yet. Choose it in a campaign\'s Settings to run it.</p>') + '</section>' +
         '<nav class="adv-pager" aria-label="Chapters"><span></span>' + (doc.content.chapters.length
           ? '<button type="button" class="btn btn-primary btn-sm" data-ed-sel="chapter" data-cid="' + esc(doc.content.chapters[0].id) + '">' + esc(chapterLabel(doc.content.chapters[0])) + ' →</button>'
           : '<button type="button" class="btn btn-primary btn-sm" data-ed-act="add-chapter">+ Add the first chapter</button>') + '</nav></section>';
@@ -294,7 +373,7 @@
             '<button type="button" class="adv-icon-btn" data-ed-act="section-up" data-sid="' + esc(s.id) + '"' + (si === 0 ? ' disabled' : '') + ' aria-label="Move ' + esc(s.title) + ' up">▲</button>' +
             '<button type="button" class="adv-icon-btn" data-ed-act="section-down" data-sid="' + esc(s.id) + '"' + (si === c.sections.length - 1 ? ' disabled' : '') + ' aria-label="Move ' + esc(s.title) + ' down">▼</button>' +
             '<button type="button" class="adv-icon-btn" data-ed-act="section-delete" data-sid="' + esc(s.id) + '" aria-label="Delete ' + esc(s.title) + '">✕</button></span></li>';
-        }).join('') + '</ol>' : '<p class="adv-help">This chapter has no sections yet. Add the scenes, places, people and fights the players will meet.</p>') +
+        }).join('') + '</ol>' : '<p class="adv-help">No sections yet.</p>') +
         addSection(c, 'New section') + '</section>' +
         extras(c, c.id) +
         '<nav class="adv-pager" aria-label="Chapters">' +
@@ -324,7 +403,7 @@
       var list = M().assetsFor(doc, chapterId, sectionId === undefined ? undefined : sectionId);
       var full = doc.content.assets.length >= M().LIMITS.assets;
       return '<section class="adv-linked-assets" aria-label="Assets used here"><div class="adv-images-head"><span class="adv-label">Assets used here <em>(' + list.length + ')</em></span>' +
-        '<span class="adv-help">NPCs, maps, handouts and other things this ' + (sectionId === undefined ? 'chapter' : 'section') + ' uses. They live in the adventure\'s Assets, so you can reuse them.</span></div>' +
+        '</div>' +
         assetChips(list) +
         '<div class="adv-add-kinds" role="group" aria-label="Attach a new asset here">' + M().ASSET_ORDER.map(function (k) {
           return '<button type="button" class="adv-add-kind" data-ed-act="add-asset" data-type="' + k + '" data-link-cid="' + esc(chapterId) + '"' + (sectionId ? ' data-link-sid="' + esc(sectionId) + '"' : '') + ' title="' + esc(M().ASSET_TYPES[k].hint) + '"' + (full ? ' disabled' : '') + '><span aria-hidden="true">' + esc(M().ASSET_TYPES[k].icon) + '</span> ' + esc(M().ASSET_TYPES[k].label) + '</button>';
@@ -398,6 +477,15 @@
         '</div>' + imagesBlock(x) + '</section>';
     }
 
+    /** An Encounter section: one tap to its fight in Encounters (made here, placed in this section, if it has none). */
+    function fightRow(c, s) {
+      if (s.kind !== 'encounter') return '';
+      var e = (doc.content.encounters || []).find(function (x) { return x.sectionId === s.id; });
+      var n = e ? (e.monsters || []).reduce(function (t, m) { return t + (Number(m.count) || 1); }, 0) : 0;
+      return '<div class="adv-fight-row"><span class="adv-label">⚔ The fight</span>' +
+        (e ? '<span class="adv-muted">' + esc(e.name) + (n ? ' · ' + n + ' monster' + (n === 1 ? '' : 's') : ' · no monsters yet') + '</span>' : '<span class="adv-muted">Not built yet</span>') +
+        '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="open-fight" data-cid="' + esc(c.id) + '" data-sid="' + esc(s.id) + '">' + (e ? 'Edit the fight' : 'Build the fight') + '</button></div>';
+    }
     function sectionPanel(ref) {
       var c = ref.chapter;
       var s = ref.section;
@@ -425,7 +513,7 @@
         fields +
         area('section.playerText', s.playerText, 'For the players', { rows: 8, cls: 'adv-player', icon: '📜', hint: 'read aloud or share', placeholder: s.kind === 'npc' ? 'What the NPC says or what the players see…' : 'Boxed text: what the players see, hear and feel.' }) +
         area('section.dmNotes', s.dmNotes, 'DM only', { rows: 8, cls: 'adv-dm', icon: '🔒', hint: 'secrets, clues, tactics — never shown to players', placeholder: 'What is really going on, checks and DCs, what happens next…' }) +
-        '</div>' + extras(s, c.id, s.id) +
+        '</div>' + fightRow(c, s) + extras(s, c.id, s.id) +
         addSection(c, 'New section after this one') +
         '<nav class="adv-pager" aria-label="Sections">' +
         (prev ? '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="section" data-cid="' + esc(prev.cid) + '" data-sid="' + esc(prev.sid) + '">← ' + esc(prev.title) + '</button>' : '<span></span>') +
@@ -618,7 +706,7 @@
       var capId = t.getAttribute && t.getAttribute('data-img-caption');
       if (capId && doc) {
         var capImg = imageById(imageHost(), capId);
-        if (capImg) { capImg.caption = t.value.slice(0, M().LIMITS.caption); changed(); }
+        if (capImg) { capImg.caption = t.value.slice(0, M().LIMITS.caption); changed('cap:' + capId); }
         return;
       }
       var bind = t.getAttribute && t.getAttribute('data-bind');
@@ -655,7 +743,7 @@
         } else x[parts[1]] = v;
         titleChanged = parts[1] === 'title';
         if (t.tagName === 'TEXTAREA') grow(t);
-        changed();
+        changed(sel.id + ':' + bind);
         outlineSoon();
         return;
       }
@@ -687,7 +775,8 @@
         var h = $('#adv-main .adv-panel-head h2');
         if (h && sel.type !== 'section') h.textContent = v;
       }
-      changed();
+      // typing in one field merges into one undo step (record() in the undo section)
+      changed(t.tagName === 'SELECT' ? null : (sel.id || sel.type) + ':' + bind);
       outlineSoon();
     }
 
@@ -710,7 +799,7 @@
       var s = e.target.closest('[data-ed-sel]');
       if (s && root.contains(s) && doc) {
         var type = s.getAttribute('data-ed-sel');
-        select_(type === 'details' ? { type: 'details' } : type === 'assets' ? { type: 'assets' } : type === 'asset' ? { type: 'asset', id: s.getAttribute('data-aid') } : type === 'chapter' ? { type: 'chapter', id: s.getAttribute('data-cid') } : { type: 'section', chapterId: s.getAttribute('data-cid'), id: s.getAttribute('data-sid') }, false);
+        select_(type === 'details' ? { type: 'details' } : type === 'assets' ? { type: 'assets' } : type === 'encounters' ? { type: 'encounters' } : type === 'asset' ? { type: 'asset', id: s.getAttribute('data-aid') } : type === 'chapter' ? { type: 'chapter', id: s.getAttribute('data-cid') } : { type: 'section', chapterId: s.getAttribute('data-cid'), id: s.getAttribute('data-sid') }, false);
         return;
       }
       var a = e.target.closest('[data-ed-act]');
@@ -735,13 +824,13 @@
         renderMain(false);
       } else if (act === 'chapter-delete') {
         var cd = chapterById(sel.id);
-        if (!(await confirmDelete('the chapter "' + cd.title + '" and its ' + cd.sections.length + ' section' + (cd.sections.length === 1 ? '' : 's')))) return;
         var idx = chapters.indexOf(cd);
         chapters.splice(idx, 1);
         doc.content.assets.forEach(function (x) { if (x.link && x.link.chapterId === cd.id) x.link = null; }); // the assets stay, unplaced
         changed();
         var after = chapters[idx] || chapters[idx - 1];
         select_(after ? { type: 'chapter', id: after.id } : { type: 'details' }, false);
+        undoToast('Chapter "' + cd.title + '" deleted.');
       } else if (act === 'add-section') {
         var host = sel.type === 'chapter' ? chapterById(sel.id) : sel.type === 'section' ? chapterById(sel.chapterId) : null;
         if (!host || host.sections.length >= M().LIMITS.sections) return;
@@ -756,12 +845,12 @@
         var ref = sectionRef(cid, a.getAttribute('data-sid'));
         if (!ref) return;
         if (act === 'section-delete') {
-          if (!(await confirmDelete('"' + ref.section.title + '"'))) return;
           ref.chapter.sections.splice(ref.chapter.sections.indexOf(ref.section), 1);
           doc.content.assets.forEach(function (x) { if (x.link && x.link.sectionId === ref.section.id) x.link.sectionId = null; });
           changed();
           if (sel.type === 'section') select_({ type: 'chapter', id: ref.chapter.id }, false);
           else { renderOutline(); renderMain(false); }
+          undoToast('"' + ref.section.title + '" deleted.');
           return;
         }
         M().move(ref.chapter.sections, ref.index, act === 'section-up' ? -1 : 1);
@@ -804,6 +893,19 @@
         ad.images.forEach(function (im) { pendingDeletes.push(im.path); });
         changed();
         select_({ type: 'assets' }, false);
+      } else if (act === 'open-fight') {
+        var fsid = a.getAttribute('data-sid'), fcid = a.getAttribute('data-cid');
+        if (!doc.content.encounters) doc.content.encounters = [];
+        var fe = doc.content.encounters.find(function (x) { return x.sectionId === fsid; });
+        if (!fe) {
+          var fref = sectionRef(fcid, fsid);
+          fe = M().newEncounter(fref ? fref.section.title : 'Encounter');
+          fe.sectionId = fsid; fe.chapterId = fcid;
+          doc.content.encounters.push(fe);
+          changed();
+        }
+        if (global.FogNav) global.FogNav.state('encOpen', fe.id);
+        select_({ type: 'encounters' }, false);
       } else if (act === 'remove-cover') {
         doc.coverImage = null;
         changed();
@@ -847,10 +949,20 @@
       // Other fields (including selects, which also fire "input") are handled by onInput.
     }
 
+    function inTextField(el) {
+      return !!el && (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|file|submit|reset)$/i.test(el.type)));
+    }
     function onKey(e) {
       if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
         e.preventDefault();
         saveNow();
+        return;
+      }
+      // Undo / redo of the whole adventure, except while typing in a field (the browser undoes the text there).
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !inTextField(document.activeElement)) {
+        var k = e.key.toLowerCase();
+        if (k === 'z' && !e.shiftKey) { if (undo()) e.preventDefault(); }
+        else if ((k === 'z' && e.shiftKey) || (k === 'y' && e.ctrlKey)) { if (redo()) e.preventDefault(); }
       }
     }
     function onBeforeUnload(e) {
@@ -904,6 +1016,7 @@
       $('#adv-read').setAttribute('href', '#adventures/' + encodeURIComponent(doc.id) + '/read');
       $('#adv-read').setAttribute('data-fog-go', '#adventures/' + encodeURIComponent(doc.id) + '/read');
       lastSaved = doc.updatedAt ? new Date(doc.updatedAt) : null;
+      resetHistory();
       renderAll(false);
       var b = readBackup();
       if (b && b.doc && JSON.stringify(M().normalize(Object.assign({}, b.doc, { version: null, updatedAt: null, createdAt: null }))) !== JSON.stringify(M().normalize(Object.assign({}, doc, { version: null, updatedAt: null, createdAt: null })))) {
@@ -1066,7 +1179,8 @@
     root.addEventListener('input', onInput);
     root.addEventListener('change', onChange);
     root.addEventListener('click', onClick);
-    $('#adv-save-now').addEventListener('click', function () { saveNow(); });
+    $('#adv-undo').addEventListener('click', function () { undo(); });
+    $('#adv-redo').addEventListener('click', function () { redo(); });
     $('#adv-pdf').addEventListener('click', function () {
       if (!doc || !global.FogAdventurePdf) return;
       var cid = sel.type === 'chapter' ? sel.id : sel.type === 'section' ? sel.chapterId : null;

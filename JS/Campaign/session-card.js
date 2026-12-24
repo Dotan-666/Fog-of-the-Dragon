@@ -14,6 +14,12 @@
  *   - Continue in Combat → back to the fight; "Open the adventure" when it has a place to open
  *   - End session        → closes it and drafts the recap (FogSessionRecap: today's date, who was at the table, the
  *                          battles), with a button straight to that draft in the Logbook
+ *
+ * Session loop (2026-12-24):
+ *   - Ready check: within 24 hours of the next meeting the card lists who said Yes (and who hasn't answered), whether a
+ *     fight is set up in Combat and whether last session's recap is shared, each with its link.
+ *   - Forgotten session: a session running for more than 6 hours shows one line inside the card, "Still playing?", with
+ *     End session and Still playing (which hides it for that session in this tab). Never a pop-up, never by itself.
  */
 (function (global) {
   'use strict';
@@ -57,10 +63,43 @@
     await D().saveSessionNotes(ctx.id, sessionId, cur.notes.notes, details);
   }
 
+  var STALE_MS = 6 * 3600000;
+  var SOON_MS = 24 * 3600000;
+  function keptOpen(id) { try { return global.sessionStorage.getItem('fod_session_kept_' + id) === '1'; } catch (e) { return false; } }
+
   function mount(host, ctx) {
     if (!ctx.isDm) { host.hidden = true; return function () {}; }
     var alive = true, busy = false;
-    var st = { loaded: false, sessions: [], notSetUp: false, error: '', next: null, progress: null, adv: null };
+    var st = { loaded: false, sessions: [], notSetUp: false, error: '', next: null, progress: null, adv: null, fight: null, recap: undefined };
+
+    /** "Ready for the session?" (next meeting within 24 hours, no session running): RSVPs, the fight, the last recap. */
+    function readyHtml(coming) {
+      var m = st.next;
+      if (!m || new Date(m.startsAt).getTime() - Date.now() > SOON_MS) return '';
+      var players = ((ctx.campaign && ctx.campaign.roster) || []).filter(function (x) { return x.role !== 'owner'; });
+      var answered = {};
+      (m.rsvps || []).forEach(function (r) { answered[r.userId] = r.response; });
+      var waiting = players.filter(function (p) { return !answered[p.userId]; });
+      var fightOk = st.fight && (st.fight.status === 'setup' || st.fight.status === 'active') && (st.fight.combatants || []).some(function (c) { return c.kind !== 'pc' && !c.removed; });
+      var row = function (ok, text, link) { return '<li class="' + (ok ? 'is-ok' : 'is-todo') + '"><span class="cw-ready-mark" aria-hidden="true">' + (ok ? '✓' : '•') + '</span><span>' + text + '</span>' + (link || '') + '</li>'; };
+      var rows = [
+        row(coming.length && !waiting.length, esc(coming.length + ' of ' + players.length + ' coming') + (waiting.length ? ' <span class="cw-muted">· waiting: ' + esc(waiting.map(function (p) { return p.displayName; }).join(', ')) + '</span>' : ''),
+          waiting.length ? '<a class="cv-link-btn" href="#meetings/' + esc(m.id) + '">Answers</a>' : ''),
+        row(fightOk, fightOk ? 'A fight is ready in Combat' : 'No fight set up yet', '<button type="button" class="cv-link-btn" data-ss="combat">' + (fightOk ? 'Open' : 'Set one up') + '</button>'),
+      ];
+      if (st.recap !== undefined) {
+        rows.push(row(st.recap && st.recap.status === 'published', !st.recap ? 'No recap of last session' : st.recap.status === 'published' ? 'Last recap is shared' : 'Last recap is still a draft',
+          '<a class="cv-link-btn" href="#logbook/recaps">' + (st.recap && st.recap.status === 'published' ? 'Read' : st.recap ? 'Publish' : 'Write one') + '</a>'));
+      }
+      return '<div class="cw-ready" aria-label="Ready check"><p class="cw-ready-h">Ready check · <span data-countdown="' + esc(m.startsAt) + '">' + esc(UI().countdown(m.startsAt)) + '</span></p><ul>' + rows.join('') + '</ul></div>';
+    }
+    /** A session left running: one quiet line in the card, never a pop-up. */
+    function staleHtml(a) {
+      if (!a || keptOpen(a.id) || Date.now() - new Date(a.startedAt).getTime() < STALE_MS) return '';
+      var h = Math.floor((Date.now() - new Date(a.startedAt).getTime()) / 3600000);
+      return '<div class="cw-stale" role="status"><span>Started ' + h + ' hours ago. Still playing?</span>' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-ss="end">End session</button><button type="button" class="cv-link-btn" data-ss="keep">Still playing</button></div>';
+    }
 
     function active() { return st.sessions.find(function (s) { return s.status === 'active'; }) || null; }
     function last() { return st.sessions.find(function (s) { return s.status === 'ended'; }) || null; }
@@ -82,20 +121,24 @@
       var coming = attendeesOf(st.next, ctx);
       var head = a
         ? '<span class="cw-eyebrow">In progress</span><h3 class="cw-card-title">' + esc(a.title) + '</h3><p class="cw-muted">Started ' + esc(when(a.startedAt)) + (a.results.length ? ' · ' + a.results.length + ' encounter' + (a.results.length === 1 ? '' : 's') + ' recorded' : '') + '</p>'
-        : '<span class="cw-eyebrow">Run the table</span><h3 class="cw-card-title">Session ' + ((l ? l.number : 0) + 1) + '</h3><p class="cw-muted">' + (st.next ? 'Scheduled ' + esc(when(st.next.startsAt)) + (st.next.title ? ' · ' + esc(st.next.title) : '') : 'No meeting scheduled.') + (l ? ' Last session: ' + esc(l.title) + ', ' + esc(when(l.endedAt || l.startedAt)) + '.' : '') + '</p>';
+        : '<span class="cw-eyebrow">Run the table</span><h3 class="cw-card-title">Session ' + ((l ? l.number : 0) + 1) + '</h3><p class="cw-muted">' + (st.next ? 'Scheduled ' + esc(when(st.next.startsAt)) + (st.next.title ? ' · ' + esc(st.next.title) : '') + '.' : 'No meeting scheduled.') + (l ? ' Last session: ' + esc(l.title) + ', ' + esc(when(l.endedAt || l.startedAt)) + '.' : '') + '</p>';
       var place = '<p class="cw-session-where">' + (where ? '📍 ' + esc(where) + (encName ? ' · encounter "' + esc(encName) + '"' : '') : ctx.campaign.adventureId ? '📍 The adventure hasn\'t been started yet.' : 'No adventure is linked to this campaign yet.') + '</p>';
+      var ready = !a && !archived ? readyHtml(coming) : '';
       host.innerHTML = '<section class="cw-card cw-session-card" aria-label="Session">' + head + place + (st.error ? '<p class="cw-banner is-warn" role="alert">' + esc(st.error) + '</p>' : '') +
-        (!a && coming.length ? '<p class="cw-muted cw-session-coming">Coming: ' + esc(coming.map(function (p) { return p.name; }).join(', ')) + '</p>' : '') +
+        (!archived ? staleHtml(a) : '') + ready +
+        (!a && coming.length && !ready ? '<p class="cw-muted cw-session-coming">Coming: ' + esc(coming.map(function (p) { return p.name; }).join(', ')) + '</p>' : '') +
         '<div class="cw-actions">' + (archived ? '<span class="cw-muted">This campaign is archived.</span>' :
           (a ? '<button type="button" class="btn btn-primary" data-ss="continue"' + (busy ? ' disabled' : '') + '>Continue in Combat</button>' : '<button type="button" class="btn btn-primary" data-ss="start"' + (busy ? ' disabled' : '') + '>Start session ' + ((l ? l.number : 0) + 1) + '</button>') +
           (where ? '<button type="button" class="cv-link-btn" data-ss="adventure">Open the adventure</button>' : '') +
-          (a ? '<button type="button" class="cv-link-btn" data-ss="end">End session</button>' : '')) + '</div>' +
+          (a ? '<button type="button" class="btn btn-secondary" data-ss="end">End session</button>' : '')) + '</div>' +
         '<p class="cw-muted cw-fine">' + (a ? 'Encounter results are added to this session automatically when a fight ends.' : 'Opens Combat and notes who is at the table' + (coming.length ? ' (the players who said Yes)' : '') + '. Nothing starts by itself.') + '</p></section>';
     }
 
     async function load() {
       var calls = [D().listSessions(ctx.id), D().listMeetings(ctx.id), D().getProgress(ctx.id)];
-      if (ctx.campaign.adventureId && global.FogAdventureStore) calls.push(global.FogAdventureStore.get(ctx.campaign.adventureId));
+      calls.push(ctx.campaign.adventureId && global.FogAdventureStore ? global.FogAdventureStore.get(ctx.campaign.adventureId) : Promise.resolve(null));
+      calls.push(D().getCombat ? D().getCombat(ctx.id, true) : Promise.resolve(null));
+      calls.push(D().listMemories ? D().listMemories(ctx.id) : Promise.resolve(null));
       var r = await Promise.all(calls);
       if (!alive) return;
       st.loaded = true;
@@ -106,6 +149,11 @@
       st.next = r[1].ok ? r[1].meetings.filter(function (m) { return !D().meetingIsPast(m, now); }).sort(function (x, y) { return new Date(x.startsAt) - new Date(y.startsAt); })[0] || null : null;
       st.progress = r[2].ok ? r[2].progress : null;
       st.adv = r[3] && r[3].ok ? r[3].adventure : null;
+      st.fight = r[4] && r[4].ok ? r[4].encounter : null;
+      if (r[5] && r[5].ok) {
+        st.recap = (r[5].memories || []).filter(function (x) { return x.kind === 'recap'; })
+          .sort(function (x, y) { return new Date(y.occurredOn || y.publishedAt || y.createdAt) - new Date(x.occurredOn || x.publishedAt || x.createdAt); })[0] || null;
+      }
       draw();
     }
 
@@ -120,7 +168,8 @@
       var b = e.target.closest('[data-ss]');
       if (!b || busy) return;
       var act = b.getAttribute('data-ss');
-      if (act === 'continue') { openCombat(); return; }
+      if (act === 'continue' || act === 'combat') { openCombat(); return; }
+      if (act === 'keep') { var ka = active(); try { if (ka) global.sessionStorage.setItem('fod_session_kept_' + ka.id, '1'); } catch (e2) { /* storage blocked */ } draw(); return; }
       if (act === 'adventure') { openAdventure(); return; }
       if (act === 'start') {
         busy = true; draw();
@@ -141,7 +190,7 @@
       if (act === 'end') {
         var a = active();
         if (!a) return;
-        var ok = await UI().confirm({ title: 'End ' + a.title + '?', message: 'The session is closed in the Logbook. You can write the recap and your notes there afterwards.', confirmLabel: 'End session' });
+        var ok = await UI().confirm({ title: 'End ' + a.title + '?', message: 'A recap draft is made for you in the Logbook.', confirmLabel: 'End session' });
         if (!ok) return;
         busy = true; draw();
         var en = await D().endSession(a.id);
@@ -153,7 +202,7 @@
         if (!alive) return;
         global.dispatchEvent(new CustomEvent('fod:session-ended')); // Mimic Hunt (fod-perks.js): a session survived
         var openRecap = function () { ctx.goBack('logbook', ['recaps'], 'the Overview'); };
-        var said = dr.made ? a.title + ' ended. A recap draft was made with today\'s date, who was at the table and the battles: read it and publish it.' : a.title + ' ended. Write the recap in the Logbook.';
+        var said = dr.made ? a.title + ' ended. Your recap draft is ready.' : a.title + ' ended. Write the recap in the Logbook.';
         if (global.FodUI) global.FodUI.toast(said, { kind: 'success', actionLabel: dr.made ? 'Open the recap' : 'Open the Logbook', onAction: openRecap, duration: 12000 });
         else UI().notice(said);
       }

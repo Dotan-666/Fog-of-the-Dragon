@@ -50,7 +50,7 @@
     // The DM's next step is usually inviting people, so the invite code is right here (it also stays in Settings → Members).
     var invite = ctx.isDm && c.status === 'active' && c.inviteCode && c.roster.length < c.requiredPlayers
       ? '<p class="cw-ov-invite"><button type="button" class="btn btn-primary btn-sm" data-ov="copy-link">Copy invite link</button>' +
-        ' <span class="cw-muted">Send it to your players: the link signs them up and adds them to this campaign. Or give them the code</span> <span class="cv-code" id="ov-code">' + esc(c.inviteCode) + '</span>' +
+        ' <span class="cw-muted">or the code</span> <span class="cv-code" id="ov-code">' + esc(c.inviteCode) + '</span>' +
         ' <button type="button" class="cv-link-btn" data-ov="copy-code">Copy code</button></p>'
       : '';
     return '<div class="cw-banner"><strong>The party is still gathering.</strong><ul>' + issues.slice(0, 4).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' + invite +
@@ -129,7 +129,20 @@
     var justCreated = false;
     try { justCreated = global.sessionStorage.getItem('fod_campaign_created') === ctx.id; if (justCreated) global.sessionStorage.removeItem('fod_campaign_created'); } catch (e) { /* storage blocked */ }
     function welcomeNote() {
-      return justCreated && ctx.isDm ? '<div class="cw-banner is-ok" role="status"><strong>Your campaign is ready.</strong> Copy the invite link below and send it to your players. Everything else can wait.</div>' : '';
+      return justCreated && ctx.isDm ? '<div class="cw-banner is-ok" role="status"><strong>Your campaign is ready.</strong> Send your players the invite link below.</div>' : '';
+    }
+    /** Within 24 hours of the next session (2026-12-24): players get their character and last session's recap first. */
+    function soon() {
+      var m = state.meeting.next;
+      return !!m && ctx.campaign.status !== 'archived' && new Date(m.startsAt).getTime() - Date.now() < 24 * 3600000;
+    }
+    function playerPrep() {
+      if (ctx.isDm || !soon()) return '';
+      var m = state.meeting.next;
+      var me = ctx.campaign.roster.find(function (x) { return x.isMe; });
+      return '<div class="cw-ov-prep" role="region" aria-label="Before the session"><p><strong>Next session</strong> <span class="cw-muted">· <span data-countdown="' + esc(m.startsAt) + '">' + esc(UI().countdown(m.startsAt)) + '</span>' + (m.title ? ' · ' + esc(m.title) : '') + '</span></p>' +
+        '<div class="cw-actions">' + (me && me.character ? '<a class="btn btn-primary btn-sm" href="#characters/' + esc(ctx.me.id) + '">Check your character</a>' : '<a class="btn btn-primary btn-sm" href="#characters">Make your character</a>') +
+        (state.logbook.recap ? '<a class="btn btn-secondary btn-sm" href="#logbook/recaps">Last recap</a>' : '') + '</div></div>';
     }
     root.innerHTML = '<div class="cw-page cw-overview"><h2 class="cw-visually-hidden">Overview</h2><div id="ov-body"></div></div>';
     var body = root.querySelector('#ov-body');
@@ -139,9 +152,12 @@
 
     function draw() {
       if (!alive) return;
-      body.innerHTML = welcomeNote() + setupBanner(ctx) + heroCard(ctx) +
-        '<div class="cw-grid cw-ov-grid">' + (sched ? scheduleSlot(ctx) : meetingCard(state.meeting, ctx)) + lastSessionCard(state.logbook, ctx) + partyCard(ctx) + '</div>' +
-        (ctx.isDm ? '<div id="ov-session" class="cw-ov-session"></div>' : '');
+      // The DM's session card comes first (Start / Continue / End session, the ready check); the recap moves to the
+      // front of the grid on session day so everyone reads "previously on…" before playing.
+      var when = sched ? scheduleSlot(ctx) : meetingCard(state.meeting, ctx);
+      var recap = lastSessionCard(state.logbook, ctx);
+      body.innerHTML = welcomeNote() + setupBanner(ctx) + (ctx.isDm ? '<div id="ov-session" class="cw-ov-session"></div>' : playerPrep()) + heroCard(ctx) +
+        '<div class="cw-grid cw-ov-grid">' + (soon() ? recap + when : when + recap) + partyCard(ctx) + '</div>';
     }
 
     async function load() {

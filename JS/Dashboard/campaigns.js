@@ -112,7 +112,7 @@
 
   function init(container, params) {
     const store = global.FogCampaignStore;
-    // #start (signing in, the home page): decide where to go once the campaigns are loaded (see load()).
+    // params.start: kept for old links; #start now opens Home (home.js), which has its own Resume Campaign.
     let deciding = !!(params && params.start);
     if (deciding) global.history.replaceState(null, '', '#campaigns');
     const router = global.FogDashboardRouter;

@@ -1,0 +1,39 @@
+<!-- Home (#home, and #start where signing in lands; 2026-12-24): one card to resume the campaign, up to three
+     shortcuts into it, and the four places of the Dashboard. Filled by JS/Dashboard/home.js from the database
+     (campaigns and the scheduler's next meeting); nothing here is invented. -->
+<div class="dashboard-fragment fh-home">
+  <header class="fh-head">
+    <p class="fh-eyebrow">Welcome back</p>
+    <h1 class="fh-title" id="fh-name">Adventurer</h1>
+  </header>
+
+  <section class="fh-resume" id="fh-resume" aria-labelledby="fh-resume-h" aria-busy="true">
+    <p class="fh-loading" role="status">Loading your campaigns…</p>
+  </section>
+
+  <nav class="fh-quick" id="fh-quick" aria-label="Shortcuts" hidden></nav>
+
+  <nav class="fh-hub" aria-label="Sections">
+    <a class="fh-tile" href="#campaigns">
+      <svg class="fh-tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+      <span class="fh-tile-title">Campaigns</span>
+      <span class="fh-tile-sub" id="fh-campaigns-sub">Run or join a table</span>
+    </a>
+    <a class="fh-tile" href="#characters">
+      <svg class="fh-tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span class="fh-tile-title">Characters</span>
+      <span class="fh-tile-sub">Build and level up</span>
+    </a>
+    <a class="fh-tile" href="#adventures">
+      <svg class="fh-tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>
+      <span class="fh-tile-title">Adventures</span>
+      <span class="fh-tile-sub">Write and run stories</span>
+    </a>
+    <!-- Homebrew creation is off (FOD_HOMEBREW_EDITOR in routes-config.js); this opens your homebrew read-only in Monsters & Spells. -->
+    <a class="fh-tile" href="#bestiary-spells/homebrew">
+      <svg class="fh-tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7 15h10"/></svg>
+      <span class="fh-tile-title">Homebrew</span>
+      <span class="fh-tile-sub">Browse your monsters &amp; spells</span>
+    </a>
+  </nav>
+</div>

@@ -21,6 +21,17 @@
   // planning (on by default); this only presents it and saves people's input.
   // =================================================================================================================
   var LEVEL_OF = { free: 'Usually free', sometimes: 'Sometimes', no: 'No' };
+  // One-tap presets (2026-12-24) for "Your usual times": each marks its cells Usually free; tapping a preset that is on
+  // marks them No again. The grid stays under "Fine-tune" for anything the presets don't cover.
+  var WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri'], WEEKEND = ['sat', 'sun'], ALLDAYS = WEEKDAYS.concat(WEEKEND);
+  var PRESETS = [
+    { id: 'weeknights', label: 'Weeknight evenings', days: WEEKDAYS, blocks: ['evening'] },
+    { id: 'friday', label: 'Friday night', days: ['fri'], blocks: ['evening', 'night'] },
+    { id: 'weekend-day', label: 'Weekend afternoons', days: WEEKEND, blocks: ['afternoon'] },
+    { id: 'weekend-eve', label: 'Weekend evenings', days: WEEKEND, blocks: ['evening'] },
+    { id: 'any-evening', label: 'Any evening', days: ALLDAYS, blocks: ['evening'] },
+  ];
+  var RSVP = [['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']];
   var LEVEL_SHORT = { free: 'Free', sometimes: 'Some', no: 'No' };
 
   function mountAuto(host, ctx, hooks) {
@@ -36,6 +47,7 @@
     var saving = false;
     var savedText = '';
     var open = { times: null };
+    var fine = false; // "Fine-tune": the day-by-day grid and busy dates
     var refocus = false;
     var zone = M().browserZone();
     function changed() { if (hooks && typeof hooks.onChanged === 'function') hooks.onChanged(); }
@@ -55,6 +67,31 @@
       return '<table class="cw-week"><caption class="cw-visually-hidden">Your usual week: for each day and time of day, Usually free, Sometimes or No</caption>' + head + '<tbody>' + rows + '</tbody></table>';
     }
 
+    function presetOn(pr) { return pr.days.every(function (d) { return pr.blocks.every(function (b) { return levelOf(d, b) === 'free'; }); }); }
+    function presetsHtml() {
+      return '<div class="cw-presets" role="group" aria-label="Quick picks">' + PRESETS.map(function (pr) {
+        var on = presetOn(pr);
+        return '<button type="button" class="cw-chip' + (on ? ' is-on' : '') + '" data-sa="preset" data-preset="' + pr.id + '" aria-pressed="' + on + '"' + (archived ? ' disabled' : '') + '>' + esc(pr.label) + '</button>';
+      }).join('') + '</div>';
+    }
+    /** The next scheduled session and your one-tap answer (Yes / Maybe / No), with the party's count. */
+    function nextMeeting() {
+      return (st.meetings || []).filter(function (m) { return m.status === 'scheduled' && !D().meetingIsPast(m); })
+        .sort(function (a, b) { return new Date(a.startsAt) - new Date(b.startsAt); })[0] || null;
+    }
+    function rsvpHtml() {
+      var m = nextMeeting();
+      if (!m || archived) return '';
+      var mine = (m.rsvps.find(function (r) { return r.userId === ctx.me.id; }) || {}).response;
+      var yes = m.rsvps.filter(function (r) { return r.response === 'yes'; }).length;
+      var waiting = Math.max(0, ctx.campaign.roster.length - m.rsvps.length);
+      return '<div class="cw-auto-rsvp" role="group" aria-labelledby="sa-rsvp-h"><p class="cw-auto-rsvp-q"><strong id="sa-rsvp-h">' + (mine ? 'You\'re ' + (mine === 'yes' ? 'coming' : mine === 'maybe' ? 'a maybe' : 'not coming') : 'Coming?') + '</strong> ' +
+        '<span class="cw-muted">' + esc(M().whenLabel(m.startsAt)) + ' · ' + yes + ' yes' + (waiting ? ' · ' + waiting + ' waiting' : '') + '</span></p>' +
+        '<div class="cw-auto-rsvp-opts">' + RSVP.map(function (a) {
+          return '<button type="button" class="cw-chip' + (mine === a[0] ? ' is-on' : '') + '" data-sa="rsvp" data-id="' + esc(m.id) + '" data-answer="' + a[0] + '" aria-pressed="' + (mine === a[0]) + '">' + a[1] + '</button>';
+        }).join('') + '</div></div>';
+    }
+
     function timesHtml() {
       var t = st.times;
       var today = M().dateKey(new Date());
@@ -63,7 +100,10 @@
       var openIt = open.times === null ? !(t && t.isSet) : open.times;
       return '<details class="cw-auto-part" data-sa-part="times"' + (openIt ? ' open' : '') + '><summary><span class="cw-auto-part-title">Your usual times</span><span class="cw-auto-part-sum">' + esc(summary) + '</span></summary>' +
         '<div class="cw-auto-body">' +
-        '<p class="cw-muted cw-fine">Only the scheduler sees these, never the party or the DM. Times are in your time zone (' + esc(zone) + '). Every change is saved by itself.</p>' +
+        presetsHtml() +
+        '<p class="cw-muted cw-fine">Private to the scheduler · ' + esc(zone) + ' · saves itself</p>' +
+        '<button type="button" class="cv-link-btn cw-fine-toggle" data-sa="fine" aria-expanded="' + fine + '">' + (fine ? 'Hide fine-tuning' : 'Fine-tune by day, or add busy dates') + '</button>' +
+        (fine ? '<div class="cw-fine-body">' : '<div class="cw-fine-body" hidden>') +
         '<div class="cw-auto-toolbar"><span class="cw-auto-label" id="sa-paint-l">Tap a cell to mark it</span><div class="cw-seg" role="group" aria-labelledby="sa-paint-l">' + M().LEVELS.map(function (l) {
           return '<button type="button" data-sa="paint" data-level="' + l.id + '" aria-pressed="' + (paint === l.id) + '"' + (archived ? ' disabled' : '') + '><span class="cw-seg-swatch is-' + l.id + '" aria-hidden="true"></span>' + esc(l.label) + '</button>';
         }).join('') + '</div></div>' +
@@ -73,11 +113,11 @@
           var i = busy.indexOf(b);
           return '<li><span>' + esc(M().busyLabel(b)) + (b.note ? ' <span class="cw-muted">· ' + esc(b.note) + '</span>' : '') + '</span>' +
             (archived ? '' : '<button type="button" class="cw-icon-btn" data-sa="busy-del" data-i="' + i + '" aria-label="Remove busy dates ' + esc(M().busyLabel(b)) + '">&#10005;</button>') + '</li>';
-        }).join('') + '</ul>' : '<p class="cw-muted cw-fine">No busy dates. Add holidays, trips or one-off evenings you can\'t play.</p>') +
+        }).join('') + '</ul>' : '<p class="cw-muted cw-fine">No busy dates.</p>') +
         (archived ? '' : '<div class="cw-busy-add"><label class="cw-field"><span>From</span><input class="form-control" type="date" name="sa-from" min="' + today + '"></label>' +
           '<label class="cw-field"><span>To (optional)</span><input class="form-control" type="date" name="sa-to" min="' + today + '"></label>' +
           '<button type="button" class="btn btn-secondary btn-sm" data-sa="busy-add">Add busy dates</button></div>') +
-        '<p class="cw-auto-saved" role="status" aria-live="polite">' + esc(savedText) + '</p></div></details>';
+        '</div><p class="cw-auto-saved" role="status" aria-live="polite">' + esc(savedText) + '</p></div></details>';
     }
 
     /** "around 20:15" today, "around Sat 13 Dec, 09:00" on another day; "shortly" once that time has passed. */
@@ -133,7 +173,7 @@
       host.innerHTML = '<section class="cw-card cw-auto" aria-labelledby="sa-h"><header class="cw-auto-head"><h3 class="cw-auto-title" id="sa-h">Next session</h3>' +
         '<span class="cw-pill ' + (on ? 'cw-pill-role' : 'cw-pill-none') + '">' + (on ? esc(M().rhythmSummary(st.rhythm)) : 'Automatic scheduling off') + '</span>' +
         (isDm ? '<a class="cv-link-btn cw-auto-settings" href="' + esc(settingsHref) + '" data-sa="settings">Scheduling settings</a>' : '') + '</header>' +
-        '<p class="cw-auto-state" data-sa-state="' + esc(state.kind) + '" tabindex="-1">' + esc(state.text) + link + '</p>' + confirm + askHtml(state.ask) +
+        '<p class="cw-auto-state" data-sa-state="' + esc(state.kind) + '" tabindex="-1">' + esc(state.text) + link + '</p>' + confirm + rsvpHtml() + askHtml(state.ask) +
         '<div class="cw-auto-parts">' + timesHtml() + '</div></section>';
       // After answering a question the card is redrawn: keep the focus in place (the waiting line, or the state line),
       // also through later refreshes of the card.
@@ -196,6 +236,35 @@
       if (!b || !host.contains(b)) return;
       var a = b.getAttribute('data-sa');
       if (a === 'retry') { st.loading = true; draw(); load(); }
+      else if (a === 'fine') { fine = !fine; redrawTimes(); }
+      else if (a === 'preset') {
+        var pr = PRESETS.find(function (x) { return x.id === b.getAttribute('data-preset'); });
+        if (!pr) return;
+        var lvl = presetOn(pr) ? 'no' : 'free';
+        pr.days.forEach(function (d) { weekly[d] = weekly[d] || {}; pr.blocks.forEach(function (bl) { weekly[d][bl] = lvl; }); });
+        open.times = true;
+        redrawTimes();
+        var again = host.querySelector('[data-sa="preset"][data-preset="' + pr.id + '"]');
+        if (again) again.focus();
+        saveSoon();
+      } else if (a === 'rsvp') {
+        var mid = b.getAttribute('data-id'), ans = b.getAttribute('data-answer');
+        var grp = b.closest('.cw-auto-rsvp');
+        var all = grp ? Array.prototype.slice.call(grp.querySelectorAll('button')) : [b];
+        all.forEach(function (x) { x.disabled = true; });
+        var rr = await D().setRsvp(mid, ans);
+        if (!alive) return;
+        if (!rr.ok) { all.forEach(function (x) { x.disabled = false; }); UI().notice(rr.message, 'error'); return; }
+        var mm = (st.meetings || []).find(function (x) { return x.id === mid; });
+        if (mm) {
+          var mineR = mm.rsvps.find(function (r) { return r.userId === ctx.me.id; });
+          if (mineR) mineR.response = ans; else mm.rsvps.push({ userId: ctx.me.id, response: ans });
+        }
+        draw();
+        var back = host.querySelector('[data-sa="rsvp"][data-answer="' + ans + '"]');
+        if (back) back.focus();
+        changed();
+      }
       else if (a === 'paint') {
         paint = b.getAttribute('data-level');
         host.querySelectorAll('[data-sa="paint"]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });

@@ -1737,3 +1737,30 @@ button.cw-pip { cursor: pointer; width: 1.05rem; height: 1.05rem; }
 .campaign-switch-role { font-size: 0.75rem; color: var(--text-muted); }
 .campaign-switch-note { margin: 0; padding: 9px 16px; font-size: 0.85rem; color: var(--text-muted); }
 @media (max-width: 640px) { .campaign-switch-label { display: none; } }
+
+/* Scheduler quick picks, fine-tune fold and one-tap RSVP (scheduler-ui.js, 2026-12-24) */
+.cw-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.2rem 0 0.5rem; }
+.cw-fine-toggle { margin: 0.1rem 0 0.6rem; }
+.cw-fine-body[hidden] { display: none; }
+.cw-auto-rsvp { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 0.9rem; padding: 0.7rem 0.9rem; border: 1px solid var(--cw-border); border-left: 3px solid var(--cw-accent-text); border-radius: var(--fod-radius-md); background: var(--cw-surface-2); }
+.cw-auto-rsvp-q { margin: 0; }
+.cw-auto-rsvp-opts { display: flex; gap: 0.4rem; }
+@media (max-width: 480px) { .cw-auto-rsvp-opts { width: 100%; } .cw-auto-rsvp-opts .cw-chip { flex: 1; justify-content: center; } }
+
+/* Session loop (session-card.js, overview.js, 2026-12-24): the DM card above the hero, the ready check, the "Still playing?"
+   line, and the players' strip before a session */
+.cw-ov-session { margin-bottom: var(--fod-space-5, 1.25rem); }
+.cw-ready { margin: 0.75rem 0 0.25rem; padding: 0.65rem 0.85rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-md); background: var(--cw-surface-2); }
+.cw-ready-h { margin: 0 0 0.4rem; font-weight: 700; font-size: 0.9rem; }
+.cw-ready ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.cw-ready li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.55rem; font-size: 0.92rem; }
+.cw-ready li .cv-link-btn { margin-left: auto; }
+.cw-ready-mark { width: 1rem; font-weight: 700; text-align: center; }
+.cw-ready li.is-ok .cw-ready-mark { color: var(--fod-success, var(--cw-ok)); }
+.cw-ready li.is-todo .cw-ready-mark { color: var(--fod-warning, var(--cw-warn)); }
+.cw-stale { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0.6rem 0; padding: 0.55rem 0.8rem; border-left: 3px solid var(--fod-warning, var(--cw-warn)); background: var(--fod-warning-soft, var(--cw-surface-2)); border-radius: var(--fod-radius-xs, 2px); }
+.cw-stale > span { flex: 1 1 12rem; }
+.cw-ov-prep { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin-bottom: var(--fod-space-5, 1.25rem); padding: 0.8rem 1rem; border: 1px solid var(--cw-border); border-left: 3px solid var(--cw-accent-text); border-radius: var(--fod-radius-md); background: var(--cw-surface-2); }
+.cw-ov-prep p { margin: 0; }
+.cw-ov-prep .cw-actions { margin: 0; }
+@media (max-width: 480px) { .cw-ov-prep .cw-actions { width: 100%; } .cw-ov-prep .cw-actions .btn { flex: 1; } }

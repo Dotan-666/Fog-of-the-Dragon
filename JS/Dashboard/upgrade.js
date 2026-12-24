@@ -34,16 +34,24 @@
     const packStatus = container.querySelector('#fc-pack-status');
     const balance = container.querySelector('#fc-pack-balance');
     const sayPack = (t) => { packStatus.textContent = t; packStatus.hidden = !t; };
-    const onSale = !!(global.FogPayments && global.FogPayments.enabled());
+    const onSale = !!(global.FogPayments && global.FogPayments.coinPacksEnabled && global.FogPayments.coinPacksEnabled());
     packButtons.forEach((b) => { b.hidden = !onSale; });
-    packNote.textContent = onSale ? 'The final price, with any tax, is shown in the secure Paddle checkout before you pay. Gold Coins are added as soon as Paddle confirms the payment.' : 'Not on sale yet.';
+    packNote.textContent = onSale ? 'One-time packs. Final price with tax is shown at checkout.' : 'Packs: coming soon.';
     function showBalance() {
       const ex = account && account.getExtras ? account.getExtras() : { coins: 0 };
       const n = Number(ex.coins) || 0;
       balance.hidden = !(n > 0);
-      if (n > 0) balance.innerHTML = `<span class="fod-coin" aria-hidden="true"></span> You have <strong>${account.formatCoins(n)} Gold Coin${n === 1 ? '' : 's'}</strong>. They never expire.`;
+      if (n > 0) balance.innerHTML = `<span class="fod-coin" aria-hidden="true"></span> You have <strong>${account.formatCoins(n)} Gold Coin${n === 1 ? '' : 's'}</strong>`;
     }
     showBalance();
+    // The header's "+" (JS/fod-coin-pill.js) lands here on the packs.
+    try {
+      if (global.sessionStorage.getItem('fod_coin_packs') === '1') {
+        global.sessionStorage.removeItem('fod_coin_packs');
+        const packsEl = container.querySelector('#fc-packs');
+        if (packsEl) global.requestAnimationFrame(() => packsEl.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+      }
+    } catch (e) { /* storage blocked */ }
     global.addEventListener('fog:account', showBalance);
     // Back from Paddle (?checkout=success): the webhook may take a few seconds; read the balance again.
     if (/[?&]checkout=success\b/.test(global.location.search) && account && account.refreshPlan) {

@@ -562,3 +562,22 @@
 @keyframes fod-perch-sway { 0%, 100% { rotate: -1.5deg; } 50% { rotate: 1.5deg; } }
 @media (prefers-reduced-motion: reduce) { .fod-perch, .fod-perch .fod-perch-img { animation: none !important; transition: none; } }
 @media print { .fod-perch { display: none !important; } }
+
+/* ---- Gold Coins pill in the header (JS/fod-coin-pill.js; both shells) ---- */
+.fod-coinpill { display: inline-flex; align-items: stretch; height: 32px; border: 1px solid rgba(224, 179, 74, 0.45); border-radius: 999px; background: rgba(20, 12, 8, 0.55); overflow: hidden; flex: none; }
+.fod-coinpill[hidden] { display: none; }
+.fod-coinpill a { display: inline-flex; align-items: center; color: var(--text-primary, #f3e9dc); text-decoration: none; font-weight: 600; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.fod-coinpill-bal { gap: 6px; padding: 0 10px 0 9px; }
+.fod-coinpill-bal .fod-coin { font-size: 1.05rem; }
+.fod-coinpill-add { justify-content: center; width: 30px; border-left: 1px solid rgba(224, 179, 74, 0.35); font-size: 1.1rem; line-height: 1; color: #e0b34a !important; }
+.fod-coinpill a:hover, .fod-coinpill a:focus-visible { background: rgba(224, 179, 74, 0.14); }
+.fod-coinpill a:focus-visible { outline: 2px solid #e0b34a; outline-offset: -2px; }
+.fod-coinpill-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+[data-theme="light"] .fod-coinpill { background: rgba(255, 248, 232, 0.9); border-color: rgba(176, 127, 34, 0.55); }
+[data-theme="light"] .fod-coinpill a { color: #3a2a12; }
+[data-theme="light"] .fod-coinpill-add { color: #8a6219 !important; }
+@media (max-width: 480px) {
+  .fod-coinpill { height: 30px; }
+  .fod-coinpill-bal { padding: 0 7px; gap: 4px; }
+  .fod-coinpill-add { width: 26px; }
+}

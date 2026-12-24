@@ -25,6 +25,9 @@
 .fc-pack .fc-pack-price { color: var(--fod-text-muted); font-size: 0.9rem; }
 .fc-pack .btn { justify-self: start; margin-top: 0.25rem; }
 .fc-pack .btn[hidden], .fc-free [hidden] { display: none; }
+.fc-costs { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.75rem; padding: 0; }
+.fc-costs li { display: inline-flex; gap: 0.4rem; align-items: baseline; padding: 0.25rem 0.6rem; border: 1px solid var(--fod-border, rgba(255,255,255,0.12)); border-radius: 999px; font-size: 0.85rem; }
+.fc-costs span { opacity: 0.8; }
 .fc-pack-balance { padding: 0.55rem 0.75rem; border-left: 2px solid var(--fod-accent-text, #e85a6a); background: var(--fod-surface-2, transparent); }
 @media (max-width: 900px) { .fc-packs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .fc-packs { grid-template-columns: 1fr; } }

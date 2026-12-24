@@ -158,7 +158,7 @@
     var checklist = { turn: null, done: {} };
 
     host.innerHTML = '<div class="cw-page cw-combat"><header class="cw-page-head"><div><h2 class="cw-page-title">Combat</h2>' +
-      '<p class="cw-page-sub">' + (isDm ? 'Add the monsters, roll initiative, start. Then track hit points and conditions, one turn at a time.' : 'Follow the turn order. On your turn, choose an action and a target, roll, and send it to the Dungeon Master.') + '</p>' +
+      (isDm ? '' : '<p class="cw-page-sub">On your turn: pick an action and a target, roll, send.</p>') +
       '<nav class="cf-links" aria-label="Combat tools"><a href="#bestiary">Bestiary</a></nav></div>' +
       '<p class="cw-live" id="cb-save" aria-live="polite"></p></header>' +
       '<div class="cf-layout"><div id="cb-body"></div><div id="cb-map"></div></div>' +
@@ -1259,6 +1259,23 @@
       var ids = n.notes.details && Array.isArray(n.notes.details.attendees) ? n.notes.details.attendees : [];
       tableIds = ids.length ? ids : null;
       draw();
+      autoSetup();
+    }
+    /** Arriving from "Start session" (a live session with the players who said Yes, and no fight yet): the setup opens with
+     *  them already in, instead of an empty page and a "New fight" button. Once per visit; Discard removes it. */
+    var autoSetupDone = false;
+    var encLoaded = false;
+    function autoSetup() {
+      if (autoSetupDone || !isDm || archived || !encLoaded || enc || !tableIds) return;
+      autoSetupDone = true;
+      enc = M().newEncounter('Encounter');
+      version = null;
+      mutate(function (x) {
+        ctx.campaign.roster.filter(function (m) { return m.role === 'player' && m.character && tableIds.indexOf(m.userId) >= 0; }).forEach(function (m) {
+          M().addCombatant(x, Sess().pcCombatant(m, ctx.campaign));
+        });
+        return { ok: true };
+      }, 'the new encounter');
     }
     function addBody() {
       var party = ctx.campaign.roster.filter(function (m) { return m.role === 'player' && m.character && !enc.combatants.some(function (c) { return c.kind === 'pc' && c.userId === m.userId; }); });
@@ -1297,17 +1314,16 @@
         '<input id="ini-' + esc(c.id) + '" class="cw-num cf-ini' + (miss ? ' is-missing' : '') + '" type="number" inputmode="numeric" data-cb="init" data-id="' + esc(c.id) + '" value="' + (miss ? '' : c.initiative) + '" placeholder="—" title="Initiative"' + (archived ? ' disabled' : '') + '>' +
         '<button type="button" class="cw-mini-btn cf-roll" data-cb="roll" data-id="' + esc(c.id) + '" title="Roll initiative: d20 ' + signed(c.initMod) + '"' + (archived ? ' disabled' : '') + '>d20 ' + signed(c.initMod) + '</button>' +
         '<span class="cf-srow-who"><strong>' + esc(c.name) + '</strong><span class="cf-kind">' + KIND_LABEL[c.kind] + (c.hpMax ? ' · ' + c.hpMax + ' HP' : '') + (c.ac != null ? ' · AC ' + c.ac : '') +
-        (miss ? ' · ' + (c.kind === 'pc' ? '<span class="cf-miss">No initiative yet</span>' : 'rolls when you start') : '') + '</span></span>' +
+        (miss ? ' · rolls at start' : '') + '</span></span>' +
         (archived ? '' : '<button type="button" class="cf-x" data-cb="remove" data-id="' + esc(c.id) + '" aria-label="Remove ' + esc(c.name) + '">×</button>') + '</li>';
     }
     function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
     function nameList(l) { var n = l.map(function (c) { return c.name; }); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n.join(''); }
-    /** One step of the setup checklist: its number, its title, its state in words (Done / Needs attention / Optional), its body. */
+    /** One block of the setup (2026-12-24: no numbered checklist, no Done / Needs attention badges): title, a count, body. */
     function setupStep(n, title, state, stateText, body) {
-      var word = { done: 'Done', todo: 'Needs attention', optional: 'Optional' }[state];
-      return '<li class="cf-cstep is-' + state + '"><span class="cf-cstep-n" aria-hidden="true">' + n + '</span><div class="cf-cstep-body">' +
-        '<div class="cf-cstep-head"><h4 class="cf-cstep-title"><span class="cw-visually-hidden">Step ' + n + ': </span>' + title + '</h4>' +
-        '<span class="cf-cstate is-' + state + '">' + word + (stateText ? '<span class="cf-cstate-t"> · ' + stateText + '</span>' : '') + '</span></div>' + body + '</div></li>';
+      return '<li class="cf-cstep is-' + state + ' is-plain"><div class="cf-cstep-body">' +
+        '<div class="cf-cstep-head"><h4 class="cf-cstep-title">' + title + '</h4>' +
+        (stateText ? '<span class="cf-cstate-t">' + stateText + '</span>' : '') + '</div>' + body + '</div></li>';
     }
     /** The monsters (and NPCs) in the fight, grouped by stat block: "2 × Goblin Warrior" with one less / one more. */
     function monsterGroups(foes) {
@@ -1376,16 +1392,11 @@
         '<p class="cf-hint">At the table you type the real dice and the players\' screens follow; online, players act from their own screens and you approve what they send.' + '</p>' +
         '<div class="cf-howrow"><span class="cf-howl">The monsters are played by</span>' + modeSeg() + '</div>' + modeNote() + '</div></details>';
 
-      // 3. Initiative: roll for everyone or type what the players rolled; who is missing
-      var ini = list.length ? '<ol class="cf-srows">' + list.map(setupRow).join('') + '</ol>' : '<p class="cf-hint">Add the party and the monsters first.</p>';
-      if (list.length && !ro) {
-        ini = '<div class="cf-initools"><button type="button" class="btn btn-secondary btn-sm" data-cb="rollmissing"' + (missing.length ? '' : ' disabled') + '>' + (missing.length ? 'Roll for everyone missing (' + missing.length + ')' : 'Everyone has rolled') + '</button>' +
-          '<span class="cf-hint">or type what the players rolled in their box.</span></div>' + ini;
-      }
-      if (missPc.length) ini += '<p class="cf-miss-line"><strong>Missing:</strong> ' + esc(nameList(missPc)) + '.' + (missFoe.length ? ' The monsters roll theirs when you start.' : '') + '</p>';
-      var iniState = !list.length ? 'todo' : missPc.length ? 'todo' : 'done';
-      var iniText = !list.length ? 'nobody yet' : missPc.length ? plural(missPc.length, 'character') + ' missing' : missFoe.length ? 'the monsters roll when you start' : 'everyone has rolled';
-      var s3 = setupStep(3, 'Initiative', iniState, iniText, ini);
+      // Initiative (2026-12-24): rolled automatically for everyone still missing when you press Start. The rows stay,
+      // folded, for typing what a player rolled at the table; during the fight a creature's More changes it too.
+      var s3 = list.length ? '<details class="cf-opts cf-ini-opts"><summary><span class="cf-opts-t">Initiative</span><span class="cf-opts-v">' +
+        (missing.length ? 'auto-rolls at start' + (missing.length < list.length ? ' · ' + (list.length - missing.length) + ' typed' : '') : 'all set') + '</span></summary>' +
+        '<div class="cf-opts-body"><ol class="cf-srows">' + list.map(setupRow).join('') + '</ol></div></details>' : '';
 
       // 4. Map (only when the campaign has one): open it to place the tokens
       var s4 = '';
@@ -1394,19 +1405,19 @@
         var noTok = tokenless(cm);
         var shown = maps.shownId === cm.id;
         s4 = setupStep(4, 'Map', noTok.length && list.length ? 'optional' : 'done', noTok.length && list.length ? plural(noTok.length, 'creature') + ' without a token' : 'tokens placed, ' + (shown ? 'shown to players' : 'not shown to players yet'),
-          '<p class="cf-hint">"' + esc(cm.title) + '" ' + (shown ? 'is shown to players.' : 'isn\'t shown to players yet.') + ' Open it to place the tokens before you start.</p>' +
+          '<p class="cf-hint">"' + esc(cm.title) + '" ' + (shown ? 'is shown to players.' : 'isn\'t shown to players yet.') + '</p>' +
           '<div class="cf-initools">' + mapBtn() + (noTok.length && list.length && !ro ? '<button type="button" class="btn btn-secondary btn-sm" data-cb="map-sync">Add tokens (' + noTok.length + ')</button>' : '') + '</div>');
       }
 
       // the summary and the one Start
       var canStart = list.length >= 2;
       var sum = plural(pcs.length, 'character') + ' vs ' + plural(foes.length - npcs, 'monster') + (npcs ? ' and ' + plural(npcs, 'NPC') : '') + ' · ' + PLAY_NAME[pm] + ' · ' +
-        (!list.length ? 'nobody added yet' : missPc.length ? plural(missPc.length, 'initiative') + ' missing' : 'initiative ready');
-      var why = !canStart ? 'Add at least two creatures to start.' : missPc.length ? esc(nameList(missPc)) + (missPc.length === 1 ? ' has' : ' have') + ' no initiative yet: Start offers to roll it.' : missFoe.length ? 'The monsters roll their initiative as the fight starts.' : '';
+        (!list.length ? 'nobody added yet' : missing.length ? 'initiative rolls at start' : 'initiative set');
+      var why = !canStart ? 'Add at least two creatures.' : '';
       return '<section class="cf-setup" aria-label="Set up the encounter">' +
         '<header class="cf-setup-head"><span class="cf-eyebrow">Set up</span><h3 class="cf-setup-title">' + esc(enc.name) + '</h3>' +
-        '<p class="cf-hint">Pick who fights, roll initiative, start.</p></header>' +
-        '<ol class="cf-checklist">' + s1 + s2 + s3 + s4 + '</ol>' + how +
+        '</header>' +
+        '<ol class="cf-checklist">' + s1 + s2 + s4 + '</ol>' + s3 + how +
         (ro ? '' : '<footer class="cf-setup-go"><p class="cf-setup-sum" id="cf-setup-sum">' + sum + '</p>' +
           '<div class="cf-setup-start"><button type="button" class="btn btn-primary cf-start" data-cb="start"' + (canStart ? '' : ' disabled') + ' aria-describedby="cf-setup-why">Start combat</button>' +
           '<span class="cf-hint" id="cf-setup-why">' + why + '</span></div>' +
@@ -1479,8 +1490,8 @@
             advBtn = '<button type="button" class="btn btn-secondary" data-cb="load-adv"' + (advLoading ? ' disabled' : '') + '>' + (advLoading ? 'Loading adventure…' : 'Load from adventure') + '</button>';
           }
         }
-        return '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('dice') + '<h3>No encounter yet</h3><p>' + (archived ? 'This campaign is archived.' : 'Add the party and the monsters, then press Start.') + '</p>' +
-          (archived ? '' : '<div class="cw-actions cw-empty-actions"><button type="button" class="btn btn-primary" data-cb="new">Set up an encounter</button>' + advBtn + '</div>') + '</div>';
+        return '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('dice') + '<h3>No fight yet</h3>' + (archived ? '<p>This campaign is archived.</p>' : '') +
+          (archived ? '' : '<div class="cw-actions cw-empty-actions"><button type="button" class="btn btn-primary" data-cb="new">New fight</button>' + advBtn + '</div>') + '</div>';
       }
       if (enc.status === 'setup') return setupView() + '<div id="cb-requests">' + requestsPanel() + '</div>';
       var order = M().turnOrder(enc);
@@ -1871,11 +1882,13 @@
       loadError = null;
       enc = res.encounter;
       version = res.version;
+      encLoaded = true;
       saveState = { status: 'idle' };
       if (flow && enc && !enc.combatants.some(function (c) { return c.id === flow.attackerId; })) flow = null;
       draw();
       if (isDm && enc && enc.status === 'ended') loadLoot();
       if (isDm) observeMover();
+      autoSetup();
     }
     async function loadRequests() {
       if (!D().listCombatRequests) return;
@@ -2100,8 +2113,8 @@
     /** A monster or NPC that joins a running fight rolls its initiative now (characters type the result they roll). */
     function joinFight(c) {
       if (!enc || enc.status !== 'active' || !c) return;
-      if (c.kind !== 'pc') { var r = roll(c); M().log(enc, c.name + ' joins the fight (initiative ' + r.roll + ' ' + signed(c.initMod) + ' = ' + r.total + ').'); }
-      else M().log(enc, c.name + ' joins the fight (type their initiative to put them in the order).');
+      var r = roll(c);
+      M().log(enc, c.name + ' joins the fight (initiative ' + r.roll + ' ' + signed(c.initMod) + ' = ' + r.total + (c.kind === 'pc' ? '; change it in More' : '') + ').');
     }
     /** Adds n of a monster, numbered after the highest number already used for it ("Goblin Warrior 3"). */
     function addMonsters(entry, n) {
@@ -2446,19 +2459,19 @@
       }
       else if (a === 'rollall') mutate(function () { enc.combatants.forEach(function (c) { if (c.kind !== 'pc' && c.initiative == null && !c.removed) roll(c); }); return { ok: true }; });
       else if (a === 'start') {
-        // Monsters and NPCs without initiative roll it now; characters too when the DM agrees (players usually roll their own).
-        var missPc = M().missingInitiative(enc).filter(function (c) { return c.kind === 'pc'; });
-        var rollPcs = false;
-        if (missPc.length) {
-          rollPcs = await UI().confirm({ title: 'Roll initiative for ' + (missPc.length === 1 ? missPc[0].name : 'the characters') + '?', message: missPc.map(function (c) { return c.name; }).join(', ') + (missPc.length === 1 ? ' has' : ' have') + ' no initiative yet. Roll it now, or cancel and type what the players rolled.', confirmLabel: 'Roll and start' });
-          if (!rollPcs) return;
-        }
+        // Everyone without initiative rolls it now (2026-12-24: no question first). A typed roll is kept; any number can be
+        // changed afterwards in the creature's More.
+        var autoRolled = M().missingInitiative(enc).map(function (c) { return c.id; });
         mutate(function () {
-          M().missingInitiative(enc).forEach(function (c) { if (c.kind !== 'pc' || rollPcs) roll(c); });
+          M().missingInitiative(enc).forEach(function (c) { roll(c); });
           var st = M().start(enc);
           if (st.ok) { if (!enc.playMode) { enc.playMode = defaultPlayMode(); M().log(enc, 'The party plays ' + (enc.playMode === 'online' ? 'online' : 'at the table') + '.'); } M().skipUnable(enc); }
           return st;
         }, 'the start of combat');
+        if (enc && enc.status === 'active' && autoRolled.length) {
+          var rolledPcs = enc.combatants.filter(function (c) { return c.kind === 'pc' && autoRolled.indexOf(c.id) >= 0; });
+          if (rolledPcs.length) UI().notice('Initiative rolled: ' + rolledPcs.map(function (c) { return c.name + ' ' + c.initiative; }).join(', ') + '. To change one, open More on that creature.');
+        }
       }
       else if (a === 'next' || a === 'skip') endOrSkipTurn();
       else if (a === 'prev') { flow = null; actorId = null; mutate(function () { return M().previousTurn(enc); }, 'the move back a turn', { noSkip: true }); }

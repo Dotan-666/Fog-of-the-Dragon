@@ -39,10 +39,13 @@
   function parseHash() {
     var raw = (global.location.hash || '#start').replace(/^#/, '').split('?')[0];
     var parts = raw.split('/').filter(Boolean).map(function (p) { try { return decodeURIComponent(p); } catch (e) { return p; } });
-    // #start (and an empty address): where signing in lands. Campaigns decides: one active campaign opens it, none
-    // opens the first-campaign form, several show the list (campaigns.js).
+    // #start (and an empty address): where signing in lands: Home (2026-12-24), with Resume Campaign and the shortcuts.
     if (parts.length === 0 || parts[0] === 'start') {
-      return { name: 'campaigns', params: { start: true } };
+      return { name: 'home', params: {} };
+    }
+    // #bestiary-spells/homebrew: Monsters & Spells showing only your homebrew (read-only while Homebrew creation is off)
+    if (parts[0] === 'bestiary-spells' && parts[1] === 'homebrew') {
+      return { name: 'bestiary-spells', params: { src: 'homebrew' } };
     }
     if (parts[0] === 'bestiary-spells' && (parts[1] === 'monster' || parts[1] === 'spell') && parts[2]) {
       return { name: 'bestiary-spells', params: { kind: parts[1], key: parts.slice(2).join('/') } };
@@ -99,8 +102,8 @@
   // ---- contextual Back (FogNav) ----
   var BACK_FALLBACK = [
     [/^characters\/(?!new)[^/]+/, '#characters', 'Characters'],
-    [/^adventures\/[^/]+/, '#campaigns', 'Campaigns'],      // Adventures and Homebrew creation are switched off
-    [/^grimoire\/[^/]+/, '#bestiary-spells', 'Monsters & Spells'],
+    [/^adventures\/[^/]+/, '#adventures', 'Adventures'],
+    [/^grimoire\/[^/]+/, global.FOD_HOMEBREW_EDITOR ? '#grimoire' : '#bestiary-spells/homebrew', global.FOD_HOMEBREW_EDITOR ? 'Homebrew' : 'Monsters & Spells'],
     [/^campaigns\/[^/]+/, '#campaigns', 'Campaigns'],
     [/^bestiary-spells\/(monster|spell)\//, '#bestiary-spells', 'Monsters & Spells'],
     [/^billing\/revenue/, '#billing', 'Billing'],
@@ -271,7 +274,7 @@
 
   /** Unknown route or missing page: go to the site 404 page. Back returns to the last working page. */
   function showNotFound() {
-    global.history.replaceState(null, '', currentHash || '#campaigns');
+    global.history.replaceState(null, '', currentHash || '#home');
     global.location.href = global.FogDashboardNotFoundPage || '404.html';
   }
 
@@ -343,7 +346,7 @@
       return;
     }
     if (config && config.disabled) {
-      // A switched-off page (Adventures and Homebrew creation, 2026-12-22): go on to where its things are, and say why.
+      // A switched-off page (Homebrew creation, see FOD_HOMEBREW_EDITOR in routes-config.js): go on to where its things are, and say why.
       if (global.FodUI && config.disabled.note) global.FodUI.toast(config.disabled.note, { kind: 'info' });
       navigateTo(config.disabled.to || '#campaigns', true);
       return;
@@ -453,7 +456,7 @@
       loadRoute(parseHash(), false);
     });
     if (!global.location.hash) {
-      global.history.replaceState(null, '', '#campaigns');
+      global.history.replaceState(null, '', '#home');
     }
     loadRoute(parseHash(), true);
   }

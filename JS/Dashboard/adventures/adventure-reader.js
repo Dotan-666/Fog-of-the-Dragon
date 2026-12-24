@@ -378,14 +378,13 @@
       if (!alive) return;
       if (!res.ok) {
         $('#rd-title').textContent = res.notFound ? 'Adventure not found' : 'Adventure';
-        banner(esc(res.message) + ' <a href="#campaigns" data-fog-nav="#campaigns">Back to Campaigns</a>');
+        banner(esc(res.message) + ' <a href="#adventures" data-fog-nav="#adventures">Back to Adventures</a>');
         return;
       }
       doc = res.adventure;
       $('#rd-title').textContent = doc.title;
-      // The adventure editor is switched off (2026-12-22): Back goes to the campaigns.
-      $('#rd-back').textContent = '← Campaigns';
-      $('#rd-back').setAttribute('href', '#campaigns');
+      $('#rd-back').textContent = '← Back to the editor';
+      $('#rd-back').setAttribute('href', '#adventures/' + encodeURIComponent(doc.id));
       if (playersOnly) {
         $('#rd-back').hidden = true;
         var sw = root.querySelector('.rd-mode');

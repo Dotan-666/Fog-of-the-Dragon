@@ -57,6 +57,8 @@
       var savedF = JSON.parse(session(FILTER_KEY) || '{}');
       ['monsters', 'spells'].forEach(function (w) { if (savedF[w]) Object.keys(filters[w]).forEach(function (k) { if (typeof savedF[w][k] === 'string') filters[w][k] = savedF[w][k]; }); });
     } catch (e) { /* ignore */ }
+    // #bestiary-spells/homebrew (Home → Homebrew, and the switched-off Homebrew pages): only your own entries, both tabs.
+    if (params.src === 'homebrew') { filters.monsters.src = 'homebrew'; filters.spells.src = 'homebrew'; }
     var deepLink = params.kind && params.key ? { tab: params.kind === 'spell' ? 'spells' : 'monsters', key: params.key } : null;
     if (deepLink) { tab = deepLink.tab; selected[tab] = deepLink.key; }
     function saveFilters() { session(FILTER_KEY, JSON.stringify(filters)); }

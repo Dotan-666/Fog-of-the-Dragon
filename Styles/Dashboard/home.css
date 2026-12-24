@@ -1,0 +1,68 @@
+/* ==========================================================================
+   FOG OF THE DRAGON — HOME (Pages/Dashboard/home.html, JS/Dashboard/home.js)
+   One resume card, up to three shortcuts, four places. Uses the shell's colours (Styles/main.css, theme.css).
+   ========================================================================== */
+.fh-home { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0.5rem 0 3rem; box-sizing: border-box; }
+
+.fh-head { margin-bottom: 1.25rem; }
+.fh-eyebrow { margin: 0 0 0.2rem; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted, var(--fx-text-17)); }
+.fh-title { margin: 0; font-family: var(--font-heading, 'Cinzel', Georgia, serif); font-size: 2.1rem; font-weight: 700; line-height: 1.15; color: var(--text-parchment, var(--fx-text-13)); overflow-wrap: anywhere; }
+
+/* Resume Campaign: the one prominent block */
+.fh-resume {
+  position: relative;
+  margin: 0 0 1rem;
+  padding: 1.4rem 1.5rem 1.3rem;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+  border-left: 4px solid var(--primary-crimson, #b41e2d);
+  border-radius: 8px;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(180, 30, 45, 0.16) 0%, transparent 55%),
+    var(--bg-dark-surface, rgba(255, 255, 255, 0.02));
+}
+.fh-loading { margin: 0; color: var(--text-muted, var(--fx-text-17)); }
+.fh-kicker { margin: 0 0 0.25rem; font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--primary-crimson-light, #f04a5b); font-weight: 700; }
+.fh-campaign { margin: 0 0 0.35rem; font-family: var(--font-heading, 'Cinzel', Georgia, serif); font-size: 1.6rem; line-height: 1.2; color: var(--text-parchment, var(--fx-text-13)); overflow-wrap: anywhere; }
+.fh-when { margin: 0 0 1rem; color: var(--text-muted, var(--fx-text-17)); line-height: 1.5; }
+.fh-when a { color: var(--primary-crimson-light, #f04a5b); }
+.fh-dot { display: inline-block; width: 8px; height: 8px; margin-right: 0.45rem; border-radius: 50%; background: var(--text-muted, #888); vertical-align: 0.05em; }
+.fh-dot.is-live { background: #3fbf6a; box-shadow: 0 0 0 3px rgba(63, 191, 106, 0.2); }
+.fh-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; }
+.fh-role { font-size: 0.85rem; color: var(--text-muted, var(--fx-text-17)); }
+
+/* Shortcuts: three compact buttons, one row */
+.fh-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0 0 1.75rem; }
+.fh-quick[hidden] { display: none; }
+.fh-q {
+  display: flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12)); border-radius: 6px;
+  background: var(--bg-dark-surface, rgba(255, 255, 255, 0.02)); color: var(--text-primary, inherit);
+  text-decoration: none; font-weight: 600;
+}
+.fh-q svg { width: 20px; height: 20px; flex: none; color: var(--primary-crimson-light, #f04a5b); }
+.fh-q:hover, .fh-q:focus-visible { border-color: var(--primary-crimson, #b41e2d); }
+
+/* The four places */
+.fh-hub { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+.fh-tile {
+  display: flex; flex-direction: column; gap: 0.3rem; padding: 1rem 1rem 1.05rem;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12)); border-radius: 6px;
+  background: transparent; color: var(--text-primary, inherit); text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.fh-tile:hover, .fh-tile:focus-visible { border-color: var(--primary-crimson, #b41e2d); background: rgba(180, 30, 45, 0.06); }
+.fh-tile-icon { width: 26px; height: 26px; margin-bottom: 0.25rem; color: var(--primary-crimson-light, #f04a5b); }
+.fh-tile-title { font-family: var(--font-heading, 'Cinzel', Georgia, serif); font-size: 1.05rem; font-weight: 700; color: var(--text-parchment, var(--fx-text-13)); }
+.fh-tile-sub { font-size: 0.85rem; color: var(--text-muted, var(--fx-text-17)); }
+
+@media (max-width: 900px) {
+  .fh-hub { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .fh-title { font-size: 1.7rem; }
+  .fh-resume { padding: 1.1rem 1rem 1rem; }
+  .fh-campaign { font-size: 1.35rem; }
+  .fh-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .fh-quick { grid-template-columns: 1fr; gap: 0.5rem; }
+  .fh-tile { padding: 0.85rem; }
+}

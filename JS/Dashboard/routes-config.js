@@ -52,7 +52,22 @@
   // Script sets the Campaign workspace (Pages/campaign.html) reuses, so the lists exist once.
   global.FogScriptSets = { CHARACTER: CHARACTER_SCRIPTS, MUSIC: MUSIC_SCRIPTS };
 
+  // Homebrew creation (#grimoire, #grimoire/<id>) is switched off for launch (owner, 2026-12-24). Set this to true to bring
+  // the Homebrew library and editor back exactly as they were: nothing else needs to change. While it is false, both
+  // routes open your homebrew read-only in Monsters & Spells (#bestiary-spells/homebrew).
+  var FOD_HOMEBREW_EDITOR = false;
+  var HOMEBREW_OFF = FOD_HOMEBREW_EDITOR ? null : { to: '#bestiary-spells/homebrew', note: 'Creating homebrew is switched off for now. Your homebrew is shown here.' };
+  global.FOD_HOMEBREW_EDITOR = FOD_HOMEBREW_EDITOR;
+
   global.FogDashboardRoutes = {
+    // Home (2026-12-24): where signing in lands (#start). Resume Campaign, three shortcuts, the four places.
+    home: {
+      fragment: 'home.html',
+      styles: ['home.css'],
+      scripts: ['Dashboard/campaign-store.js', 'Dashboard/home.js'],
+      initName: 'home',
+      alwaysReload: true,
+    },
     campaigns: {
       fragment: 'campaigns.html',
       styles: ['campaigns.css'],
@@ -175,12 +190,9 @@
       initName: 'compendium',
       alwaysReload: true,
     },
-    // Creating custom Adventures and Homebrew is switched off (owner, 2026-12-22, phase 2): these four routes send the
-    // visitor on (`disabled`: where to, and why) instead of opening the editors. The pages and their scripts stay in the
-    // repository; removing `disabled` brings a route back. Reading an adventure (#adventures/<id>/read, used by the
-    // campaign's Content page) still works.
+    // Adventures are back on (owner, 2026-12-24); Homebrew creation stays off behind FOD_HOMEBREW_EDITOR (above). A route
+    // with `disabled: { to, note }` sends the visitor on instead of opening its page (router.js).
     adventures: {
-      disabled: { to: '#campaigns', note: 'Writing your own adventures is switched off for now. Your campaigns are here.' },
       fragment: 'adventures.html',
       styles: ['adventures.css', 'foggy.css'],
       scripts: ['Dashboard/adventures/adventure-model.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js'].concat(FOGGIE_SCRIPTS, ['Dashboard/foggy/foggie-adventures.js', 'Dashboard/adventures/adventures-library.js']),
@@ -188,7 +200,6 @@
       alwaysReload: true,
     },
     'adventure-edit': {
-      disabled: { to: '#campaigns', note: 'Writing your own adventures is switched off for now. Your campaigns are here.' },
       fragment: 'adventure-editor.html',
       styles: ['adventures.css'],
       scripts: ['Dashboard/adventures/adventure-model.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js', 'Dashboard/compendium/compendium-store.js', 'Dashboard/music/audio-catalog.js', 'Dashboard/adventures/adventure-encounters.js', 'Dashboard/adventures/adventure-pdf.js', 'Dashboard/adventures/adventure-editor.js'],
@@ -197,7 +208,7 @@
       alwaysReload: true,
     },
     grimoire: {
-      disabled: { to: '#bestiary-spells', note: 'Creating homebrew is switched off for now. Every SRD monster and spell is in Monsters & Spells.' },
+      disabled: HOMEBREW_OFF,
       fragment: 'homebrew.html',
       styles: ['compendium.css', 'homebrew.css', 'foggy.css'],
       scripts: HOMEBREW_SCRIPTS.concat(FOGGIE_SCRIPTS, ['Dashboard/foggy/foggie-homebrew.js', 'Dashboard/homebrew/homebrew-library.js']),
@@ -205,7 +216,7 @@
       alwaysReload: true,
     },
     'homebrew-edit': {
-      disabled: { to: '#bestiary-spells', note: 'Creating homebrew is switched off for now. Every SRD monster and spell is in Monsters & Spells.' },
+      disabled: HOMEBREW_OFF,
       fragment: 'homebrew-editor.html',
       styles: ['compendium.css', 'homebrew.css'],
       scripts: HOMEBREW_SCRIPTS.concat(['Dashboard/homebrew/homebrew-editor.js']),

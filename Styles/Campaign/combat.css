@@ -501,3 +501,12 @@
   .cf-rewards > div { grid-template-columns: 1fr; gap: 0.1rem; }
   .cf-tracker { flex-direction: column; align-items: stretch; }
 }
+
+/* Setup without the numbered checklist (combat.js setupStep, 2026-12-24): plain blocks with a quiet count, initiative folded */
+.cf-cstep.is-plain { grid-template-columns: minmax(0, 1fr); padding-bottom: 1rem; }
+.cf-cstep.is-plain::before { content: none !important; }
+.cf-cstep.is-plain + .cf-cstep.is-plain { padding-top: 1rem; border-top: 1px solid var(--cw-border); }
+.cf-cstep.is-plain .cf-cstep-head { min-height: 0; }
+.cf-cstep.is-plain .cf-cstate-t { color: var(--cw-muted); font-size: 0.85rem; }
+.cf-ini-opts { margin-top: 0.75rem; }
+@media (max-width: 600px) { .cf-cstep.is-plain { grid-template-columns: minmax(0, 1fr); } }

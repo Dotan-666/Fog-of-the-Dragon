@@ -22,8 +22,15 @@
         <span>Read</span>
       </a>
       <button type="button" class="btn btn-secondary btn-sm" id="adv-pdf" aria-haspopup="dialog" title="Download a PDF of this adventure (DM copy or player copy)" hidden>Export PDF</button>
+      <div class="adv-undo" role="group" aria-label="Undo and redo">
+        <button type="button" class="btn btn-secondary btn-sm adv-undo-btn" id="adv-undo" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm adv-undo-btn" id="adv-redo" title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg>
+        </button>
+      </div>
       <div class="adv-save" id="adv-save" role="status" aria-live="polite"></div>
-      <button type="button" class="btn btn-secondary btn-sm" id="adv-save-now" disabled>Save now</button>
     </div>
   </header>
 

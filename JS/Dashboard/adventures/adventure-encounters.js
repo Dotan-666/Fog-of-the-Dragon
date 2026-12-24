@@ -124,7 +124,7 @@
       var L = list();
       host.innerHTML = '<header class="adv-panel-head"><div><p class="adv-crumb">Adventure</p><h2>Encounters</h2></div>' +
         '<div class="adv-panel-tools"><button type="button" class="btn btn-primary btn-sm" data-enc-act="add">+ Add encounter</button></div></header>' +
-        '<p class="adv-help">Fights and dangerous challenges in play order. Each one lists its monsters (from Monsters &amp; Spells), NPCs, map, music, rewards and private notes. In a campaign, <strong>Start encounter</strong> prepares Combat with all of it.</p>' +
+        '<p class="adv-help">Fights in play order. In a campaign, <strong>Start encounter</strong> sets up Combat with all of it.</p>' +
         (L.length ? '<ol class="enc-list">' + L.map(function (e, i) {
           var open = openId === e.id;
           return '<li class="enc-item' + (open ? ' is-open' : '') + '"><div class="enc-head"><span class="enc-num">' + (i + 1) + '</span><button type="button" class="enc-title" data-enc-act="toggle" data-id="' + esc(e.id) + '" aria-expanded="' + open + '"><strong>' + esc(e.name) + '</strong>' + (e.difficulty ? ' <span class="adv-muted">· ' + esc(e.difficulty) + '</span>' : '') + '</button>' +

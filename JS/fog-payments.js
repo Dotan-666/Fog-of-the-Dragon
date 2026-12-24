@@ -20,6 +20,10 @@
     return !!(c.payments && c.paddleClientToken) && !!(global.FogSupabase && global.FogSupabase.client);
   }
 
+  /** Gold Coin packs are on sale: payments are on AND the owner switched the packs on (FOG_COIN_PACKS=true, after the
+   *  four Paddle prices and the webhook secret are set on the server). The Campaign Book needs only enabled(). */
+  function coinPacksEnabled() { return enabled() && cfg().coinPacks === true; }
+
   async function invoke(name, body, fallback) {
     var res = await global.FogSupabase.client.functions.invoke(name, { body: body || {} });
     if (!res.error) return { ok: true, data: res.data || {} };
@@ -109,5 +113,5 @@
     return { ok: true };
   }
 
-  global.FogPayments = { enabled: enabled, checkout: checkout, buy: buy, manage: manage };
+  global.FogPayments = { enabled: enabled, coinPacksEnabled: coinPacksEnabled, checkout: checkout, buy: buy, manage: manage };
 })(window);

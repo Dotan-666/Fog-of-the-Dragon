@@ -69,7 +69,7 @@
   var FEATURES = [
     [/character|guide|tips/i, '#characters', 'Characters'],
     [/bestiary|monster|spell/i, '#bestiary-spells', 'Monsters & Spells'],
-    [/adventure|reader/i, '#campaigns', 'Campaigns'],          // Adventure and Homebrew creation are switched off
+    [/adventure|reader/i, '#adventures', 'Adventures'],
     [/homebrew/i, '#bestiary-spells', 'Monsters & Spells'],
     [/foggy/i, '#foggy', 'Foggy'],
     [/music|sound/i, '#music', 'Music'],

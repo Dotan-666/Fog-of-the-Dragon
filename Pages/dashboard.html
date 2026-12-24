@@ -52,7 +52,7 @@
         </svg>
       </button>
 
-      <a href="#campaigns" class="brand-container" aria-label="Fog of the Dragon Home">
+      <a href="#home" class="brand-container" aria-label="Fog of the Dragon Home">
         <svg class="brand-symbol" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M16 3L4 9L16 15L28 9L16 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M4 17L16 23L28 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -146,10 +146,21 @@
   <div class="sidebar-scroll-container">
     <nav class="sidebar-nav">
       <!-- Free core (owner, 2026-12-22): one short list. Profile, Settings, Gold Coins and Billing are in the account
-           menu (top right). Adventures, Homebrew and Music left the sidebar; their routes are unchanged and still open by
-           address and from the links that lead to them (Campaign Settings → Adventure, a homebrew entry → Homebrew). -->
+           menu (top right). Home (2026-12-24) links Adventures and Homebrew; Music opens from the campaign. -->
       <div class="nav-group">
-        <a href="#" class="fod-nav-item fod-dragon-nav nav-item-active" data-page="campaigns">
+        <a href="#" class="fod-nav-item fod-dragon-nav nav-item-active" data-page="home">
+          <div class="fod-dragon-layer">
+            <img src="../Assets/Pictures/fog-dragon-frames/start.png" class="fod-dragon-frame fod-dragon-idle" alt="" />
+            <video class="fod-dragon-video" muted playsinline preload="auto">
+              <source src="../Assets/Videos/dragonV.mp4" type="video/mp4">
+            </video>
+            <img src="../Assets/Pictures/fog-dragon-frames/end.png" class="fod-dragon-frame fod-dragon-final" alt="" />
+            <div class="fod-dragon-mask"></div>
+          </div>
+          <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg>
+          <span class="fod-nav-label">Home</span>
+        </a>
+        <a href="#" class="fod-nav-item fod-dragon-nav" data-page="campaigns">
           <div class="fod-dragon-layer">
             <img src="../Assets/Pictures/fog-dragon-frames/start.png" class="fod-dragon-frame fod-dragon-idle" alt="" />
             <video class="fod-dragon-video" muted playsinline preload="auto">
@@ -225,6 +236,7 @@
   <script src="../JS/fod-ui.js"></script><!-- shared dialogs and toasts (Design System) -->
   <script src="../JS/support.js"></script><!-- the Patreon / Support link -->
   <script src="../JS/fod-perks.js"></script><!-- Supporter perks: Dragon Attack look, Mimic Hunt -->
+  <script src="../JS/fod-coin-pill.js"></script><!-- Gold Coins balance and "+" in the header -->
   <script src="../JS/fod-plates.js"></script><!-- painted plates for things without a picture (Design System §8) -->
   <script src="../JS/fod-perch.js" defer></script><!-- creatures perched around the page (decoration) -->
   <script src="../JS/fod-shell.js"></script>
