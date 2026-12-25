@@ -1,7 +1,10 @@
 /**
- * Supporter perks (owner, 2026-12-22): two optional extras for Patreon Supporters (public.supporters; JS/support.js
- * holds the Patreon link). Both are off until the Supporter switches them on in Settings → Supporter perks, and both are
- * kept in this browser only (localStorage 'fod_perks'). Loaded by both shells (Pages/dashboard.html, Pages/campaign.html).
+ * Supporter cosmetics (owner, 2026-12-22; cosmetics only since 2026-12-24): two optional extras for anyone with the
+ * cosmetics: a Supporter purchase on the Gold Coins page, ANY paid plan (included automatically), or an account the owner
+ * marked by hand in public.supporters (FogAccount.hasCosmetics(); the server's private.has_cosmetics, migration
+ * 20261225120000_tiers_supporter_cosmetics.sql). They add no Gold Coins and no other feature. Both are off until
+ * switched on in Settings → Supporter cosmetics, and both are kept in this browser only (localStorage 'fod_perks').
+ * Loaded by both shells (Pages/dashboard.html, Pages/campaign.html).
  * Styles: Styles/supporter.css. Light and Dark Mode (theme.css) are never changed: the look is added on top.
  *
  *  1. Dragon Attack: scorched ember accents (html[data-fod-dragon]) and a short shower of embers when a fight is won
@@ -10,10 +13,10 @@
  *     pointer is over it, and bites (with a growl, made with WebAudio, no sound file) when clicked; the button still does
  *     its job. One Mimic at a time; it is never a button that deletes, ends, saves, pays or signs out, never in a dialog,
  *     and never on Combat. A sitting (this browser tab) that lasts 30 minutes, or that the Dungeon Master closes with
- *     "End session" ('fod:session-ended'), without waking the Mimic earns +100 Gold Coins. The server allows that once
- *     per calendar month per Supporter (claim_mimic_reward, migration 20261223130000_foggie_credit_packs.sql).
+ *     "End session" ('fod:session-ended'), without waking the Mimic is a win, told in a toast. It is a game only: the
+ *     +100 Gold Coins a month it used to give is retired (claim_mimic_reward answers 'retired' since 20261225120000).
  *
- *   FogPerks.get() -> { dragon, mimic }      FogPerks.set(name, on)      FogPerks.isSupporter()
+ *   FogPerks.get() -> { dragon, mimic }      FogPerks.set(name, on)      FogPerks.isSupporter() (= has the cosmetics)
  *   FogPerks.bindSettings(root)  wires the Settings section (Pages/Dashboard/settings.html #perks-*)
  */
 (function (global) {
@@ -30,7 +33,13 @@
     try { return Object.assign({ dragon: false, mimic: false }, JSON.parse(global.localStorage.getItem(KEY) || '{}')); } catch (e) { return { dragon: false, mimic: false }; }
   }
   function write(p) { try { global.localStorage.setItem(KEY, JSON.stringify({ dragon: !!p.dragon, mimic: !!p.mimic })); } catch (e) { /* storage blocked */ } }
-  function isSupporter() { var A = global.FogAccount; return !!(A && A.getExtras && A.getExtras().supporter); }
+  // Has the cosmetics (name kept for the callers): a Supporter purchase, any paid plan, or a hand-marked Supporter.
+  function isSupporter() {
+    var A = global.FogAccount;
+    if (!A) return false;
+    if (A.hasCosmetics) return !!A.hasCosmetics();
+    return !!(A.getExtras && A.getExtras().supporter);
+  }
   function reducedMotion() { return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   function rand(a, b) { return a + Math.random() * (b - a); }
   function toast(text, opts) { if (global.FodUI && global.FodUI.toast) global.FodUI.toast(text, opts || { kind: 'info' }); }
@@ -138,27 +147,17 @@
     growl();
     m.classList.add('is-biting');
     setTimeout(function () { if (current === m) release(); }, 1000);
-    toast('A Mimic! It bit you. No Mimic Hunt reward this sitting; it hides again next time.', { kind: 'info', tone: 'ember' });
+    toast('A Mimic! It bit you. It hides again next time you open Fog of the Dragon.', { kind: 'info', tone: 'ember' });
     // the button's own action still happens (the click is not stopped)
   }
 
-  async function claim(why) {
+  // A sitting won against the Mimic: a toast, once per sitting. No Gold Coins (cosmetics only since 2026-12-24).
+  function claim(why) {
     var h = hunt();
     if (!running || !h || h.bitten || h.claimed || !isSupporter()) return;
-    var client = global.FogSupabase && global.FogSupabase.client;
-    if (!client) return;
-    h.claimed = true; // one try per sitting
+    h.claimed = true; // one win per sitting
     saveHunt(h);
-    var r;
-    try { r = await client.rpc('claim_mimic_reward'); } catch (e) { r = { error: e }; }
-    if (r.error) return; // the server isn't updated yet: nothing to say
-    var d = r.data || {};
-    if (d.ok) {
-      toast((why === 'session' ? 'Session over and the Mimic never woke' : 'Half an hour and the Mimic never caught you') + ': +100 Gold Coins!', { kind: 'success', tone: 'ember' });
-      if (global.FogAccount && global.FogAccount.refreshPlan) global.FogAccount.refreshPlan();
-    } else if (d.reason === 'already_claimed') {
-      toast('You outwitted the Mimic again. This month\'s +100 Gold Coins are already yours; the next reward opens on ' + new Date(d.nextOn + 'T00:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'long', timeZone: 'UTC' }) + '.', { kind: 'info' });
-    }
+    toast((why === 'session' ? 'Session over and the Mimic never woke' : 'Half an hour and the Mimic never caught you') + '. You outwitted it this time.', { kind: 'success', tone: 'ember' });
   }
 
   function check() {
@@ -204,27 +203,26 @@
     apply();
   }
 
-  /** Settings → Supporter perks: the two switches, the Patreon link, and what the Mimic Hunt has done this month. */
+  /** Settings → Supporter cosmetics: the two switches, and how this sitting's Mimic Hunt is going. */
   function bindSettings(root) {
     var dragon = root.querySelector('#perks-dragon'), mimic = root.querySelector('#perks-mimic');
     var note = root.querySelector('#perks-note'), join = root.querySelector('#perks-join');
     if (!dragon || !mimic) return function () {};
     function draw() {
       var p = read(), sup = isSupporter();
-      // Only Supporters see the perks: no teaser of locked extras for everyone else (owner, 2026-12-24).
+      // Only accounts with the cosmetics see them: no teaser of locked extras for everyone else (owner, 2026-12-24).
       var sec = root.querySelector('#perks-section');
       if (sec) sec.hidden = !sup;
       dragon.checked = sup && p.dragon; mimic.checked = sup && p.mimic;
       dragon.disabled = mimic.disabled = !sup;
-      var cfg = global.FogSupport && global.FogSupport.config ? global.FogSupport.config() : null;
-      if (join) { join.hidden = sup; join.href = cfg ? cfg.url : 'dashboard.html#upgrade'; if (cfg) { join.target = '_blank'; join.rel = 'noopener'; } }
+      if (join) { join.hidden = sup; join.href = 'dashboard.html#upgrade'; }
       if (note) {
-        var ex = global.FogAccount && global.FogAccount.getExtras ? global.FogAccount.getExtras() : {};
         var h = hunt();
-        note.textContent = !sup ? 'Supporter perks are for Patreon Supporters. Supporters also run as many campaigns as they like.'
-          : ex.mimicClaimed ? 'Mimic Hunt: this month\'s +100 Gold Coins are claimed. The hunt goes on for fun until the 1st.'
+        note.textContent = !sup ? 'Supporter cosmetics come with any plan or a Supporter purchase on the Gold Coins page.'
           : h && h.bitten ? 'Mimic Hunt: a Mimic bit you this sitting. Try again next time you open Fog of the Dragon.'
-          : 'Mimic Hunt: last 30 minutes (or a whole session) without clicking the Mimic to earn +100 Gold Coins, once a month.';
+          : h && h.claimed ? 'Mimic Hunt: you outwitted the Mimic this sitting.'
+          : '';
+        note.hidden = !note.textContent;
       }
     }
     var onChange = function (e) { if (e.target === dragon) set('dragon', dragon.checked); else if (e.target === mimic) set('mimic', mimic.checked); draw(); };

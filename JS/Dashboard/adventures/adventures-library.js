@@ -84,40 +84,96 @@
       });
     }
 
+    // Each card: Edit (primary) and Read; the rarer actions (Foggie, Duplicate, Archive/Restore, Delete) sit in its "More"
+    // menu. The menu items keep their data-adv-act, so the one click handler below runs them as before (2026-12-24).
+    function menuItem(act, id, label, extra) {
+      return '<button type="button" class="adv-menu-item' + (extra && extra.cls ? ' ' + extra.cls : '') + '" role="menuitem" tabindex="-1" data-adv-act="' + act + '" data-id="' + esc(id) + '"' +
+        (extra && extra.dialog ? ' aria-haspopup="dialog"' : '') + '>' + (extra && extra.icon ? extra.icon : '') + '<span>' + label + '</span></button>';
+    }
     function card(a) {
       var lvl = M().levelLabel(a);
       var fp = foggieProgress[a.id];
       var initial = (a.title || '?').trim().charAt(0).toUpperCase();
+      var menuId = 'adv-menu-' + esc(a.id);
+      // One line of facts instead of a row of small chips and a separate meta strip.
+      var facts = [a.genre, a.theme, lvl, a.playtime, a.chapterCount + ' chapter' + (a.chapterCount === 1 ? '' : 's')].filter(Boolean).map(function (f) { return '<span class="adv-fact">' + esc(f) + '</span>'; });
       return '<article class="adv-card adv-status-' + esc(a.status) + '" data-id="' + esc(a.id) + '">' +
         '<a class="adv-card-cover" href="#adventures/' + esc(a.id) + '" data-adv-open="' + esc(a.id) + '" aria-label="Open ' + esc(a.title) + '">' +
         // No cover of its own: the adventure's painted plate (always the same one for this adventure), else its initial.
         (a.coverImage ? '<img src="' + esc(a.coverImage) + '" alt="">'
           : global.FodPlates && global.FodPlates.adventureCover ? '<img class="adv-cover-plate" src="' + esc(global.FodPlates.adventureCover(a.id)) + '" alt="" loading="lazy">'
           : '<span class="adv-cover-placeholder" aria-hidden="true">' + esc(initial) + '</span>') +
-        '<span class="adv-badge adv-badge-' + esc(a.status) + '">' + esc(M().STATUS_LABEL[a.status]) + '</span></a>' +
+        // Draft is the usual state, so only Ready and Archived get a badge.
+        (a.status !== 'draft' && M().STATUS_LABEL[a.status] ? '<span class="adv-badge adv-badge-' + esc(a.status) + '">' + esc(M().STATUS_LABEL[a.status]) + '</span>' : '') + '</a>' +
         '<div class="adv-card-body">' +
         '<h2 class="adv-card-title"><a href="#adventures/' + esc(a.id) + '" data-adv-open="' + esc(a.id) + '">' + esc(a.title) + '</a></h2>' +
-        (a.description ? '<p class="adv-card-desc">' + esc(a.description) + '</p>' : '<p class="adv-card-desc adv-muted">No description yet.</p>') +
-        '<div class="adv-chips">' +
-        (a.genre ? '<span class="adv-chip">' + esc(a.genre) + '</span>' : '') +
-        (a.theme ? '<span class="adv-chip">' + esc(a.theme) + '</span>' : '') +
-        (lvl ? '<span class="adv-chip">' + esc(lvl) + '</span>' : '') +
-        (a.playtime ? '<span class="adv-chip">⏱ ' + esc(a.playtime) + '</span>' : '') + '</div>' +
-        '<p class="adv-card-meta"><span>' + a.chapterCount + ' chapter' + (a.chapterCount === 1 ? '' : 's') + ' · ' + a.sectionCount + ' section' + (a.sectionCount === 1 ? '' : 's') + '</span>' +
-        '<span title="' + esc(a.updatedAt ? new Date(a.updatedAt).toLocaleString() : '') + '">Edited ' + esc(fmtDate(a.updatedAt)) + '</span></p>' +
-        (fp ? '<p class="adv-card-foggie"><span>Foggie’s plan: ' + fp.done + ' of ' + fp.total + ' chapters written</span>' +
-          '<button type="button" class="link-btn" data-adv-act="foggie-resume" data-id="' + esc(a.id) + '">Continue with Foggie</button></p>' : '') +
+        (a.description ? '<p class="adv-card-desc">' + esc(a.description) + '</p>' : '') +
+        '<p class="adv-card-facts">' + facts.join('<span class="adv-sep" aria-hidden="true"> · </span>') + '</p>' +
+        '<p class="adv-card-edited" title="' + esc(a.updatedAt ? new Date(a.updatedAt).toLocaleString() : '') + '">Edited ' + esc(fmtDate(a.updatedAt)) +
+          (fp ? '<span class="adv-sep" aria-hidden="true"> · </span>Foggie wrote ' + fp.done + ' of ' + fp.total + ' chapters' : '') + '</p>' +
         '<div class="adv-card-actions">' +
         '<button type="button" class="btn btn-primary btn-sm" data-adv-act="edit" data-id="' + esc(a.id) + '">Edit</button>' +
         '<a class="btn btn-secondary btn-sm" href="#adventures/' + esc(a.id) + '/read" data-adv-read="' + esc(a.id) + '">Read</a>' +
-        (foggieOn ? '<button type="button" class="btn btn-secondary btn-sm adv-foggie-btn" data-adv-act="foggie" data-id="' + esc(a.id) + '" aria-haspopup="dialog" aria-label="Edit ' + esc(a.title) + ' with Foggie">' + SPARK + '<span>With Foggie</span></button>' : '') +
-        '<button type="button" class="btn btn-secondary btn-sm" data-adv-act="duplicate" data-id="' + esc(a.id) + '">Duplicate</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-adv-act="' + (a.status === 'archived' ? 'restore' : 'archive') + '" data-id="' + esc(a.id) + '">' + (a.status === 'archived' ? 'Restore' : 'Archive') + '</button>' +
-        '<button type="button" class="btn btn-outline-crimson btn-sm" data-adv-act="delete" data-id="' + esc(a.id) + '">Delete</button>' +
+        '<div class="adv-more">' +
+        '<button type="button" class="adv-more-btn" data-adv-menu="' + menuId + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + menuId + '" aria-label="More actions for ' + esc(a.title) + '">' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>' +
+        '<div class="adv-menu" id="' + menuId + '" role="menu" aria-label="More actions for ' + esc(a.title) + '" hidden>' +
+        (foggieOn && fp ? menuItem('foggie-resume', a.id, 'Continue Foggie’s plan', { icon: SPARK, dialog: true }) : '') +
+        (foggieOn ? menuItem('foggie', a.id, 'Edit with Foggie', { icon: SPARK, dialog: true }) : '') +
+        menuItem('duplicate', a.id, 'Duplicate') +
+        menuItem(a.status === 'archived' ? 'restore' : 'archive', a.id, a.status === 'archived' ? 'Restore' : 'Archive') +
+        '<div class="adv-menu-divider" role="separator"></div>' +
+        menuItem('delete', a.id, 'Delete…', { cls: 'is-danger', dialog: true }) +
+        '</div></div>' +
         '</div></div></article>';
     }
 
+    // ---- The card "More" menu: one open at a time; Escape or a click outside closes it; arrow keys move inside it ----
+    var openMenu = null;
+    var menuFiredAt = 0; // a menu item just ran: the second click of a double-click must not reach the card below
+    function closeMenu(focusTrigger) {
+      if (!openMenu) return;
+      var m = openMenu;
+      openMenu = null;
+      m.menu.hidden = true;
+      m.btn.setAttribute('aria-expanded', 'false');
+      m.btn.closest('.adv-card').classList.remove('has-open-menu');
+      if (focusTrigger && document.contains(m.btn)) m.btn.focus();
+    }
+    function showMenu(btn, focusLast) {
+      closeMenu(false);
+      var menu = document.getElementById(btn.getAttribute('aria-controls'));
+      if (!menu || !root.contains(menu)) return;
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      btn.closest('.adv-card').classList.add('has-open-menu');
+      // Opens upward when there is no room below it.
+      menu.classList.toggle('is-up', btn.getBoundingClientRect().bottom + menu.offsetHeight + 12 > global.innerHeight);
+      openMenu = { btn: btn, menu: menu };
+      var items = menu.querySelectorAll('[role="menuitem"]');
+      if (items.length) items[focusLast ? items.length - 1 : 0].focus();
+    }
+    function onMenuKey(e) {
+      if (!openMenu) {
+        var trig = e.target.closest && e.target.closest('[data-adv-menu]');
+        if (trig && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); showMenu(trig, e.key === 'ArrowUp'); }
+        return;
+      }
+      var items = Array.prototype.slice.call(openMenu.menu.querySelectorAll('[role="menuitem"]'));
+      var i = items.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (e.key === 'Tab') closeMenu(false);
+    }
+    function onDocClick(e) {
+      if (openMenu && !openMenu.menu.contains(e.target) && !openMenu.btn.contains(e.target)) closeMenu(false);
+    }
+
     function render() {
+      closeMenu(false);
       var hasAny = adventures.length > 0;
       foggieProgress = foggieOn && global.FogFoggie.adventureProgress ? global.FogFoggie.adventureProgress() : {};
       $('#adv-toolbar').hidden = !hasAny;
@@ -128,7 +184,9 @@
       gsel.innerHTML = '<option value="">All genres</option>' + Object.keys(genres).sort().map(function (g) { return '<option' + (g === prefs.genre ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('');
       if (prefs.genre && !genres[prefs.genre]) prefs.genre = '';
       var list = filtered();
-      $('#adv-count').textContent = hasAny ? list.length + ' of ' + adventures.length + ' adventure' + (adventures.length === 1 ? '' : 's') : '';
+      // The count only says something when the search or filters hide some adventures.
+      $('#adv-count').textContent = hasAny && list.length !== adventures.length ? list.length + ' of ' + adventures.length + ' adventure' + (adventures.length === 1 ? '' : 's') : '';
+      $('#adv-count').hidden = !$('#adv-count').textContent;
       $('#adv-grid').innerHTML = hasAny
         ? (list.length ? list.map(card).join('') : '<div class="adv-no-results">' + (global.FodPlates ? global.FodPlates.emptyArt('lantern') : '') + 'No adventures match. <button type="button" class="link-btn" data-adv-act="clear-filters">Clear the search and filters</button></div>')
         : '';
@@ -177,6 +235,7 @@
     }
 
     async function onClick(e) {
+      if (Date.now() - menuFiredAt < 400 && !e.target.closest('.adv-modal')) { e.preventDefault(); return; }
       var open = e.target.closest('[data-adv-open]');
       if (open && root.contains(open)) {
         e.preventDefault();
@@ -189,7 +248,17 @@
         router.navigateTo('#adventures/' + rd.getAttribute('data-adv-read') + '/read');
         return;
       }
+      var trig = e.target.closest('[data-adv-menu]');
+      if (trig && root.contains(trig)) {
+        if (openMenu && openMenu.btn === trig) closeMenu(false);
+        else showMenu(trig, false);
+        return;
+      }
       var t = e.target.closest('[data-adv-act]');
+      // A menu item: close the menu and hand focus back to its "More" button first, so a dialog the action opens
+      // (Delete, Foggie) returns focus there when it closes.
+      var fromMenu = t && openMenu && openMenu.menu.contains(t) ? openMenu.btn : null;
+      if (fromMenu) { closeMenu(true); menuFiredAt = Date.now(); }
       if (!t || !root.contains(t)) {
         if (e.target.classList && e.target.classList.contains('adv-modal')) closeModals();
         return;
@@ -206,7 +275,7 @@
       } else if (act === 'edit') {
         router.navigateTo('#adventures/' + id);
       } else if ((act === 'foggie' || act === 'foggie-resume') && foggieOn) {
-        openFoggieEdit(id, t, act === 'foggie-resume');
+        openFoggieEdit(id, fromMenu || t, act === 'foggie-resume');
       } else if (act === 'duplicate') {
         var d = await run(function () { return Store().duplicate(id); });
         if (d && d.ok) { adventures.unshift(d.adventure); render(); }
@@ -222,9 +291,15 @@
         var target = pendingDelete;
         var r = await run(function () { return Store().remove(target.id); });
         if (r && r.ok) {
+          var cards = Array.prototype.slice.call(root.querySelectorAll('[data-adv-act="edit"]'));
+          var at = cards.findIndex(function (b) { return b.getAttribute('data-id') === target.id; });
           adventures = adventures.filter(function (x) { return x.id !== target.id; });
           closeModals();
           render();
+          // focus where the card was (the next card's Edit, else the last one, else the heading), not <body>
+          var left = root.querySelectorAll('[data-adv-act="edit"]');
+          var next = left[Math.min(Math.max(at, 0), left.length - 1)] || root.querySelector('.page-title');
+          if (next) { if (next.classList.contains('page-title')) next.setAttribute('tabindex', '-1'); next.focus(); }
         } else if (r) {
           $('#adv-delete-error').textContent = r.message;
           $('#adv-delete-error').hidden = false;
@@ -286,6 +361,8 @@
       if (e.key === 'Escape' && root.querySelector('.adv-modal:not(.hidden)')) closeModals();
     }
 
+    root.addEventListener('keydown', onMenuKey);
+    document.addEventListener('click', onDocClick);
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onInput);
@@ -306,6 +383,7 @@
       unbindFoggie();
       if (foggieEdit) foggieEdit.destroy();
       document.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', onDocClick);
     };
   }
 

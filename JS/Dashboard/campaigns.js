@@ -12,7 +12,6 @@
     edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>',
     archive: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>',
     trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>',
-    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>',
     party: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M17 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path><path d="M21 21v-2a4 4 0 0 0-3-3.85"></path><path d="M11 7a4 4 0 1 0-8 0 4 4 0 0 0 8 0z"></path><path d="M3 21v-2a4 4 0 0 1 5-3.87"></path></svg>',
     calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
     archiveRow: '<svg class="icon text-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>',
@@ -71,7 +70,6 @@
         <div class="campaign-card-body">
           <h3 class="campaign-card-title">${esc(c.name)}</h3>
           <div class="campaign-card-meta">
-            <div class="meta-row">${ICONS.user}<span>${isDm ? `DM: <strong class="meta-highlight">${esc(dmName())} (you)</strong>` : 'You are a <strong class="meta-highlight">player</strong>'}</span></div>
             <div class="meta-row">${ICONS.party}<span>${c.memberCount} / ${c.requiredPlayers} people joined (incl. DM) · ${c.playersWithCharacters || 0} character${c.playersWithCharacters === 1 ? "" : "s"} ready</span></div>
             <div class="meta-row">${ICONS.calendar}<span>Starting level <span class="meta-highlight">${c.startingLevel}</span></span></div>
           </div>
@@ -204,10 +202,10 @@
 
     async function startCreate() {
       if (dmActive() >= store.plan().activeCampaigns) {
-        // Become a Supporter, archive the running campaign, or not now (FogCampaignStore.limitPrompt).
+        // See plans, archive the running campaign, or not now (FogCampaignStore.limitPrompt).
         const v = store.limitPrompt ? await store.limitPrompt() : null;
         if (!alive) return;
-        if (v !== 'archived') { if (!store.limitPrompt) showMessage(store.limitMessage ? store.limitMessage('Archive one to make room, or become a Supporter.') : ''); return; }
+        if (v !== 'archived') { if (!store.limitPrompt) showMessage(store.limitMessage ? store.limitMessage('Archive one to make room, or choose a plan.') : ''); return; }
       }
       router.navigateTo('#create-campaign');
     }

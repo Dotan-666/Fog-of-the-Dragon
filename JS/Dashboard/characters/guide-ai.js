@@ -114,10 +114,14 @@
     var cached = readCache(doc.id, guide.hash);
     if (cached) return Promise.resolve(Object.assign({ cached: true }, cached));
     var facts = factsFrom(guide, derived);
-    return global.FogSupabase.functions.invoke('character-guide-ai', { body: { facts: facts } }).then(function (res) {
+    return global.FogSupabase.functions.invoke('character-guide-ai', { body: { facts: facts } }).then(async function (res) {
       if (global.FogAccount && global.FogAccount.refreshCoins) global.FogAccount.refreshCoins(); // the true balance after the charge
       if (res.error) {
         var status = res.error.context && res.error.context.status;
+        // Out of Gold Coins or over a limit: the server's own sentence says which (_shared/usage.ts refusal()).
+        var body = null;
+        try { if (res.error.context && res.error.context.json) body = await res.error.context.json(); } catch (e) { /* no body */ }
+        if (body && /^(plan|daily_limit)$/.test(body.code || '') && body.error) throw new Error(body.error);
         throw new Error(status === 429 ? 'The AI service is busy or you asked too often. Try again in a minute.'
           : status === 401 ? 'Sign in to use AI explanations.'
             : status === 503 ? 'AI explanations aren\'t set up on the server yet.'
@@ -130,6 +134,10 @@
       var entry = { hash: guide.hash, model: data.model || null, sections: v.sections, dropped: v.dropped, at: new Date().toISOString() };
       writeCache(doc.id, entry);
       return Object.assign({ cached: false }, entry);
+    }, function (err) {
+      // the connection dropped: the call may still have reached the server and charged, so re-read the balance
+      if (global.FogAccount && global.FogAccount.refreshCoins) global.FogAccount.refreshCoins();
+      throw err;
     });
   }
 

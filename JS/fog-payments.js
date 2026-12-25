@@ -23,6 +23,64 @@
   /** Gold Coin packs are on sale: payments are on AND the owner switched the packs on (FOG_COIN_PACKS=true, after the
    *  four Paddle prices and the webhook secret are set on the server). The Campaign Book needs only enabled(). */
   function coinPacksEnabled() { return enabled() && cfg().coinPacks === true; }
+  /** The three subscription tiers are on sale: payments on AND config.plans === true (after the six tier prices are in
+   *  PADDLE_PRICES). Until then the page shows the tiers with "Opening soon" and no Choose button. */
+  function plansEnabled() { return enabled() && cfg().plans === true; }
+  /** Supporter cosmetics are on sale: payments on AND config.supporter === true (after the nine Supporter prices). */
+  function supporterEnabled() { return enabled() && cfg().supporter === true; }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // What is sold, at what price (US$, before tax; Paddle shows the final price). The SERVER never reads these numbers:
+  // Paddle holds the real prices (PADDLE_PRICES maps each key to a Paddle price) and the database decides what a plan or
+  // a pack grants. This list is what the Gold Coins page shows, and what tests/billing-tiers.test.mjs checks against
+  // the costs (docs/planning/pricing-matrix-2026-12-24.md): every price must stay profitable after Paddle's fee, with
+  // the AI it can buy at most 30% of what is left.
+  //   Plans: allowances = private.plan_limits (meter units: 20 = 1 Gold Coin = US$0.01 of AI; pictures are their own
+  //   monthly pool). Yearly = 10 x monthly (two months free). planId = the database plan id; siteId = FogAccount.PLANS id.
+  // ---------------------------------------------------------------------------------------------------------------
+  var YEARLY_MONTHS = 10;
+  function cents(n) { return Math.round(n * 100) / 100; }
+  var CATALOG = {
+    fee: { pct: 0.05, fixed: 0.50 },          // Paddle: 5% + US$0.50 per transaction
+    unitUsd: 0.0005,                           // one meter unit (_shared/ai-cost.ts CREDIT_USD)
+    coinUnits: 20,                             // one Gold Coin (private.coin_units)
+    pictureUsd: 0.035,                         // one Foggie picture (70 units; the image model costs about US$0.034)
+    yearlyMonths: YEARLY_MONTHS,
+    plans: [
+      { id: 'starter', name: 'Starter', rank: 1, planId: 'dungeon-master', siteId: 'adventurer', monthly: 5.99,
+        keys: { monthly: 'plan_starter_monthly', yearly: 'plan_starter_yearly' },
+        allowance: { textUnits: 1500, pictures: 10, listenUnits: 0, storageGb: 1 }, bookPrice: 19.99 },
+      { id: 'print', name: 'Print & Prep', rank: 2, planId: 'fogger-of-the-dragons', siteId: 'dungeon-master', monthly: 19.99,
+        keys: { monthly: 'plan_print_monthly', yearly: 'plan_print_yearly' },
+        allowance: { textUnits: 2500, pictures: 20, listenUnits: 1200, storageGb: 3 }, bookPrice: 14.99 },
+      { id: 'pro', name: 'DM Pro', rank: 3, planId: 'guildmaster', siteId: 'guildmaster', monthly: 24.99, featured: true,
+        keys: { monthly: 'plan_pro_monthly', yearly: 'plan_pro_yearly' },
+        allowance: { textUnits: 6000, pictures: 40, listenUnits: 2400, storageGb: 6 }, bookPrice: 0 },
+    ],
+    packs: [
+      { key: 'credits_pouch', name: 'Pouch of Coins', coins: 120, price: 4.99 },
+      { key: 'credits_chest', name: "Adventurer's Chest", coins: 260, price: 9.99 },
+      { key: 'credits_hoard', name: "Dragon's Hoard", coins: 550, price: 19.99 },
+      { key: 'credits_vault', name: "Dwarf's Vault", coins: 5300, price: 189.99 },
+    ],
+    // Supporter cosmetics: the same cosmetics at every level; the level is the badge on the account. once = kept for good.
+    supporter: {
+      levels: [
+        { id: 'ember', name: 'Ember', title: 'Ember Supporter', monthly: 2.99, once: 14.99 },
+        { id: 'flame', name: 'Flame', title: 'Flame Supporter', monthly: 5.99, once: 29.99 },
+        { id: 'dragon', name: 'Dragonfire', title: 'Dragonfire Supporter', monthly: 11.99, once: 59.99 },
+      ],
+      cadences: ['once', 'monthly', 'yearly'],
+    },
+  };
+  /** The price of a plan or Supporter level for a cadence ('monthly' | 'yearly' | 'once'). Yearly = 10 x monthly. */
+  function priceOf(item, cadence) {
+    if (cadence === 'yearly') return cents(item.monthly * YEARLY_MONTHS);
+    if (cadence === 'once') return item.once;
+    return item.monthly;
+  }
+  /** The product key the server sells for a Supporter level and cadence. */
+  function supporterKey(level, cadence) { return 'supporter_' + level + '_' + cadence; }
 
   async function invoke(name, body, fallback) {
     var res = await global.FogSupabase.client.functions.invoke(name, { body: body || {} });
@@ -62,9 +120,10 @@
   }
 
   /**
-   * product: credits_pouch | credits_chest | credits_hoard | credits_vault (one-time Gold Coin packs) | campaign_book (with
-   * campaignId; the server picks the price). The plan_* keys still work for subscriptions bought before the free core,
-   * but nothing on the site offers them any more.
+   * product: plan_starter_* | plan_print_* | plan_pro_* (monthly / yearly; an account that already pays gets its
+   * subscription changed instead of a second one) | supporter_<level>_<cadence> | credits_pouch | credits_chest |
+   * credits_hoard | credits_vault (one-time Gold Coin packs) | campaign_book (with campaignId; the server picks the price).
+   * The older plan_adventurer_* / plan_dm_* / plan_guild_* keys still work for people who subscribed on them.
    * Resolves { ok:true, transactionId }, { ok:true, changed:true } (the existing subscription was changed), or { ok:false, message }.
    */
   async function checkout(product, campaignId) {
@@ -113,5 +172,8 @@
     return { ok: true };
   }
 
-  global.FogPayments = { enabled: enabled, coinPacksEnabled: coinPacksEnabled, checkout: checkout, buy: buy, manage: manage };
+  global.FogPayments = {
+    enabled: enabled, coinPacksEnabled: coinPacksEnabled, plansEnabled: plansEnabled, supporterEnabled: supporterEnabled,
+    checkout: checkout, buy: buy, manage: manage, CATALOG: CATALOG, priceOf: priceOf, supporterKey: supporterKey,
+  };
 })(window);

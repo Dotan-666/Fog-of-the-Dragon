@@ -27,7 +27,7 @@
     var alive = true;
     var busy = false;
     host.innerHTML = '<div class="cw-page cw-characters"><header class="cw-page-head"><div><h2 class="cw-page-title">Party</h2>' +
-      '<p class="cw-page-sub">The party\'s characters. They come from the Character System; this page shows the version shared with the campaign.</p></div></header>' +
+      '</div></header>' +
       '<div class="create-campaign-wrapper campaign-view-page cw-legacy"><p class="create-campaign-message" id="ch-message" role="status" hidden></p><div id="ch-body"></div></div></div>';
     var body = host.querySelector('#ch-body');
     var message = host.querySelector('#ch-message');
@@ -46,10 +46,10 @@
       var info = '';
       if (s) {
         var ok = !s.errors.length;
-        info = '<p class="cw-char-line">' + esc(s.line) + '</p><p class="cw-char-line cw-muted">' + esc(s.stats) + '</p><div class="cw-pills">' +
-          '<span class="cv-pill ' + (ok ? 'is-ok' : 'is-warn') + '">' + (ok ? 'Ready' : 'Needs fixes') + '</span>' +
+        var pills = (ok ? '' : '<span class="cv-pill is-warn">Needs fixes</span>') +
           (m.characterBuiltBy === 'dm' ? '<span class="cv-pill">Built by the DM</span>' : '') +
-          (s.levelMismatch && c.phase !== 'started' ? '<span class="cv-pill is-warn">Level ' + s.level + '; campaign starts at ' + c.startingLevel + '</span>' : '') + '</div>' +
+          (s.levelMismatch && c.phase !== 'started' ? '<span class="cv-pill is-warn">Level ' + s.level + '; campaign starts at ' + c.startingLevel + '</span>' : '');
+        info = '<p class="cw-char-line">' + esc(s.line) + '</p><p class="cw-char-line cw-muted">' + esc(s.stats) + '</p>' + (pills ? '<div class="cw-pills">' + pills + '</div>' : '') +
           (ok ? '' : '<details class="cv-errors"><summary>What needs fixing</summary><ul>' + s.errors.slice(0, 8).map(function (e) { return '<li>' + esc(e.message) + '</li>'; }).join('') + '</ul></details>');
       }
       var actions = [];
@@ -93,8 +93,8 @@
       var c = ctx.campaign;
       var players = c.roster.filter(function (m) { return m.role === 'player'; });
       var note = c.phase === 'recruiting' && c.status === 'active'
-        ? '<p class="cw-muted">Characters can be chosen, built or replaced until the DM starts the campaign. After that the party is locked.</p>'
-        : '<p class="cw-muted">The party is locked: characters can\'t be swapped or removed. They can gain one level at a time, and the DM can correct a mistake with a written reason (recorded in the campaign history).</p>';
+        ? '<p class="cw-muted">Characters can change until the campaign starts.</p>'
+        : '<p class="cw-muted">The party is locked. Characters level up one level at a time.</p>';
       body.innerHTML = note + (players.length
         ? '<div class="cw-grid cw-grid-cards">' + players.slice().sort(function (a, b) { return (b.isMe ? 1 : 0) - (a.isMe ? 1 : 0); }).map(function (m) { return seatCard(c, m); }).join('') + '</div>'
         : '<div class="cw-empty cw-empty-lg">' + UI().emptyArt('armor') + '<h3>No players yet</h3><p>Share the invite code from <a href="#settings/members">Campaign Settings → Members</a>. Characters appear here once players join.</p></div>');

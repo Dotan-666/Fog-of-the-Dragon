@@ -158,7 +158,7 @@
   }
 
   /**
-   * The prompt when a free Dungeon Master tries to run another campaign: become a Supporter, archive the campaign they
+   * The prompt when a free Dungeon Master tries to run another campaign: see the plans, archive the campaign they
    * run now (kept in the Archive, can come back later), or not now. Resolves 'archived' when it archived one, so the
    * caller can go on; otherwise null.
    */
@@ -172,15 +172,15 @@
       running = res.error ? [] : res.data;
     }
     var one = running.length === 1 ? running[0] : null;
-    var sup = global.FogSupport && global.FogSupport.config ? global.FogSupport.config() : null;
     var inDashboard = /\/dashboard(\.html)?$/i.test(global.location.pathname); // clean address on the live host too
     var v = await UI.choose({
       title: one ? 'You already run “' + one.name + '”' : 'You already run ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's'),
       message: 'A free account runs ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's') + ' as Dungeon Master; joining campaigns as a player is always unlimited. ' +
-        'Supporters run as many as they like. Or archive ' + (one ? '“' + one.name + '”' : 'one') + ': its party, Logbook and settings are kept, and you can bring it back later.',
+        'Any paid plan runs as many as you like. Or archive ' + (one ? '“' + one.name + '”' : 'one') + ': its party, Logbook and settings are kept, and you can bring it back later.',
       cancelLabel: 'Not now',
       choices: [
-        { value: 'support', label: 'Become a Supporter', primary: true, href: sup ? sup.url : (inDashboard ? '#upgrade' : 'dashboard.html#upgrade') },
+        // Since 2026-12-24 a paid plan lifts the limit; Supporter is cosmetics only, so it is not offered here.
+        { value: 'support', label: 'See plans', primary: true, href: inDashboard ? '#upgrade' : 'dashboard.html#upgrade' },
         one ? { value: 'archive', label: 'Archive “' + (one.name.length > 28 ? one.name.slice(0, 27) + '…' : one.name) + '”' }
             : { value: 'choose', label: 'Choose one to archive', href: inDashboard ? '#campaigns' : 'dashboard.html#campaigns' },
       ],
@@ -255,7 +255,7 @@
     if (nr) return nr;
     var err = validate(data) || (data.adventureId ? null : 'Choose the adventure this campaign runs.');
     if (err) return { ok: false, message: err };
-    if (!(await canActivateAnother())) return { ok: false, limit: true, message: limitMessage('Archive one to make room, or become a Supporter.') };
+    if (!(await canActivateAnother())) return { ok: false, limit: true, message: limitMessage('Archive one to make room, or choose a plan.') };
     var res = await sb().from('campaigns').insert(editionRow(data, Object.assign(toRow(data), { adventure_id: data.adventureId }))).select('id, name, invite_code').single();
     if (res.error) return fail(res.error, 'Could not create the campaign.');
     var id = res.data.id;
@@ -310,7 +310,7 @@
   async function setStatus(id, status) {
     var nr = notReady();
     if (nr) return nr;
-    if (status === 'active' && !(await canActivateAnother())) return { ok: false, limit: true, message: limitMessage('Archive another campaign first, or become a Supporter.') };
+    if (status === 'active' && !(await canActivateAnother())) return { ok: false, limit: true, message: limitMessage('Archive another campaign first, or choose a plan.') };
     var res = await sb().from('campaigns').update({ status: status }).eq('id', id).eq('owner_id', me()).select('name');
     if (res.error) return fail(res.error, 'Could not change the campaign.');
     if (!res.data.length) return { ok: false, message: 'Only the Dungeon Master can do that.' };

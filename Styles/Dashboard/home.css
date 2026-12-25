@@ -1,50 +1,115 @@
 /* ==========================================================================
    FOG OF THE DRAGON — HOME (Pages/Dashboard/home.html, JS/Dashboard/home.js)
-   One resume card and up to three shortcuts. Uses the shell's colours (Styles/main.css, theme.css).
+   One resume panel (cover art, next session, party, Resume Campaign and three shortcuts), then the other campaigns.
+   Uses the shell's colours (Styles/main.css, theme.css), so Light and Dark both follow.
    ========================================================================== */
 .fh-home { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0.5rem 0 3rem; box-sizing: border-box; }
 
-.fh-head { margin-bottom: 1.25rem; }
-.fh-eyebrow { margin: 0 0 0.2rem; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted, var(--fx-text-17)); }
-.fh-title { margin: 0; font-family: var(--font-heading, 'Cinzel', Georgia, serif); font-size: 2.1rem; font-weight: 700; line-height: 1.15; color: var(--text-parchment, var(--fx-text-13)); overflow-wrap: anywhere; }
+.fh-title { margin: 0 0 1.25rem; font-family: var(--font-heading, 'Cinzel', Georgia, serif); font-size: 2.1rem; font-weight: 700; line-height: 1.15; color: var(--text-parchment, var(--fx-text-13)); overflow-wrap: anywhere; text-wrap: balance; }
 
-/* Resume Campaign: the one prominent block */
+/* Resume Campaign: the one prominent block. The campaign's art fills the right side and fades into the panel. */
 .fh-resume {
   position: relative;
-  margin: 0 0 1rem;
-  padding: 1.4rem 1.5rem 1.3rem;
+  min-height: 17rem;
+  margin: 0 0 2.25rem;
+  overflow: hidden;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
-  border-left: 4px solid var(--primary-crimson, #b41e2d);
   border-radius: 8px;
   background:
-    radial-gradient(120% 140% at 100% 0%, rgba(180, 30, 45, 0.16) 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, rgba(180, 30, 45, 0.14) 0%, transparent 60%),
     var(--bg-dark-surface, rgba(255, 255, 255, 0.02));
 }
+.fh-resume[aria-busy="true"] { min-height: 0; padding: 1.4rem 1.5rem; }
+.fh-resume > .fh-when { margin: 0; padding: 1.4rem 1.5rem; }
 .fh-loading { margin: 0; color: var(--text-muted, var(--fx-text-17)); }
-.fh-kicker { margin: 0 0 0.25rem; font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--primary-crimson-light, #f04a5b); font-weight: 700; }
-.fh-campaign { margin: 0 0 0.35rem; font-family: var(--font-heading, 'Cinzel', Georgia, serif); font-size: 1.6rem; line-height: 1.2; color: var(--text-parchment, var(--fx-text-13)); overflow-wrap: anywhere; }
-.fh-when { margin: 0 0 1rem; color: var(--text-muted, var(--fx-text-17)); line-height: 1.5; }
-.fh-when a { color: var(--primary-crimson-light, #f04a5b); }
-.fh-dot { display: inline-block; width: 8px; height: 8px; margin-right: 0.45rem; border-radius: 50%; background: var(--text-muted, #888); vertical-align: 0.05em; }
+
+.fh-art { position: absolute; inset: 0 0 0 auto; width: 56%; pointer-events: none; }
+.fh-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 30%, #000 70%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 30%, #000 70%);
+}
+.fh-resume.is-first .fh-art { width: 44%; display: grid; place-items: center; }
+.fh-resume.is-first .fh-art img { width: auto; height: 78%; max-height: 15rem; aspect-ratio: 1; border-radius: 50%; object-fit: cover; -webkit-mask-image: none; mask-image: none; opacity: 0.92; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
+
+.fh-body { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; max-width: 60%; min-height: 17rem; padding: 1.9rem 2rem 1.6rem; box-sizing: border-box; }
+.fh-campaign { margin: 0 0 0.5rem; font-family: var(--font-heading, 'Cinzel', Georgia, serif); font-size: 1.9rem; line-height: 1.2; color: var(--text-parchment, var(--fx-text-13)); overflow-wrap: anywhere; text-wrap: balance; }
+.fh-resume.is-first .fh-campaign { margin-bottom: 1.4rem; font-size: 2rem; }
+.fh-when { margin: 0 0 1rem; font-size: 1rem; color: var(--text-primary, inherit); line-height: 1.5; }
+.fh-when-none { color: var(--text-muted, var(--fx-text-17)); }
+.fh-when a, .fh-party-text a { color: var(--primary-crimson-light, #f04a5b); font-weight: 600; text-underline-offset: 3px; }
+.fh-sep { color: var(--text-muted, var(--fx-text-17)); }
+.fh-dot { display: inline-block; width: 8px; height: 8px; margin-right: 0.45rem; border-radius: 50%; background: var(--primary-crimson-light, #f04a5b); vertical-align: 0.1em; }
 .fh-dot.is-live { background: #3fbf6a; box-shadow: 0 0 0 3px rgba(63, 191, 106, 0.2); }
-.fh-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; }
 
-/* Shortcuts: three compact buttons, one row */
-.fh-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0 0 1.75rem; }
-.fh-quick[hidden] { display: none; }
+/* The party: overlapping faces (or initials) and the characters' names */
+.fh-party { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0 0 1.4rem; min-height: 2.25rem; }
+.fh-party:empty { display: none; }
+.fh-faces { display: flex; margin: 0; padding: 0 0 0 0.4rem; list-style: none; }
+.fh-face {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: -0.4rem;
+  overflow: hidden;
+  border: 2px solid var(--bg-dark-surface, #16090b);
+  border-radius: 50%;
+  background: var(--fod-surface-wine, #3a1016);
+  color: var(--text-parchment, var(--fx-text-13));
+  font-family: var(--font-heading, 'Cinzel', Georgia, serif);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.fh-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fh-party-text { margin: 0; font-size: 0.95rem; color: var(--text-muted, var(--fx-text-17)); line-height: 1.45; }
+.fh-party-names { color: var(--text-primary, inherit); }
+
+.fh-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+.fh-resume.is-first .fh-actions { flex-direction: row; flex-wrap: wrap; }
+.fh-go { min-width: 11rem; justify-content: center; }
+
+/* Three shortcuts into the campaign: quiet links beside the main button, not tiles */
+.fh-quick { display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; margin-left: -0.7rem; }
 .fh-q {
-  display: flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0.6rem 0.9rem;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12)); border-radius: 6px;
-  background: var(--bg-dark-surface, rgba(255, 255, 255, 0.02)); color: var(--text-primary, inherit);
-  text-decoration: none; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px; padding: 0.45rem 0.7rem;
+  border: 1px solid transparent; border-radius: 6px;
+  color: var(--text-primary, inherit); text-decoration: none; font-weight: 600; font-size: 0.95rem;
+  transition: border-color 0.15s, background 0.15s;
 }
-.fh-q svg { width: 20px; height: 20px; flex: none; color: var(--primary-crimson-light, #f04a5b); }
-.fh-q:hover, .fh-q:focus-visible { border-color: var(--primary-crimson, #b41e2d); }
+.fh-q svg { width: 18px; height: 18px; flex: none; color: var(--primary-crimson-light, #f04a5b); }
+.fh-q:hover, .fh-q:focus-visible { border-color: var(--border-subtle, rgba(255, 255, 255, 0.12)); background: var(--bg-dark-elevated, rgba(255, 255, 255, 0.04)); }
+.fh-q:focus-visible { outline: 2px solid var(--primary-crimson, #b41e2d); outline-offset: 2px; }
 
-@media (max-width: 560px) {
+/* Your other campaigns: a plain list, one row each */
+.fh-others-h { margin: 0 0 0.6rem; font-family: var(--font-heading, 'Cinzel', Georgia, serif); font-size: 1.15rem; font-weight: 700; color: var(--text-parchment, var(--fx-text-13)); }
+.fh-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12)); }
+.fh-list li { border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12)); }
+.fh-row { display: flex; align-items: center; gap: 0.9rem; min-height: 3.5rem; padding: 0.55rem 0.4rem; color: var(--text-primary, inherit); text-decoration: none; }
+.fh-row:hover, .fh-row:focus-visible { background: var(--bg-dark-elevated, rgba(255, 255, 255, 0.04)); }
+.fh-row:focus-visible { outline: 2px solid var(--primary-crimson, #b41e2d); outline-offset: -2px; }
+.fh-row-art { flex: none; display: grid; place-items: center; width: 3.25rem; height: 2.25rem; border-radius: 4px; object-fit: cover; background: var(--fod-surface-wine, #3a1016); color: var(--text-parchment, var(--fx-text-13)); font-family: var(--font-heading, 'Cinzel', Georgia, serif); font-weight: 700; }
+.fh-row-name { flex: 1; min-width: 0; font-weight: 600; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh-row-role { flex: none; font-size: 0.95rem; color: var(--text-muted, var(--fx-text-17)); }
+.fh-row svg { width: 18px; height: 18px; flex: none; color: var(--primary-crimson-light, #f04a5b); }
+
+@media (max-width: 760px) {
   .fh-title { font-size: 1.7rem; }
-  .fh-resume { padding: 1.1rem 1rem 1rem; }
-  .fh-campaign { font-size: 1.35rem; }
+  .fh-resume { min-height: 0; }
+  .fh-art, .fh-resume.is-first .fh-art { position: relative; inset: auto; width: 100%; height: 9rem; }
+  .fh-art img { -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%); mask-image: linear-gradient(to bottom, #000 35%, transparent 100%); }
+  .fh-resume.is-first .fh-art { height: auto; padding-top: 1.4rem; }
+  .fh-resume.is-first .fh-art img { height: 7.5rem; }
+  .fh-body { max-width: none; min-height: 0; padding: 0.4rem 1.1rem 1.2rem; }
+  .fh-resume.is-first .fh-body { padding-top: 1rem; }
+  .fh-campaign, .fh-resume.is-first .fh-campaign { font-size: 1.45rem; }
+  .fh-actions { width: 100%; align-items: stretch; }
   .fh-actions .btn { flex: 1 1 auto; justify-content: center; }
-  .fh-quick { grid-template-columns: 1fr; gap: 0.5rem; }
+  .fh-quick { width: 100%; margin-left: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+  .fh-q { flex-direction: column; justify-content: center; gap: 0.25rem; padding: 0.5rem 0.25rem; border-color: var(--border-subtle, rgba(255, 255, 255, 0.12)); text-align: center; line-height: 1.2; }
+  .fh-row { gap: 0.7rem; }
 }
+@media (prefers-reduced-motion: reduce) { .fh-q { transition: none; } }

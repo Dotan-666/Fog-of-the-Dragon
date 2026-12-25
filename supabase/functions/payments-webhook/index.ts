@@ -61,6 +61,13 @@ Deno.serve(async (req) => {
     });
   } else if (action.type === 'credits') {
     res = await db.rpc('apply_paddle_credits', { p_transaction: action.transactionId, p_ref: action.ref });
+  } else if (action.type === 'supporter') {
+    // Supporter cosmetics (migration 20261225120000_tiers_supporter_cosmetics.sql): a one-time purchase (kept for good) or a
+    // Supporter subscription of its own. Never touches account_plans, so it can't change a plan.
+    res = await db.rpc('apply_paddle_supporter', {
+      p_mode: action.mode, p_product: action.product, p_subscription: action.subscriptionId, p_transaction: action.transactionId, p_ref: action.ref,
+      p_status: action.status, p_period_end: action.periodEnd, p_customer: action.customerId, p_updated_at: action.updatedAt,
+    });
   } else if (action.type === 'book') {
     res = await db.rpc('apply_paddle_book', { p_transaction: action.transactionId, p_ref: action.ref, p_amount: action.amountCents, p_currency: action.currency || 'usd' });
   } else {

@@ -173,7 +173,9 @@
       $('#cmp-count-spells').textContent = data.spells.length ? '(' + data.spells.length + ')' : '';
       var list = tab === 'monsters' ? filteredMonsters() : filteredSpells();
       var all = data[tab];
-      $('#cmp-count').textContent = list.length + ' of ' + all.length + (tab === 'monsters' ? ' monsters' : ' spells');
+      // The count says something only when the search or filters hide entries (or the list is cut at 400).
+      $('#cmp-count').textContent = list.length !== all.length || list.length > 400 ? list.length + ' of ' + all.length + (tab === 'monsters' ? ' monsters' : ' spells') : '';
+      $('#cmp-count').hidden = !$('#cmp-count').textContent;
       $('#cmp-list').innerHTML = list.length ? list.slice(0, 400).map(tab === 'monsters' ? monsterRow : spellRow).join('') :
         '<p class="cmp-empty">' + (filters[tab].src === 'homebrew' ? 'No homebrew ' + tab + ' match.' : 'Nothing matches these filters.') + '</p>';
       var sel = all.filter(function (e) { return e.key === selected[tab]; })[0] || list[0];

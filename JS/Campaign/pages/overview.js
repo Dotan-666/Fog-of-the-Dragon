@@ -82,7 +82,7 @@
     if (state.error) body = '<p class="cw-muted">' + esc(state.error) + '</p>';
     else if (state.loading) body = '<p class="cw-loading" role="status">Loading the Logbook…</p>';
     else if (!state.recap) {
-      body = '<p class="cw-muted">' + (ctx.isDm ? 'No recap yet. After a session, write a short recap so everyone remembers what happened.' : 'No recap yet. The Dungeon Master shares one after each session.') + '</p>' +
+      body = '<p class="cw-muted">' + 'No recap yet.' + '</p>' +
         (ctx.isDm ? '<a class="btn btn-secondary btn-sm" href="#logbook">Write a recap</a>' : '');
     } else {
       var r = state.recap;
@@ -99,7 +99,7 @@
   /** The automatic scheduler's card is mounted into #ov-schedule (it keeps its own state across redraws). */
   function scheduleSlot(ctx) {
     return '<div class="cw-ov-schedule"><div id="ov-schedule"></div>' +
-      (ctx.isDm ? '<p class="cw-ov-more"><a class="cw-link" href="#meetings">All meetings</a> · <a class="cw-link" href="#settings/scheduling">Scheduling settings</a></p>' : '') + '</div>';
+      (ctx.isDm ? '<p class="cw-ov-more"><a class="cw-link" href="#meetings">All meetings</a></p>' : '') + '</div>';
   }
 
   function partyCard(ctx) {

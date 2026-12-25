@@ -38,7 +38,8 @@
     el.innerHTML = fragment;
     // The reader links back to the adventure editor, which lives in the Dashboard.
     global.FogDashboardRouter = global.FogDashboardRouter || { navigateTo: function (h) { global.location.href = ctx.dashboardUrl(h); } };
-    return global.FogPageInits.adventureReader(el, params);
+    // The campaign page has its own way back and its own "Edit adventure": the reader's back link would be a third.
+    return global.FogPageInits.adventureReader(el, Object.assign({}, params, { inCampaign: true }));
   }
 
   // ---------------------------------------------------------------------------------------------------------------

@@ -3,9 +3,12 @@
  *
  * 1. Resume Campaign: the campaign with the scheduler's next meeting (FogCampaignStore.nextSession: the soonest scheduled
  *    meeting in your active campaigns since four hours ago). With nothing scheduled, the campaign you touched last, with
- *    "No session scheduled". With no campaign at all, "Start your first campaign" and "Join with a code".
- * 2. Up to three shortcuts into that campaign: Go to Combat, Last recap, Quick guide (players: their own character).
- * The sidebar lists the Dashboard's places, so Home doesn't repeat them as tiles.
+ *    "No session scheduled". The panel shows its cover (or its painted plate), the next session, the party
+ *    (FogCampaignStore.get: the roster's avatars and character names) and three shortcuts into it: Go to Combat, Last recap,
+ *    Quick guide (players: their own character).
+ *    With no campaign at all: the landing page's promise, "Start a free campaign" and "Join with a code".
+ * 2. Your other active campaigns (up to three), each one click from its Overview.
+ * The sidebar lists the Dashboard's places and the header shows the Gold Coins, so Home repeats neither.
  * Everything comes from the database; a failed load says so and keeps the links working.
  */
 (function (global) {
@@ -28,11 +31,15 @@
     if (h < 36) return 'in ' + h + ' h';
     return 'in ' + Math.round(h / 24) + ' days';
   }
+  function initialOf(s) {
+    return (String(s || '').trim().replace(/^(the|a|an)\s+/i, '').charAt(0) || '?').toUpperCase();
+  }
 
   var ICON = {
     combat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5 13 3h3v3l-3.5 3.5"/></svg>',
     recap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>',
     guide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   };
 
   function init(container) {
@@ -40,8 +47,9 @@
     var A = global.FogAccount;
     var alive = true;
     var resume = container.querySelector('#fh-resume');
-    var quick = container.querySelector('#fh-quick');
+    var others = container.querySelector('#fh-others');
     var nameEl = container.querySelector('#fh-name');
+    var greetEl = container.querySelector('#fh-greet');
     var timer = null;
 
     function drawName() {
@@ -50,12 +58,22 @@
       nameEl.textContent = n || 'Adventurer';
     }
 
+    /** The campaign's own cover, else its painted plate (the same scene as on Campaigns and its Overview), else none. */
+    function artUrl(c) {
+      if (c.coverUrl && (!store.isSafeCoverUrl || store.isSafeCoverUrl(c.coverUrl))) return c.coverUrl;
+      return global.FodPlates && global.FodPlates.campaignCover ? global.FodPlates.campaignCover(c.id) : '';
+    }
+
     function firstCampaign() {
       // The same promise and first step as the landing page (index.html #lp-title), now one click away.
-      resume.innerHTML = '<h2 class="fh-campaign" id="fh-resume-h">Run smoother D&amp;D sessions at your table.</h2>' +
+      greetEl.textContent = 'Welcome';
+      var art = global.FodPlates && global.FodPlates.vignette ? global.FodPlates.vignette('campfire') : '';
+      resume.classList.add('is-first');
+      resume.innerHTML = (art ? '<div class="fh-art" aria-hidden="true"><img src="' + esc(art) + '" alt="" decoding="async"></div>' : '') +
+        '<div class="fh-body"><h2 class="fh-campaign" id="fh-resume-h">Run smoother D&amp;D sessions at your table.</h2>' +
         '<div class="fh-actions"><a class="btn btn-primary" href="#create-campaign">Start a free campaign</a>' +
-        '<a class="btn btn-secondary" href="#join">Join with a code</a></div>';
-      quick.hidden = true;
+        '<a class="btn btn-secondary" href="#join">Join with a code</a></div></div>';
+      others.hidden = true;
     }
 
     function drawResume(c, next) {
@@ -70,17 +88,71 @@
         when = '<p class="fh-when fh-when-none">No session scheduled.' +
           (c.role === 'dm' ? ' <a href="' + esc(campaignUrl(c.id, 'meetings')) + '">Schedule one</a>' : '') + '</p>';
       }
-      resume.innerHTML = '<p class="fh-kicker" id="fh-resume-h">Resume Campaign</p>' +
-        '<h2 class="fh-campaign">' + esc(c.name) + '</h2>' + when +
-        '<div class="fh-actions"><a class="btn btn-primary" href="' + esc(campaignUrl(c.id, 'overview')) + '">Resume</a></div>';
 
       var me = A && A.getAccount && A.getAccount() ? A.getAccount().id : '';
       var guideHref = c.role === 'dm' || !me ? campaignUrl(c.id, 'characters') : campaignUrl(c.id, 'characters/' + encodeURIComponent(me));
-      quick.innerHTML =
+      var art = artUrl(c);
+      resume.classList.remove('is-first');
+      resume.innerHTML = (art ? '<div class="fh-art" aria-hidden="true"><img src="' + esc(art) + '" alt="" decoding="async"></div>' : '') +
+        '<div class="fh-body">' +
+        '<h2 class="fh-campaign" id="fh-resume-h">' + esc(c.name) + '</h2>' + when +
+        '<div class="fh-party" id="fh-party">' + partyFromList(c) + '</div>' +
+        '<div class="fh-actions"><a class="btn btn-primary fh-go" href="' + esc(campaignUrl(c.id, 'overview')) + '">Resume Campaign</a>' +
+        '<nav class="fh-quick" aria-label="Shortcuts into ' + esc(c.name) + '">' +
         '<a class="fh-q" href="' + esc(campaignUrl(c.id, 'combat')) + '">' + ICON.combat + '<span>Go to Combat</span></a>' +
         '<a class="fh-q" href="' + esc(campaignUrl(c.id, 'logbook/recaps')) + '">' + ICON.recap + '<span>Last recap</span></a>' +
-        '<a class="fh-q" href="' + esc(guideHref) + '">' + ICON.guide + '<span>Quick guide</span></a>';
-      quick.hidden = false;
+        '<a class="fh-q" href="' + esc(guideHref) + '">' + ICON.guide + '<span>Quick guide</span></a>' +
+        '</nav></div></div>';
+      loadParty(c);
+    }
+
+    /** What the campaign list already knows (no roster yet): how many people and characters. */
+    function partyFromList(c) {
+      if (typeof c.memberCount !== 'number') return '';
+      var players = Math.max(0, c.memberCount - 1);
+      if (!players) return noPlayers(c);
+      return '<p class="fh-party-text">' + players + ' player' + (players === 1 ? '' : 's') + ' · ' + (c.playersWithCharacters || 0) + ' character' + (c.playersWithCharacters === 1 ? '' : 's') + ' ready</p>';
+    }
+    function noPlayers(c) {
+      return '<p class="fh-party-text">No players yet.' + (c.role === 'dm' ? ' <a href="' + esc(campaignUrl(c.id, 'overview')) + '">Invite your players</a>' : '') + '</p>';
+    }
+
+    /** The party from the roster (FogCampaignStore.get): faces or initials, and the characters' names. */
+    async function loadParty(c) {
+      if (!store.get) return;
+      var res;
+      try { res = await store.get(c.id); } catch (e) { return; }
+      var box = container.querySelector('#fh-party');
+      if (!alive || !box || !res || !res.ok || !res.campaign || !Array.isArray(res.campaign.roster)) return;
+      var party = res.campaign.roster.filter(function (m) { return m.role === 'player' && (!m.status || m.status === 'active'); });
+      if (!party.length) { box.innerHTML = noPlayers(c); return; }
+      var shown = party.slice(0, 6);
+      var label = function (m) { return m.characterName || m.displayName || 'Player'; };
+      var faces = shown.map(function (m) {
+        var who = esc(label(m)) + (m.characterName && m.displayName ? ' (' + esc(m.displayName) + ')' : '');
+        return '<li class="fh-face" title="' + who + '">' +
+          (m.avatarUrl ? '<img src="' + esc(m.avatarUrl) + '" alt="" loading="lazy">' : '<span aria-hidden="true">' + esc(initialOf(label(m))) + '</span>') + '</li>';
+      }).join('');
+      var names = shown.slice(0, 3).map(function (m) { return esc(label(m)); }).join(', ') + (party.length > 3 ? ' and ' + (party.length - 3) + ' more' : '');
+      var ready = party.filter(function (m) { return m.characterName; }).length;
+      box.innerHTML = '<ul class="fh-faces" aria-hidden="true">' + faces + '</ul>' +
+        '<p class="fh-party-text"><span class="fh-party-names">' + names + '</span>' +
+        (ready < party.length ? '<span class="fh-sep"> · </span>' + ready + ' of ' + party.length + ' characters ready' : '') + '</p>';
+    }
+
+    /** Your other active campaigns: name, role, and the next step is opening it. */
+    function drawOthers(list, current) {
+      var rest = list.filter(function (x) { return x.id !== current.id; }).slice(0, 3);
+      if (!rest.length) { others.hidden = true; return; }
+      others.innerHTML = '<h2 class="fh-others-h" id="fh-others-h">Your other campaigns</h2><ul class="fh-list">' +
+        rest.map(function (x) {
+          var art = artUrl(x);
+          return '<li><a class="fh-row" href="' + esc(campaignUrl(x.id, 'overview')) + '">' +
+            (art ? '<img class="fh-row-art" src="' + esc(art) + '" alt="" loading="lazy">' : '<span class="fh-row-art" aria-hidden="true">' + esc(initialOf(x.name)) + '</span>') +
+            '<span class="fh-row-name">' + esc(x.name) + '</span>' +
+            '<span class="fh-row-role">' + (x.role === 'dm' ? 'Dungeon Master' : 'Player') + '</span>' + ICON.arrow + '</a></li>';
+        }).join('') + '</ul>';
+      others.hidden = false;
     }
 
     async function load() {
@@ -101,6 +173,7 @@
       var c = next ? active.find(function (x) { return x.id === next.campaignId; }) : null;
       if (!c) c = active.slice().sort(function (a, b) { return String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)); })[0];
       drawResume(c, next && c && next.campaignId === c.id ? next : null);
+      drawOthers(active, c);
     }
 
     timer = global.setInterval(function () {

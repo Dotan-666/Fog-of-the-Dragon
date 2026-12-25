@@ -33,7 +33,7 @@
   function infoCard(c, isDm) {
     var dm = c.roster.find(function (m) { return m.role === 'owner'; });
     var row = function (l, v) { return '<div class="cv-info-item"><dt>' + l + '</dt><dd>' + v + '</dd></div>'; };
-    return card('Campaign information', 'Details recorded for this campaign.',
+    return card('Campaign information', '',
       '<dl class="cv-info-grid">' +
       row('Status', esc(P().statusLabel(c))) + row('Dungeon Master', esc(dm ? dm.displayName : '—') + (isDm ? ' (you)' : '')) +
       row('Game system', 'D&amp;D 5e') + row('Rules edition', esc(global.FogEditions ? global.FogEditions.label(c.rulesEdition) : 'D&D 5e (2024 rules)')) + row('Content source', esc(SOURCE_NAMES[c.source] || c.source)) +
@@ -51,28 +51,28 @@
     var maxPeople = Number.isFinite(plan.maxPeople) ? ' max="' + plan.maxPeople + '"' : '';
     var cover = c.coverUrl ? '<img class="cover-preview" src="' + esc(c.coverUrl) + '" alt="Current cover">' : '<p class="cv-note">No cover image.</p>';
     // Content source: the same two choices the create form used to offer (content_source: homebrew | existing).
-    var source = function (value, label, desc) {
-      return '<label class="access-option-card"><input type="radio" name="csSource" value="' + value + '" class="access-radio"' + ((c.source === 'existing' ? 'existing' : 'homebrew') === value ? ' checked' : '') + disLock + '><div class="access-option-content"><div class="access-header"><span class="access-title">' + label + '</span></div><span class="access-desc">' + desc + '</span></div></label>';
+    var source = function (value, label) {
+      return '<label class="access-option-card"><input type="radio" name="csSource" value="' + value + '" class="access-radio"' + ((c.source === 'existing' ? 'existing' : 'homebrew') === value ? ' checked' : '') + disLock + '><div class="access-option-content"><div class="access-header"><span class="access-title">' + label + '</span></div></div></label>';
     };
     // Rules edition: changeable until a character is in the campaign (the database refuses it after that).
     var E = global.FogEditions;
     var hasCharacters = c.roster.some(function (m) { return m.character; });
     var disEd = ro || hasCharacters ? ' disabled' : '';
     var editions = E ? E.list() : [{ id: '5e-2024', label: 'D&D 5e (2024 rules)', available: true }];
-    var edNote = hasCharacters ? 'Locked: characters have joined, and each character is built for one edition.' : 'Characters must use the same edition to join. It can\'t change once a character has joined.';
-    return card('Edit campaign', ro ? 'This campaign is archived. Restore it to change its settings.' : locked ? 'Name, description, visibility and cover can change any time. The starting setup is locked since the start.' : 'A new campaign starts with defaults. Change any of these until the campaign starts.',
+    var edNote = hasCharacters ? 'Locked: characters have joined.' : 'Can\'t change once a character has joined.';
+    return card('Edit campaign', ro ? 'This campaign is archived. Restore it to change its settings.' : locked ? '' : 'You can change all of these until the campaign starts.',
       '<form class="cv-settings-form" id="cs-form" novalidate><fieldset' + dis + ' class="cv-fieldset">' +
       '<div class="form-group"><label for="cs-name" class="form-label">Campaign name <span class="required-star">*</span></label><input type="text" id="cs-name" class="form-control" value="' + esc(c.name) + '" maxlength="80" required></div>' +
       '<div class="form-group"><label for="cs-description" class="form-label">Short description</label><textarea id="cs-description" class="form-control form-textarea" rows="3" maxlength="2000">' + esc(c.description) + '</textarea></div>' +
       '<div class="form-row"><div class="form-group col-half"><label for="cs-level" class="form-label">Starting level</label><input type="number" id="cs-level" class="form-control" min="1" max="20" value="' + c.startingLevel + '" required' + disLock + '>' + (locked ? '<span class="cv-note">Locked since the start.</span>' : '') + '</div>' +
-      '<div class="form-group col-half"><label for="cs-players" class="form-label">People needed to start (incl. DM)</label><input type="number" id="cs-players" class="form-control" min="' + Math.max(1, c.roster.length) + '"' + maxPeople + ' value="' + c.requiredPlayers + '" required' + disLock + '>' +
-      '<span class="cv-note">Up to ' + (Number.isFinite(plan.maxPeople) ? plan.maxPeople : 'any number of') + ' people.</span></div></div>' +
+      '<div class="form-group col-half"><label for="cs-players" class="form-label">People needed to start (incl. DM' + (Number.isFinite(plan.maxPeople) ? ', up to ' + plan.maxPeople : '') + ')</label><input type="number" id="cs-players" class="form-control" min="' + Math.max(1, c.roster.length) + '"' + maxPeople + ' value="' + c.requiredPlayers + '" required' + disLock + '>' +
+      '</div></div>' +
       '<div class="form-row"><div class="form-group col-half"><label for="cs-edition" class="form-label">Rules edition</label><select id="cs-edition" class="form-control" aria-describedby="cs-edition-note"' + disEd + '>' +
       editions.filter(function (e) { return e.available || e.id === c.rulesEdition; }).map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === c.rulesEdition ? ' selected' : '') + '>' + esc(e.label) + '</option>'; }).join('') +
       '</select><span class="cv-note" id="cs-edition-note">' + edNote + '</span></div></div>' +
       '<div class="form-group"><span class="form-label" id="cs-source-l">Content source</span><div class="access-options-grid" role="radiogroup" aria-labelledby="cs-source-l">' +
-      source('homebrew', 'Homebrew campaign', 'Your own story and world, written in Adventures.') +
-      source('existing', 'Existing (published) adventure', 'A published adventure you added to your Adventures.') + '</div>' +
+      source('homebrew', 'Homebrew campaign') +
+      source('existing', 'Existing (published) adventure') + '</div>' +
       (locked ? '<span class="cv-note">Locked since the start.</span>' : '') + '</div>' +
       '<div class="form-group"><span class="form-label">Cover image</span><div class="cv-cover" id="cs-cover">' + cover + '</div><div class="cv-cover-actions"><label class="btn btn-secondary btn-sm">Change cover<input type="file" id="cs-cover-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden' + dis + '></label>' +
       (c.coverUrl ? '<button type="button" class="cv-link-btn" data-cs="remove-cover"' + dis + '>Remove cover</button>' : '') + '</div></div></fieldset>' +
@@ -81,10 +81,9 @@
 
   function lockCard(c, isDm) {
     if (c.phase !== 'started') return '';
-    return card('Locked since the start', 'The campaign started ' + esc(P().fmtDateTime(c.startedAt)) + '. These can no longer be changed in the ordinary way, so nothing shifts under the players.',
+    return card('Locked since the start', 'Started ' + esc(P().fmtDateTime(c.startedAt)) + '.',
       '<ul class="cw-plain-list"><li><strong>The adventure</strong> this campaign runs</li><li><strong>The party and their characters</strong> (no replacing, no removing)</li><li><strong>The starting setup</strong>: starting level, people needed, content source</li></ul>' +
-      '<p class="cv-note">Still allowed: meetings, recaps, combat, name, description, cover and visibility, and characters gaining <strong>one level at a time</strong> (Characters → "Record level-up").</p>' +
-      '<p class="cv-note">A mistake in the setup can be corrected by the Dungeon Master with a written reason. Every correction is saved in the campaign history for everyone to see.</p>' +
+      '<p class="cv-note">Characters still level up, one level at a time. A setup mistake can be corrected with a written reason, saved in the campaign history.</p>' +
       (isDm && c.status === 'active' ? '<button type="button" class="btn btn-secondary btn-sm" data-cs="override-level">Correct the starting level…</button>' : ''), 'cw-lock-card');
   }
 
@@ -130,7 +129,7 @@
       var r = st.rhythm;
       var on = Number(r.every) > 0;
       if (!ctx.isDm) {
-        return stateLine(r) + '<p class="cv-note">The Dungeon Master sets this. Your usual times on the <a href="' + esc(ctx.refLink ? ctx.refLink('meetings', [], 'Campaign Settings') : '#meetings') + '">Schedule</a> page help the scheduler find a time that suits everyone; only the scheduler sees them.</p>';
+        return stateLine(r) + '<p class="cv-note">The Dungeon Master sets this. Set your usual times on the <a href="' + esc(ctx.refLink ? ctx.refLink('meetings', [], 'Campaign Settings') : '#meetings') + '">Schedule</a> page.</p>';
       }
       var ro = ctx.campaign.status === 'archived';
       var dis = ro || st.saving ? ' disabled' : '';
@@ -138,7 +137,7 @@
       return stateLine(r) +
         '<form class="cs-sch-form" id="cs-sch-form" novalidate><fieldset class="cv-fieldset"' + (ro ? ' disabled' : '') + '>' +
         '<label class="cs-sch-switch"><input type="checkbox" name="on" role="switch"' + (on ? ' checked' : '') + dis + '><span><strong>Plan sessions automatically</strong>' +
-        '<span class="cv-note">The scheduler checks every few minutes. When no session is planned it looks for a time that fits everyone\'s usual times and proposes it, and each person confirms. If nothing fits, it asks only the people who could unlock a time.</span></span></label>' +
+        '<span class="cv-note">Proposes a time that fits everyone\'s usual times; each person confirms.</span></span></label>' +
         '<div class="cw-rhythm-grid">' +
         '<label class="cw-field"><span>How often</span>' + sel('every', EVERY, on ? r.every : (global.FogCampaignData.SCHEDULE_RHYTHM_DEFAULT || {}).every || 2, dis) + '</label>' +
         '<label class="cw-field"><span>Session length</span>' + sel('length', LENGTH, r.length || 240, dis) + '</label>' +
@@ -148,8 +147,7 @@
         '<label class="cw-field" data-cs-where="link"' + (where === 'link' ? '' : ' hidden') + '><span>Meeting link</span><input class="form-control" name="link" maxlength="190" placeholder="https://" value="' + esc(r.link || '') + '"' + dis + '></label>' +
         '<label class="cw-field" data-cs-where="in_person"' + (where === 'in_person' ? '' : ' hidden') + '><span>Usual place (shown to the party)</span><input class="form-control" name="place" maxlength="200" placeholder="e.g. Dana\'s flat" value="' + esc(r.place || '') + '"' + dis + '></label>' +
         '</div>' +
-        '<label class="cs-sch-switch"><input type="checkbox" name="early" role="switch"' + (r.early === true ? ' checked' : '') + dis + '><span><strong>Plan the next session as soon as one is booked</strong>' +
-        '<span class="cv-note">Don\'t wait until the booked session has been played: the scheduler starts finding the one after it once that time is within the plan-ahead window.</span></span></label>' +
+        '<label class="cs-sch-switch"><input type="checkbox" name="early" role="switch"' + (r.early === true ? ' checked' : '') + dis + '><span><strong>Plan the next session as soon as one is booked</strong></span></label>' +
         '</fieldset><p class="cw-form-error" role="alert" hidden></p>' +
         (ro ? '<p class="cv-note">Restore the campaign to change its scheduling.</p>' : '<div class="cs-sch-actions"><button type="submit" class="btn btn-secondary btn-sm"' + dis + '>' + (st.saving ? 'Saving…' : 'Save scheduling') + '</button></div>') + '</form>';
     }
@@ -157,7 +155,7 @@
       if (!alive) return;
       var had = el.querySelector('#cs-sch-h');
       var focused = had && document.activeElement === had;
-      el.innerHTML = card('<span id="cs-sch-h" tabindex="-1">Scheduling</span>', ctx.isDm ? 'Automatic scheduling finds the next session from everyone\'s usual times. It is on unless you switch it off.' : 'How the next session is found.', bodyHtml(), 'cs-scheduling-card');
+      el.innerHTML = card('<span id="cs-sch-h" tabindex="-1">Scheduling</span>', '', bodyHtml(), 'cs-scheduling-card');
       if (focused) el.querySelector('#cs-sch-h').focus({ preventScroll: true });
     }
     async function load() {
@@ -211,7 +209,7 @@
   }
 
   function adventureCard() {
-    return card('Adventure', 'Every campaign runs one of your adventures. It stays in Adventures, private to you; players never see it (only what you share from Campaign Content).',
+    return card('Adventure', 'Private to you. Players see only what you share from Campaign Content.',
       '<div id="cs-adventure" class="cv-adventure"><p class="cv-note">Loading your adventures…</p></div>', 'cv-adventure-card');
   }
 
@@ -252,7 +250,7 @@
     var pendingCover; // undefined = unchanged, null = removed, string = new data URL
     var welcome = justCreated(ctx);
     host.innerHTML = '<div class="cw-page cw-settings"><header class="cw-page-head"><div><h2 class="cw-page-title" tabindex="-1">Campaign Settings</h2>' +
-      '<p class="cw-page-sub">' + (ctx.isDm ? 'Manage this campaign. Only you, its Dungeon Master, can change these.' : 'Information about this campaign.') + '</p></div></header>' +
+      '</div></header>' +
       '<div class="create-campaign-wrapper campaign-view-page cw-legacy">' + (welcome ? welcomeHtml(ctx.campaign) : '') +
       '<p class="create-campaign-message" id="cs-message" role="status" hidden></p><div id="cs-body"></div></div></div>';
     var body = host.querySelector('#cs-body');
@@ -290,7 +288,7 @@
       var ro = c.status === 'archived';
       if (c.phase === 'started') {
         el.innerHTML = (linked ? '<p class="cv-adventure-linked"><strong>' + esc(linked.title) + '</strong> <span class="cv-note">' + linked.chapterCount + ' chapters · ' + linked.sectionCount + ' sections · locked since the start</span> <a href="#content">Open Adventures</a></p>' : '<p class="cv-banner">The adventure this campaign used no longer exists.</p>') +
-          (ro ? '' : '<p class="cv-note">The adventure can\'t be switched once the campaign has started.</p><button type="button" class="btn btn-secondary btn-sm" data-cs="override-adventure">Correct a mistake…</button>');
+          (ro ? '' : '<button type="button" class="btn btn-secondary btn-sm cs-correct" data-cs="override-adventure">Correct a mistake…</button>');
         return;
       }
       el.innerHTML = (linked
@@ -343,7 +341,7 @@
         if (okA) run(function () { return S().archive(c.id); }, 'Campaign archived. Its info, party and history are kept.');
       } else if (a === 'restore') run(async function () {
         var r = await S().restore(c.id);
-        // A free DM already running another campaign: become a Supporter, or archive that one and restore this.
+        // A free DM already running another campaign: choose a plan, or archive that one and restore this.
         if (!r.ok && r.limit && S().limitPrompt && (await S().limitPrompt()) === 'archived') r = await S().restore(c.id);
         return r;
       }, 'Campaign restored.');

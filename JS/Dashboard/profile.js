@@ -36,9 +36,16 @@
       set('alignment', ALIGNMENTS[p.alignment] || notSet);
       set('availability', p.availability || notSet);
       set('planBadge', account.accountLabel());
-      set('planName', plan.rank > 0 ? plan.name + ' (subscription from before Fog of the Dragon became free)' : 'Free forever');
+      set('planName', plan.rank > 0 ? plan.name + ' plan' : 'Free');
       const supporter = root.querySelector('[data-supporter-badge]');
-      if (supporter) supporter.hidden = !account.getExtras().supporter;
+      // a Supporter purchase (level) or an account the owner marked by hand (supporter)
+      const ex = account.getExtras();
+      if (supporter) {
+        supporter.hidden = !(ex.supporter || ex.supporterLevel);
+        const title = ex.supporterLevel && account.SUPPORTER_TITLES ? account.SUPPORTER_TITLES[ex.supporterLevel] : '';
+        const nameEl = supporter.querySelector('.badge-name');
+        if (nameEl && title) nameEl.textContent = title;
+      }
 
       const avatar = root.querySelector('[data-field="avatar"]');
       if (account.isSafeAvatarUrl(p.avatarUrl)) {

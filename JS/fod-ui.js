@@ -30,6 +30,7 @@
     el.innerHTML = html;
     document.body.appendChild(el);
     var closed = false;
+    var openedAt = Date.now();
     function close(value) {
       if (closed) return;
       closed = true;
@@ -40,6 +41,9 @@
     }
     el.addEventListener('cancel', function (e) { e.preventDefault(); close(false); });
     el.addEventListener('click', function (e) {
+      // the second click of the double-click that opened it can land on the backdrop or, on a phone, on a button
+      // drawn where the opener was: nothing in a dialog answers for its first 350 ms
+      if (Date.now() - openedAt < 350) return;
       if (e.target === el) close(false); // the backdrop
       else if (e.target.closest('[data-fod-cancel]')) close(false);
       else if (e.target.closest('[data-fod-ok]')) close(true);

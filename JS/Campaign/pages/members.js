@@ -75,7 +75,7 @@
 
     function inviteCard(c) {
       if (c.status !== 'active') return '';
-      if (c.phase !== 'recruiting') return card('Invite code', 'The party is locked, so nobody else can join this campaign.', '<p class="cv-note">The code stops working once a campaign has started.</p>');
+      if (c.phase !== 'recruiting') return card('Invite code', 'The party is locked: nobody else can join.', '');
       if (!ctx.isDm) return card('Invite players', 'Only the Dungeon Master can invite people.', '<p class="cv-note">Ask the Dungeon Master for the invite code to bring someone in.</p>');
       return card('Invite players', 'Share this code. Players enter it under Dashboard → Campaigns → Join Campaign while seats are open.',
         '<p class="cv-invite"><span class="cv-code" id="mb-code">' + esc(c.inviteCode) + '</span><button type="button" class="btn btn-secondary btn-sm" data-mb="copy">Copy code</button>' +
@@ -91,9 +91,9 @@
         return '<li class="cv-member is-empty"><div class="cv-member-who"><span class="cv-avatar cv-avatar-letter" aria-hidden="true">?</span><div><strong>Open seat</strong><span class="cv-member-role">Waiting for a player</span></div></div></li>';
       }).join('');
       body.innerHTML =
-        card('Party', c.roster.length + ' of ' + c.requiredPlayers + ' people have joined (including the DM).',
+        card('Party', c.roster.length + ' of ' + c.requiredPlayers + ' joined',
           startCard(c) + '<ul class="cv-members">' + c.roster.map(function (m) { return memberRow(c, m); }).join('') + invitedRows(c) + (c.phase === 'recruiting' ? seats : '') + '</ul>' +
-          '<p class="cv-note">Roles: <strong>Dungeon Master</strong> (runs and manages the campaign) and <strong>Player</strong>. Roles can\'t be changed; the person who created the campaign is its Dungeon Master.</p>', 'cv-party') +
+          '', 'cv-party') +
         inviteCard(c);
     }
 

@@ -120,9 +120,9 @@
       var archived = ctx.campaign.status === 'archived';
       var coming = attendeesOf(st.next, ctx);
       var head = a
-        ? '<span class="cw-eyebrow">In progress</span><h3 class="cw-card-title">' + esc(a.title) + '</h3><p class="cw-muted">Started ' + esc(when(a.startedAt)) + (a.results.length ? ' · ' + a.results.length + ' encounter' + (a.results.length === 1 ? '' : 's') + ' recorded' : '') + '</p>'
-        : '<span class="cw-eyebrow">Run the table</span><h3 class="cw-card-title">Session ' + ((l ? l.number : 0) + 1) + '</h3><p class="cw-muted">' + (st.next ? 'Scheduled ' + esc(when(st.next.startsAt)) + (st.next.title ? ' · ' + esc(st.next.title) : '') + '.' : 'No meeting scheduled.') + (l ? ' Last session: ' + esc(l.title) + ', ' + esc(when(l.endedAt || l.startedAt)) + '.' : '') + '</p>';
-      var place = '<p class="cw-session-where">' + (where ? '📍 ' + esc(where) + (encName ? ' · encounter "' + esc(encName) + '"' : '') : ctx.campaign.adventureId ? '📍 The adventure hasn\'t been started yet.' : 'No adventure is linked to this campaign yet.') + '</p>';
+        ? '<h3 class="cw-card-title">' + esc(a.title) + '</h3><p class="cw-muted">In progress · started ' + esc(when(a.startedAt)) + (a.results.length ? ' · ' + a.results.length + ' encounter' + (a.results.length === 1 ? '' : 's') + ' recorded' : '') + '</p>'
+        : '<h3 class="cw-card-title">Session ' + ((l ? l.number : 0) + 1) + '</h3><p class="cw-muted">' + (st.next ? 'Scheduled ' + esc(when(st.next.startsAt)) + (st.next.title ? ' · ' + esc(st.next.title) : '') + '.' : 'No meeting scheduled.') + (l ? ' Last session: ' + esc(l.title) + ', ' + esc(when(l.endedAt || l.startedAt)) + '.' : '') + '</p>';
+      var place = '<p class="cw-session-where">' + (where ? 'Now at ' + esc(where) + (encName ? ' · encounter "' + esc(encName) + '"' : '') : ctx.campaign.adventureId ? 'The adventure hasn\'t been started yet.' : 'No adventure is linked to this campaign yet.') + '</p>';
       var ready = !a && !archived ? readyHtml(coming) : '';
       host.innerHTML = '<section class="cw-card cw-session-card" aria-label="Session">' + head + place + (st.error ? '<p class="cw-banner is-warn" role="alert">' + esc(st.error) + '</p>' : '') +
         (!archived ? staleHtml(a) : '') + ready +
@@ -130,8 +130,7 @@
         '<div class="cw-actions">' + (archived ? '<span class="cw-muted">This campaign is archived.</span>' :
           (a ? '<button type="button" class="btn btn-primary" data-ss="continue"' + (busy ? ' disabled' : '') + '>Continue in Combat</button>' : '<button type="button" class="btn btn-primary" data-ss="start"' + (busy ? ' disabled' : '') + '>Start session ' + ((l ? l.number : 0) + 1) + '</button>') +
           (where ? '<button type="button" class="cv-link-btn" data-ss="adventure">Open the adventure</button>' : '') +
-          (a ? '<button type="button" class="btn btn-secondary" data-ss="end">End session</button>' : '')) + '</div>' +
-        '<p class="cw-muted cw-fine">' + (a ? 'Encounter results are added to this session automatically when a fight ends.' : 'Opens Combat and notes who is at the table' + (coming.length ? ' (the players who said Yes)' : '') + '. Nothing starts by itself.') + '</p></section>';
+          (a ? '<button type="button" class="btn btn-secondary" data-ss="end">End session</button>' : '')) + '</div></section>';
     }
 
     async function load() {

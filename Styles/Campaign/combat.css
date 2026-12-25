@@ -481,8 +481,39 @@
 /* The no-AI turn runner's report: who acted, on whom, how much; one Continue */
 .cf-report { display: grid; gap: 0.6rem; padding: 0.9rem 1rem; border: 1px solid var(--primary-crimson, #8b1523); border-radius: var(--fod-radius-lg, 10px); background: var(--cw-surface); }
 .cf-report-t { margin: 0; font-family: var(--fod-font-display); font-size: 1.15rem; color: var(--cw-text); }
-.cf-report-list { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; font-size: 1rem; }
+.cf-report-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; font-size: 1rem; }
 .cf-report-go { justify-self: start; min-height: 2.75rem; padding: 0 1.4rem; }
+/* One line per outcome: a short tag (Hit, Miss, Failed, Down…) then who did what to whom for how much */
+.cf-rl { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); align-items: baseline; gap: 0.55rem; padding: 0.2rem 0; border-bottom: 1px solid var(--cw-border); line-height: 1.4; }
+.cf-rl:last-child { border-bottom: 0; }
+.cf-rl:not(:has(.cf-rk)) .cf-rt { grid-column: 1 / -1; }
+.cf-rk { justify-self: start; padding: 0 0.4rem; border: 1px solid currentColor; border-radius: var(--fod-radius-xs, 2px); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; line-height: 1.35rem; text-transform: uppercase; white-space: nowrap; color: var(--cw-muted); }
+.cf-rt { min-width: 0; overflow-wrap: anywhere; color: var(--cw-text); }
+.cf-rl.is-hit .cf-rk, .cf-rl.is-fail .cf-rk { color: var(--fod-danger, var(--cw-warn)); }
+.cf-rl.is-crit .cf-rk, .cf-rl.is-down .cf-rk { color: #fff; background: var(--primary-crimson, #8b1523); border-color: var(--primary-crimson, #8b1523); }
+.cf-rl.is-down .cf-rt, .cf-rl.is-crit .cf-rt { font-weight: 700; }
+.cf-rl.is-heal .cf-rk, .cf-rl.is-save .cf-rk { color: var(--fod-success, var(--cw-ok)); }
+.cf-rl.is-legendary .cf-rk, .cf-rl.is-bonus .cf-rk, .cf-rl.is-reaction .cf-rk { color: var(--fog-brass, var(--cw-accent-text)); }
+.cf-rl.is-hp .cf-rt { color: var(--cw-muted); font-size: 0.92rem; }
+.cf-report-sub { margin: 0; color: var(--cw-muted); font-size: 0.92rem; }
+.cf-report-notes { font-size: 0.95rem; color: var(--cw-muted); }
+.cf-report-notes summary { cursor: pointer; font-weight: 600; min-height: 2.5rem; display: flex; align-items: center; gap: 0.4rem; list-style: none; }
+.cf-report-notes summary::-webkit-details-marker { display: none; }
+.cf-report-notes summary::before { content: '▸'; transition: transform 0.15s ease; }
+.cf-report-notes[open] summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .cf-report-notes summary::before { transition: none; } }
+.cf-report-notes ul { margin: 0.25rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
+.cf-report-foot { display: flex; }
+.cf-report.is-legendary { border-color: var(--fog-brass, var(--cw-accent)); }
+.cf-legend-run { margin: 0; }
+.cf-mode.is-locked { opacity: 0.78; }
+.cf-mode.is-locked .cf-mode-name { color: var(--cw-muted); }
+.cw-check-item.is-save { border-left-color: var(--fog-brass, var(--cw-accent)); }
+@media (max-width: 480px) {
+  .cf-report { padding: 0.75rem; }
+  .cf-rl { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+  .cf-report-foot .cf-report-go { flex: 1; justify-content: center; }
+}
 .cf-guide-row { margin: 0.5rem 0 0; }
 #cb-map:empty { display: none; }
 .cf-mapdock { display: grid; gap: 0.55rem; padding: 0.75rem; border: 1px solid var(--fod-border-strong, var(--cw-border)); border-radius: var(--fod-radius-lg, 10px); background: var(--cw-surface); box-shadow: var(--fod-elev-3, 0 12px 32px rgba(0, 0, 0, 0.55)); }
@@ -559,6 +590,7 @@
   .cf-top .cf-modes .cf-mode + .cf-mode { border-top: 0; border-left: 1px solid var(--cw-border); }
   .cf-top .cf-modes.is-compact .cf-mode.cw-modebtn { padding: 0.2rem 0.45rem; font-size: 0.78rem; justify-content: center; }
   .cf-top .cf-credit-tag { display: none; }
+  .cf-top .cf-mode.is-locked .cf-credit-tag { display: inline-block; } /* the locked option keeps its "DM Pro" reason */
   .cf-rail .cw-dice-quick { flex-wrap: nowrap; overflow-x: auto; gap: 0.3rem; min-width: 0; max-width: 100%; }
   .cf-rail .cw-die-btn { min-width: 2.6rem; min-height: 2.5rem; }
   .cf-rail .cw-dice-form { display: none; }

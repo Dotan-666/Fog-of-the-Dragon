@@ -173,11 +173,14 @@
       }
       return Object.assign({ ok: true }, res.data || {});
     } catch (e) {
+      coinsChanged(); // the call may have reached the server and charged before the connection dropped
       return { ok: false, code: 'unavailable', message: 'Foggy can\'t reach the server.' };
     }
   }
   function chat(o) { return invoke('foggy-assistant', { action: 'chat', scope: o.scope, campaignId: o.campaignId || null, threadId: o.threadId || null, adventureId: o.adventureId || null, message: o.message }); }
-  function adventureStep(o) { return invoke('foggy-assistant', { action: 'adventure', step: o.step, scope: o.scope, campaignId: o.campaignId || null, threadId: o.threadId || null, adventureId: o.adventureId || null, payload: o.payload || {} }); }
+  // taskId: the steps of one adventure build (its cast, then its chapters) share an id, so a build that runs out of Gold
+  // Coins part-way can finish within the server's bounds (usage_reserve_task); see foggie-adventures.js buildTask().
+  function adventureStep(o) { return invoke('foggy-assistant', { action: 'adventure', step: o.step, scope: o.scope, campaignId: o.campaignId || null, threadId: o.threadId || null, adventureId: o.adventureId || null, payload: o.payload || {}, taskId: o.taskId || null }); }
   function generateEntity(o) { return invoke('foggy-assistant', { action: 'generate', scope: o.scope, campaignId: o.campaignId || null, threadId: o.threadId || null, message: o.message, payload: { kind: o.kind } }); }
   async function musicPlan(o) {
     var Cat = global.FogAudioCatalog;

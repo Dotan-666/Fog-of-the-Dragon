@@ -115,6 +115,8 @@
   font-size: 0.82rem;
   color: var(--fx-text-6);
 }
+/* The descriptions that remain carry real information, so they read at body size (Supporter perks keep their own look) */
+.settings-page .accordion-section:not(#perks-section) .setting-desc { font-size: 0.95rem; }
 
 
 /* Custom Controls */
@@ -334,7 +336,7 @@
 
 .settings-page .settings-intro {
   margin: -12px 0 24px;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   line-height: 1.5;
   color: var(--fx-text-9);
 }

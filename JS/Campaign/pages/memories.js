@@ -95,7 +95,7 @@
     var copyEl = null;        // the digital copy view, while open
 
     host.innerHTML = '<div class="cw-page cw-memories compendium-page"><header class="cw-page-head"><div><h2 class="cw-page-title">Logbook</h2>' +
-      '<p class="cw-page-sub">What happened last session, and every session before it.</p></div>' +
+      '</div>' +
       (isDm ? '<div class="cw-head-actions" id="mm-actions"></div>' : '') + '</header>' +
       '<div class="lb-tabbar"><div class="cw-tabs lb-tabs" role="tablist" aria-label="Logbook"><button type="button" role="tab" class="cw-tab" data-mm-tab="recaps">Recaps</button>' +
       '<button type="button" role="tab" class="cw-tab" data-mm-tab="book">Campaign book</button>' +

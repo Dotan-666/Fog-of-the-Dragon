@@ -35,7 +35,7 @@
       if (text) message.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     function limitText() {
-      return `A free account runs ${plan.activeCampaigns} active campaign${plan.activeCampaigns === 1 ? '' : 's'} as Dungeon Master, and yours is in use. Archive it, or become a Supporter, to start another. Joining campaigns as a player is unlimited.`;
+      return `A free account runs ${plan.activeCampaigns} active campaign${plan.activeCampaigns === 1 ? '' : 's'} as Dungeon Master, and yours is in use. Archive it, or choose a plan, to start another. Joining campaigns as a player is unlimited.`;
     }
 
     store.canActivateAnother().then((ok) => {
@@ -121,7 +121,7 @@
 
       // A refused campaign must not leave a draft adventure behind, so the plan limit is checked first.
       if (!(await store.canActivateAnother())) {
-        // Become a Supporter, archive the running campaign (then go on), or not now.
+        // See plans, archive the running campaign (then go on), or not now.
         const v = store.limitPrompt ? await store.limitPrompt() : null;
         if (v !== 'archived') return done(limitText());
         showMessage('Creating the campaign…');

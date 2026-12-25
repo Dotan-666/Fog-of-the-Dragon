@@ -312,6 +312,7 @@
       unsaved: null,      // { index, chapter, redo } written but not saved yet
       edit: { focus: '', what: 'chapter', section: '', request: '' },
       proposal: null, undo: null, resumed: false,
+      taskId: null,       // the build in progress (cast + chapters): one task for the server's Gold Coin grace
     };
     var p;
 
@@ -321,15 +322,27 @@
       if (mode !== 'create' || S.adapter) return;
       writeJson(draftKey(), S.thread.length || S.plan ? { threadId: S.threadId, thread: S.thread, basics: S.basics, plan: S.plan, prevPlan: S.prevPlan, extras: S.extras, view: S.view === 'plan' ? 'plan' : 'talk', at: new Date().toISOString() } : null);
     }
-    async function step(name, payload) {
-      var body = { scope: 'dashboard', step: name, threadId: S.threadId, adventureId: adventureId(), payload: payload };
+    /**
+     * The build of this adventure (its characters and places, then its chapters) is one task: when the Gold Coins run out
+     * part-way, the server lets the rest of the build finish within its bounds and refuses the next build. A new id each
+     * time a build starts or resumes; stopping ends it. Edits and plan talk are separate calls (no task).
+     */
+    function buildTask() {
+      if (!S.taskId) S.taskId = (global.crypto && global.crypto.randomUUID ? global.crypto.randomUUID() : 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+      return S.taskId;
+    }
+    async function step(name, payload, task) {
+      var body = { scope: 'dashboard', step: name, threadId: S.threadId, adventureId: adventureId(), payload: payload, taskId: task || null };
       var r = await F().adventureStep(body);
       // A conversation that no longer exists (deleted, or copied with an imported adventure): start a new one once.
       if (!r.ok && r.code === 'not_found' && S.threadId) { S.threadId = null; body.threadId = null; r = await F().adventureStep(body); }
       if (r.ok && r.threadId) S.threadId = r.threadId;
       return r;
     }
-    function remainingNote(r) { p.note(p.remaining(r.remainingToday, r.credits) || null); }
+    function remainingNote(r) {
+      if (r.credits && r.credits.grace) { p.note('Your Gold Coins ran out during this build, so Foggie finished this step without charging you. Get more Gold Coins to start another adventure.'); return; }
+      p.note(p.remaining(r.remainingToday, r.credits) || null);
+    }
     function tooLong(r) { return r.code === 'too_long' || r.code === 'payload_too_large' || /too long|too large|413/i.test(String(r.message || '')); }
     function kindLabel(k) { return (M().KINDS[k] && M().KINDS[k].label) || PLAN_KIND_LABEL[k] || k; }
     function sectionsHtml(list, cls) {
@@ -546,7 +559,7 @@
     async function proposeCast(note) {
       p.alert(null);
       p.busy(note ? 'Foggie is reworking the characters and places…' : 'Foggie is proposing the important characters and places…');
-      var r = await step('chapter', { chapter: castBrief(S.plan), instruction: note ? 'The DM asks: ' + note : '' });
+      var r = await step('chapter', { chapter: castBrief(S.plan), instruction: note ? 'The DM asks: ' + note : '' }, buildTask());
       if (!r.ok) { p.fail(r); if (S.cast) drawCast(); else drawBuild(); return; }
       p.busy(null);
       var c = parseCast(r.result, total());
@@ -627,6 +640,7 @@
         var uses = {};
         made.forEach(function (m) { a.content.assets.push(m.asset); uses[m.asset.id] = m.uses; });
         f.cast = { status: 'approved', assetIds: made.map(function (m) { return m.asset.id; }), uses: uses };
+        if (S.taskId) f.taskId = S.taskId; // the build has started: a reload before chapter 1 keeps it
       });
       if (!res.ok) { p.busy(null); p.alert(res.message || 'They couldn\'t be saved.'); return; }
       writeJson(castKey(), null);
@@ -659,7 +673,7 @@
       p.busy((redo ? 'Foggie is rewriting' : 'Foggie is writing') + ' chapter ' + (i + 1) + ' of ' + total() + ': ' + c.title + '…');
       if (S.adapter.flush) await S.adapter.flush();
       // One request writes ONE chapter: the plan, the characters and places, and this chapter's brief.
-      var r = await step('chapter', { chapter: chapterBrief(S.plan, i, castText(S.adv, i)), instruction: instruction ? 'The DM asks: ' + instruction : (redo ? 'Write a different version of this chapter.' : '') });
+      var r = await step('chapter', { chapter: chapterBrief(S.plan, i, castText(S.adv, i)), instruction: instruction ? 'The DM asks: ' + instruction : (redo ? 'Write a different version of this chapter.' : '') }, buildTask());
       if (!r.ok) { p.fail(r); drawBuild(); return; }
       if (!r.result || !(r.result.sections || []).length) { p.busy(null); p.alert('Foggie answered without the chapter. Try again.'); drawBuild(); return; }
       var ch = toModelChapter(r.result, c.title);
@@ -674,6 +688,7 @@
         if (!f || !f.plan) f = a.content.foggie = { threadId: S.threadId, status: 'building', next: 0, plan: clone(S.plan), history: [] };
         f.plan = clone(S.plan);
         if (S.threadId) f.threadId = S.threadId;
+        if (S.taskId) f.taskId = S.taskId; // a reload resumes the same build (and its Gold Coin grace)
         var pc = f.plan.chapters[i], list = a.content.chapters;
         var at = pc.chapterId ? chapterIndex(a, pc.chapterId) : -1;
         placed = clone(ch);
@@ -691,6 +706,7 @@
         pc.chapterId = placed.id;
         f.next = Math.max(f.next || 0, i + 1);
         f.status = f.next >= f.plan.chapters.length ? 'done' : 'building';
+        if (f.status === 'done') delete f.taskId; // the build is over
       });
       p.busy(null);
       if (!res.ok) {
@@ -768,8 +784,9 @@
       p.scrollTop();
     }
     async function stop() {
+      S.taskId = null; // a stopped build is over: continuing later is a new task
       p.busy('Saving where you stopped…');
-      var res = await S.adapter.commit(function (a) { var f = a.content.foggie; if (f && f.status !== 'done') f.status = 'paused'; });
+      var res = await S.adapter.commit(function (a) { var f = a.content.foggie; if (f && f.status !== 'done') f.status = 'paused'; if (f) delete f.taskId; });
       p.busy(null);
       if (!res.ok) { p.alert(res.message || 'Couldn\'t save that.'); return; }
       await refresh();
@@ -806,6 +823,7 @@
         }
         f.next = f.plan.chapters.length;
         f.status = 'done';
+        delete f.taskId;
       });
       p.busy(null);
       if (!res.ok) { p.alert(res.message || 'Couldn\'t add them.'); return; }
@@ -815,6 +833,7 @@
     }
     function drawDone(outlined) {
       S.view = 'done';
+      S.taskId = null;
       var inEditor = !!opts.adapter;
       p.work.innerHTML = '<div class="foggie-done" role="status"><p class="foggie-kicker">Done</p><h3 class="foggie-ms-title">' + esc(S.adv.title) + '</h3>' +
         '<p>' + (outlined ? 'The written chapters and the outlines of the rest are in the adventure.' : 'All ' + total() + ' chapters of the plan are written and saved in the adventure.') + ' Edit anything in the editor, or ask Foggie for changes with <strong>Edit with Foggie</strong>.</p></div>';
@@ -823,7 +842,7 @@
     }
     async function finish() {
       if (S.adv && S.adv.content.foggie && S.adv.content.foggie.status !== 'done') {
-        var res = await S.adapter.commit(function (a) { if (a.content.foggie) a.content.foggie.status = 'done'; });
+        var res = await S.adapter.commit(function (a) { if (a.content.foggie) { a.content.foggie.status = 'done'; delete a.content.foggie.taskId; } });
         if (res.ok) await refresh();
       }
       drawDone(false);
@@ -841,6 +860,7 @@
       S.adv = got.adventure;
       var f = S.adv.content.foggie;
       if (f && f.threadId && !S.threadId) S.threadId = f.threadId;
+      if (f && f.taskId && f.status === 'building' && !S.taskId) S.taskId = f.taskId; // the build a reload interrupted
       if (f && f.plan) S.plan = clone(f.plan);
       setProgress(S.adv);
       var focus = opts.focus ? opts.focus() : '';

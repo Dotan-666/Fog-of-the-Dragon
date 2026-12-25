@@ -56,6 +56,7 @@
     var id = params && params.id;
     var injected = params && params.adventure ? params.adventure : null;
     var playersOnly = !!(params && params.playersOnly);
+    var inCampaign = !!(params && params.inCampaign); // Campaign Adventures: the campaign page shows its own back link
     var onStartCombat = params && params.onStartCombat || null;
     var PAGE_KEY = 'fog_reader_page_' + id;
     var doc = null;
@@ -385,11 +386,12 @@
       $('#rd-title').textContent = doc.title;
       $('#rd-back').textContent = '← Back to the editor';
       $('#rd-back').setAttribute('href', '#adventures/' + encodeURIComponent(doc.id));
+      if (inCampaign) $('#rd-back').hidden = true;
       if (playersOnly) {
         $('#rd-back').hidden = true;
         var sw = root.querySelector('.rd-mode');
         if (sw) sw.hidden = true;
-        $('.rd-kicker').textContent = 'Shared with the party';
+        var kick = $('.rd-kicker'); kick.textContent = 'Shared with the party'; kick.hidden = false; // the only state worth a label
       }
       $('#rd-tools').hidden = false;
       $('#rd-stage').hidden = false;

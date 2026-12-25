@@ -344,6 +344,8 @@
       plan: { title: line(p.title, LIMITS.title), pitch: text(p.pitch, LIMITS.description), levelMin: lmin, levelMax: lmax, genre: line(p.genre, LIMITS.genre), theme: line(p.theme, LIMITS.theme), chapters: chapters },
       history: history,
       cast: cast,
+      // the build in progress, so a reload resumes it with its Gold Coin grace (same rule as _shared/usage.ts taskIdOf)
+      taskId: /^[A-Za-z0-9_-]{8,64}$/.test(String(f.taskId || '')) ? f.taskId : null,
     };
   }
   function normalizeContent(content) {

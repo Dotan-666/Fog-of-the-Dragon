@@ -1,15 +1,13 @@
-<!-- Home (#home, and #start where signing in lands): one card with the one thing to do next (resume your campaign, or
-     start one, framed like the landing page) and up to three shortcuts into that campaign. The sidebar already lists
-     the Dashboard's places, so Home doesn't repeat them. Filled by JS/Dashboard/home.js from the database. -->
+<!-- Home (#home, and #start where signing in lands): one panel with the one thing to do next (resume your campaign, with
+     its next session, its party and three shortcuts into it; or start one, framed like the landing page), then your other
+     active campaigns if you have any. The sidebar already lists the Dashboard's places and the header shows the Gold Coins,
+     so Home repeats neither. Filled by JS/Dashboard/home.js from the database. -->
 <div class="dashboard-fragment fh-home">
-  <header class="fh-head">
-    <p class="fh-eyebrow">Welcome back</p>
-    <h1 class="fh-title" id="fh-name">Adventurer</h1>
-  </header>
+  <h1 class="fh-title"><span id="fh-greet">Welcome back</span>, <span id="fh-name">Adventurer</span></h1>
 
   <section class="fh-resume" id="fh-resume" aria-labelledby="fh-resume-h" aria-busy="true">
     <p class="fh-loading" role="status">Loading your campaigns…</p>
   </section>
 
-  <nav class="fh-quick" id="fh-quick" aria-label="Shortcuts" hidden></nav>
+  <section class="fh-others" id="fh-others" aria-labelledby="fh-others-h" hidden></section>
 </div>

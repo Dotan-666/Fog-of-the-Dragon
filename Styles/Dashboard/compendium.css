@@ -11,7 +11,8 @@
 .compendium-page .cmp-filters[hidden] { display: none; }
 .compendium-page .cmp-search { flex: 1 1 260px; }
 .compendium-page .cmp-search input { width: 100%; }
-.compendium-page .cmp-count { margin: 0 0 0.6rem; font-size: 0.85rem; color: var(--text-secondary); }
+.compendium-page .cmp-count { margin: 0 0 0.6rem; font-size: 0.95rem; color: var(--text-secondary); }
+.compendium-page .cmp-count[hidden] { display: none; }
 .compendium-page .cmp-layout { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 1rem; align-items: start; }
 .compendium-page .cmp-list { display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 260px); min-height: 320px; overflow-y: auto; padding: 4px; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-md); background: var(--bg-dark-surface); }
 .compendium-page .cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.6rem; padding: 0.55rem 0.7rem; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }

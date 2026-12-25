@@ -68,7 +68,9 @@
   var KIND_LABEL = { pc: 'Player character', monster: 'Monster', npc: 'NPC' };
   var HEALTH_LABEL = { unhurt: 'Unhurt', bloodied: 'Bloodied', defeated: 'Defeated' };
   var MODE_NAME = { manual: 'Manual', assist: 'Foggy Assist', auto: 'Full Auto' };
-  var MODE_HINT = { manual: 'You play every monster turn.', assist: 'Foggy (AI) suggests each monster\'s action; you roll and apply it. Uses Gold Coins.', auto: 'The tracker plays monster turns from their stat blocks (no AI); you can stop it at any time.' };
+  var MODE_HINT = { manual: 'You play every monster turn.', assist: 'DM Pro: Foggy (AI) suggests each monster\'s action; you roll and apply it. Uses Gold Coins.', auto: 'The tracker plays monster turns from their stat blocks (no AI, free); you can stop it at any time.' };
+  var DM_PRO_RANK = 3; // Foggy Assist in Combat is part of DM Pro (plan rank 3); Manual and Full Auto are free
+  var UPGRADE_URL = 'dashboard.html#upgrade';
   var DURATIONS = [[0, 'Until removed'], [1, '1 round'], [2, '2 rounds'], [3, '3 rounds'], [10, '10 rounds (1 minute)']];
   var GROUP_LABEL = { action: 'Actions', bonus: 'Bonus actions', reaction: 'Reactions', legendary: 'Legendary actions', spell: 'Spells' };
 
@@ -121,6 +123,7 @@
     var advice = null;         // Foggy's last answer { loading, reply, action, targetIds, reason, error }
     var requests = [];         // player attack requests (DM: pending ones; players: their own)
     var foggyOk = false;
+    var foggyPro = false;      // DM Pro (plan rank 3): Foggy Assist in Combat (the server checks it again)
     var autoRun = null;        // Full Auto: { key, id, stop, status } while Foggy plays a monster's turn
     var assistFor = null;      // Foggy Assist: the turn a suggestion was already asked for
     var advCache = null;       // cached adventure for "Load from adventure"
@@ -146,9 +149,16 @@
     var strikeKeep = { forId: null, amt: '', tgt: null }; // the strike row survives redraws (player requests, events)
     // DM: what the no-AI runner just did, saved in the fight as enc.turnReport { key, name, lines } until Continue, so a
     // reload or a second DM device still shows it and the monster is not played twice (publicView never copies it).
-    /** Who can play the monsters: Manual and Full Auto (no AI) for everyone; Foggy Assist only while Foggy is available. */
-    function modeAllowed(m) { return m === 'manual' || m === 'auto' || (m === 'assist' && foggyOk); }
-    function modeList() { return ['manual', 'auto'].concat(foggyOk ? ['assist'] : []); }
+    /** Who can play the monsters: Manual and Full Auto (no AI) for everyone; Foggy Assist with DM Pro while Foggy is on. */
+    function modeAllowed(m) { return m === 'manual' || m === 'auto' || (m === 'assist' && foggyOk && foggyPro); }
+    /** Foggy Assist is always listed for the DM: without DM Pro (or while Foggy is off) it explains instead of switching. */
+    function modeList() { return ['manual', 'auto', 'assist']; }
+    /** Why Foggy Assist can't be switched on here (null when it can). */
+    function assistBlock() {
+      if (!foggyPro) return { title: 'Foggy Assist is part of DM Pro', message: 'With DM Pro, Foggy (the AI helper) suggests each monster\'s action and target, and you roll and apply it. Manual and Full Auto stay free: Full Auto plays monster turns from their stat blocks without AI.', link: true };
+      if (!foggyOk) return { title: 'Foggy isn\'t available right now', message: 'Foggy is switched off or can\'t be reached at the moment. Manual and Full Auto work as usual.', link: false };
+      return null;
+    }
     /** The mode that actually runs: Foggy Assist without Foggy plays as Manual. */
     function effectiveMode() { var m = enc && enc.autoMode || 'manual'; return MODE_NAME[m] && modeAllowed(m) ? m : 'manual'; }
 
@@ -221,6 +231,7 @@
       var ran = enc && enc.autoRanFor;
       enc = u.enc;
       if (ran) enc.autoRanFor = ran; // an undone Full Auto turn is not played again by itself: the DM plays it
+      delete enc.legendDue;          // nor are undone Legendary Actions
       flow = null;
       advice = null;
       draw();
@@ -414,7 +425,7 @@
         var r = M().advanceTurn(enc);
         if (!r.ok) return r;
         M().log(enc, 'Turn: ' + r.combatant.name + '.');
-        turnStarted();
+        turnStarted(c.id);
         return r;
       }, 'the end of ' + c.name + '\'s turn');
       if (res && res.ok) { autoPassed = { name: c.name, depth: undoStack.length, key: curKey(), lines: lines, why: why }; draw(); }
@@ -744,13 +755,31 @@
       var turn = actorId && actorId !== c.id ? '' : '<div class="cf-card-turn">' + turnCard(c) + '</div>';
       return '<div class="cf-active">' + strike + (tools ? '<div class="cf-active-tools">' + tools + '</div>' : '') + tags + sb + turn + '</div>';
     }
-    /** What the no-AI runner did this turn: who acted, on whom, for how much; one button goes on to the next turn. */
+    /**
+     * What the no-AI runner did this turn: who acted, on whom, for how much; one button goes on to the next turn.
+     * enc.turnReport = { key, name, lines: [text], kinds: [hit|crit|miss|save|fail|heal|cond|down|conc|hp|bonus|legendary|
+     * reaction|note], legendary?: true (Legendary Actions between turns: Continue only closes it), running?: true (saved
+     * while the turn is being played: after a reload it shows what was done before the page closed) }.
+     */
+    var REPORT_KIND = { hit: 'Hit', crit: 'Critical', miss: 'Miss', save: 'Saved', fail: 'Failed', heal: 'Healed', cond: 'Condition', down: 'Down', conc: 'Concentration', bonus: 'Bonus', legendary: 'Legendary', reaction: 'Reaction' };
     function turnReportHtml() {
+      if (autoRun && autoRun.legend && !autoRun.stop) return '<div class="cw-autorun cf-legend-run" role="status"><span class="cw-spin" aria-hidden="true"></span> <strong>' + esc(autoRun.status) + '</strong> <button type="button" class="btn btn-secondary btn-sm" data-cb="auto-stop">Stop</button></div>';
       var turnReport = enc && enc.turnReport;
       if (!turnReport || X().turnKey(enc) !== turnReport.key) return '';
-      return '<section class="cf-report" role="dialog" aria-modal="false" aria-labelledby="cf-report-h"><h3 class="cf-report-t" id="cf-report-h">' + esc(turnReport.name) + '\'s turn</h3>' +
-        '<ul class="cf-report-list">' + (turnReport.lines.length ? turnReport.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') : '<li>No target in reach.</li>') + '</ul>' +
-        '<button type="button" class="btn btn-primary cf-report-go" data-cb="report-go">Continue</button></section>';
+      if (turnReport.running && autoRun && autoRun.key === turnReport.key) return ''; // being played: the turn card shows it
+      var kinds = turnReport.kinds || [];
+      var interrupted = !!turnReport.running;
+      var lines = interrupted ? (turnReport.steps || []) : turnReport.lines;
+      var main = [], notes = [];
+      lines.forEach(function (l, i) { var k = interrupted ? 'note' : kinds[i] || ''; (k === 'note' || k === 'hp' ? notes : main).push({ k: k, t: l }); });
+      if (!interrupted) main = main.concat(notes.filter(function (n) { return n.k === 'hp'; })), notes = notes.filter(function (n) { return n.k !== 'hp'; });
+      var li = function (x) { var tag = REPORT_KIND[x.k]; return '<li class="cf-rl' + (x.k ? ' is-' + esc(x.k) : '') + '">' + (tag ? '<span class="cf-rk">' + tag + '</span>' : '') + '<span class="cf-rt">' + esc(x.t) + '</span></li>'; };
+      var title = turnReport.legendary ? 'Legendary Actions' : esc(turnReport.name) + '\'s turn';
+      var sub = interrupted ? '<p class="cf-report-sub" role="alert">The page closed while Full Auto was playing this turn. What was done is kept below; the rest of the turn is yours.</p>' : '';
+      var body = main.length ? '<ul class="cf-report-list">' + main.map(li).join('') + '</ul>' : (interrupted ? '' : '<p class="cf-report-sub">No target in reach.</p>');
+      var more = notes.length ? '<details class="cf-report-notes"' + (main.length ? '' : ' open') + '><summary>For the DM (' + notes.length + ')</summary><ul>' + notes.map(function (n) { return '<li>' + esc(n.t) + '</li>'; }).join('') + '</ul></details>' : '';
+      return '<section class="cf-report' + (turnReport.legendary ? ' is-legendary' : '') + '" role="dialog" aria-modal="false" aria-labelledby="cf-report-h"><h3 class="cf-report-t" id="cf-report-h">' + title + '</h3>' + sub + body + more +
+        '<div class="cf-report-foot"><button type="button" class="btn btn-primary cf-report-go" data-cb="report-go">Continue</button></div></section>';
     }
     /** A card's "More": what is needed now and then, not every turn. */
     function cardMore(c) {
@@ -822,6 +851,28 @@
       return st && isFinite(st.modifier) ? st.modifier : null;
     }
     var X = function () { return global.FogCombatAuto; };
+    /** Armor Class right now: with what the rules engine added (Shield until the start of the creature's next turn). */
+    function acNow(t) { return t ? (X() && X().acOf ? X().acOf(enc, t) : t.ac) : null; }
+    /**
+     * A monster's AC Reaction from its stat block (Parry, Shield) against an attack that hits it. Full Auto spends it
+     * when it turns the hit into a miss; in the other modes the DM is told and decides. → text for the log, or ''.
+     */
+    function monsterReaction(t, a, total, nat, hint) {
+      if (!t || t.kind === 'pc' || !X() || !X().reactionOnHit || total == null) return { used: false, text: '' };
+      var ro = X().reactionOnHit({ enc: enc, defender: t, actions: actionsOf(t), attackKind: a && a.attackKind, total: total, nat: nat });
+      if (!ro) return { used: false, text: '' };
+      if (effectiveMode() === 'auto') { X().useReaction({ enc: enc, defender: t, M: M() }, ro); return { used: true, text: ro.text + ': the attack misses.' }; }
+      hint.push(t.name + ' could use its Reaction, ' + ro.action.name + ' (+' + ro.bonus + ' AC), to turn this hit into a miss. Mark the miss and its Reaction if it does.');
+      return { used: false, text: '' };
+    }
+    /** Where everyone stands on the map Combat works on ({ id: { x, y } } in 5-foot cells), or null without one. */
+    function positionsNow() {
+      var m = combatMap();
+      if (!m || !enc) return null;
+      var out = {}, n = 0;
+      enc.combatants.forEach(function (c) { var t = tokenOf(c, m); if (t && isFinite(t.x) && isFinite(t.y)) { out[c.id] = { x: t.x, y: t.y }; n++; } });
+      return n ? out : null;
+    }
     /** Damage defenses: from the stat block for monsters; characters' resistances aren't on the shared sheet (null). */
     function defensesOf(c) { return c && c.kind !== 'pc' && X() ? X().defenses(monsterEntry(c)) : null; }
 
@@ -902,7 +953,7 @@
       }).join('') + '</ul></details>' : '';
       var empty = !playable.length ? '<p class="cf-hint">' + (c.kind === 'pc' ? 'No attacks found on this character sheet.' : c.ref ? 'No attacks in this stat block.' : 'A custom creature has no stat block.') + ' Use "Something else".</p>' : '';
       var tools = canAct ? '<div class="cf-act-tools"><button type="button" class="cv-link-btn" data-cb="manual" data-id="' + esc(c.id) + '">Something else (a spell, a move, a custom effect)…</button>' +
-        (foggyOk && isDm ? '<button type="button" class="cv-link-btn" data-cb="ask-foggy" data-id="' + esc(c.id) + '" title="Foggy is the AI helper: each question uses a little of your Gold Coins">Ask Foggy what it would do (uses Foggie credits)</button>' : '') + '</div>' : '';
+        (foggyOk && foggyPro && isDm ? '<button type="button" class="cv-link-btn" data-cb="ask-foggy" data-id="' + esc(c.id) + '" title="Foggy is the AI helper: each question uses a little of your Gold Coins">Ask Foggy what it would do</button>' : '') + '</div>' : '';
       return (btns ? '<div class="cf-acts">' + btns + '</div>' : '') + empty + others + tools;
     }
     function resolveBlock(c, f) {
@@ -941,10 +992,10 @@
         if (r && !r.needsRoll && isDm) {
           out += f.targets.map(function (id) {
             var t = M().find(enc, id);
-            var auto = A().resolveAttack({ action: a, d20: f.d20, mode: f.rollMode, ac: t ? t.ac : null });
+            var auto = A().resolveAttack({ action: a, d20: f.d20, mode: f.rollMode, ac: acNow(t) });
             if (f.hit[id] == null && auto.hit != null) f.hit[id] = auto.hit;
             var v = f.hit[id];
-            return '<div class="cf-tablerow"><span class="cf-tablename">' + esc(t ? t.name : id) + (t && t.ac != null ? ' <span class="cw-muted">AC ' + t.ac + '</span>' : '') + '</span><span class="cf-seg is-small" role="group" aria-label="Hit or miss on ' + esc(t ? t.name : id) + '">' +
+            return '<div class="cf-tablerow"><span class="cf-tablename">' + esc(t ? t.name : id) + (t && t.ac != null ? ' <span class="cw-muted">AC ' + acNow(t) + '</span>' : '') + '</span><span class="cf-seg is-small" role="group" aria-label="Hit or miss on ' + esc(t ? t.name : id) + '">' +
               '<button type="button" class="cf-seg-btn' + (v === true ? ' is-on' : '') + '" data-cb="hitset" data-target="' + esc(id) + '" data-v="1" aria-pressed="' + (v === true) + '">Hit</button>' +
               '<button type="button" class="cf-seg-btn' + (v === false ? ' is-on' : '') + '" data-cb="hitset" data-target="' + esc(id) + '" data-v="0" aria-pressed="' + (v === false) + '">Miss</button></span></div>';
           }).join('');
@@ -960,7 +1011,9 @@
         }).join('');
       }
       if (a.damage.length) {
-        out += '<div class="cf-tablerow"><label class="cf-field"><span>Damage rolled</span><input id="cf-dmg" class="cw-num" type="number" min="0" inputmode="numeric" data-cb="dmgtotal" value="' + (f.damage == null ? '' : f.damage) + '"></label><span class="cw-muted">' + esc(A().damageDice(a, !!(r && r.crit)).join(' + ')) + (r && r.crit ? ' (critical hit: dice doubled)' : '') + '</span></div>';
+        out += '<div class="cf-tablerow"><label class="cf-field"><span>Damage rolled</span><input id="cf-dmg" class="cw-num" type="number" min="0" inputmode="numeric" data-cb="dmgtotal" value="' + (f.damage == null ? '' : f.damage) + '"></label><span class="cw-muted">' + esc(A().damageDice(a, !!(r && r.crit), f.rollMode === 'advantage').join(' + ')) + (r && r.crit ? ' (critical hit: dice doubled)' : '') +
+          // extra damage with a condition the roll mode can't decide (the Advantage kind follows the mode on its own)
+          a.damage.filter(function (d) { return d.cond && !d.adv; }).map(function (d) { return esc(' · +' + d.dice + ' ' + (d.when || 'if its condition is met') + ': add it yourself'); }).join('') + '</span></div>';
         if (f.damage != null && isDm) {
           out += f.targets.map(function (id) {
             var t = M().find(enc, id);
@@ -1106,6 +1159,12 @@
           (bonus != null ? '<button type="button" class="cw-mini-btn" data-cb="check-roll" data-check="' + esc(k.id) + '" data-bonus="' + bonus + '">Roll d20 ' + signed(bonus) + '</button>' : '') +
           '<button type="button" class="cw-mini-btn is-heal" data-cb="check" data-check="' + esc(k.id) + '" data-outcome="kept">Kept</button><button type="button" class="cw-mini-btn is-dmg" data-cb="check" data-check="' + esc(k.id) + '" data-outcome="lost">Lost</button></span></li>';
       }
+      if (k.kind === 'save') {
+        var sb = saveBonus(c, k.ability);
+        return '<li class="cw-check-item is-save"><span><strong>' + esc(c.name) + '</strong>: DC ' + k.dc + ' ' + esc(k.abilityName || '') + ' save against ' + esc(k.src || 'the effect') + '. A success ends ' + esc((k.conds || []).join(' and ') || 'it') + '.</span><span class="cw-check-btns">' +
+          (sb != null ? '<button type="button" class="cw-mini-btn" data-cb="check-roll" data-check="' + esc(k.id) + '" data-bonus="' + sb + '">Roll d20 ' + signed(sb) + '</button>' : '') +
+          '<button type="button" class="cw-mini-btn is-heal" data-cb="check" data-check="' + esc(k.id) + '" data-outcome="saved">Saved</button><button type="button" class="cw-mini-btn is-dmg" data-cb="check" data-check="' + esc(k.id) + '" data-outcome="failed">Failed</button></span></li>';
+      }
       return '<li class="cw-check-item is-massive"><span><strong>' + esc(c.name) + '</strong>: massive damage (' + k.amount + ' left over, Hit Point maximum ' + c.hpMax + '). The rules say the character dies outright.</span><span class="cw-check-btns">' +
         '<button type="button" class="cw-mini-btn is-dmg" data-cb="check" data-check="' + esc(k.id) + '" data-outcome="dead">Dies</button><button type="button" class="cw-mini-btn" data-cb="check" data-check="' + esc(k.id) + '" data-outcome="ignore">Keep at 0 HP</button></span></li>';
     }
@@ -1119,7 +1178,7 @@
     function adviceHtml(c) {
       if (!advice || advice.forId !== c.id) return '';
       if (advice.loading) return '<div class="cw-advice" role="status"><span class="cw-spin" aria-hidden="true"></span> Foggy is thinking…</div>';
-      if (advice.error) return '<div class="cw-advice is-error" role="alert">' + esc(advice.error) + '</div>';
+      if (advice.error) return '<div class="cw-advice is-error" role="alert">' + esc(advice.error) + (advice.upgrade ? ' <a href="' + UPGRADE_URL + '">See DM Pro</a>' : '') + '</div>';
       return '<div class="cw-advice" role="status"><p class="cw-advice-h"><strong>Foggy suggests</strong>' + (advice.action ? ': ' + esc(advice.action) + (advice.targetIds.length ? ' → ' + esc(advice.targetIds.map(nameOf).join(', ')) : '') : '') + '</p>' +
         '<p>' + esc(advice.reply) + '</p>' + (advice.reason ? '<p class="cw-muted">' + esc(advice.reason) + '</p>' : '') +
         (advice.invented ? '<p class="cw-muted cw-fine">Foggy named an ability this creature doesn\'t have, so it was ignored.</p>' : '') +
@@ -1185,7 +1244,7 @@
           await sendRequest(false);
           return;
         }
-        if (fa.type === 'attack') f.targets.forEach(function (tid) { var tt = M().find(enc, tid); var rs = A().resolveAttack({ action: fa, d20: f.d20, mode: f.rollMode, ac: tt ? tt.ac : null }); if (f.hit[tid] == null) f.hit[tid] = rs.hit == null ? true : rs.hit; });
+        if (fa.type === 'attack') f.targets.forEach(function (tid) { var tt = M().find(enc, tid); var rs = A().resolveAttack({ action: fa, d20: f.d20, mode: f.rollMode, ac: acNow(tt) }); if (f.hit[tid] == null) f.hit[tid] = rs.hit == null ? true : rs.hit; });
         if (fa.type === 'save') {
           for (var si = 0; si < f.targets.length; si++) {
             var tid2 = f.targets[si];
@@ -1331,15 +1390,16 @@
       var mode = effectiveMode();
       return '<div class="cw-turnmodes cf-modes' + (compact ? ' is-compact' : '') + '" role="group" aria-label="Who plays the monsters\' turns">' + modeList().map(function (k) {
         var on = mode === k;
-        return '<button type="button" class="cw-modebtn cf-mode' + (on ? ' is-on' : '') + '" data-cb="mode" data-mode="' + k + '" aria-pressed="' + on + '"' + (archived ? ' disabled' : '') +
-          ' title="' + esc(MODE_HINT[k]) + '"><span class="cf-mode-name">' + MODE_NAME[k] + (k === 'assist' ? '<span class="cf-credit-tag"><span class="fod-coin" aria-hidden="true"></span> Gold Coins</span>' : '') + '</span>' +
-          (compact ? '' : '<span class="cf-mode-sub">' + MODE_SUB[k] + '</span>') + '</button>';
+        var locked = k === 'assist' && !modeAllowed(k);
+        return '<button type="button" class="cw-modebtn cf-mode' + (on ? ' is-on' : '') + (locked ? ' is-locked' : '') + '" data-cb="mode" data-mode="' + k + '" aria-pressed="' + on + '"' + (archived ? ' disabled' : '') +
+          ' title="' + esc(locked ? (assistBlock() || {}).title || MODE_HINT[k] : MODE_HINT[k]) + '"><span class="cf-mode-name">' + MODE_NAME[k] + (k === 'assist' ? '<span class="cf-credit-tag">' + (locked && !foggyPro ? 'DM Pro' : '<span class="fod-coin" aria-hidden="true"></span> Gold Coins') + '</span>' : '') + '</span>' +
+          (compact ? '' : '<span class="cf-mode-sub">' + (locked && !foggyPro ? 'DM Pro: Foggy (AI) suggests' : MODE_SUB[k]) + '</span>') + '</button>';
       }).join('') + '</div>';
     }
     /** An encounter saved with Foggy Assist while Foggy isn't available plays manually: said once, quietly. */
     function modeNote() {
       var chosen = enc.autoMode || 'manual';
-      return chosen !== effectiveMode() ? '<p class="cf-hint cf-modenote">This encounter was set to <strong>' + esc(MODE_NAME[chosen] || chosen) + '</strong>, but Foggy isn\'t available right now, so monster turns are played manually.</p>' : '';
+      return chosen !== effectiveMode() ? '<p class="cf-hint cf-modenote">This encounter was set to <strong>' + esc(MODE_NAME[chosen] || chosen) + '</strong>, but ' + (foggyPro ? 'Foggy isn\'t available right now' : 'Foggy Assist is part of DM Pro') + ', so monster turns are played manually.' + (foggyPro ? '' : ' <a href="' + UPGRADE_URL + '">See DM Pro</a>') + '</p>' : '';
     }
     function setupRow(c) {
       var miss = c.initiative == null;
@@ -1768,9 +1828,16 @@
     function maybeAuto() {
       if (!isDm || archived || !enc || enc.status !== 'active' || enc.paused || !X()) return;
       var cur = M().currentCombatant(enc);
-      if (!cur || cur.kind === 'pc') return;
       var k = X().turnKey(enc);
       var mode = effectiveMode();
+      // Full Auto: Legendary Actions due after the turn that just ended come first (also before a character's turn).
+      if (mode === 'auto' && !autoRun && enc.legendDue && enc.legendDue.key === k && !(enc.turnReport && enc.turnReport.key === k)) {
+        autoRun = { key: k, id: null, legend: true, stop: false, status: 'Legendary Actions…' };
+        setTimeout(runAuto, 700);
+        setTimeout(draw, 0);
+        return;
+      }
+      if (!cur || cur.kind === 'pc') return;
       if (mode === 'assist') {
         if (foggyOk && assistFor !== k && !flow && !(advice && advice.forId === cur.id)) { assistFor = k; askFoggy(cur); }
         return;
@@ -1784,27 +1851,77 @@
       var run = autoRun;
       if (!alive || !run) return;
       if (run.stop || !enc || X().turnKey(enc) !== run.key || enc.status !== 'active' || enc.paused || (!run.manual && effectiveMode() !== 'auto')) { autoRun = null; draw(); return; }
-      enc.autoRanFor = run.key; // claimed before anything happens: this turn is never played twice (also after a reload)
-      persist();
+      if (run.legend) { await runLegendary(run); return; }
       var cur = M().find(enc, run.id);
+      if (!cur || cur.removed) { autoRun = null; draw(); return; }
+      enc.autoRanFor = run.key; // claimed before anything happens: this turn is never played twice (also after a reload)
+      // Saved while it plays: after a reload (or on another DM device) it shows what was done before the page closed.
+      enc.turnReport = { key: run.key, name: cur.name, lines: [], kinds: [], running: true, steps: [] };
+      persist();
       var acts = actionsOf(cur);
       X().startOfTurn(enc, cur, acts).forEach(function (l) { M().log(enc, l); });
       // Full Auto is the local rules engine only (free core, 2026-12-22): it never asks Foggy, so it never spends credits.
-      if (run.stop) { M().log(enc, '🤖 Stopped by the Dungeon Master before ' + cur.name + ' acted.'); autoRun = null; draw(); persist(); return; }
-      var p = X().plan({ enc: enc, actor: cur, actions: acts, entry: monsterEntry(cur), advice: null });
+      var endRun = function () { if (enc && enc.turnReport && enc.turnReport.running && enc.turnReport.key === run.key) delete enc.turnReport; autoRun = null; draw(); persist(); };
+      if (run.stop) { M().log(enc, '🤖 Stopped by the Dungeon Master before ' + cur.name + ' acted.'); endRun(); return; }
+      var entry = monsterEntry(cur);
+      var pos = positionsNow();
+      var sp = speedNow(cur, null);
+      var p;
+      try { p = X().plan({ enc: enc, actor: cur, actions: acts, entry: entry, advice: null, saveBonus: saveBonus, defensesOf: defensesOf, positions: pos, speedFt: sp ? sp.ft : null }); }
+      catch (err) { p = { ok: false, reason: 'Full Auto couldn\'t read ' + cur.name + '\'s stat block.' }; }
       if (!p.ok) {
         M().log(enc, '🤖 ' + p.reason + ' Over to you.');
         UI().notice(p.reason + ' Over to you.', 'error');
-        autoRun = null; draw(); persist(); return;
+        endRun(); return;
       }
       run.status = 'Full Auto is playing ' + cur.name + '\'s turn…'; draw();
-      var res = await X().execute({ enc: enc, actor: cur, plan: p, M: M(), dice: global.FogDice, saveBonus: saveBonus, defensesOf: defensesOf, conditionNames: conditions,
-        shouldStop: function () { return run.stop || !alive; }, onStep: function () { draw(); persist(); }, delayMs: 900 });
+      // It stops between steps when the DM presses Stop or Next, pauses the fight, or the page closes.
+      var here = function () { return alive && enc && X().turnKey(enc) === run.key && enc.status === 'active' && !enc.paused; };
+      var res;
+      try {
+        res = await X().execute({ enc: enc, actor: cur, plan: p, M: M(), dice: global.FogDice, saveBonus: saveBonus, defensesOf: defensesOf, conditionNames: conditions, entry: entry, positions: pos, speedFt: sp ? sp.ft : null,
+          shouldStop: function () { return run.stop || !here(); },
+          onStep: function (t) { var tr = enc && enc.turnReport; if (tr && tr.running && tr.key === run.key) tr.steps.push(String(t).slice(0, 300)); draw(); persist(); }, delayMs: 900 });
+      } catch (err) {
+        res = { ok: false, stopped: true, summary: [] };
+        M().log(enc, '🤖 Full Auto stopped on ' + cur.name + '\'s turn (an ability it couldn\'t read). The rest of the turn is yours.');
+        UI().notice('Full Auto stopped on ' + cur.name + '\'s turn. The rest of the turn is yours.', 'error');
+      }
       if (!alive) return;
+      if (enc.turnReport && enc.turnReport.running && enc.turnReport.key === run.key) delete enc.turnReport;
       // The turn waits on a short report (who acted, on whom, how much) with one Continue, instead of passing unseen.
-      if (!res.stopped) enc.turnReport = { key: X().turnKey(enc), name: cur.name, lines: res.summary || [] };
+      if (!res.stopped && X().turnKey(enc) === run.key) enc.turnReport = { key: X().turnKey(enc), name: cur.name, lines: res.summary || [], kinds: (res.summary && res.summary.kinds) || [] };
       autoRun = null;
       actorId = null;
+      draw(); persist();
+      checkOutcome();
+    }
+    /** Full Auto: the Legendary Actions due after the turn that just ended, one per legendary monster, then one report. */
+    async function runLegendary(run) {
+      var due = enc.legendDue;
+      delete enc.legendDue; // claimed: played once, also after a reload
+      persist();
+      if (!due || due.key !== run.key) { autoRun = null; draw(); return; }
+      var lines = [], kinds = [];
+      var list = legendaryNow(due.endedId);
+      for (var i = 0; i < list.length; i++) {
+        if (run.stop || !alive || !enc || X().turnKey(enc) !== run.key || enc.paused || enc.status !== 'active') break;
+        var c = list[i].c;
+        // planned again: the one before it may have changed the fight
+        var p = X().planLegendary({ enc: enc, actor: c, endedId: due.endedId, order: M().turnOrder(enc), actions: actionsOf(c), entry: monsterEntry(c), saveBonus: saveBonus, defensesOf: defensesOf, positions: positionsNow() });
+        if (!p || !p.ok) continue;
+        run.status = c.name + ' uses a Legendary Action…'; draw();
+        var res;
+        try {
+          res = await X().execute({ enc: enc, actor: c, plan: p, M: M(), dice: global.FogDice, saveBonus: saveBonus, defensesOf: defensesOf, conditionNames: conditions, entry: monsterEntry(c), positions: positionsNow(),
+            shouldStop: function () { return run.stop || !alive || !enc || X().turnKey(enc) !== run.key || enc.paused; }, onStep: function () { draw(); persist(); }, delayMs: 700 });
+        } catch (err) { res = { summary: [] }; M().log(enc, '🤖 ' + c.name + '\'s Legendary Action couldn\'t be played.'); }
+        var sk = (res.summary && res.summary.kinds) || [];
+        (res.summary || []).forEach(function (l, j) { lines.push(sk[j] === 'legendary' ? c.name + ': ' + l : l); kinds.push(sk[j] || 'note'); });
+      }
+      if (!alive) return;
+      if (lines.length && enc && X().turnKey(enc) === run.key) enc.turnReport = { key: run.key, name: 'Legendary Actions', lines: lines, kinds: kinds, legendary: true };
+      autoRun = null;
       draw(); persist();
       checkOutcome();
     }
@@ -1825,7 +1942,8 @@
       draw();
       var r2 = await global.FogFoggy.combatAdvice({ campaignId: ctx.id, state: combatStateFor(c2), question: '' });
       if (!alive) return;
-      advice = r2.ok ? Object.assign({ forId: c2.id }, r2.result || {}) : { forId: c2.id, error: r2.message };
+      if (!r2.ok && r2.code === 'dm_pro') foggyPro = false; // the server's answer wins over what this page read
+      advice = r2.ok ? Object.assign({ forId: c2.id }, r2.result || {}) : { forId: c2.id, error: r2.message, upgrade: r2.code === 'dm_pro' };
       if (advice.targetIds == null) advice.targetIds = [];
       // Foggy Assist: the suggestion is picked in the steps (action and target); nothing happens until the DM rolls.
       var cur2 = actorNow();
@@ -1945,18 +2063,22 @@
       if (!mayPlay(f.attackerId)) { flow = null; draw(); return; }
       if (!attacker || !f.targets.length) { UI().notice('Choose a target first.', 'error'); return; }
       var lastRef = enc.log[enc.log.length - 1];
+      var hints = [];
       mutate(function () {
         if (a.group === 'legendary') { var lu = spendLegendary(attacker, a); if (!lu.ok) return lu; }
         if (a.recharge && /Recharge/i.test(a.recharge)) { enc.recharge = enc.recharge || {}; enc.recharge[attacker.id] = enc.recharge[attacker.id] || {}; enc.recharge[attacker.id][a.id] = 'spent'; }
         f.targets.forEach(function (id) {
           var t = M().find(enc, id);
           if (!t) return;
-          var amount = amountFor(id);
-          var part, crit = false;
+          var part, crit = false, react = { used: false, text: '' };
           if (a.type === 'attack') {
-            var r = A().resolveAttack({ action: a, d20: f.d20, mode: f.rollMode, ac: t.ac });
+            var r = A().resolveAttack({ action: a, d20: f.d20, mode: f.rollMode, ac: acNow(t) });
+            if (f.hit[id] && f.perTarget[id] == null) { react = monsterReaction(t, a, r.total, r.nat, hints); if (react.used) f.hit[id] = false; }
+          }
+          var amount = amountFor(id);
+          if (a.type === 'attack') {
             crit = !!(r.crit && f.hit[id]);
-            part = attacker.name + ' attacks ' + t.name + ' with ' + a.name + ': ' + r.total + (t.ac != null ? ' vs AC ' + t.ac : '') + ' — ' + (f.hit[id] ? (r.crit ? 'critical hit' : 'hit') : 'miss') + (f.hit[id] && amount ? ', ' + amount + ' ' + dmgTypes(a) + ' damage' : '') + '.';
+            part = attacker.name + ' attacks ' + t.name + ' with ' + a.name + ': ' + r.total + (t.ac != null ? ' vs AC ' + acNow(t) : '') + ' — ' + (f.hit[id] ? (r.crit ? 'critical hit' : 'hit') : 'miss') + (f.hit[id] && amount ? ', ' + amount + ' ' + dmgTypes(a) + ' damage' : '') + '.' + (react.used ? ' ' + react.text : '');
           } else {
             var ok = f.saves[id] >= a.dc;
             part = t.name + ' ' + (ok ? 'succeeds' : 'fails') + ' on a DC ' + a.dc + ' ' + a.abilityName + ' save (' + f.saves[id] + ') against ' + attacker.name + '\'s ' + a.name + (amount ? ': ' + amount + ' ' + dmgTypes(a) + ' damage' : '') + '.';
@@ -1979,9 +2101,10 @@
         var again = !endTurn && !a.recharge && a.group !== 'legendary' ? f.targets.filter(function (id) { return validTarget(attacker, id); }) : [];
         flow = null;
         if (again.length) { startFlow(attacker, a, again); presetRollMode(); }
-        if (endTurn && enc.status === 'active' && enc.turnId === attacker.id) { M().advanceTurn(enc); turnStarted(); actorId = null; }
+        if (endTurn && enc.status === 'active' && enc.turnId === attacker.id) { M().advanceTurn(enc); turnStarted(attacker.id); actorId = null; }
         return { ok: true };
       }, null, { pass: !endTurn });
+      hints.forEach(function (h) { UI().notice(h); });
     }
     /** Legendary Action uses (stored on the combatant from its first use for encounters made before they were tracked). */
     function spendLegendary(c, a) {
@@ -1990,11 +2113,33 @@
       if (r.ok) M().log(enc, c.name + ' uses a Legendary Action: ' + a.name + ' (' + c.legendary.left + ' of ' + c.legendary.max + ' left this round).');
       return r;
     }
-    /** A new turn began (Next turn, Apply and end turn): monsters roll their recharges, unless Full Auto plays the turn. */
-    function turnStarted() {
+    /**
+     * A new turn began (Next turn, Apply and end turn): monsters roll their recharges, unless Full Auto plays the turn.
+     * endedId: the creature whose turn just ended. In Full Auto, a legendary monster may then use a Legendary Action
+     * (enc.legendDue, played by maybeAuto before the new turn; saved so a reload plays it once).
+     */
+    function turnStarted(endedId) {
       var cur = M().currentCombatant(enc);
+      if (endedId && X() && X().planLegendary && effectiveMode() === 'auto' && enc.status === 'active') {
+        var due = legendaryNow(endedId);
+        if (due.length) enc.legendDue = { key: X().turnKey(enc), endedId: endedId }; else delete enc.legendDue;
+      } else delete enc.legendDue;
       if (!cur || cur.kind === 'pc' || !X() || effectiveMode() === 'auto') return;
       X().startOfTurn(enc, cur, actionsOf(cur)).forEach(function (l) { M().log(enc, l); });
+    }
+    /** The legendary monsters that would use a Legendary Action now (after endedId's turn), with their plans. */
+    function legendaryNow(endedId) {
+      var order = M().turnOrder(enc);
+      var out = [];
+      enc.combatants.forEach(function (c) {
+        // not the creature whose turn just started: its uses came back at the start of its turn
+        if (c.kind === 'pc' || c.removed || c.id === endedId || c.id === enc.turnId || playerRuns(c)) return;
+        if (!c.legendary && legendaryOf(c)) { var lg0 = legendaryOf(c); c.legendary = { max: lg0.max, left: lg0.left }; }
+        if (!c.legendary || c.legendary.left < 1) return;
+        var p = X().planLegendary({ enc: enc, actor: c, endedId: endedId, order: order, actions: actionsOf(c), entry: monsterEntry(c), saveBonus: saveBonus, defensesOf: defensesOf, positions: positionsNow() });
+        if (p && p.ok) out.push({ c: c, plan: p });
+      });
+      return out;
     }
     function applyManual(endTurn) {
       var f = flow, m = f.manual;
@@ -2014,7 +2159,7 @@
         lastResult = { key: turnKey(), actionId: null, lines: linesSince(lastRef) };
         markAction(attacker, action || null);
         flow = null;
-        if (endTurn && enc.status === 'active' && enc.turnId === attacker.id) { M().advanceTurn(enc); turnStarted(); actorId = null; }
+        if (endTurn && enc.status === 'active' && enc.turnId === attacker.id) { M().advanceTurn(enc); turnStarted(attacker.id); actorId = null; }
         return { ok: true };
       }, null, { pass: !endTurn });
     }
@@ -2053,12 +2198,17 @@
       if (!alive) return;
       if (!d.ok) { UI().notice(d.message, 'error'); return; }
       if (d.status !== 'applied') { UI().notice('That request was already answered.'); loadRequests(); return; }
+      var hints = [];
       mutate(function () {
         var a = r.action || {};
+        var src = M().find(enc, r.attackerId);
+        var srcAct = src ? actionsOf(src).find(function (x) { return x.name === a.name; }) : null;
         picks.forEach(function (p) {
           var t = M().find(enc, p.id);
           if (!t) return;
-          M().log(enc, nameOf(r.attackerId) + ' → ' + t.name + ' with ' + (a.name || 'an attack') + (a.attackTotal != null ? ': ' + a.attackTotal + (t.ac != null ? ' vs AC ' + t.ac : '') : '') + ' — ' + (p.hit ? (a.crit ? 'critical hit' : 'hit') : 'miss') + (p.hit && p.dmg ? ', ' + p.dmg + (a.damageType ? ' ' + a.damageType : '') + ' damage' : '') + '. (sent by the player)');
+          var react = p.hit && a.type === 'attack' ? monsterReaction(t, srcAct || a, a.attackTotal, a.crit ? 20 : null, hints) : { used: false, text: '' };
+          if (react.used) p.hit = false;
+          M().log(enc, nameOf(r.attackerId) + ' → ' + t.name + ' with ' + (a.name || 'an attack') + (a.attackTotal != null ? ': ' + a.attackTotal + (t.ac != null ? ' vs AC ' + acNow(t) : '') : '') + ' — ' + (p.hit ? (a.crit ? 'critical hit' : 'hit') : 'miss') + (p.hit && p.dmg ? ', ' + p.dmg + (a.damageType ? ' ' + a.damageType : '') + ' damage' : '') + '. (sent by the player)' + (react.used ? ' ' + react.text : ''));
           if (p.hit && p.dmg > 0) M().damage(enc, p.id, p.dmg, { crit: !!a.crit });
         });
         var who = M().find(enc, r.attackerId);
@@ -2066,6 +2216,7 @@
         requests = requests.filter(function (x) { return x.id !== id; });
         return { ok: true };
       }, null, { pass: true });
+      hints.forEach(function (h) { UI().notice(h); });
     }
 
     function combatStateFor(c) {
@@ -2138,7 +2289,7 @@
     }
     async function rollDamage() {
       var crit = flow.action.type === 'attack' && A().resolveAttack({ action: flow.action, d20: flow.d20, mode: flow.rollMode }).crit;
-      var parts = A().damageDice(flow.action, crit);
+      var parts = A().damageDice(flow.action, crit, flow.rollMode === 'advantage');
       var total = 0, texts = [];
       for (var i = 0; i < parts.length; i++) {
         var rr = /d/.test(parts[i]) ? await global.FogDice.roll(parts[i], { label: flow.action.name + ' damage' }) : { ok: true, total: Number(parts[i]), text: parts[i] };
@@ -2171,13 +2322,15 @@
     function nextTurnNow(skipped) {
       if (!isDm || archived || !enc || enc.status !== 'active') return;
       flow = null; advice = null; actorId = null;
+      if (autoRun) { autoRun.stop = true; autoRun.status = 'Stopping…'; } // Next during Full Auto: it stops before its next step
+      var ended = enc.turnId;
       mutate(function () {
         if (skipped) M().log(enc, 'The Dungeon Master skips ' + skipped.name + '\'s turn.');
         var r = M().advanceTurn(enc);
         if (!r.ok) return r;
         M().log(enc, 'Turn: ' + r.combatant.name + '.');
         delete enc.turnReport; // a report from an earlier turn never lingers in the saved fight
-        turnStarted();
+        turnStarted(ended);
         return r;
       }, 'the move to the next turn');
     }
@@ -2243,7 +2396,9 @@
       }
       if (a === 'run-turn' && isDm) { runTurn(id); return; }
       if (a === 'report-go' && isDm) {
+        var wasLegend = !!(enc.turnReport && enc.turnReport.legendary);
         delete enc.turnReport;
+        if (wasLegend) { draw(); persist(); return; } // the turn that was starting goes on (Full Auto plays it if it is a monster's)
         var curR = M().currentCombatant(enc);
         if (curR && enc.status === 'active' && !enc.paused && !M().outcome(enc)) nextTurnNow(false); else { draw(); persist(); }
         return;
@@ -2286,7 +2441,7 @@
         // until the DM presses Apply (the numbers stay editable).
         var fa = flow.action;
         if (fa.type === 'attack' && !flow.d20.length && !(await rollAttack())) return;
-        if (fa.type === 'attack') flow.targets.forEach(function (tid) { var tt = M().find(enc, tid); var rs = A().resolveAttack({ action: fa, d20: flow.d20, mode: flow.rollMode, ac: tt ? tt.ac : null }); if (flow.hit[tid] == null && rs.hit != null) flow.hit[tid] = rs.hit; });
+        if (fa.type === 'attack') flow.targets.forEach(function (tid) { var tt = M().find(enc, tid); var rs = A().resolveAttack({ action: fa, d20: flow.d20, mode: flow.rollMode, ac: acNow(tt) }); if (flow.hit[tid] == null && rs.hit != null) flow.hit[tid] = rs.hit; });
         if (fa.type === 'save') {
           for (var si = 0; si < flow.targets.length; si++) {
             var tid2 = flow.targets[si];
@@ -2346,6 +2501,13 @@
       else if (a === 'not-over') resumeFight();
       else if (a === 'mode') {
         var mk2 = b.getAttribute('data-mode');
+        if (mk2 === 'assist' && !modeAllowed('assist')) {
+          var why = assistBlock();
+          if (!why) return;
+          if (why.link) { if (await UI().confirm({ title: why.title, message: why.message, confirmLabel: 'See DM Pro' })) global.location.href = UPGRADE_URL; }
+          else UI().notice(why.title + '. ' + why.message, 'error');
+          return;
+        }
         if (!enc || !MODE_NAME[mk2] || !modeAllowed(mk2)) return;
         if ((enc.autoMode || 'manual') === mk2) { draw(); return; }
         mutate(function () { enc.autoMode = mk2; M().log(enc, 'Monster turns: ' + MODE_NAME[mk2] + '.'); return { ok: true }; });
@@ -2376,12 +2538,13 @@
         var ckc = ck && M().find(enc, ck.who);
         if (!ck || !ckc) return;
         var cb = Number(b.getAttribute('data-bonus')) || 0;
-        var cr = await global.FogDice.roll('d20', { label: 'Constitution save' });
+        var isSave = ck.kind === 'save';
+        var cr = await global.FogDice.roll('d20', { label: isSave ? (ck.abilityName || 'Saving') + ' save' : 'Constitution save' });
         if (!cr.ok || !alive) return;
         var ct = cr.rolls[0] + cb;
         mutate(function () {
-          M().log(enc, ckc.name + ' rolls a Constitution save for Concentration: ' + cr.rolls[0] + ' ' + signed(cb) + ' = ' + ct + ' vs DC ' + ck.dc + '.');
-          return M().resolveCheck(enc, ck.id, ct >= ck.dc ? 'kept' : 'lost');
+          M().log(enc, ckc.name + ' rolls ' + (isSave ? 'a ' + (ck.abilityName || '') + ' save against ' + (ck.src || 'the effect') : 'a Constitution save for Concentration') + ': ' + cr.rolls[0] + ' ' + signed(cb) + ' = ' + ct + ' vs DC ' + ck.dc + '.');
+          return M().resolveCheck(enc, ck.id, isSave ? (ct >= ck.dc ? 'saved' : 'failed') : (ct >= ck.dc ? 'kept' : 'lost'));
         });
       }
       else if (a === 'conc-end') mutate(function () { return M().setConcentration(enc, id, ''); });
@@ -2643,7 +2806,13 @@
     }
     conditions = Sess().conditionNames();
     if (global.FogFoggy && global.FogFoggy.access) {
-      try { var acc = await global.FogFoggy.access(null); foggyOk = !!(acc.ok && acc.access && acc.access.dashboard && (acc.source === 'local' || acc.access.enabled)); } catch (err) { foggyOk = false; }
+      try {
+        var acc = await global.FogFoggy.access(null);
+        foggyOk = !!(acc.ok && acc.access && acc.access.dashboard && (acc.source === 'local' || acc.access.enabled));
+        // DM Pro: the plan's rank (server ids, or this browser's when the database can't be asked); the server checks again.
+        var rk = acc.ok && acc.access ? (isFinite(Number(acc.access.rank)) && acc.access.rank != null ? Number(acc.access.rank) : global.FogFoggy.planRank ? global.FogFoggy.planRank(acc.access.plan, acc.source === 'local') : 0) : 0;
+        foggyPro = rk >= DM_PRO_RANK;
+      } catch (err) { foggyOk = false; foggyPro = false; }
     }
     await load();
     if (isDm) checkOutcome(); // a fight won or lost while this page was closed ends here, as it would have

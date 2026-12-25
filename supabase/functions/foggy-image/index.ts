@@ -84,18 +84,19 @@ Deno.serve(async (request) => {
   const aspect = KINDS[r.kind].aspect;
   const gen = await geminiProvider(key, prompt, aspect);
   // No picture came back: it isn't counted.
-  const after = (await settleUsage(admin, hold.key, gen.ok ? 1 : 0)) || hold;
-  if (!gen.ok) return reply(gen.status === 429 ? 429 : 502, { error: gen.message, code: gen.code });
+  if (!gen.ok) { await settleUsage(admin, hold.key, 0); return reply(gen.status === 429 ? 429 : 502, { error: gen.message, code: gen.code }); }
 
   const id = crypto.randomUUID();
   const ext = gen.mime === 'image/jpeg' ? 'jpg' : gen.mime === 'image/webp' ? 'webp' : 'png';
   const path = `${uid}/${id}.${ext}`;
   const up = await admin.storage.from('foggy-images').upload(path, gen.bytes, { contentType: gen.mime, upsert: false });
-  if (up.error) { console.error('foggy-image: upload failed'); return reply(500, { error: 'The picture was made but couldn’t be stored. Is migration 20261119120000_foggy_assistant.sql applied?', code: 'error' }); }
+  // A picture that can't be stored or recorded is never charged (the person never gets it).
+  if (up.error) { console.error('foggy-image: upload failed'); await settleUsage(admin, hold.key, 0); return reply(500, { error: 'The picture was made but couldn’t be stored. Is migration 20261119120000_foggy_assistant.sql applied?', code: 'error' }); }
   const ins = await admin.from('foggy_images').insert({
     id, owner_id: uid, scope: r.scope, campaign_id: r.campaignId, kind: r.kind, playable: !!KINDS[r.kind].playable, grid: r.grid, title: r.title, prompt: r.prompt, path, mime: gen.mime, model: MODEL,
   }).select('*').single();
-  if (ins.error) return reply(500, { error: 'The picture couldn’t be recorded.', code: 'error' });
+  if (ins.error) { await settleUsage(admin, hold.key, 0); return reply(500, { error: 'The picture couldn’t be recorded.', code: 'error' }); }
+  const after = (await settleUsage(admin, hold.key, 1)) || hold;
   const signed = await admin.storage.from('foggy-images').createSignedUrl(path, 3600);
   return reply(200, { ok: true, image: ins.data, url: signed.data?.signedUrl || null, remainingToday: leftOf(after, 'image') ?? 0, coins: after.credits ?? null, resetsOn: after.resetsOn ?? null });
 });

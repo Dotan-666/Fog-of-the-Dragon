@@ -10,7 +10,7 @@
 (function (global) {
   'use strict';
 
-  var TIER_NAMES = ['Free', 'Adventurer', 'Dungeon Master', 'Guildmaster'];
+  var TIER_NAMES = ['Free', 'Starter', 'Print & Prep', 'DM Pro']; // ranks 0–3 (renamed 2026-12-24; plan ids unchanged)
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function int(n) { return Number(n || 0).toLocaleString('en-US'); }

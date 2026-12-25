@@ -11,6 +11,11 @@
  *   const s = await settleUsage(admin, r.key, actualCredits(...))      (0 when nothing was spent)
  *
  * Who pays: the signed-in caller (personal Foggie). Campaign tools are DM-only today, so the caller is the campaign owner.
+ *
+ * Tasks (migration 20261225130000_task_grace.sql): a call that is part of a longer job the website runs in several calls
+ * (Foggie writing an adventure) passes `task` (its task id). When the coins run out part-way through, the rest of that
+ * task may finish within hard bounds (TASK_GRACE) and the forgiven units are recorded; new tasks are then refused. Without
+ * `task`, or before that migration is applied (the function is missing), the call is reserved exactly as before.
  */
 
 export type Pool = 'text' | 'image' | 'listen';
@@ -29,6 +34,24 @@ export interface PoolState {
   resetsOn?: string;
   fromPack?: boolean;      // paid from Gold Coins (migration 20261223130000_foggie_credit_packs.sql)
   credits?: number;        // Gold Coin balance left, in meter units (20 = 1 coin)
+  task?: string | null;    // the task id this call belongs to (20261225130000_task_grace.sql)
+  grace?: boolean;         // true: the coins had run out; this call of a started task is forgiven (nothing is charged)
+  graceCallsLeft?: number;
+  graceUnitsLeft?: number;
+  forgiven?: number;       // settle: units forgiven (a grace call, or an overrun the empty balance couldn't pay)
+}
+
+/** The bounds of task grace: private.task_grace_limits() in 20261225130000_task_grace.sql. Keep the two equal. */
+export const TASK_GRACE = { maxCalls: 10, maxUnits: 300, tasksPerMonth: 3, maxAgeHours: 6 } as const;
+
+/** A task id from the browser, or null (8–64 letters, digits, - and _; anything else is ignored, never trusted). */
+export function taskIdOf(v: unknown): string | null {
+  return typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v) ? v : null;
+}
+
+/** The database answers this when a function doesn't exist (the migration isn't applied yet). */
+function missingFunction(err: { message?: string; code?: string } | null): boolean {
+  return !!err && (err.code === 'PGRST202' || err.code === '42883' || /could not find the function|does not exist/i.test(String(err.message || '')));
 }
 
 interface Rpc {
@@ -41,13 +64,19 @@ export function usageKey(source: string): string {
 }
 
 /** Reserves up to `amount` (at least `min`, default 1). null = the database couldn't be asked (treat as 503). */
-export async function reserveUsage(db: Rpc, o: { account: string; pool: Pool; amount: number; min?: number; source: string; campaignId?: string | null; key?: string }): Promise<(PoolState & { key: string }) | null> {
+export async function reserveUsage(db: Rpc, o: { account: string; pool: Pool; amount: number; min?: number; source: string; campaignId?: string | null; key?: string; task?: string | null }): Promise<(PoolState & { key: string }) | null> {
   const key = o.key || usageKey(o.source);
   const amount = Math.max(1, Math.ceil(o.amount));
   const min = Math.min(amount, Math.max(1, Math.ceil(o.min ?? 1)));
-  const { data, error } = await db.rpc('usage_reserve', {
-    p_account: o.account, p_pool: o.pool, p_amount: amount, p_min: min, p_key: key, p_source: o.source.slice(0, 40), p_campaign: o.campaignId || null,
-  });
+  const args = { p_account: o.account, p_pool: o.pool, p_amount: amount, p_min: min, p_key: key, p_source: o.source.slice(0, 40), p_campaign: o.campaignId || null };
+  const task = taskIdOf(o.task);
+  if (task) {
+    const t = await db.rpc('usage_reserve_task', { ...args, p_task: task });
+    if (!t.error && t.data) return { ...(t.data as PoolState), key };
+    if (!missingFunction(t.error)) { console.error('usage_reserve_task failed', t.error?.code || ''); return null; }
+    // Not applied yet: reserved as a plain call (a clean stop between calls).
+  }
+  const { data, error } = await db.rpc('usage_reserve', args);
   if (error || !data) { console.error('usage_reserve failed', error?.code || ''); return null; }
   return { ...(data as PoolState), key };
 }
@@ -86,7 +115,7 @@ export const COIN_UNITS = 20;
 /** A text-pool amount as the website says it: Gold Coins, to one decimal ("7.5"); other pools unchanged. */
 export function shown(pool: Pool, n: number): string {
   if (pool !== 'text') return String(n);
-  const c = Math.round((n / COIN_UNITS) * 10) / 10;
+  const c = Math.floor((n / COIN_UNITS) * 10 + 1e-9) / 10; // down to a tenth, like the site (fog-account.js formatCoins)
   return c.toLocaleString('en-US', { maximumFractionDigits: 1 });
 }
 

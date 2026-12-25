@@ -318,6 +318,25 @@ export function combatRequest(st: CombatState, question: string, forPlayer: bool
     '\n## Question\n' + (question || 'What should ' + actor.name + ' do this turn?');
   return req(sys, [], text, S({ reply: STR, action: STR, targetIds: ARR(STR), reason: STR }, ['reply']), 0.5);
 }
+/**
+ * Foggy Assist in Combat (Foggy's tactical monster turns) is a DM Pro capability (owner, 2026-12-24): plan rank 3. Manual
+ * and Full Auto (the rules engine in the browser, no AI) stay free. Server plan ids: private.plan_rank in
+ * 20261212120000_entitlements.sql ('dungeon-master' 1 = Starter, 'fogger-of-the-dragons' 2 = Print & Prep,
+ * 'guildmaster' 3 = DM Pro; 20261225120000_tiers_supporter_cosmetics.sql). A numeric `rank` from the server wins.
+ */
+export const DM_PRO_RANK = 3;
+export function planRankOf(access: { plan?: unknown; rank?: unknown } | null | undefined): number {
+  if (!access) return 0;
+  const n = Number(access.rank);
+  if (access.rank != null && Number.isFinite(n)) return n;
+  const ranks: Record<string, number> = { 'dungeon-master': 1, 'fogger-of-the-dragons': 2, guildmaster: 3 };
+  return ranks[String(access.plan || '')] ?? 0;
+}
+export const DM_PRO_REFUSAL = {
+  error: 'Foggy Assist in Combat is part of DM Pro. Manual and Full Auto stay free: Full Auto plays monster turns from their stat blocks without AI. Upgrade on the Gold Coins page to turn Foggy Assist on.',
+  code: 'dm_pro',
+} as const;
+
 export function parseCombat(json: unknown, st: CombatState) {
   const d = parseJson(json);
   if (!d) return null;

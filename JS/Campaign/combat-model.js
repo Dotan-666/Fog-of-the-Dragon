@@ -33,6 +33,15 @@
  * advanceTurn pass those turns with a log line; outcome(enc) → 'victory' | 'defeat' | null; experience(enc, statOf) sums
  * the XP of the defeated creatures (stat block XP, else the SRD XP-by-CR table).
  *
+ * Effects (written by the rules engine, JS/Campaign/combat-auto.js, from the text of the action that caused them):
+ * enc.fx = [{ id, who, conds: [name], ac?, until: 'start' | 'end' | 'save', of, rounds?, dc?, ability?, abilityName?, src, at }]
+ *   until 'start': the conditions end at the start of `of`'s next turn ("until the start of the lich's next turn");
+ *   until 'end':   at the end of `of`'s next turn (not the turn it was applied in: `at` is that turn's key);
+ *   until 'save':  at the end of each of `who`'s turns a saving throw is asked for (a check of kind 'save' the DM resolves);
+ *   rounds:        a cap counted down at the end of `who`'s turns ("1 minute"). ac: an Armor Class bonus (Shield).
+ * A condition removed by hand drops its effect. enc.legendLock[cid] (Legendary Actions used "until the start of its next
+ * turn") is cleared at the start of that creature's turn.
+ *
  * publicView(encounter) is what players receive: monster hit points, AC, notes and hidden combatants are left out.
  */
 (function (global) {
@@ -100,6 +109,7 @@
     var idx = order.findIndex(function (c) { return c.id === id; });
     enc.combatants = enc.combatants.filter(function (c) { return c.id !== id; });
     if (enc.checks) enc.checks = enc.checks.filter(function (k) { return k.who !== id; });
+    if (enc.fx) { enc.fx = enc.fx.filter(function (f) { return f.who !== id && f.of !== id; }); if (!enc.fx.length) delete enc.fx; }
     if (wasTurn && enc.status === 'active') {
       var after = turnOrder(enc);
       enc.turnId = after.length ? (after[idx % after.length] || after[0]).id : null;
@@ -150,8 +160,76 @@
     return enc.status === 'active' && enc.turnId ? find(enc, enc.turnId) : null;
   }
 
+  // ---- effects with a duration from the action text (see the header) ---------------------------------------------------
+  function turnKeyOf(enc) { return enc.round + ':' + enc.turnId; }
+  /** Records an effect the rules engine applied (its conditions are already on the creature). */
+  function addEffect(enc, f) {
+    if (!f || !f.who || !find(enc, f.who)) return { ok: false, message: 'Unknown combatant.' };
+    var fx = { id: 'fx' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who: f.who, conds: (f.conds || []).slice(0, 6), until: f.until === 'save' || f.until === 'end' ? f.until : 'start', of: f.of || f.who, src: String(f.src || '').slice(0, 80), at: enc.status === 'active' ? turnKeyOf(enc) : null };
+    if (f.ac) fx.ac = int(f.ac, 0);
+    if (f.rounds) fx.rounds = Math.max(1, Math.min(100, int(f.rounds, 10)));
+    if (fx.until === 'save') { fx.dc = int(f.dc, 10); fx.ability = f.ability || null; fx.abilityName = f.abilityName || ''; }
+    // the same conditions from the same source replace the older record (a second hit doesn't stack durations)
+    enc.fx = (enc.fx || []).filter(function (x) { return !(x.who === fx.who && x.src === fx.src && String(x.conds) === String(fx.conds) && !!x.ac === !!fx.ac); });
+    enc.fx.push(fx);
+    if (enc.fx.length > 60) enc.fx = enc.fx.slice(-60);
+    return { ok: true, effect: fx };
+  }
+  /** Ends an effect: its conditions leave the creature (those still on it) and its pending save is dropped. */
+  function expireEffect(enc, fx, why) {
+    var c = find(enc, fx.who);
+    enc.fx = (enc.fx || []).filter(function (x) { return x.id !== fx.id; });
+    if (!enc.fx.length) delete enc.fx;
+    if (enc.checks) { enc.checks = enc.checks.filter(function (k) { return k.fx !== fx.id; }); if (!enc.checks.length) delete enc.checks; }
+    if (!c) return;
+    var gone = fx.conds.filter(function (n) {
+      // another effect still holding the same condition keeps it
+      var held = (enc.fx || []).some(function (x) { return x.who === c.id && x.conds.indexOf(n) >= 0; });
+      var i = c.conditions.indexOf(n);
+      if (i < 0 || held) return false;
+      c.conditions.splice(i, 1);
+      if (c.condTimers) { delete c.condTimers[n]; if (!Object.keys(c.condTimers).length) delete c.condTimers; }
+      return true;
+    });
+    if (gone.length) pushLog(enc, c.name + '\'s ' + gone.join(' and ') + ' condition' + (gone.length > 1 ? 's end' : ' ends') + (why ? ' (' + why + ')' : '') + '.');
+    else if (fx.ac) pushLog(enc, c.name + '\'s ' + (fx.src || 'Armor Class bonus') + ' ends' + (why ? ' (' + why + ')' : '') + '.');
+  }
+  /** Effects whose conditions were all removed by hand are dropped quietly. */
+  function pruneEffects(enc) {
+    if (!enc.fx) return;
+    enc.fx = enc.fx.filter(function (f) { var c = find(enc, f.who); return c && (f.ac || f.conds.some(function (n) { return c.conditions.indexOf(n) >= 0; })); });
+    if (!enc.fx.length) delete enc.fx;
+  }
+  function effectsAtStart(enc, c) {
+    if (enc.legendLock && enc.legendLock[c.id]) { delete enc.legendLock[c.id]; if (!Object.keys(enc.legendLock).length) delete enc.legendLock; }
+    pruneEffects(enc);
+    (enc.fx || []).slice().forEach(function (f) { if (f.until === 'start' && f.of === c.id) expireEffect(enc, f, 'start of ' + c.name + '\'s turn'); });
+  }
+  function effectsAtEnd(enc, c) {
+    pruneEffects(enc);
+    var now = turnKeyOf(enc);
+    (enc.fx || []).slice().forEach(function (f) {
+      if (!find(enc, f.who)) return;
+      if (f.until === 'end' && f.of === c.id) {
+        if (f.at === now) { f.at = null; return; } // applied during this very turn: it lasts until the end of the next one
+        expireEffect(enc, f, 'end of ' + c.name + '\'s turn');
+        return;
+      }
+      if (f.who !== c.id) return;
+      if (f.rounds) {
+        f.rounds -= 1;
+        if (f.rounds <= 0) { expireEffect(enc, f, 'its duration ran out'); return; }
+      }
+      if (f.until === 'save') {
+        addCheck(enc, { kind: 'save', who: c.id, dc: f.dc, ability: f.ability, abilityName: f.abilityName, conds: f.conds.slice(), fx: f.id, src: f.src });
+        pushLog(enc, c.name + ' repeats the DC ' + f.dc + ' ' + (f.abilityName || '') + ' save against ' + (f.src || 'the effect') + ' (' + f.conds.join(', ') + ').');
+      }
+    });
+  }
+
   /** End of a creature's turn: condition durations count down (a condition ends when its rounds run out). */
   function endOfTurn(enc, c) {
+    if (c) effectsAtEnd(enc, c);
     if (!c || !c.condTimers) return;
     Object.keys(c.condTimers).forEach(function (name) {
       if (c.conditions.indexOf(name) < 0) { delete c.condTimers[name]; return; }
@@ -170,6 +248,7 @@
     if (!c) return;
     if (c.reactionUsed) delete c.reactionUsed;
     if (c.legendary) c.legendary.left = c.legendary.max;
+    effectsAtStart(enc, c);
   }
 
   /** Moves to the next creature in the order; a new round starts after the last one. */
@@ -256,7 +335,7 @@
   }
 
   function addCheck(enc, check) {
-    enc.checks = (enc.checks || []).filter(function (k) { return !(k.who === check.who && k.kind === check.kind); });
+    enc.checks = (enc.checks || []).filter(function (k) { return !(k.who === check.who && k.kind === check.kind && (check.kind !== 'save' || k.fx === check.fx)); });
     check.id = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     enc.checks.push(check);
     if (enc.checks.length > 20) enc.checks = enc.checks.slice(-20);
@@ -330,6 +409,7 @@
             if (inFight(cand)) {
               if (at + k >= all.length) { enc.round += 1; pushLog(enc, 'Round ' + enc.round + ' begins.'); }
               enc.turnId = cand.id;
+              startOfTurn(enc, cand); // its Reaction, Legendary Action uses and "until the start of its turn" effects
               break;
             }
           }
@@ -417,6 +497,10 @@
     if (k.kind === 'concentration') {
       if (outcome === 'lost') endConcentration(enc, c, 'failed the DC ' + k.dc + ' Constitution save');
       else pushLog(enc, c.name + ' keeps Concentration on ' + (c.concentration || k.spell) + ' (DC ' + k.dc + ' Constitution save).');
+    } else if (k.kind === 'save') {
+      var fx = (enc.fx || []).find(function (x) { return x.id === k.fx; });
+      if (outcome === 'saved') { if (fx) expireEffect(enc, fx, 'succeeded on the DC ' + k.dc + ' ' + (k.abilityName || '') + ' save'); else pushLog(enc, c.name + ' succeeds on the save.'); }
+      else pushLog(enc, c.name + ' fails the DC ' + k.dc + ' ' + (k.abilityName || '') + ' save: ' + (k.conds || []).join(', ') + ' continue' + ((k.conds || []).length === 1 ? 's' : '') + '.');
     } else if (k.kind === 'massive' && outcome === 'dead') {
       var wasTurn = enc.status === 'active' && enc.turnId === c.id;
       var order = turnOrder(enc);
@@ -472,6 +556,9 @@
     if (i >= 0) {
       c.conditions.splice(i, 1);
       if (c.condTimers) { delete c.condTimers[name]; if (!Object.keys(c.condTimers).length) delete c.condTimers; }
+      pruneEffects(enc);
+      if (enc.checks) enc.checks = enc.checks.filter(function (k) { return k.kind !== 'save' || (enc.fx || []).some(function (f) { return f.id === k.fx; }); });
+      if (enc.checks && !enc.checks.length) delete enc.checks;
       pushLog(enc, c.name + ' is no longer ' + name + '.');
     } else {
       c.conditions.push(name);
@@ -654,6 +741,10 @@
     setConcentration: setConcentration,
     resolveCheck: resolveCheck,
     toggleReaction: toggleReaction,
+    addEffect: addEffect,
+    expireEffect: expireEffect,
+    startOfTurn: startOfTurn,
+    endOfTurn: endOfTurn,
     useLegendary: useLegendary,
     setConditionTimer: setConditionTimer,
     bloodied: bloodied,

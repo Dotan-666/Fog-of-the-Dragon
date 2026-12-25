@@ -22,7 +22,9 @@
 /* ---------- Toolbar (theme) ---------- */
 .adventure-reader-page .rd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-bottom: 1rem; }
 .adventure-reader-page .rd-back { white-space: nowrap; }
+.adventure-reader-page .rd-back[hidden] { display: none; }
 .adventure-reader-page .rd-bar-titles { flex: 1 1 240px; min-width: 0; }
+.adventure-reader-page .rd-kicker[hidden] { display: none; }
 .adventure-reader-page .rd-kicker { margin: 0; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fod-accent-text); font-weight: 700; }
 .adventure-reader-page .rd-bar-title { margin: 0.1rem 0 0; overflow-wrap: anywhere; }
 .adventure-reader-page .rd-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }

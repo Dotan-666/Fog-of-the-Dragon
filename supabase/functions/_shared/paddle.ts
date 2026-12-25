@@ -6,37 +6,68 @@
  *                      notification destination's secret. Any h1 may match (secret rotation). Old timestamps are refused.
  *   parsePrices        PADDLE_PRICES secret: {"plan_dm_monthly":"pri_…", …} → our product for each Paddle price id
  *   transactionBody    POST /transactions for one catalog price; custom_data carries our checkout reference
- *   interpretEvent     a webhook event → what to do in our database ('plan' | 'book' | 'credits' | 'adjustment' | 'ignore')
+ *   interpretEvent     a webhook event → what to do in our database ('plan' | 'book' | 'credits' | 'supporter' | 'adjustment' | 'ignore')
  *
  * Docs (read 2026-12-11): developer.paddle.com/webhooks/signature-verification, /api-reference/transactions/create-transaction,
  * /webhooks/subscriptions/*, /webhooks/transactions/transaction-completed, /webhooks/adjustments/adjustment-created,
  * /api-reference/customer-portals/create-customer-portal-session, /api-reference/subscriptions/update-subscription.
  */
 
-export type PlanKey = 'plan_adventurer_monthly' | 'plan_adventurer_yearly' | 'plan_dm_monthly' | 'plan_dm_yearly' | 'plan_guild_monthly' | 'plan_guild_yearly';
+// Plans. The adventurer / dm / guild keys are the prices sold before the free core (existing subscribers keep them, so
+// their subscription events must keep mapping to a plan). The starter / print / pro keys are the 2026-12-24 tiers
+// (Starter, Print & Prep, DM Pro): aliases that grant the SAME plan ids, so nothing else in the database changes.
+export type LegacyPlanKey = 'plan_adventurer_monthly' | 'plan_adventurer_yearly' | 'plan_dm_monthly' | 'plan_dm_yearly' | 'plan_guild_monthly' | 'plan_guild_yearly';
+export type TierPlanKey = 'plan_starter_monthly' | 'plan_starter_yearly' | 'plan_print_monthly' | 'plan_print_yearly' | 'plan_pro_monthly' | 'plan_pro_yearly';
+export type PlanKey = LegacyPlanKey | TierPlanKey;
 export type BookKey = 'book_free_owner' | 'book_adventurer_owner' | 'book_dm_owner';
 // One-time Gold Coin packs (free core, 2026-12-22; four packs in phase 2). How many credits each adds is decided in the database
-// (private.credit_pack_credits, migration 20261223130000_foggie_credit_packs.sql); the price is set in Paddle.
+// (private.credit_pack_credits; re-sized in 20261225120000_tiers_supporter_cosmetics.sql); the price is set in Paddle.
 export type CreditKey = 'credits_pouch' | 'credits_chest' | 'credits_hoard' | 'credits_vault';
-export type ProductKey = PlanKey | BookKey | CreditKey;
+// Supporter cosmetics (2026-12-24): a cosmetic product (the Supporter look, the Mimic Hunt game and a level badge), never a
+// donation (Paddle does not allow donations). Three levels x three cadences. "once" is a one-time purchase that keeps the
+// cosmetics for good; "monthly" / "yearly" are subscriptions of their own, separate from any plan subscription.
+export type SupporterLevel = 'ember' | 'flame' | 'dragon';
+export type SupporterCadence = 'once' | 'monthly' | 'yearly';
+export type SupporterKey = `supporter_${SupporterLevel}_${SupporterCadence}`;
+export type ProductKey = PlanKey | BookKey | CreditKey | SupporterKey;
+export type PlanId = 'dungeon-master' | 'fogger-of-the-dragons' | 'guildmaster';
+export type ProductInfo =
+  | { kind: 'plan'; planId: PlanId }
+  | { kind: 'book' }
+  | { kind: 'credits' }
+  | { kind: 'supporter'; level: SupporterLevel; cadence: SupporterCadence };
 
-// planId = the plan id in public.account_plans (historical ids: 'dungeon-master' is Adventurer, 'fogger-of-the-dragons' is
-// Dungeon Master). The One-Shot pass is no longer sold (owner, 2026-12-11). Plans are no longer offered on the website
-// (free core, 2026-12-22); their keys stay so existing subscriptions keep being recorded and can be managed.
-export const PRODUCTS: Record<ProductKey, { kind: 'plan'; planId: 'dungeon-master' | 'fogger-of-the-dragons' | 'guildmaster' } | { kind: 'book' } | { kind: 'credits' }> = {
+// planId = the plan id in public.account_plans (historical ids: 'dungeon-master' is rank 1 = Starter, 'fogger-of-the-dragons'
+// is rank 2 = Print & Prep, 'guildmaster' is rank 3 = DM Pro). The One-Shot pass is no longer sold (owner, 2026-12-11).
+export const PRODUCTS: Record<ProductKey, ProductInfo> = {
   plan_adventurer_monthly: { kind: 'plan', planId: 'dungeon-master' },
   plan_adventurer_yearly: { kind: 'plan', planId: 'dungeon-master' },
   plan_dm_monthly: { kind: 'plan', planId: 'fogger-of-the-dragons' },
   plan_dm_yearly: { kind: 'plan', planId: 'fogger-of-the-dragons' },
   plan_guild_monthly: { kind: 'plan', planId: 'guildmaster' },
   plan_guild_yearly: { kind: 'plan', planId: 'guildmaster' },
+  plan_starter_monthly: { kind: 'plan', planId: 'dungeon-master' },        // Starter
+  plan_starter_yearly: { kind: 'plan', planId: 'dungeon-master' },
+  plan_print_monthly: { kind: 'plan', planId: 'fogger-of-the-dragons' },   // Print & Prep
+  plan_print_yearly: { kind: 'plan', planId: 'fogger-of-the-dragons' },
+  plan_pro_monthly: { kind: 'plan', planId: 'guildmaster' },               // DM Pro
+  plan_pro_yearly: { kind: 'plan', planId: 'guildmaster' },
   book_free_owner: { kind: 'book' },
   book_adventurer_owner: { kind: 'book' },
   book_dm_owner: { kind: 'book' },
-  credits_pouch: { kind: 'credits' },   // Pouch of Coins: 150 Gold Coins
-  credits_chest: { kind: 'credits' },   // Adventurer's Chest: 400
-  credits_hoard: { kind: 'credits' },   // Dragon's Hoard: 1,000
-  credits_vault: { kind: 'credits' },   // Dwarf's Vault: 10,000
+  credits_pouch: { kind: 'credits' },   // Pouch of Coins
+  credits_chest: { kind: 'credits' },   // Adventurer's Chest
+  credits_hoard: { kind: 'credits' },   // Dragon's Hoard
+  credits_vault: { kind: 'credits' },   // Dwarf's Vault
+  supporter_ember_once: { kind: 'supporter', level: 'ember', cadence: 'once' },
+  supporter_ember_monthly: { kind: 'supporter', level: 'ember', cadence: 'monthly' },
+  supporter_ember_yearly: { kind: 'supporter', level: 'ember', cadence: 'yearly' },
+  supporter_flame_once: { kind: 'supporter', level: 'flame', cadence: 'once' },
+  supporter_flame_monthly: { kind: 'supporter', level: 'flame', cadence: 'monthly' },
+  supporter_flame_yearly: { kind: 'supporter', level: 'flame', cadence: 'yearly' },
+  supporter_dragon_once: { kind: 'supporter', level: 'dragon', cadence: 'once' },
+  supporter_dragon_monthly: { kind: 'supporter', level: 'dragon', cadence: 'monthly' },
+  supporter_dragon_yearly: { kind: 'supporter', level: 'dragon', cadence: 'yearly' },
 };
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,6 +81,13 @@ export function isPlanKey(x: unknown): x is PlanKey {
 }
 export function isCreditKey(x: unknown): x is CreditKey {
   return isProductKey(x) && PRODUCTS[x].kind === 'credits';
+}
+export function isSupporterKey(x: unknown): x is SupporterKey {
+  return isProductKey(x) && PRODUCTS[x].kind === 'supporter';
+}
+/** A Supporter subscription (monthly / yearly), as opposed to the one-time Supporter purchase. */
+export function isRecurringSupporterKey(x: unknown): x is SupporterKey {
+  return isSupporterKey(x) && (PRODUCTS[x] as { cadence: SupporterCadence }).cadence !== 'once';
 }
 
 export function apiBase(env: string | undefined): string {
@@ -160,10 +198,14 @@ export interface PaddleEvent {
   data?: Record<string, any>;
 }
 
+export type SubStatus = 'active' | 'canceled' | 'past_due';
 export type Action =
-  | { type: 'plan'; subscriptionId: string; ref: string | null; transactionId: string | null; planId: string; status: 'active' | 'canceled' | 'past_due'; periodEnd: string | null; customerId: string | null; updatedAt: string | null }
+  | { type: 'plan'; subscriptionId: string; ref: string | null; transactionId: string | null; planId: string; status: SubStatus; periodEnd: string | null; customerId: string | null; updatedAt: string | null }
   | { type: 'book'; transactionId: string; ref: string | null; amountCents: number | null; currency: string | null }
   | { type: 'credits'; transactionId: string; ref: string | null; product: CreditKey }
+  // Supporter cosmetics: mode 'once' (transaction.completed of a one-time price: kept for good) or 'subscription'
+  // (subscription.* of a monthly / yearly Supporter price; same status rules as plans).
+  | { type: 'supporter'; mode: 'once' | 'subscription'; product: SupporterKey; subscriptionId: string | null; transactionId: string | null; ref: string | null; status: SubStatus; periodEnd: string | null; customerId: string | null; updatedAt: string | null }
   | { type: 'adjustment'; transactionId: string; subscriptionId: string | null; action: string; kind: string | null; status: string }
   | { type: 'ignore'; reason: string };
 
@@ -179,6 +221,17 @@ function priceIds(items: unknown): string[] {
   return items.map((it) => it?.price?.id ?? it?.price_id).filter((x): x is string => typeof x === 'string');
 }
 
+/** Paddle subscription status → ours, and until when access lasts. null for a status we don't know. */
+function subscriptionStatus(d: Record<string, any>, ev: PaddleEvent): { status: SubStatus; end: string | null } | null {
+  const st = String(d.status || '');
+  const periodEnd = d.current_billing_period?.ends_at || null;
+  if (st === 'active' || st === 'trialing') return { status: 'active', end: periodEnd };        // a scheduled cancel keeps access to ends_at
+  if (st === 'past_due') return { status: 'past_due', end: periodEnd };                         // + 7 days of grace on the server
+  if (st === 'paused') return { status: 'canceled', end: d.paused_at || ev.occurred_at || null };
+  if (st === 'canceled') return { status: 'canceled', end: d.canceled_at || ev.occurred_at || null };
+  return null;
+}
+
 export function interpretEvent(ev: PaddleEvent, prices: Partial<Record<ProductKey, string>>): Action {
   const name = String(ev?.event_type || '');
   const d = ev?.data || {};
@@ -186,22 +239,16 @@ export function interpretEvent(ev: PaddleEvent, prices: Partial<Record<ProductKe
   if (name.startsWith('subscription.')) {
     const sub = idOr(d.id, 'sub');
     if (!sub) return { type: 'ignore', reason: 'subscription event without a subscription id' };
-    const product = priceIds(d.items).map((p) => productForPrice(p, prices)).find((p) => p && PRODUCTS[p].kind === 'plan') || null;
-    if (!product) return { type: 'ignore', reason: 'subscription for a price we do not sell as a plan' };
-    const info = PRODUCTS[product] as { kind: 'plan'; planId: string };
-    const st = String(d.status || '');
-    const periodEnd = d.current_billing_period?.ends_at || null;
-    let status: 'active' | 'canceled' | 'past_due';
-    let end: string | null;
-    if (st === 'active' || st === 'trialing') { status = 'active'; end = periodEnd; }        // a scheduled cancel keeps access to ends_at
-    else if (st === 'past_due') { status = 'past_due'; end = periodEnd; }                    // + 7 days of grace in private.user_plan
-    else if (st === 'paused') { status = 'canceled'; end = d.paused_at || ev.occurred_at || null; }
-    else if (st === 'canceled') { status = 'canceled'; end = d.canceled_at || ev.occurred_at || null; }
-    else return { type: 'ignore', reason: `unknown subscription status ${st}` };
-    return {
-      type: 'plan', subscriptionId: sub, ref: refOf(d.custom_data), transactionId: idOr(d.transaction_id, 'txn'), planId: info.planId, status, periodEnd: end,
-      customerId: idOr(d.customer_id, 'ctm'), updatedAt: d.updated_at || ev.occurred_at || null,
-    };
+    const products = priceIds(d.items).map((p) => productForPrice(p, prices)).filter((p): p is ProductKey => !!p);
+    // A plan wins over anything else on the same subscription (we never sell mixed subscriptions; this is only a tie-break).
+    const plan = products.find((p) => PRODUCTS[p].kind === 'plan') || null;
+    const supporter = plan ? null : (products.find((p) => isRecurringSupporterKey(p)) as SupporterKey | undefined) || null;
+    if (!plan && !supporter) return { type: 'ignore', reason: 'subscription for a price we do not sell as a plan' };
+    const st = subscriptionStatus(d, ev);
+    if (!st) return { type: 'ignore', reason: `unknown subscription status ${String(d.status || '')}` };
+    const common = { subscriptionId: sub, ref: refOf(d.custom_data), transactionId: idOr(d.transaction_id, 'txn'), status: st.status, periodEnd: st.end, customerId: idOr(d.customer_id, 'ctm'), updatedAt: d.updated_at || ev.occurred_at || null };
+    if (plan) return { type: 'plan', planId: (PRODUCTS[plan] as { kind: 'plan'; planId: PlanId }).planId, ...common };
+    return { type: 'supporter', mode: 'subscription', product: supporter as SupporterKey, ...common };
   }
 
   if (name === 'transaction.completed') {
@@ -210,6 +257,11 @@ export function interpretEvent(ev: PaddleEvent, prices: Partial<Record<ProductKe
     const product = priceIds(d.items).map((p) => productForPrice(p, prices)).find(Boolean) || null;
     if (!product) return { type: 'ignore', reason: 'transaction for a price we do not sell' };
     if (PRODUCTS[product].kind === 'credits') return { type: 'credits', transactionId: txn, ref: refOf(d.custom_data), product: product as CreditKey };
+    if (PRODUCTS[product].kind === 'supporter') {
+      // A Supporter subscription's payments are carried by its subscription events; only the one-time price is granted here.
+      if (isRecurringSupporterKey(product)) return { type: 'ignore', reason: 'subscription payment (the subscription events carry the Supporter subscription)' };
+      return { type: 'supporter', mode: 'once', product: product as SupporterKey, subscriptionId: null, transactionId: txn, ref: refOf(d.custom_data), status: 'active', periodEnd: null, customerId: idOr(d.customer_id, 'ctm'), updatedAt: d.updated_at || ev.occurred_at || null };
+    }
     if (PRODUCTS[product].kind !== 'book') return { type: 'ignore', reason: 'subscription payment (the subscription events carry the plan)' };
     const total = Number(d.details?.totals?.grand_total ?? d.details?.totals?.total);
     return { type: 'book', transactionId: txn, ref: refOf(d.custom_data), amountCents: Number.isFinite(total) && total >= 0 ? Math.round(total) : null, currency: typeof d.currency_code === 'string' ? d.currency_code.toLowerCase().slice(0, 3) : null };

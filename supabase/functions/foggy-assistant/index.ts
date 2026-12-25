@@ -19,16 +19,16 @@ import { callGemini, cleanKey } from '../_shared/gemini.ts';
 import {
   MAX_BODY_BYTES, validateRequest, clean, chatRequest, parseChat, adventureRequest, parseAdventure, generateRequest, parseGenerated,
   catalogFrom, musicRequest, parseMusic, combatFrom, combatRequest, parseCombat, prepFrom, prepareRequest, parsePrepare, recapFrom, recapRequest, parseRecap,
-  characterRequest, parseCharacter, characterMemory, maxOutputFor,
+  characterRequest, parseCharacter, characterMemory, maxOutputFor, planRankOf, DM_PRO_RANK, DM_PRO_REFUSAL,
   type Context, type Req,
 } from './core.ts';
 import { maxCredits, actualCredits } from '../_shared/ai-cost.ts';
-import { reserveUsage, settleUsage, refusal, leftOf, type PoolState } from '../_shared/usage.ts';
+import { reserveUsage, settleUsage, refusal, leftOf, taskIdOf, type PoolState } from '../_shared/usage.ts';
 
 const MODEL = (Deno.env.get('GEMINI_MODEL') || '').trim() || 'gemini-3.5-flash-lite';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-interface Access { plan: string; tier: string | null; demo?: boolean; enabled: boolean; dashboard: boolean; campaign: boolean; canGenerate: boolean }
+interface Access { plan: string; rank?: number; tier: string | null; demo?: boolean; enabled: boolean; dashboard: boolean; campaign: boolean; canGenerate: boolean }
 
 /** What Foggy may know, read WITH THE CALLER's session (Row Level Security decides). */
 async function buildContext(user: SupabaseClient, r: Req, isDm: boolean) {
@@ -102,6 +102,12 @@ Deno.serve(async (request) => {
   if (!access.dashboard) return reply(403, { error: 'Foggie isn’t available for this account.', code: 'plan' });
   if (r.scope === 'campaign' && r.action !== 'combat' && !access.campaign) return reply(403, { error: 'Campaign Foggie is for the Dungeon Master of an active campaign.', code: 'forbidden' });
   if (!access.enabled) return reply(503, { error: 'Foggy isn’t switched on yet.', code: 'not_enabled' });
+  // Foggy Assist in Combat is DM Pro (plan rank 3): refused before anything is reserved, so it never costs a coin.
+  if (r.action === 'combat' && planRankOf(access) < DM_PRO_RANK) return reply(403, { ...DM_PRO_REFUSAL, plan: access.plan || null });
+  // A step of a longer task (Foggie writing an adventure: the cast, then each chapter) carries the task id the website
+  // chose when the task began. When the coins run out part-way, the rest of that task may finish within the bounds of
+  // usage_reserve_task (20261225130000_task_grace.sql); a new task is refused. Ignored for every other action.
+  const taskId = r.action === 'adventure' ? taskIdOf((body as { taskId?: unknown }).taskId) : null;
   const key = cleanKey(Deno.env.get('GEMINI_API_KEY'));
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
   if (!key || !serviceKey) return reply(503, { error: 'Foggy has no AI key on the server yet.', code: 'not_configured' });
@@ -113,7 +119,7 @@ Deno.serve(async (request) => {
   const pool = (ent.data as { pools?: { text?: PoolState } } | null)?.pools?.text;
   // Pack credits (one-time, no daily cap) still pay when the allowance is used up: then the reservation decides.
   const packCredits = Number((ent.data as { credits?: number } | null)?.credits || 0);
-  if (pool && packCredits < 1 && typeof pool.monthly === 'number' && typeof pool.monthlyUsed === 'number') {
+  if (pool && packCredits < 1 && !taskId && typeof pool.monthly === 'number' && typeof pool.monthlyUsed === 'number') {
     // No monthly allowance at all (every free account since the free core): the answer is "no Gold Coins left".
     const reason = pool.monthly <= 0 ? 'plan' : pool.monthlyUsed >= pool.monthly ? 'monthly' : typeof pool.daily === 'number' && typeof pool.dailyUsed === 'number' && pool.dailyUsed >= pool.daily ? 'daily' : null;
     if (reason) { const no = refusal('text', { ...pool, ok: false, reason, resetsOn: (ent.data as { resetsOn?: string }).resetsOn }); return reply(no.status, no.body); }
@@ -178,7 +184,7 @@ Deno.serve(async (request) => {
   }
 
   // Reserve the most this call can cost (or what is left, at least 1 credit), atomically, before calling Gemini.
-  const hold = await reserveUsage(admin, { account: uid, pool: 'text', amount: maxCredits(MODEL, gem, maxOutputFor(r.action)), source: 'foggy-assistant:' + r.action, campaignId: r.campaignId });
+  const hold = await reserveUsage(admin, { account: uid, pool: 'text', amount: maxCredits(MODEL, gem, maxOutputFor(r.action)), source: 'foggy-assistant:' + r.action, campaignId: r.campaignId, task: taskId });
   if (!hold) return reply(503, { error: 'Foggie couldn’t check your allowance. Try again in a moment.', code: 'error' });
   if (!hold.ok) { const no = refusal('text', hold); return reply(no.status, no.body); }
   const g = await callGemini(key, MODEL, gem, 60_000, maxOutputFor(r.action));
@@ -243,5 +249,5 @@ Deno.serve(async (request) => {
     if (!ins.error) drafts.push(...(ins.data || []));
   }
   // remainingToday: about how many more requests of this size fit today (what the apps show); credits: the exact budget.
-  return reply(200, { ok: true, threadId, result, drafts, remainingToday: Math.floor(creditsLeft / Math.max(1, credits)), credits: { charged: credits, left: creditsLeft, coins: after.credits ?? null, daily: after.daily ?? null, monthly: after.monthly ?? null, monthlyUsed: after.monthlyUsed ?? null, resetsOn: after.resetsOn ?? null }, isDm });
+  return reply(200, { ok: true, threadId, result, drafts, remainingToday: Math.floor(creditsLeft / Math.max(1, credits)), credits: { charged: hold.grace ? 0 : credits, left: creditsLeft, coins: after.credits ?? null, daily: after.daily ?? null, monthly: after.monthly ?? null, monthlyUsed: after.monthlyUsed ?? null, resetsOn: after.resetsOn ?? null, grace: !!hold.grace, forgiven: after.forgiven ?? 0 }, isDm });
 });

@@ -23,8 +23,21 @@
     var out = [];
     var re = /(\d+)\s*\((\d+d\d+(?:\s*[+−-]\s*\d+)?)\)\s*([A-Za-z]+)\s+damage/g;
     var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); };
-    var m;
-    while ((m = re.exec(text))) out.push({ average: Number(m[1]), dice: m[2].replace(/−/g, '-').replace(/\s+/g, ''), type: cap(m[3]) });
+    var m, prevEnd = 0;
+    while ((m = re.exec(text))) {
+      var d = { average: Number(m[1]), dice: m[2].replace(/−/g, '-').replace(/\s+/g, ''), type: cap(m[3]) };
+      // "plus 2 (1d4) Slashing damage if the attack roll had Advantage": extra damage that only applies sometimes
+      var tail = text.slice(re.lastIndex, re.lastIndex + 90), lead = text.slice(prevEnd, m.index);
+      prevEnd = re.lastIndex;
+      if (/^\s*,?\s*if\b/i.test(tail)) {
+        d.cond = true;
+        d.adv = /^\s*,?\s*if (?:the attack roll had Advantage|the [\w' -]+? had Advantage on the attack roll)/i.test(tail);
+        d.when = tail.replace(/^\s*,?\s*/, '').split(/[.;]/)[0].trim();
+        // "11 (2d6 + 4) Piercing damage, or 18 (4d6 + 4) Piercing damage if … had Advantage": the second replaces the first
+        if (d.adv && /^\s*,?\s*or\s*$/i.test(lead) && out.length) out[out.length - 1].notAdv = true;
+      }
+      out.push(d);
+    }
     if (!out.length) {
       var flat = /(?:Hit:_?\s*|Failure:_?\s*)(\d+)\s+([A-Z][a-z]+)\s+damage/.exec(text);
       if (flat) out.push({ average: Number(flat[1]), dice: flat[1], type: flat[2] });
@@ -175,8 +188,13 @@
   }
 
   /** Dice text for damage (doubled dice on a critical hit, per the SRD: roll the damage dice twice). */
-  function damageDice(action, crit) {
-    return (action.damage || []).map(function (d) {
+  /** The dice to roll. Extra damage with a condition counts only when it is met: with Advantage (adv true) for the
+   *  "if the attack roll had Advantage" kind; any other condition is left for the DM to add (shown in the action text). */
+  function damageDice(action, crit, adv) {
+    return (action.damage || []).filter(function (d) {
+      if (d.notAdv && adv) return false;
+      return !d.cond || (d.adv && !!adv);
+    }).map(function (d) {
       var m = /^(\d+)d(\d+)([+-]\d+)?$/.exec(d.dice);
       if (!m) return d.dice;
       return (crit ? Number(m[1]) * 2 : Number(m[1])) + 'd' + m[2] + (m[3] || '');

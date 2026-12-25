@@ -4,13 +4,19 @@
  *
  * Deploy:  supabase functions deploy payments-checkout        (JWT verification stays ON: only signed-in users)
  * Request: POST { "product": "credits_pouch" | "credits_chest" | "credits_hoard" | "credits_vault" | "campaign_book"
- *                            | "plan_adventurer_monthly" | … (plans: kept for existing subscribers; not offered on the site),
+ *                            | "plan_starter_monthly" | "plan_print_yearly" | "plan_pro_monthly" | … (the 2026-12-24 tiers)
+ *                            | "plan_adventurer_monthly" | … (the older plan prices: kept for existing subscribers)
+ *                            | "supporter_ember_once" | "supporter_flame_monthly" | … (Supporter cosmetics),
  *                 "campaignId": "<uuid>"   (book only) }
  * Reply:   { "transactionId": "txn_…" }   the browser opens it with Paddle.Checkout.open({ transactionId })
  *          { "changed": true }            a plan change on the existing subscription (prorated; confirmed by the webhook)
  *
+ * A Supporter subscription is its own Paddle subscription: it never changes the plan subscription, and a second
+ * monthly / yearly Supporter subscription is refused (change the level under Manage subscription instead).
+ *
  * The price is chosen here, never by the browser: plans by product key, the campaign book by the campaign owner's plan
- * (Free $24.99, Adventurer $19.99, Dungeon Master $14.99, Guildmaster included). The buyer is the signed-in user.
+ * (Free $24.99, Starter / older Adventurer $19.99, Print & Prep / older Dungeon Master $14.99, DM Pro / Guildmaster included).
+ * The buyer is the signed-in user.
  * Every checkout is recorded (payment_checkouts) with a random reference that travels in Paddle's custom_data; the webhook
  * grants only purchases that match one.
  *
@@ -21,7 +27,7 @@
  * SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by the Edge runtime.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
-import { UUID, apiBase, isCreditKey, isPlanKey, parsePrices, planChangeBody, transactionBody, type ProductKey } from '../_shared/paddle.ts';
+import { UUID, apiBase, isCreditKey, isPlanKey, isRecurringSupporterKey, isSupporterKey, parsePrices, planChangeBody, transactionBody, type ProductKey } from '../_shared/paddle.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -74,13 +80,13 @@ Deno.serve(async (req) => {
     if (access.book_group_unlocked) return reply(409, { error: 'The campaign book is already unlocked for everyone in this campaign.' });
     if (!access.book_price_key) return reply(409, { error: 'The campaign book is included with this campaign’s plan.' });
     product = access.book_price_key as ProductKey;
-  } else if (isPlanKey(body.product) || isCreditKey(body.product)) {
+  } else if (isPlanKey(body.product) || isCreditKey(body.product) || isSupporterKey(body.product)) {
     product = body.product;
   } else {
     return reply(400, { error: 'Unknown product.' });
   }
   const priceId = parsed.prices[product];
-  if (!priceId) return reply(503, { error: isCreditKey(product) ? 'Gold Coin packs are not on sale yet.' : 'That product is not set up yet.' });
+  if (!priceId) return reply(503, { error: isCreditKey(product) ? 'Gold Coin packs are not on sale yet.' : isSupporterKey(product) ? 'Supporter cosmetics are not on sale yet.' : 'That product is not set up yet.' });
   const headers = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
 
   try {
@@ -97,6 +103,11 @@ Deno.serve(async (req) => {
         }
         return reply(200, { changed: true });
       }
+    }
+    // One Supporter subscription per account: a second one would charge twice for the same cosmetics.
+    if (isRecurringSupporterKey(product)) {
+      const { data: acct } = await admin.rpc('paddle_account', { p_user: u.user.id });
+      if (acct?.supporterRecurring === true) return reply(409, { error: 'You already have a Supporter subscription. Change or cancel it under Manage subscription.' });
     }
 
     const ref = await admin.rpc('payment_checkout_open', { p_user: u.user.id, p_product: product, p_campaign: campaignId });

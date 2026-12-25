@@ -36,12 +36,16 @@
   // (private.plan_limits, migration 20261222120000_free_core.sql; 1000 there means no practical limit).
   // Owner, 2026-12-22 (phase 2): a free account runs 1 active campaign as DM; Supporters and older subscriptions run as
   // many as they like (getPlan() lifts the limit for Supporters). Joining as a player is unlimited for everyone.
+  // 2026-12-24: the three plans are sold again as Starter, Print & Prep and DM Pro (the Gold Coins page; prices in
+  // FogPayments.CATALOG). The ids stay as they were, so existing subscriptions and every page that reads them still work.
   var PLANS = {
     free: { id: 'free', rank: 0, name: 'Free', activeCampaigns: 1, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
-    adventurer: { id: 'adventurer', rank: 1, name: 'Adventurer', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
-    'dungeon-master': { id: 'dungeon-master', rank: 2, name: 'Dungeon Master', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
-    guildmaster: { id: 'guildmaster', rank: 3, name: 'Guildmaster', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
+    adventurer: { id: 'adventurer', rank: 1, name: 'Starter', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
+    'dungeon-master': { id: 'dungeon-master', rank: 2, name: 'Print & Prep', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
+    guildmaster: { id: 'guildmaster', rank: 3, name: 'DM Pro', activeCampaigns: Infinity, maxPeople: 10, campaignsJoined: Infinity, characters: 300 },
   };
+  // Supporter levels (a cosmetic purchase: the badge on the account; my_entitlements.supporterLevel).
+  var SUPPORTER_TITLES = { ember: 'Ember Supporter', flame: 'Flame Supporter', dragon: 'Dragonfire Supporter' };
   // Backward compatibility: old plan IDs map to the new ones.
   PLANS.warlord = PLANS.free;
   PLANS['fogger-of-the-dragons'] = PLANS['dungeon-master'];
@@ -310,18 +314,22 @@
   }
 
   async function loadPlan() {
+    // If the coin read fails, the same account keeps its last known balance instead of showing a false 0.
+    var prevExtras = state.extras, prevFor = state.extrasFor;
     state.plan = null;
-    state.extras = { credits: 0, coins: 0, supporter: false, mimicClaimed: false };
+    state.extras = (prevFor && state.user && prevFor === state.user.id && prevExtras) || blankExtras(); // no false 0 while reading
     var client = sb();
     if (!client || !state.user) return;
     // Gold Coins and the Supporter badge (my_entitlements, migration 20261223130000_foggie_credit_packs.sql), asked in
     // parallel. Before that migration the answer simply lacks them.
+    var keepPrev = function () { if (prevFor && prevFor === state.user.id && prevExtras) state.extras = prevExtras; };
     var extras = Promise.resolve(client.rpc('my_entitlements')).then(function (r) {
       if (r && !r.error && r.data) {
         var units = Math.max(0, Number(r.data.credits) || 0);
-        state.extras = { credits: units, coins: coins(units), supporter: r.data.supporter === true, mimicClaimed: r.data.mimicClaimed === true };
-      }
-    }, function () { /* keep the defaults */ });
+        state.extras = extrasFrom(r.data, units);
+        state.extrasFor = state.user.id;
+      } else keepPrev();
+    }, keepPrev);
     try {
       var res = await client.from('account_plans').select('plan_id, status, current_period_end, portal_url').eq('user_id', state.user.id).maybeSingle();
       if (!res.error && res.data && planIsActive(res.data)) {
@@ -346,7 +354,7 @@
     return client.rpc('my_entitlements').then(function (r) {
       if (r && !r.error && r.data) {
         var units = Math.max(0, Number(r.data.credits) || 0);
-        state.extras = Object.assign({}, getExtras(), { credits: units, coins: coins(units), supporter: r.data.supporter === true, mimicClaimed: r.data.mimicClaimed === true });
+        state.extras = Object.assign({}, getExtras(), extrasFrom(r.data, units)); state.extrasFor = state.user && state.user.id;
         emit('fog:account', {});
       }
       return getExtras();
@@ -390,17 +398,38 @@
   // Rounded DOWN to a tenth: never shows more than the account holds (149.95 coins reads 149.9, not 150).
   function formatCoins(n) { return (Math.floor((Number(n) || 0) * 10 + 1e-9) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }); }
 
-  /** { credits (meter units), coins, supporter, mimicClaimed }: Gold Coins left, whether the owner marked this account a
-   *  Supporter, and whether this month's Mimic Hunt reward is already claimed. */
+  /** { credits (meter units), coins, supporter, mimicClaimed, cosmetics, supporterLevel, supporterRecurring }: Gold Coins
+   *  left; supporter = marked by hand by the owner (lifts the campaign limit); cosmetics = the Supporter look and the
+   *  Mimic Hunt are unlocked (a Supporter purchase or any paid plan; migration 20261225120000); supporterLevel = 'ember' |
+   *  'flame' | 'dragon' | null; supporterRecurring = a live monthly / yearly Supporter subscription. */
+  function blankExtras() {
+    return { credits: 0, coins: 0, supporter: false, mimicClaimed: false, cosmetics: false, supporterLevel: null, supporterRecurring: false };
+  }
+  function extrasFrom(d, units) {
+    var lvl = typeof d.supporterLevel === 'string' && SUPPORTER_TITLES[d.supporterLevel] ? d.supporterLevel : null;
+    return { credits: units, coins: coins(units), supporter: d.supporter === true, mimicClaimed: d.mimicClaimed === true,
+      cosmetics: d.cosmetics === true, supporterLevel: lvl, supporterRecurring: d.supporterRecurring === true };
+  }
   function getExtras() {
-    return state.extras || { credits: 0, coins: 0, supporter: false, mimicClaimed: false };
+    return state.extras || blankExtras();
   }
 
-  /** The short line under the name in the header menu and on the profile: Supporter, an old subscription, or Free. */
+  /** The Supporter look and the Mimic Hunt: a Supporter purchase, any paid plan, or a hand-marked Supporter. The plan
+   *  check also works before migration 20261225120000 is applied (my_entitlements without 'cosmetics'). */
+  function hasCosmetics() {
+    var ex = getExtras();
+    return ex.cosmetics === true || ex.supporter === true || !!ex.supporterLevel || getPlan().rank > 0;
+  }
+
+  /** The short line under the name in the header menu and on the profile: the plan, the Supporter level, or Free. */
   function accountLabel() {
-    if (getExtras().supporter) return 'Supporter';
+    var ex = getExtras();
     var plan = getPlan();
-    return plan.rank > 0 ? plan.name + ' subscription' : 'Free account';
+    var title = ex.supporterLevel ? SUPPORTER_TITLES[ex.supporterLevel] : '';
+    if (plan.rank > 0) return plan.name + (title ? ' · ' + title : ' plan');
+    if (title) return title;
+    if (ex.supporter) return 'Supporter';
+    return 'Free account';
   }
 
   /** { status, periodEnd, portalUrl } of a paid plan, or null on the free plan: lets the Upgrade page offer "Manage subscription". */
@@ -834,6 +863,15 @@
     if (e.key === KEYS.notifications) emit('fog:notifications');
     if (e.key === KEYS.settings) applySettings();
   });
+  // Gold Coins spent in another tab: re-read the balance when this tab is shown again (at most every 15 s).
+  var coinsSeenAt = 0;
+  if (global.document && global.document.addEventListener) {
+    global.document.addEventListener('visibilitychange', function () {
+      if (global.document.visibilityState !== 'visible' || !state.user || Date.now() - coinsSeenAt < 15000) return;
+      coinsSeenAt = Date.now();
+      refreshCoins();
+    });
+  }
 
   applySettings();
 
@@ -860,6 +898,8 @@
     getPlan: getPlan,
     getPlanInfo: getPlanInfo,
     getExtras: getExtras,
+    hasCosmetics: hasCosmetics,
+    SUPPORTER_TITLES: SUPPORTER_TITLES,
     coins: coins,
     formatCoins: formatCoins,
     COIN_UNITS: COIN_UNITS,

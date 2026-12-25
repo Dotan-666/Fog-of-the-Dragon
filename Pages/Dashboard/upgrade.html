@@ -1,61 +1,149 @@
-<!-- Free core (owner, 2026-12-22): no plans to sell. This page says what is free, sells optional one-time Gold Coin
-     packs (phase 2, 2026-12-22: Foggie credits became Gold Coins; four packs; Buy buttons only with FOG_PAYMENTS and
-     FOG_COIN_PACKS, after the four Paddle prices and the webhook secret exist; until then "Coming soon"), links to the
-     external Support Us page, and lets an account that still has a paid subscription manage it. The old four-plan
-     pricing page is in the repository history (Pages/Dashboard/upgrade.html before 2026-12-22).
-     JS/Dashboard/upgrade.js fills in the account's own state. -->
-<div class="upgrade-page-container fc-free">
-  <header class="fc-free-head">
-    <h1 class="fc-free-title">Fog of the Dragon is free</h1>
-    <p class="fc-free-lead">Every core tool, free for Dungeon Masters and players.</p>
+<!-- The Gold Coins page (#upgrade). 2026-12-24: one page for everything that is sold, in three clearly separate parts:
+       1. Subscriptions: Starter, Print & Prep, DM Pro (monthly, or yearly = 10 x monthly, two months free)
+       2. One-time Gold Coin packs (never expire)
+       3. Supporter: cosmetics only, one-time / monthly / yearly at three levels
+     Every bullet below exists in the code (private.plan_limits, the Campaign Book prices in 20261212150000_paddle_payments.sql,
+     JS/fod-perks.js). Prices: FogPayments.CATALOG (JS/fog-payments.js); docs/planning/pricing-matrix-2026-12-24.md has the costs.
+     Nothing can be bought until the owner switches each part on (config: payments + plans / coinPacks / supporter) after
+     the Paddle prices exist; until then each part says "Opening soon". JS/Dashboard/upgrade.js fills in the account's state. -->
+<div class="upgrade-page-container gc-page">
+  <header class="gc-head">
+    <h1 class="gc-title">Gold Coins and plans</h1>
+    <p class="gc-lead">The core of Fog of the Dragon is free. A plan adds a monthly Foggie allowance and unlimited campaigns as Dungeon Master.</p>
+    <p class="upgrade-status gc-status" id="gc-status" role="status" hidden></p>
   </header>
 
-  <div class="fc-free-grid">
-    <section class="fc-free-card" aria-labelledby="fc-core-h">
-      <h2 id="fc-core-h">Free forever</h2>
-      <ul class="fc-free-list">
-        <li>1 active campaign as Dungeon Master (up to 10 people)</li>
-        <li>Unlimited campaigns as a player</li>
-        <li>Combat tracker with 330 monsters</li>
-        <li>Next-session scheduler</li>
-        <li>Character quick-guide</li>
-        <li>Session recaps and the Logbook</li>
-      </ul>
-    </section>
+  <section class="gc-free" aria-labelledby="gc-free-h">
+    <h2 id="gc-free-h" class="gc-free-h">Free forever</h2>
+    <ul class="gc-free-list">
+      <li>1 active campaign as Dungeon Master (up to 10 people)</li>
+      <li>Unlimited campaigns as a player</li>
+      <li>Combat tracker with 330 monsters</li>
+      <li>Next-session scheduler</li>
+      <li>Character quick-guide</li>
+      <li>Session recaps and the Logbook</li>
+    </ul>
+  </section>
 
-    <section class="fc-free-card" aria-labelledby="fc-support-h">
-      <h2 id="fc-support-h">Support the project</h2>
-      <p>Patreon Supporters keep Fog of the Dragon growing and run <strong>unlimited campaigns</strong>.</p>
-      <a class="btn btn-secondary btn-sm" href="support.html" data-support-link hidden>Become a supporter</a>
-      <p class="fc-free-muted" id="fc-support-closed">Opening soon.</p>
-    </section>
+  <!-- 1. Subscriptions -->
+  <section class="gc-section" id="gc-plans" aria-labelledby="gc-plans-h">
+    <div class="gc-section-head">
+      <h2 id="gc-plans-h">Subscriptions</h2>
+      <div class="gc-seg" role="group" aria-label="Billing period" id="gc-period">
+        <button type="button" data-period="monthly" aria-pressed="true">Monthly</button>
+        <button type="button" data-period="yearly" aria-pressed="false">Yearly <span class="gc-seg-save">2 months free</span></button>
+      </div>
+    </div>
 
-    <section class="fc-free-card fc-free-foggie" aria-labelledby="fc-foggie-h">
-      <h2 id="fc-foggie-h"><span class="fod-coin" aria-hidden="true"></span> Gold Coins <span class="fc-free-tag">Optional</span></h2>
-      <p>Pay for Foggie, the AI helper: recap drafts, NPCs, places and plot hooks. <strong>150 free</strong> with every account; coins never expire.</p>
-      <ul class="fc-costs" aria-label="What things cost">
-        <li><span>Short answer</span><strong>≈ 0.1</strong></li>
-        <li><span>Logbook chapter</span><strong>≈ 1</strong></li>
-        <li><span>Picture</span><strong>3.5</strong></li>
-      </ul>
-      <p class="fc-pack-balance" id="fc-pack-balance" hidden></p>
-      <ul class="fc-packs" id="fc-packs" aria-label="Gold Coin packs (one-time, no subscription)">
-        <li class="fc-pack"><span class="fc-pack-name">Pouch of Coins</span><strong><span class="fod-coin" aria-hidden="true"></span> 150</strong><span class="fc-pack-price">$4.99</span><button type="button" class="btn btn-primary btn-sm" data-pack="credits_pouch" hidden>Buy</button></li>
-        <li class="fc-pack"><span class="fc-pack-name">Adventurer's Chest</span><strong><span class="fod-coin" aria-hidden="true"></span> 400</strong><span class="fc-pack-price">$9.99</span><button type="button" class="btn btn-primary btn-sm" data-pack="credits_chest" hidden>Buy</button></li>
-        <li class="fc-pack"><span class="fc-pack-name">Dragon's Hoard</span><strong><span class="fod-coin" aria-hidden="true"></span> 1,000</strong><span class="fc-pack-price">$19.99</span><button type="button" class="btn btn-primary btn-sm" data-pack="credits_hoard" hidden>Buy</button></li>
-        <li class="fc-pack"><span class="fc-pack-name">Dwarf's Vault</span><strong><span class="fod-coin" aria-hidden="true"></span> 10,000</strong><span class="fc-pack-price">$189.99</span><button type="button" class="btn btn-primary btn-sm" data-pack="credits_vault" hidden>Buy</button></li>
-      </ul>
-      <p class="fc-free-muted" id="fc-pack-note">Coming soon.</p>
-      <p class="upgrade-status" id="fc-pack-status" role="status" hidden></p>
-    </section>
-  </div>
+    <div class="gc-tiers" id="gc-tiers">
+      <article class="gc-tier" data-tier="starter" aria-labelledby="gc-t-starter">
+        <h3 class="gc-tier-name" id="gc-t-starter">Starter</h3>
+        <p class="gc-tier-price"><strong data-price>$5.99</strong> <span data-per>/ month</span></p>
+        <p class="gc-tier-sub" data-sub>Billed monthly</p>
+        <ul class="gc-tier-list">
+          <li><strong>75 Gold Coins</strong> every month</li>
+          <li>10 Foggie pictures a month</li>
+          <li>Unlimited active campaigns as DM</li>
+          <li>1 GB for Logbook pictures and maps</li>
+          <li>Campaign Book export $19.99</li>
+          <li>Supporter cosmetics</li>
+        </ul>
+        <div class="gc-tier-act"><button type="button" class="btn btn-secondary" data-plan="starter" hidden>Choose Starter</button><span class="gc-tier-state" data-state>Opening soon</span></div>
+      </article>
 
-  <section class="fc-free-card fc-free-sub" id="fc-free-sub" aria-labelledby="fc-sub-h" hidden>
+      <article class="gc-tier" data-tier="print" aria-labelledby="gc-t-print">
+        <h3 class="gc-tier-name" id="gc-t-print">Print &amp; Prep</h3>
+        <p class="gc-tier-price"><strong data-price>$19.99</strong> <span data-per>/ month</span></p>
+        <p class="gc-tier-sub" data-sub>Billed monthly</p>
+        <ul class="gc-tier-list">
+          <li><strong>125 Gold Coins</strong> every month</li>
+          <li>20 Foggie pictures a month</li>
+          <li>Foggie listening: music cues from your narration</li>
+          <li>Unlimited active campaigns as DM</li>
+          <li>3 GB for Logbook pictures and maps</li>
+          <li>Campaign Book export $14.99</li>
+          <li>Supporter cosmetics</li>
+        </ul>
+        <div class="gc-tier-act"><button type="button" class="btn btn-secondary" data-plan="print" hidden>Choose Print &amp; Prep</button><span class="gc-tier-state" data-state>Opening soon</span></div>
+      </article>
+
+      <article class="gc-tier gc-tier-featured" data-tier="pro" aria-labelledby="gc-t-pro">
+        <h3 class="gc-tier-name" id="gc-t-pro">DM Pro <span class="gc-tier-badge">Best value</span></h3>
+        <p class="gc-tier-price"><strong data-price>$24.99</strong> <span data-per>/ month</span></p>
+        <p class="gc-tier-sub" data-sub>Billed monthly</p>
+        <ul class="gc-tier-list">
+          <li><strong>300 Gold Coins</strong> every month</li>
+          <li>40 Foggie pictures a month</li>
+          <li>Foggy Assist in Combat: Foggy suggests each monster's turn (uses Gold Coins)</li>
+          <li>Foggie listening, twice as long</li>
+          <li>Unlimited active campaigns as DM</li>
+          <li>6 GB for Logbook pictures and maps</li>
+          <li>Campaign Book included for campaigns you run</li>
+          <li>Supporter cosmetics</li>
+        </ul>
+        <div class="gc-tier-act"><button type="button" class="btn btn-primary" data-plan="pro" hidden>Choose DM Pro</button><span class="gc-tier-state" data-state>Opening soon</span></div>
+      </article>
+    </div>
+    <p class="gc-fine">Prices in US dollars before tax. Allowances renew on the 1st, and you can use up to a tenth of a month's allowance per day.</p>
+    <p class="upgrade-status" id="gc-plan-status" role="status" hidden></p>
+  </section>
+
+  <!-- 2. One-time Gold Coin packs -->
+  <section class="gc-section" id="gc-coins" aria-labelledby="fc-foggie-h">
+    <div class="gc-section-head">
+      <h2 id="fc-foggie-h"><span class="fod-coin" aria-hidden="true"></span> Gold Coin packs</h2>
+      <span class="gc-section-tag">One-time, no subscription</span>
+    </div>
+    <p class="gc-copy">Pay for Foggie, the AI helper: recap drafts, NPCs, places and plot hooks. <strong>150 free</strong> with every account; coins never expire.</p>
+    <ul class="fc-costs" aria-label="What things cost">
+      <li><span>Short answer</span><strong>≈ 0.1</strong></li>
+      <li><span>Logbook chapter</span><strong>≈ 1</strong></li>
+      <li><span>Picture</span><strong>3.5</strong></li>
+    </ul>
+    <p class="fc-pack-balance" id="fc-pack-balance" hidden></p>
+    <ul class="fc-packs" id="fc-packs" aria-label="Gold Coin packs (one-time, no subscription)">
+      <li class="fc-pack"><span class="fc-pack-name">Pouch of Coins</span><strong><span class="fod-coin" aria-hidden="true"></span> 120</strong><span class="fc-pack-price">$4.99</span><button type="button" class="btn btn-secondary btn-sm" data-pack="credits_pouch" hidden>Buy</button></li>
+      <li class="fc-pack"><span class="fc-pack-name">Adventurer's Chest</span><strong><span class="fod-coin" aria-hidden="true"></span> 260</strong><span class="fc-pack-price">$9.99</span><button type="button" class="btn btn-secondary btn-sm" data-pack="credits_chest" hidden>Buy</button></li>
+      <li class="fc-pack"><span class="fc-pack-name">Dragon's Hoard</span><strong><span class="fod-coin" aria-hidden="true"></span> 550</strong><span class="fc-pack-price">$19.99</span><button type="button" class="btn btn-secondary btn-sm" data-pack="credits_hoard" hidden>Buy</button></li>
+      <li class="fc-pack"><span class="fc-pack-name">Dwarf's Vault</span><strong><span class="fod-coin" aria-hidden="true"></span> 5,300</strong><span class="fc-pack-price">$189.99</span><button type="button" class="btn btn-secondary btn-sm" data-pack="credits_vault" hidden>Buy</button></li>
+    </ul>
+    <p class="gc-fine" id="fc-pack-note">Opening soon</p>
+    <p class="upgrade-status" id="fc-pack-status" role="status" hidden></p>
+  </section>
+
+  <!-- 3. Supporter: cosmetics only -->
+  <section class="gc-section" id="gc-supporter" aria-labelledby="fc-support-h">
+    <div class="gc-section-head">
+      <h2 id="fc-support-h">Supporter</h2>
+      <span class="gc-section-tag">Cosmetic only</span>
+    </div>
+    <p class="gc-copy">Back Fog of the Dragon and get its Supporter cosmetics: an ember-scorched look, a hidden-creature game, and your level on your account. No Gold Coins or other features. Every plan includes the cosmetics.</p>
+    <div class="gc-sup">
+      <div class="gc-levels" role="radiogroup" aria-label="Supporter level" id="gc-levels">
+        <button type="button" role="radio" aria-checked="true" data-level="ember"><span class="gc-level-name">Ember</span><span class="gc-level-price" data-level-price>$2.99</span></button>
+        <button type="button" role="radio" aria-checked="false" data-level="flame"><span class="gc-level-name">Flame</span><span class="gc-level-price" data-level-price>$5.99</span></button>
+        <button type="button" role="radio" aria-checked="false" data-level="dragon"><span class="gc-level-name">Dragonfire</span><span class="gc-level-price" data-level-price>$11.99</span></button>
+      </div>
+      <div class="gc-sup-row">
+        <div class="gc-seg" role="group" aria-label="How often" id="gc-cadence">
+          <button type="button" data-cadence="once" aria-pressed="false">One-time</button>
+          <button type="button" data-cadence="monthly" aria-pressed="true">Monthly</button>
+          <button type="button" data-cadence="yearly" aria-pressed="false">Yearly</button>
+        </div>
+        <p class="gc-sup-total"><strong id="gc-sup-price">$2.99</strong> <span id="gc-sup-per">a month</span></p>
+        <button type="button" class="btn btn-primary" id="gc-sup-buy" hidden>Support</button>
+      </div>
+      <p class="gc-fine" id="gc-sup-note">Opening soon.</p>
+      <p class="upgrade-status" id="gc-sup-status" role="status" hidden></p>
+    </div>
+  </section>
+
+  <section class="gc-section gc-mine" id="fc-free-sub" aria-labelledby="fc-sub-h" hidden>
     <h2 id="fc-sub-h">Your subscription</h2>
     <p id="fc-free-sub-text"></p>
     <button type="button" class="btn btn-secondary btn-sm" id="fc-free-manage">Manage subscription</button>
     <p class="upgrade-status" id="fc-free-status" role="status" hidden></p>
   </section>
 
-  <p class="fc-free-muted fc-free-book"><strong>Campaign Book:</strong> free to read in the Logbook; a printable export is optional.</p>
+  <p class="gc-fine gc-book"><strong>Campaign Book:</strong> free to read in the Logbook. The printable export is $24.99 on the free plan, less with a plan.</p>
 </div>
