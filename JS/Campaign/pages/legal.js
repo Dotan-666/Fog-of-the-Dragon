@@ -36,7 +36,7 @@
             });
           }
         } catch (err) {
-          host.innerHTML = '<div class="dashboard-fragment legal-spa-page"><p>Could not load the page. Please try again.</p></div>';
+          host.innerHTML = '<div class="dashboard-fragment legal-spa-page"><p>Could not load the page, so try again.</p></div>';
         }
         return null;
       },

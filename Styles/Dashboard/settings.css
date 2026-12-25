@@ -112,7 +112,7 @@
 }
 
 .settings-page .setting-desc {
-  font-size: 0.82rem;
+  font-size: 0.95rem;
   color: var(--fx-text-6);
 }
 /* The descriptions that remain carry real information, so they read at body size (Supporter perks keep their own look) */
@@ -172,7 +172,7 @@
   color: var(--fx-text-24);
   padding: 8px 12px;
   border-radius: 8px;
-  font-size: 0.88rem;
+  font-size: 0.95rem;
   outline: none;
   cursor: pointer;
 }
@@ -192,7 +192,7 @@
 }
 
 .settings-page .slider-value {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: var(--fx-text-57);
   width: 36px;
@@ -204,7 +204,7 @@
 .settings-page .btn {
   padding: 8px 16px;
   border-radius: 8px;
-  font-size: 0.88rem;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
   border: none;
@@ -296,7 +296,7 @@
 }
 
 .settings-page .modal-desc {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: var(--fx-text-36);
   line-height: 1.5;
   margin: 0 0 20px 0;
@@ -347,7 +347,7 @@
   border-radius: 8px;
   border: 1px solid rgba(230, 57, 70, 0.4);
   background: rgba(140, 29, 44, 0.12);
-  font-size: 0.88rem;
+  font-size: 0.95rem;
 }
 
 .settings-page .settings-status[hidden] {

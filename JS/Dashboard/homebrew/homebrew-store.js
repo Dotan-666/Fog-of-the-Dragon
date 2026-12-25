@@ -27,11 +27,11 @@
   }
   function fail(error, fallback) {
     var msg = error && error.message ? error.message : fallback;
-    if (/Failed to fetch|NetworkError/i.test(msg || '')) msg = 'Can\'t reach the server. Check your connection and try again.';
+    if (/Failed to fetch|NetworkError/i.test(msg || '')) msg = 'Can\'t reach the server: check your connection and try again.';
     if (/relation .* does not exist|Could not find the table|schema cache/i.test(msg || '')) {
-      msg = 'The homebrew database isn\'t set up yet. The site owner needs to run supabase/migrations/20261110120100_homebrew.sql once in Supabase → SQL Editor, then reload this page.';
+      msg = 'The homebrew database isn\'t set up yet: the site owner needs to run supabase/migrations/20261110120100_homebrew.sql once in Supabase → SQL Editor, then reload this page.';
     }
-    if (/homebrew_data_size/.test(msg || '')) msg = 'This entry is too long to save. Shorten the descriptions.';
+    if (/homebrew_data_size/.test(msg || '')) msg = 'This entry is too long to save, so shorten the descriptions.';
     return { ok: false, message: msg || fallback || 'Something went wrong.' };
   }
 
@@ -89,8 +89,8 @@
     if (res.error) return fail(res.error, 'Could not save the entry.');
     if (!res.data.length) {
       var still = await sb().from('homebrew').select('version').eq('id', entry.id).maybeSingle();
-      if (!still.error && !still.data) return { ok: false, message: 'This entry no longer exists (it may have been deleted).' };
-      return { ok: false, conflict: true, message: 'This entry was saved somewhere else (another tab or device) after you opened it. Reload to get the newest version.' };
+      if (!still.error && !still.data) return { ok: false, message: 'This entry no longer exists and may have been deleted.' };
+      return { ok: false, conflict: true, message: 'This entry was saved in another tab or device after you opened it: reload to get the newest version.' };
     }
     return { ok: true, version: res.data[0].version, updatedAt: res.data[0].updated_at };
   }

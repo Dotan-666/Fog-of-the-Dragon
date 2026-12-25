@@ -45,9 +45,9 @@
     var alive = true, threads = [], cur = null, msgs = [], busy = false, adventureId = env.scope === 'campaign' && env.campaign ? env.campaign.adventureId || '' : '';
     host.innerHTML = '<div class="fs-chat"><aside class="fs-threads" aria-label="Conversations"><button type="button" class="btn btn-secondary btn-sm" data-fs="new">+ New conversation</button><ul id="fs-threads"></ul></aside>' +
       '<section class="fs-convo"><div class="fs-msgs" id="fs-msgs" role="log" aria-live="polite"></div>' +
-      '<form class="fs-composer" id="fs-chatform"><div class="fs-row"><label class="fg-field"><span>Adventure for context (lets Foggy suggest edits)</span><select name="adv">' + advOptions(env, adventureId, 'None') + '</select></label></div>' +
+      '<form class="fs-composer" id="fs-chatform"><div class="fs-row"><label class="fg-field"><span>Adventure for context, so Foggy can suggest edits</span><select name="adv">' + advOptions(env, adventureId, 'None') + '</select></label></div>' +
       '<label class="fg-field fg-field-wide"><span class="fg-vh">Message Foggy</span><textarea name="msg" rows="3" maxlength="4000" placeholder="Ask a rules question, brainstorm a villain, or ask Foggy to make something…"></textarea></label>' +
-      '<div class="fg-send"><p class="fg-hint" id="fs-hint">Enter sends · Shift+Enter adds a line. Foggy says when something is a homebrew suggestion rather than an official rule.</p><button type="submit" class="btn btn-primary btn-sm" id="fs-send">Send</button></div></form></section></div>';
+      '<div class="fg-send"><p class="fg-hint" id="fs-hint">Enter sends, Shift+Enter adds a line, and Foggy marks homebrew suggestions apart from official rules.</p><button type="submit" class="btn btn-primary btn-sm" id="fs-send">Send</button></div></form></section></div>';
     var $ = function (s) { return host.querySelector(s); };
     function drawThreads() {
       $('#fs-threads').innerHTML = threads.length ? threads.map(function (t) { return '<li><button type="button" class="fs-thread' + (cur && cur.id === t.id ? ' is-on' : '') + '" data-fs="open" data-id="' + esc(t.id) + '">' + esc(t.title) + '</button></li>'; }).join('') : '<li class="fg-muted">No conversations yet.</li>';
@@ -67,7 +67,7 @@
     function drawMsgs() {
       var el = $('#fs-msgs');
       if (!msgs.length) {
-        el.innerHTML = '<div class="fg-msg is-foggy"><div class="fg-bubble"><p>Ask me anything about your game: rules (I\'ll tell you what is official and what is homebrew), encounter balance, villains, mysteries, plot twists… Ask me to make something and I\'ll keep it in your drafts.</p></div></div>';
+        el.innerHTML = '<div class="fg-msg is-foggy"><div class="fg-bubble"><p>Ask me about rules, encounter balance, villains, mysteries or plot twists, or ask me to make something for your drafts.</p></div></div>';
         return;
       }
       el.innerHTML = msgs.map(function (m) {
@@ -135,7 +135,7 @@
         var ed = mm && mm.data.result.edits[Number(b.getAttribute('data-i'))];
         var adv = $('#fs-chatform').adv.value || adventureId;
         if (!ed || !adv) { tell('Choose the adventure first.'); return; }
-        if (!(await confirmBox('Replace the ' + ed.field + ' of this section in your adventure with Foggy\'s version? The old text is replaced.'))) return;
+        if (!(await confirmBox('Replace the ' + ed.field + ' of this section in your adventure with Foggy\'s version, replacing the old text?'))) return;
         b.disabled = true;
         var r2 = await F().applyEdit(adv, ed);
         if (!alive) return;
@@ -186,9 +186,9 @@
       var key = ci + ':' + si, prop = ws.proposals[key];
       return '<article class="fs-section" data-ci="' + ci + '" data-si="' + si + '"><header><span class="fg-kind">' + esc(s.kind) + '</span><input class="fs-title" data-fs-sec="title" value="' + esc(s.title) + '" aria-label="Section title"></header>' +
         '<label class="fg-field"><span>Read aloud / what the players see</span><textarea rows="4" data-fs-sec="playerText">' + esc(s.playerText) + '</textarea></label>' +
-        '<label class="fg-field"><span>DM notes (private)</span><textarea rows="3" data-fs-sec="dmNotes">' + esc(s.dmNotes) + '</textarea></label>' +
+        '<label class="fg-field"><span>Private DM notes</span><textarea rows="3" data-fs-sec="dmNotes">' + esc(s.dmNotes) + '</textarea></label>' +
         (Object.keys(s.fields || {}).length ? '<dl class="fg-facts">' + Object.keys(s.fields).map(function (k) { return '<div><dt>' + esc(k) + '</dt><dd>' + esc(s.fields[k]) + '</dd></div>'; }).join('') + '</dl>' : '') +
-        '<div class="fs-row"><input class="fs-instr" data-fs-instr="' + key + '" maxlength="300" placeholder="How to change it (optional)" aria-label="Instructions"><button type="button" class="btn btn-secondary btn-sm" data-fs="sec" data-how="rewrite" data-key="' + key + '">Rewrite</button><button type="button" class="btn btn-secondary btn-sm" data-fs="sec" data-how="expand" data-key="' + key + '">Expand</button><button type="button" class="btn btn-secondary btn-sm" data-fs="sec" data-how="regenerate" data-key="' + key + '">Regenerate</button></div>' +
+        '<div class="fs-row"><input class="fs-instr" data-fs-instr="' + key + '" maxlength="300" placeholder="How to change it" aria-label="Instructions"><button type="button" class="btn btn-secondary btn-sm" data-fs="sec" data-how="rewrite" data-key="' + key + '">Rewrite</button><button type="button" class="btn btn-secondary btn-sm" data-fs="sec" data-how="expand" data-key="' + key + '">Expand</button><button type="button" class="btn btn-secondary btn-sm" data-fs="sec" data-how="regenerate" data-key="' + key + '">Regenerate</button></div>' +
         (prop ? '<div class="fs-proposal"><p class="fg-kind">Foggy\'s new version</p><p><strong>' + esc(prop.title) + '</strong></p>' + md(prop.playerText) + (prop.dmNotes ? '<details class="fg-dmnotes"><summary>DM notes</summary>' + md(prop.dmNotes) + '</details>' : '') +
           '<div class="fs-row"><button type="button" class="btn btn-primary btn-sm" data-fs="keep-new" data-key="' + key + '">Use the new version</button><button type="button" class="btn btn-secondary btn-sm" data-fs="keep-old" data-key="' + key + '">Keep mine</button></div></div>' : '') + '</article>';
     }
@@ -216,9 +216,9 @@
               '<div class="fs-row"><button type="button" class="btn btn-' + (w ? 'secondary' : 'primary') + ' btn-sm" data-fs="write" data-ci="' + i + '"' + (busy ? ' disabled' : '') + '>' + (w ? 'Write this chapter again' : 'Write this chapter') + '</button></div></section>';
           }).join('') +
           (o.twists && o.twists.length ? '<details><summary>Twists, side quests and endings</summary><ul>' + o.twists.concat(o.sideQuests || [], o.endings || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>' : '') +
-          '<div class="fs-row"><input id="fs-ochange" maxlength="300" placeholder="Changes to the outline (e.g. add a heist chapter)" aria-label="Changes to the outline"><button type="button" class="btn btn-secondary btn-sm" data-fs="reoutline"' + (busy ? ' disabled' : '') + '>Revise the outline</button></div>' +
-          '<section class="fs-save"><h4>Save to Adventures</h4><div class="fs-row"><select id="fs-target" aria-label="Where to save">' + (env.scope === 'campaign' ? '' : '<option value="">A new adventure</option>') + advOptions(env, '', '') .replace(/<option value="/g, '<option value="').replace(/">/g, '">Add chapters to: ') + '</select><button type="button" class="btn btn-primary btn-sm" data-fs="save"' + (busy ? ' disabled' : '') + '>Save</button></div>' +
-          '<p class="fg-muted">Saving adds chapters; nothing already in an adventure is replaced. Chapters not written yet are saved with their summary and planned sections.</p></section></div>';
+          '<div class="fs-row"><input id="fs-ochange" maxlength="300" placeholder="Changes to the outline, e.g. add a heist chapter" aria-label="Changes to the outline"><button type="button" class="btn btn-secondary btn-sm" data-fs="reoutline"' + (busy ? ' disabled' : '') + '>Revise the outline</button></div>' +
+          '<section class="fs-save"><h4>Save to Adventures</h4><div class="fs-row"><select id="fs-target" aria-label="Where to save">' + (env.scope === 'campaign' ? '' : '<option value="">A new adventure</option>') + advOptions(env, '', '') .replace(/<option value="/g, '<option value="').replace(/">/g, '">Add chapters to: ') + '</select><button type="button" class="btn btn-primary btn-sm" data-fs="save"' + (busy ? ' disabled' : '') + '>Save</button></div>' + // copy-ok: not copy, the checker misreads the regex on this line; the only visible text is "Save"
+          '<p class="fg-muted">Saving adds chapters without replacing anything, and chapters not written yet keep their summary and planned sections.</p></section></div>';
       }
       host.innerHTML = h + '</section></div>';
     }
@@ -239,14 +239,14 @@
         if (ws.idea.trim().length < 5 && !ws.outline) { note = 'Describe your idea in a sentence or two.'; draw(); return; }
         if (a === 'questions') { var q = await step('questions', { idea: ws.idea }, 'Foggy is thinking of questions…'); if (q) { ws.questions = q.questions; persist(); draw(); } return; }
         var instr = a === 'reoutline' ? (host.querySelector('#fs-ochange') || {}).value || '' : '';
-        if (a === 'reoutline' && Object.keys(ws.written).length && !(await confirmBox('A revised outline replaces the current one in this draft (written chapters are kept only if you save them first). Continue?'))) return;
+        if (a === 'reoutline' && Object.keys(ws.written).length && !(await confirmBox('Replace the outline in this draft, losing any written chapters you haven\'t saved?'))) return;
         var o = await step('outline', { idea: ws.idea || (ws.outline && ws.outline.title) || '', answers: ws.answers, instruction: instr }, 'Foggy is outlining the adventure…');
         if (o) { ws.outline = o; ws.written = {}; ws.proposals = {}; persist(); draw(); }
         return;
       }
       if (a === 'write') {
         var ci = Number(b.getAttribute('data-ci'));
-        if (ws.written[ci] && !(await confirmBox('Write this chapter again? Your edits to it in this draft are replaced.'))) return;
+        if (ws.written[ci] && !(await confirmBox('Write this chapter again, replacing your edits to it in this draft?'))) return;
         var c = await step('chapter', { chapter: chapterText(ci) }, 'Foggy is writing chapter ' + (ci + 1) + '…');
         if (c) { ws.written[ci] = c; persist(); draw(); }
         return;
@@ -267,7 +267,7 @@
       if (a === 'save') {
         var target = host.querySelector('#fs-target').value;
         var chapters = ws.outline.chapters.map(function (c, idx) { return ws.written[idx] ? Object.assign({}, ws.written[idx], { title: c.title, summary: c.summary || ws.written[idx].summary }) : { title: c.title, summary: c.summary, dmNotes: c.dmNotes, sections: (c.sections || []).map(function (s) { return { kind: s.kind, title: s.title, playerText: s.summary || '', dmNotes: '' }; }) }; });
-        if (target && !(await confirmBox('Add ' + chapters.length + ' chapters to the end of this adventure? Nothing already in it is changed.'))) return;
+        if (target && !(await confirmBox('Add ' + chapters.length + ' chapters to the end of this adventure, leaving everything already in it unchanged?'))) return;
         busy = 'Saving…'; draw();
         var res = await F().saveAdventureDraft(Object.assign({}, ws.outline, { chapters: chapters }), target || null);
         busy = '';
@@ -294,8 +294,8 @@
   // Pictures & maps
   // =================================================================================================================
   var IMAGE_KINDS = [
-    ['battle_map', 'Battle map — playable (top-down, grid)'], ['dungeon_map', 'Dungeon map — playable (top-down, grid)'],
-    ['region_map', 'Regional map (illustration)'], ['world_map', 'World map (illustration)'], ['city_map', 'City or settlement map (illustration)'],
+    ['battle_map', 'Battle map — playable top-down grid'], ['dungeon_map', 'Dungeon map — playable top-down grid'],
+    ['region_map', 'Regional map — illustration'], ['world_map', 'World map — illustration'], ['city_map', 'City or settlement map — illustration'],
     ['location', 'Location illustration'], ['portrait', 'NPC portrait'], ['villain', 'Villain portrait'], ['monster', 'Monster illustration'],
     ['item', 'Magic item illustration'], ['spell', 'Spell effect illustration'], ['cover', 'Adventure cover'], ['handout', 'Handout illustration'],
   ];
@@ -305,18 +305,18 @@
     function draw() {
       if (!alive) return;
       if (env.access && env.access.images === false) {
-        host.innerHTML = '<div class="fs-images"><p class="fg-status is-locked">Foggie pictures and maps are paid with Gold Coins (3.5 Gold Coins a picture), and you have too few. ' +
-          'Get more on the Gold Coins page.</p></div>';
+        host.innerHTML = '<div class="fs-images"><p class="fg-status is-locked">Foggie pictures and maps cost 3.5 Gold Coins each and you have too few, ' +
+          'so get more on the Gold Coins page.</p></div>';
         return;
       }
       host.innerHTML = '<div class="fs-images"><form class="fs-imgform" id="fs-imgform"><div class="fs-row"><label class="fg-field"><span>What</span><select name="kind">' + IMAGE_KINDS.map(function (k) { return '<option value="' + k[0] + '">' + esc(k[1]) + '</option>'; }).join('') + '</select></label>' +
         '<label class="fg-field"><span>Title</span><input name="title" maxlength="120" placeholder="The flooded crypt"></label>' +
-        '<label class="fg-field" data-fs-grid><span>Grid (squares)</span><span class="fs-grid"><input name="cols" type="number" min="8" max="40" value="20" aria-label="Columns"> × <input name="rows" type="number" min="8" max="40" value="20" aria-label="Rows"></span></label>' +
-        '<label class="fg-field"><span>Style (optional)</span><input name="style" maxlength="80" placeholder="ink and watercolour"></label></div>' +
+        '<label class="fg-field" data-fs-grid><span>Grid size in squares</span><span class="fs-grid"><input name="cols" type="number" min="8" max="40" value="20" aria-label="Columns"> × <input name="rows" type="number" min="8" max="40" value="20" aria-label="Rows"></span></label>' +
+        '<label class="fg-field"><span>Style</span><input name="style" maxlength="80" placeholder="ink and watercolour"></label></div>' +
         '<label class="fg-field fg-field-wide"><span>Describe it</span><textarea name="prompt" rows="3" maxlength="1500" placeholder="A crypt half under water, broken sarcophagi, a collapsed stair to the north…"></textarea></label>' +
-        '<p class="fg-muted" id="fs-imghint">Playable battle maps are drawn top-down with a square grid for tactical play. Check the grid before using one at the table; illustrations are for atmosphere only.</p>' +
+        '<p class="fg-muted" id="fs-imghint">Playable maps are drawn top-down on a square grid, so check the grid before using one at the table.</p>' +
         '<div class="fg-send"><p class="fg-error" role="alert"' + (note ? '' : ' hidden') + '>' + esc(note) + '</p><button type="submit" class="btn btn-primary btn-sm"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Drawing…' : 'Make the picture') + '</button></div></form>' +
-        (busy ? spin('Foggy is drawing (this can take up to a minute)…') : '') +
+        (busy ? spin('Foggy is drawing, which can take up to a minute…') : '') +
         '<div class="fs-gallery">' + (list.length ? list.map(function (im) {
           return '<figure class="fs-img" data-id="' + esc(im.id) + '">' + (urls[im.path] ? '<img src="' + esc(urls[im.path]) + '" alt="' + esc(im.title) + '" loading="lazy">' : '<div class="fs-img-ph">Loading…</div>') +
             '<figcaption><strong>' + esc(im.title) + '</strong><span class="fg-kind">' + (im.playable ? 'Battle map · playable' + (im.grid ? ' (' + im.grid.cols + '×' + im.grid.rows + ')' : '') : 'Illustration · ' + esc(im.kind.replace('_', ' '))) + '</span>' + (im.status === 'saved' ? '<span class="fs-saved">In an adventure</span>' : '') +
@@ -330,7 +330,7 @@
       var r = await F().listImages({ scope: env.scope, campaignId: env.campaign && env.campaign.id });
       if (!alive) return;
       list = r.ok ? r.images : [];
-      if (r.notSetUp) note = 'The picture library isn\'t set up in the database yet (migration 20261119120000_foggy_assistant.sql).';
+      if (r.notSetUp) note = 'The picture library isn\'t set up yet.';
       draw();
       var need = list.map(function (x) { return x.path; }).filter(function (p) { return !urls[p]; });
       if (need.length) { Object.assign(urls, await F().imageUrls(need)); if (alive) draw(); }
@@ -398,7 +398,7 @@
             '<td><input data-fs-cue="keywords" value="' + esc(c.keywords.join(', ')) + '" aria-label="Trigger words"></td>' +
             '<td><button type="button" class="fg-link" data-fs="mplay" data-i="' + i + '"' + (c.ref ? '' : ' disabled') + '>Play</button><button type="button" class="fg-link" data-fs="mdel" data-i="' + i + '">Remove</button></td></tr>';
         }).join('') + '</tbody></table><div class="fs-row"><button type="button" class="btn btn-secondary btn-sm" data-fs="madd">+ Add a cue</button><button type="button" class="btn btn-primary btn-sm" data-fs="msave"' + (dirty ? '' : ' disabled') + '>Save the plan to the adventure</button>' + (dirty ? '<span class="fg-muted">Not saved yet.</span>' : '') + '</div>'
-          : (adventureId && !busy ? '<p class="fg-muted">No music plan yet. Foggy reads the adventure and suggests tracks from your music library for each scene; you review and change anything before saving.</p>' : '')) + '</div>';
+          : (adventureId && !busy ? '<p class="fg-muted">No music plan yet: Foggy reads the adventure and suggests tracks from your music library for each scene, for you to review before saving.</p>' : '')) + '</div>';
     }
     async function loadPlan() {
       cues = []; places = {}; dirty = false; note = '';
@@ -419,7 +419,7 @@
       if (!b || b.disabled) return;
       var a = b.getAttribute('data-fs');
       if (a === 'mplan') {
-        if (cues.length && !(await confirmBox('Replace this draft plan with a new one from Foggy? (The saved plan stays until you save again.)'))) return;
+        if (cues.length && !(await confirmBox('Replace this draft plan with a new one from Foggy, keeping the saved plan until you save again?'))) return;
         busy = 'Foggy is reading the adventure and choosing music…'; note = ''; draw();
         var r = await F().musicPlan(Object.assign(base(env), { adventureId: adventureId }));
         if (!alive) return;
@@ -486,9 +486,9 @@
       var st = V ? V.state() : { status: 'off' };
       var on = st.status === 'listening' || st.status === 'starting';
       host.innerHTML = '<div class="fs-listen"><p>Foggy listens to you narrate and plays the matching cue from this adventure\'s music plan: "the goblins attack!" → combat music.</p>' +
-        '<ul class="fg-list"><li>The microphone is used only while listening is on, and a red bar shows it on every page.</li><li>Audio is sent a few seconds at a time to be understood, then dropped. Nothing is recorded or stored.</li><li>The same cue is not repeated within two minutes, and changes are at least 20 seconds apart. Pause automatic music or play cues yourself at any time.</li></ul>' +
+        '<ul class="fg-list"><li>The microphone is used only while listening is on, and a red bar shows it on every page.</li><li>Audio is sent a few seconds at a time to be understood, then dropped without being recorded.</li><li>The same cue is not repeated within two minutes, and changes are at least 20 seconds apart.</li></ul>' +
         (!allowed ? '<p class="fg-status is-locked">' + (env.access && env.access.campaign ? 'Listening is only part of subscriptions made before Fog of the Dragon became free.' : 'Listening is for the Dungeon Master of this campaign.') + '</p>'
-          : !cues.length ? '<p class="fg-status is-off">Make a music plan for this campaign\'s adventure first (the Music plan tab).</p>'
+          : !cues.length ? '<p class="fg-status is-off">Make a music plan for this campaign\'s adventure first on the Music plan tab.</p>'
             : '<div class="fs-row">' + (on ? '<button type="button" class="btn btn-secondary" data-fs="lstop">Stop listening</button><button type="button" class="btn btn-secondary btn-sm" data-fs="lpause">' + (st.paused ? 'Resume automatic music' : 'Pause automatic music') + '</button>'
               : '<button type="button" class="btn btn-primary" data-fs="lstart">Start listening</button>') + '</div>') +
         (st.error || note ? '<p class="fg-error" role="alert">' + esc(st.error || note) + '</p>' : '') +

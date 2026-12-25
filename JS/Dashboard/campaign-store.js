@@ -29,11 +29,11 @@
 
   function fail(error, fallback) {
     var msg = error && error.message ? error.message : fallback;
-    if (/Failed to fetch|NetworkError/i.test(msg || '')) msg = 'Can\'t reach the server. Check your connection and try again.';
+    if (/Failed to fetch|NetworkError/i.test(msg || '')) msg = 'Can\'t reach the server: check your connection and try again.';
     if (/adventure_id/.test(msg || '') && /does not exist|Could not find|schema cache/i.test(msg || '')) {
-      msg = 'Campaigns now need an adventure, and the database isn\'t updated yet. The site owner needs to run supabase/migrations/20261109120000_adventures.sql and 20261110120000_campaign_requires_adventure.sql in Supabase → SQL Editor.';
+      msg = 'Campaigns now need an adventure: the site owner needs to run supabase/migrations/20261109120000_adventures.sql and 20261110120000_campaign_requires_adventure.sql in Supabase → SQL Editor.';
     } else if (/relation .* does not exist|column .* does not exist|function .* does not exist|Could not find the function/i.test(msg || '')) {
-      msg = 'The campaign database isn\'t set up yet. The site owner needs to run supabase/migrations/20261106120000_campaign_play.sql once in Supabase → SQL Editor, then reload this page.';
+      msg = 'The campaign database isn\'t set up yet: the site owner needs to run supabase/migrations/20261106120000_campaign_play.sql once in Supabase → SQL Editor, then reload this page.';
     }
     return { ok: false, message: msg || fallback || 'Something went wrong.' };
   }
@@ -175,8 +175,8 @@
     var inDashboard = /\/dashboard(\.html)?$/i.test(global.location.pathname); // clean address on the live host too
     var v = await UI.choose({
       title: one ? 'You already run “' + one.name + '”' : 'You already run ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's'),
-      message: 'A free account runs ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's') + ' as Dungeon Master; joining campaigns as a player is always unlimited. ' +
-        'Any paid plan runs as many as you like. Or archive ' + (one ? '“' + one.name + '”' : 'one') + ': its party, Logbook and settings are kept, and you can bring it back later.',
+      message: 'A free account runs ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's') + ' as Dungeon Master, so choose a plan or archive ' +
+        (one ? '“' + one.name + '”' : 'one') + ', which keeps its party, Logbook and settings for later.',
       cancelLabel: 'Not now',
       choices: [
         // Since 2026-12-24 a paid plan lifts the limit; Supporter is cosmetics only, so it is not offered here.
@@ -188,7 +188,7 @@
     if (v !== 'archive' || !one) return null;
     var r = await setStatus(one.id, 'archived');
     if (!r.ok) { UI.toast(r.message, { kind: 'error' }); return null; }
-    UI.toast('“' + one.name + '” is archived. You can bring it back from the Archive on Campaigns.', { kind: 'success' });
+    UI.toast('“' + one.name + '” is archived, and you can bring it back from the Archive on Campaigns.', { kind: 'success' });
     return 'archived';
   }
 
@@ -201,7 +201,7 @@
     if (!(lvl >= 1 && lvl <= 20)) return 'Starting level must be between 1 and 20.';
     var players = Number(data.requiredPlayers);
     var max = plan().maxPeople;
-    if (!(players >= 1)) return 'At least 1 person (the DM) is required.';
+    if (!(players >= 1)) return 'At least 1 person, the DM, is required.';
     if (players > max) return 'Your ' + plan().name + ' plan allows up to ' + max + ' people per campaign, including the DM.';
     return null;
   }
@@ -265,7 +265,7 @@
       if (up.ok) await sb().from('campaigns').update({ image_url: up.url }).eq('id', id);
       else note = ' The cover image couldn\'t be uploaded; add it from the campaign settings.';
     }
-    global.FogNotifications.add({ kind: 'campaign', title: 'Campaign created: ' + res.data.name, message: 'Invite code ' + res.data.invite_code + '. Share it with your players so they can join.' + note, link: '#campaigns/' + id });
+    global.FogNotifications.add({ kind: 'campaign', title: 'Campaign created: ' + res.data.name, message: note ? 'Share invite code ' + res.data.invite_code + ' with your players; the cover image couldn\'t be uploaded, so add it from the campaign settings.' : 'Share invite code ' + res.data.invite_code + ' with your players so they can join.', link: '#campaigns/' + id });
     return { ok: true, campaign: { id: id, inviteCode: res.data.invite_code }, warning: note || null };
   }
 
@@ -382,7 +382,7 @@
     if (nr) return nr;
     var res = await sb().from('campaigns').update({ adventure_id: adventureId || null }).eq('id', id).eq('owner_id', me()).select('id');
     if (res.error) {
-      if (/adventure_id/.test(res.error.message || '')) return { ok: false, message: 'Linking adventures needs the latest database update (supabase/migrations/20261109120000_adventures.sql).' };
+      if (/adventure_id/.test(res.error.message || '')) return { ok: false, message: 'Linking adventures needs the latest database update: supabase/migrations/20261109120000_adventures.sql.' };
       return fail(res.error, 'Could not change the adventure.');
     }
     if (!res.data.length) return { ok: false, message: 'Only the Dungeon Master can do that.' };

@@ -78,8 +78,8 @@
   var CASTING_ABILITIES = ['', 'int', 'wis', 'cha'];
   var CASTING_TYPES = ['', 'prepared', 'known', 'pact'];
   // Background Origin feat (2024 rules; the 2014 rules have no background feat). Values are rules feat ids[:spell list].
-  var BG_FEATS = [['', 'None (2014 only)'], ['alert', 'Alert'], ['magic-initiate:cleric', 'Magic Initiate (Cleric)'], ['magic-initiate:druid', 'Magic Initiate (Druid)'],
-    ['magic-initiate:wizard', 'Magic Initiate (Wizard)'], ['savage-attacker', 'Savage Attacker'], ['skilled', 'Skilled']];
+  var BG_FEATS = [['', 'None, 2014 only'], ['alert', 'Alert'], ['magic-initiate:cleric', 'Magic Initiate (Cleric)'], ['magic-initiate:druid', 'Magic Initiate (Druid)'], // copy-ok: official 2024 feat names
+    ['magic-initiate:wizard', 'Magic Initiate (Wizard)'], ['savage-attacker', 'Savage Attacker'], ['skilled', 'Skilled']]; // copy-ok: official 2024 feat names
 
   // ---------------------------------------------------------------------------
   // Small helpers
@@ -341,9 +341,9 @@
     }
     if (entry.kind === 'spell' && d.material && !String(d.materials || '').trim()) errs.push('Describe the Material component, or untick M.');
     if (entry.kind === 'background') {
-      if ((d.abilities || []).length && d.abilities.length !== 3) errs.push('Choose three abilities for the 2024 rules (or none, if it is only for the 2014 rules).');
+      if ((d.abilities || []).length && d.abilities.length !== 3) errs.push('Choose three abilities for the 2024 rules, or none if it is only for the 2014 rules.');
     }
-    if (JSON.stringify(d).length > 95000) errs.push('This entry is too long to save. Shorten the descriptions.');
+    if (JSON.stringify(d).length > 95000) errs.push('This entry is too long to save, so shorten the descriptions.');
     return errs;
   }
 
@@ -399,7 +399,7 @@
 
   function legendaryIntro(entry) {
     var n = lowerName(entry.name);
-    return 'Legendary Action Uses: ' + entry.data.legendaryUses + '. Immediately after another creature\'s turn, ' + n + ' can expend a use to take one of the following actions. ' +
+    return 'Legendary Action Uses: ' + entry.data.legendaryUses + '. Immediately after another creature\'s turn, ' + n + ' can expend a use to take one of the following actions. ' + // copy-ok: rules text in SRD stat block format
       n.charAt(0).toUpperCase() + n.slice(1) + ' regains all expended uses at the start of each of its turns.';
   }
 
@@ -452,7 +452,7 @@
     if (entry.kind === 'monster' || (entry.kind === 'npc' && d.hasStats)) {
       return (entry.kind === 'npc' && d.role ? d.role + ' · ' : '') + d.size + ' ' + d.type + ' · CR ' + d.cr;
     }
-    if (entry.kind === 'npc') return d.role || 'NPC (no combat stats)';
+    if (entry.kind === 'npc') return d.role || 'NPC without combat stats';
     if (entry.kind === 'spell') return (d.level === 0 ? d.school + ' cantrip' : 'Level ' + d.level + ' ' + d.school) + (d.concentration ? ' · Concentration' : '') + (d.ritual ? ' · Ritual' : '');
     if (entry.kind === 'magic-item') return itemLine(d);
     if (entry.kind === 'feat') return featLine(d);
@@ -463,19 +463,19 @@
   }
   function itemLine(d) {
     return d.category + (d.baseItem ? ' (' + d.baseItem + ')' : '') + ', ' + d.rarity +
-      (d.attunement ? ' (Requires Attunement' + (d.attunementBy ? ' by ' + d.attunementBy : '') + ')' : '');
+      (d.attunement ? ' (Requires Attunement' + (d.attunementBy ? ' by ' + d.attunementBy : '') + ')' : ''); // copy-ok: SRD magic item header format
   }
   function featLine(d) {
-    return d.category + ' Feat' + (d.prerequisite ? ' (Prerequisite: ' + d.prerequisite + ')' : '') + (d.repeatable ? ' · Repeatable' : '');
+    return d.category + ' Feat' + (d.prerequisite ? ' (Prerequisite: ' + d.prerequisite + ')' : '') + (d.repeatable ? ' · Repeatable' : ''); // copy-ok: SRD feat header format
   }
 
   function raceLine(d) {
     return d.size + ' · Speed ' + d.speed + ' ft.' + (d.darkvision ? ' · Darkvision ' + d.darkvision + ' ft.' : '') +
-      (d.baseRace && d.baseRace !== 'Custom' ? ' (based on ' + d.baseRace + ')' : '');
+      (d.baseRace && d.baseRace !== 'Custom' ? ' · based on ' + d.baseRace : '');
   }
   function classLine(d) {
     return 'Hit Die d' + d.hitDie + (d.castingAbility ? ' · Spellcaster' : '') +
-      (d.baseClass && d.baseClass !== 'Custom' ? ' (based on ' + d.baseClass + ')' : '');
+      (d.baseClass && d.baseClass !== 'Custom' ? ' · based on ' + d.baseClass : '');
   }
 
   function backgroundLine(d) {

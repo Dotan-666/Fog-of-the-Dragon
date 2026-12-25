@@ -70,7 +70,7 @@
         <div class="campaign-card-body">
           <h3 class="campaign-card-title">${esc(c.name)}</h3>
           <div class="campaign-card-meta">
-            <div class="meta-row">${ICONS.party}<span>${c.memberCount} / ${c.requiredPlayers} people joined (incl. DM) · ${c.playersWithCharacters || 0} character${c.playersWithCharacters === 1 ? "" : "s"} ready</span></div>
+            <div class="meta-row">${ICONS.party}<span>${c.memberCount} / ${c.requiredPlayers} people joined, DM included · ${c.playersWithCharacters || 0} character${c.playersWithCharacters === 1 ? "" : "s"} ready</span></div>
             <div class="meta-row">${ICONS.calendar}<span>Starting level <span class="meta-highlight">${c.startingLevel}</span></span></div>
           </div>
           <div class="campaign-card-footer">
@@ -196,7 +196,7 @@
       const n = dmActive();
       quota.textContent = `${n} / ${limit} Active DM Campaign${limit === 1 ? '' : 's'}`;
       quota.classList.toggle('is-full', n >= limit);
-      quota.title = n >= limit ? 'A free account runs one active campaign as Dungeon Master. Joining as a player is unlimited.' : '';
+      quota.title = n >= limit ? 'A free account runs one active campaign as Dungeon Master, and joining as a player is unlimited.' : '';
     }
     global.addEventListener('fog:account', drawQuota);
 
@@ -241,17 +241,17 @@
             },
           });
         } else {
-          showMessage(`"${campaign.name}" moved to the archive. Its info and settings are kept there.`);
+          showMessage(`"${campaign.name}" moved to the archive with its info and settings.`);
         }
       } else if (action === 'delete') {
         const sure = global.FodUI
           ? await global.FodUI.confirm({
             title: `Delete "${campaign.name}"?`,
-            message: 'It is deleted for everyone in it. This can’t be undone. Archive it instead to keep its details.',
+            message: 'It is deleted for everyone in it and can’t be undone, so archive it instead to keep its details.',
             confirmLabel: 'Delete campaign',
             danger: true,
           })
-          : global.confirm(`Delete "${campaign.name}" for everyone in it? This can't be undone. (Archive it instead to keep its details.)`);
+          : global.confirm(`Permanently delete "${campaign.name}" for everyone in it?`);
         if (!sure) return;
         const res = await store.remove(id);
         showMessage(res.ok ? `"${campaign.name}" was deleted.` : res.message);
@@ -267,7 +267,7 @@
     function openModal() {
       joinStatus.hidden = true;
       if (playerCount() >= store.PLAYER_CAMPAIGN_LIMIT) {
-        joinStatus.textContent = `You are already a player in ${store.PLAYER_CAMPAIGN_LIMIT} active campaigns, the most allowed. Leave one before joining another.`;
+        joinStatus.textContent = `You are already a player in ${store.PLAYER_CAMPAIGN_LIMIT} active campaigns, the most allowed, so leave one before joining another.`;
         joinStatus.hidden = false;
       }
       modal.classList.remove('hidden');
@@ -301,7 +301,7 @@
       const title = container.querySelector('#join-modal-title');
       if (title) title.textContent = 'You were invited to a campaign';
       const sub = container.querySelector('#join-campaign-modal .modal-subtitle');
-      if (sub) sub.textContent = 'Your Dungeon Master sent you this invite. Choose Join to enter the party.';
+      if (sub) sub.textContent = 'Your Dungeon Master sent you this invite: choose Join to enter the party.';
       const submit = container.querySelector('#join-campaign-form [type=submit]');
       setTimeout(() => (submit || codeInput).focus(), 120);
     })();

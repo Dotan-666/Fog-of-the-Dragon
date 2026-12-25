@@ -217,7 +217,7 @@
         (filter.mood && C ? ' · ' + C.moodLabel(filter.mood) : '') + (filter.scene && C ? ' · ' + C.sceneLabel(filter.scene) : '') + (filter.intensity && C ? ' · ' + C.intensityLabel(Number(filter.intensity)) + ' intensity' : '');
       $('#music-clear-filters').hidden = !(filter.mood || filter.scene || filter.intensity || filter.category || filter.q);
       $('#music-list').innerHTML = list.length ? list.map(function (it) { return row(it); }).join('') :
-        '<div class="music-empty">' + emptyArt('lantern') + 'Nothing matches. Try another word or category' + (filter.kind === 'fav' ? ', or add favorites with ☆' : '') + '.</div>';
+        '<div class="music-empty">' + emptyArt('lantern') + 'Nothing matches: try another word or category' + (filter.kind === 'fav' ? ', or add favorites with ☆' : '') + '.</div>';
     }
 
     function renderBoard() {
@@ -243,7 +243,7 @@
       var list = Cat() ? Cat().list() : [];
       var err = Cat() && Cat().error();
       $('#music-credits').innerHTML = (err ? '<p class="music-status" role="alert">' + esc(err) + '</p>' : '') +
-        '<p class="music-hint">Every recording below was checked on its source page. All are CC0 1.0 (public domain dedication) from OpenGameArt (including Kenney\'s packs there): free for commercial use, hosting, streaming and redistribution, with no attribution required. Credit is given anyway; the full list with source links is in Assets/Audio/ATTRIBUTION.md. Your uploads are your responsibility.</p>' +
+        '<p class="music-hint">Every recording below is CC0 1.0 from OpenGameArt, including Kenney\'s packs, free for any use with no attribution required, and credited anyway.</p>' +
         '<div class="table-scroll"><table class="music-credits-table"><thead><tr><th>Track</th><th>Type</th><th>Author</th><th>Source</th><th>License</th><th>Attribution</th></tr></thead><tbody>' +
         list.map(function (r) {
           var lic = Cat().license(r.license) || {};
@@ -267,7 +267,7 @@
         return '<button type="button" class="music-pl-item' + (p.id === sel ? ' is-active' : '') + '" data-music-pl="' + esc(p.id) + '">' +
           (playingThis ? '<span class="music-eq is-playing" aria-label="playing"><i></i><i></i><i></i></span>' : '') +
           '<span>' + esc(p.name) + '</span><small>' + p.items.length + '</small></button>';
-      }).join('') : '<p class="music-hint">No playlists yet. Name one above, then add tracks from the Library with "+ Playlist".</p>';
+      }).join('') : '<p class="music-hint">No playlists yet: name one above, then add tracks from the Library with "+ Playlist".</p>';
       var main = $('#music-pl-main');
       var p = sel && Store().getPlaylist(sel);
       if (!p) {
@@ -282,10 +282,10 @@
         '<button type="button" class="btn btn-primary btn-sm" data-music-act="play-pl" data-pl="' + esc(p.id) + '"' + (p.items.length ? '' : ' disabled') + '>▶ Play</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-music-act="shuffle-pl" data-pl="' + esc(p.id) + '"' + (p.items.length ? '' : ' disabled') + '>Shuffle play</button>' +
         '<button type="button" class="btn btn-outline-crimson btn-sm" data-music-act="delete-pl" data-pl="' + esc(p.id) + '">Delete</button></div></div>' +
-        '<p class="music-hint">In a playlist, music plays to its end and sound effects play once. Ambience loops, so each ambience plays for ' +
+        '<p class="music-hint">In a playlist, music plays to its end, sound effects play once and each ambience loops for ' +
         '<select class="form-control-dark music-select music-mins" data-music-pref="generatedMinutes" aria-label="Minutes per ambience">' +
         [1, 2, 3, 5, 10, 15, 20, 30].map(function (m) { return '<option value="' + m + '"' + (pr.generatedMinutes === m ? ' selected' : '') + '>' + m + ' min</option>'; }).join('') +
-        '</select> before the next item starts. Sound effects play once.</p>' +
+        '</select> before the next item starts.</p>' +
         (p.items.length ? '<ol class="music-pl-items">' + p.items.map(function (ref, i) {
           var it = Player().info(ref);
           var cur = snap.queue && snap.queue.playlistId === p.id && snap.queue.index === i && snap.current;
@@ -295,7 +295,7 @@
             '<span class="music-pl-move"><button type="button" data-music-act="pl-up" data-pl="' + esc(p.id) + '" data-i="' + i + '" aria-label="Move up"' + (i ? '' : ' disabled') + '>▲</button>' +
             '<button type="button" data-music-act="pl-down" data-pl="' + esc(p.id) + '" data-i="' + i + '" aria-label="Move down"' + (i < p.items.length - 1 ? '' : ' disabled') + '>▼</button>' +
             '<button type="button" data-music-act="pl-remove" data-pl="' + esc(p.id) + '" data-i="' + i + '" aria-label="Remove from playlist">✕</button></span></li>';
-        }).join('') + '</ol>' : '<div class="music-empty">This playlist is empty. In the Library or My Uploads, use "+ Playlist" on a track to add it here.</div>');
+        }).join('') + '</ol>' : '<div class="music-empty">This playlist is empty: use "+ Playlist" on a track in the Library or My Uploads to add it here.</div>');
     }
 
     function renderUploads() {
@@ -315,7 +315,7 @@
           '<label>Tags <input type="text" class="form-control-dark" data-music-up-tags="' + esc(u.id) + '" value="' + esc((u.tags || []).join(', ')) + '" placeholder="comma, separated"></label>' +
           '<button type="button" class="btn btn-outline-crimson btn-sm" data-music-act="delete-upload" data-id="' + esc(u.id) + '">Delete file</button></div></details>';
         return row(it, edit);
-      }).join('') : '<div class="music-empty">' + emptyArt('lute') + 'No uploads yet. Your files are stored only in this browser and appear in the Library under "My uploads".</div>';
+      }).join('') : '<div class="music-empty">' + emptyArt('lute') + 'No uploads yet: your files stay in this browser and appear in the Library under "My uploads".</div>';
     }
 
     function renderHistory() {
@@ -336,7 +336,7 @@
       var repeatLabel = { off: 'Repeat off', all: 'Repeat all', one: 'Repeat one' }[p.repeat];
       var progress;
       el.classList.toggle('is-idle', !cur);
-      if (!cur) progress = '<span class="music-time music-idle-hint">Pick something to play. Shortcuts: Space play/pause · N next · P previous · S stop.</span>';
+      if (!cur) progress = '<span class="music-time music-idle-hint">Pick something to play: Space play/pause · N next · P previous · S stop.</span>';
       else if (s.endless) progress = '<span class="music-time">Endless · ' + time(s.position) + '</span>';
       else progress = '<span class="music-time" data-music-pos>' + time(s.position) + '</span>' +
         '<input type="range" class="music-seek" data-music-seek min="0" max="' + Math.max(1, Math.round(s.duration || 1)) + '" value="' + Math.round(s.position) + '" aria-label="Position"' + (cur.source === 'up' ? '' : ' disabled') + '>' +
@@ -503,7 +503,7 @@
         }
         case 'delete-upload': {
           var u = uploads.filter(function (x) { return x.id === t.getAttribute('data-id'); })[0];
-          if (u) ask({ title: 'Delete "' + u.name + '"?', message: 'It is removed from this browser and from your playlists. This can’t be undone.', confirmLabel: 'Delete track', danger: true }).then(function (sure) {
+          if (u) ask({ title: 'Delete "' + u.name + '"?', message: 'It is removed from this browser and your playlists, and this can’t be undone.', confirmLabel: 'Delete track', danger: true }).then(function (sure) {
             if (!sure) return;
             if (snap.current && snap.current.ref === 'up:' + u.id) Player().stop();
             Store().deleteUpload(u.id).then(function () { return loadUploads(); }).then(function () { if (alive) renderAll(); });

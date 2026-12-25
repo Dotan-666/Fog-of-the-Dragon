@@ -98,10 +98,9 @@
       confirmInput.value = '';
       confirmBtn.disabled = true;
       $('#modal-title').textContent = type === 'account' ? 'Delete Entire Account?' : 'Clear All Campaign Data?';
-      $('#modal-description').innerHTML = (type === 'account'
-        ? 'This permanently deletes your Fog of the Dragon account and profile, and removes your campaigns, characters, settings and notifications from this browser.'
-        : 'This permanently deletes every campaign you run as Dungeon Master (active and archived), for everyone in them. Campaigns you joined as a player and your characters are kept.') +
-        ' It can\'t be undone. Type <strong class="highlight-text">DELETE</strong> below to confirm.';
+      $('#modal-description').innerHTML = 'Type <strong class="highlight-text">DELETE</strong> below to permanently ' + (type === 'account'
+        ? 'delete your Fog of the Dragon account and profile and remove your campaigns, characters, settings and notifications from this browser.'
+        : 'delete every campaign you run as Dungeon Master, active or archived, for everyone in them, keeping campaigns you joined and your characters.');
       modal.classList.add('active');
       confirmInput.focus();
     }

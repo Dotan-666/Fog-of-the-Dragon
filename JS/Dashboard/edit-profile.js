@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     status.hidden = !text;
     if (text) status.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
-  if (acc.profileError) showStatus(`Your saved profile couldn't be loaded (${acc.profileError}). Saving may not work until the database is set up.`);
+  if (acc.profileError) showStatus(`Your saved profile couldn't be loaded, so saving may not work: ${acc.profileError}`);
 
   // ---- Prefill from the saved profile
   const p = acc.profile;
@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   fields.displayName.maxLength = 40;
   fields.username.maxLength = 24;
   fields.username.pattern = '[A-Za-z0-9_]{3,24}';
-  fields.username.title = '3–24 letters, numbers or underscores (saved in lowercase)';
+  fields.username.title = '3–24 letters, numbers or underscores, saved in lowercase';
   fields.bio.maxLength = 500;
   fields.favoriteClass.maxLength = 60;
   fields.availability.maxLength = 120;
@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   removeBtn.textContent = 'Remove photo';
   controls.appendChild(removeBtn);
   const hint = controls.querySelector('.upload-hint');
-  if (hint) hint.textContent = 'PNG, JPG, WEBP or GIF. It\'s resized to 256px and stored as a JPEG.';
+  if (hint) hint.textContent = 'PNG, JPG, WEBP or GIF, resized to 256px and stored as a JPEG.';
 
   function renderAvatar() {
     const shown = pendingAvatar !== undefined ? pendingAvatar : avatarUrl;

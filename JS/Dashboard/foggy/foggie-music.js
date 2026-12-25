@@ -62,9 +62,9 @@
             chapters.map(function (c, i) {
               return '<label class="foggie-mu-session"><input type="radio" name="ch" value="' + esc(c.id) + '"' + (c.id === chapterId ? ' checked' : '') + '><span><strong>' + esc(c.title) + '</strong><small>Chapter ' + (i + 1) + ' · ' + c.sections.length + ' scene' + (c.sections.length === 1 ? '' : 's') + '</small></span></label>';
             }).join('') + '</div>'
-            : '<p class="foggie-fine">' + (adventure ? 'This adventure has no chapters yet. Foggie needs its chapters and scenes to plan the music.' : 'Loading the chapters…') + '</p>') +
+            : '<p class="foggie-fine">' + (adventure ? 'This adventure has no chapters yet, and Foggie needs them to plan the music.' : 'Loading the chapters…') + '</p>') +
           '</fieldset>' +
-          '<p class="foggie-fine">Foggie only suggests tracks that are in your music library. You can preview, remove and rename before the playlist is made.</p>' +
+          '<p class="foggie-fine">Foggie only suggests tracks from your music library, and you can preview, remove and rename them first.</p>' +
         '</form>';
       p.foot('<button type="button" class="btn btn-primary" data-fm="plan"' + (chapters.length ? '' : ' disabled') + '>Plan the music</button>');
     }
@@ -109,7 +109,7 @@
               '<span class="foggie-cue-moments">' + t.moments.map(function (m) { return '<span>' + esc((WHEN_LABEL[m.when] ? WHEN_LABEL[m.when] + ': ' : '') + m.text + (m.where ? ' (' + m.where + ')' : '')) + '</span>'; }).join('') + '</span></span>' +
               '<label class="foggie-cue-keep"><input type="checkbox" data-fm-keep="' + i + '"' + (t.keep ? ' checked' : '') + '><span>Keep</span></label></li>';
           }).join('') + '</ol>'
-          : '<div class="foggie-empty"><p class="foggie-empty-title">No tracks for this session.</p><p>Foggie didn\'t find music in your library for ' + (chapterId ? 'this chapter' : 'this adventure') + '. Try again, or choose another session.</p></div>') +
+          : '<div class="foggie-empty"><p class="foggie-empty-title">No tracks for this session.</p><p>Foggie didn\'t find music in your library for ' + (chapterId ? 'this chapter' : 'this adventure') + ', so try again or choose another session.</p></div>') +
           (dropped || silent ? '<p class="foggie-fine">' + [dropped ? dropped + ' suggestion' + (dropped === 1 ? '' : 's') + ' named tracks that aren\'t in your library and ' + (dropped === 1 ? 'was' : 'were') + ' left out.' : '', silent ? (silent === 1 ? '1 moment is a "stop the music" cue, which isn\'t a track.' : silent + ' moments are "stop the music" cues, which aren\'t tracks.') : ''].filter(Boolean).join(' ') + '</p>' : '') +
         '</div>';
       p.foot('<button type="button" class="btn btn-ghost" data-fm="brief">Back</button>' +
@@ -183,7 +183,7 @@
     p = FP.panel({
       root: root, variant: 'music', navigate: opts.navigate,
       eyebrow: 'Foggie · music planning', title: 'Plan with Foggie',
-      lead: 'Choose an adventure and a session. Foggie suggests music, ambience and sound effects from your library, and you shape them into a playlist.',
+      lead: 'Choose an adventure and a session, and Foggie suggests music, ambience and sound effects from your library for a playlist.',
       ready: function () { drawBrief(); },
     });
     p.el.addEventListener('click', onClick);

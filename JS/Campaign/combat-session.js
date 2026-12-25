@@ -89,7 +89,7 @@
         // Joining a fight in progress: it rolls initiative now, so it takes its place in the order.
         var r = M().rollInitiative(added.combatant);
         M().setInitiative(enc, added.combatant.id, r.total);
-        M().log(enc, added.combatant.name + ' joins the fight (initiative ' + r.roll + (added.combatant.initMod >= 0 ? ' +' : ' ') + added.combatant.initMod + ' = ' + r.total + ').');
+        M().log(enc, added.combatant.name + ' joins the fight with initiative ' + r.roll + (added.combatant.initMod >= 0 ? ' +' : ' ') + added.combatant.initMod + ' = ' + r.total + '.');
       }
     }
     var saved = await D().saveCombat(ctx.id, enc, cur.encounter && cur.encounter.status !== 'ended' ? cur.version : null);

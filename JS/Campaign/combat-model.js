@@ -244,7 +244,7 @@
       if (c.condTimers[name] <= 0) {
         delete c.condTimers[name];
         c.conditions.splice(c.conditions.indexOf(name), 1);
-        pushLog(enc, c.name + '\'s ' + name + ' condition ends (its duration ran out).');
+        pushLog(enc, c.name + '\'s ' + name + ' condition ends: its duration ran out.');
       }
     });
     if (!Object.keys(c.condTimers).length) delete c.condTimers;
@@ -261,7 +261,7 @@
   /** Moves to the next creature in the order; a new round starts after the last one. */
   function nextTurn(enc) {
     if (enc.status !== 'active') return { ok: false, message: 'Start the encounter first.' };
-    if (enc.paused) return { ok: false, message: 'Combat is paused. Resume it first.' };
+    if (enc.paused) return { ok: false, message: 'Combat is paused: resume it first.' };
     var order = turnOrder(enc);
     if (!order.length) return { ok: false, message: 'Nobody is left in the fight.' };
     var idx = order.findIndex(function (c) { return c.id === enc.turnId; });
@@ -290,7 +290,7 @@
 
   function previousTurn(enc) {
     if (enc.status !== 'active') return { ok: false, message: 'Start the encounter first.' };
-    if (enc.paused) return { ok: false, message: 'Combat is paused. Resume it first.' };
+    if (enc.paused) return { ok: false, message: 'Combat is paused: resume it first.' };
     var order = turnOrder(enc);
     if (!order.length) return { ok: false, message: 'Nobody is left in the fight.' };
     var idx = order.findIndex(function (c) { return c.id === enc.turnId; });
@@ -355,7 +355,7 @@
   function addFailures(enc, c, n) {
     c.deathSaves = c.deathSaves || { s: 0, f: 0 };
     c.deathSaves.f = Math.min(3, c.deathSaves.f + n);
-    if (c.deathSaves.f >= 3) { c.dead = true; delete c.stable; dropChecks(enc, c.id); pushLog(enc, c.name + ' dies (three failed Death Saving Throws).'); }
+    if (c.deathSaves.f >= 3) { c.dead = true; delete c.stable; dropChecks(enc, c.id); pushLog(enc, c.name + ' dies after three failed Death Saving Throws.'); }
   }
   function endConcentration(enc, c, why) {
     if (!c.concentration) return;
@@ -378,7 +378,7 @@
     c.tempHp -= absorbed;
     left -= absorbed;
     c.hp = Math.max(0, c.hp - left);
-    pushLog(enc, c.name + ' takes ' + n + ' damage' + (absorbed ? ' (' + absorbed + ' absorbed by Temporary Hit Points)' : '') + '.');
+    pushLog(enc, c.name + ' takes ' + n + ' damage' + (absorbed ? ', ' + absorbed + ' of it absorbed by Temporary Hit Points' : '') + '.');
     if (c.kind === 'pc' && c.hpMax > 0 && !c.dead && left > 0) {
       var overflow = before > 0 ? left - before : left;
       if (before > 0 && c.hp === 0) {
@@ -390,11 +390,11 @@
       } else if (before === 0) {
         delete c.stable;
         addFailures(enc, c, opts && opts.crit ? 2 : 1);
-        if (!c.dead) pushLog(enc, c.name + ' suffers ' + (opts && opts.crit ? 'two Death Saving Throw failures (critical hit)' : 'a Death Saving Throw failure') + ' (' + c.deathSaves.f + ' of 3).');
+        if (!c.dead) pushLog(enc, c.name + ' suffers ' + (opts && opts.crit ? 'two Death Saving Throw failures from a critical hit' : 'a Death Saving Throw failure') + ' (' + c.deathSaves.f + ' of 3).');
       }
       if (!c.dead && c.hp === 0 && overflow >= c.hpMax) {
         addCheck(enc, { kind: 'massive', who: c.id, amount: overflow });
-        pushLog(enc, 'Massive damage: ' + overflow + ' damage remains after ' + c.name + ' reached 0 HP (Hit Point maximum ' + c.hpMax + '). By the rules the character dies outright; the DM confirms.');
+        pushLog(enc, 'Massive damage: ' + overflow + ' damage remains after ' + c.name + ' reached 0 HP against a Hit Point maximum of ' + c.hpMax + ', so by the rules the character dies outright once the DM confirms.');
       }
     }
     if (c.kind !== 'pc' && c.hp === 0) endConcentration(enc, c, 'dropped to 0 Hit Points');
@@ -453,7 +453,7 @@
     var c = find(enc, id);
     var r = int(d20, NaN);
     if (!c || !isDying(c)) return { ok: false, message: 'Only a character at 0 Hit Points who isn\'t stable rolls Death Saving Throws.' };
-    if (!(r >= 1 && r <= 20)) return { ok: false, message: 'Enter the d20 result (1 to 20).' };
+    if (!(r >= 1 && r <= 20)) return { ok: false, message: 'Enter a d20 result from 1 to 20.' };
     c.deathSaves = c.deathSaves || { s: 0, f: 0 };
     if (r === 20) {
       c.hp = 1;
@@ -475,7 +475,7 @@
     var c = find(enc, id);
     if (!c || c.kind !== 'pc') return { ok: false, message: 'Unknown character.' };
     c.deathSaves = { s: Math.max(0, Math.min(3, int(s, 0))), f: Math.max(0, Math.min(3, int(f, 0))) };
-    if (c.deathSaves.f >= 3) { if (!c.dead) { c.dead = true; dropChecks(enc, c.id); pushLog(enc, c.name + ' dies (three failed Death Saving Throws).'); } }
+    if (c.deathSaves.f >= 3) { if (!c.dead) { c.dead = true; dropChecks(enc, c.id); pushLog(enc, c.name + ' dies after three failed Death Saving Throws.'); } }
     else if (c.dead) { delete c.dead; pushLog(enc, c.name + ' is no longer marked dead.'); }
     if (c.deathSaves.s >= 3 && !c.dead) { if (!c.stable) pushLog(enc, c.name + ' is Stable.'); c.stable = true; } else delete c.stable;
     return { ok: true };
@@ -503,7 +503,7 @@
     if (!c) return { ok: true };
     if (k.kind === 'concentration') {
       if (outcome === 'lost') endConcentration(enc, c, 'failed the DC ' + k.dc + ' Constitution save');
-      else pushLog(enc, c.name + ' keeps Concentration on ' + (c.concentration || k.spell) + ' (DC ' + k.dc + ' Constitution save).');
+      else pushLog(enc, c.name + ' keeps Concentration on ' + (c.concentration || k.spell) + ', DC ' + k.dc + ' Constitution save.');
     } else if (k.kind === 'save') {
       var fx = (enc.fx || []).find(function (x) { return x.id === k.fx; });
       if (outcome === 'saved') { if (fx) expireEffect(enc, fx, 'succeeded on the DC ' + k.dc + ' ' + (k.abilityName || '') + ' save'); else pushLog(enc, c.name + ' succeeds on the save.'); }

@@ -19,7 +19,7 @@
 .ab-list > div:nth-child(5) dt { color: var(--lp-brass); }
 .ab-list > div:nth-child(6) dt, .ab-list > div:nth-child(7) dt { color: var(--lp-mist); }
 .ab-list dd { margin: 0; color: var(--lp-ash); line-height: 1.65; max-width: 62ch; }
-.ab-srd { margin: 2.5rem 0 0; font-size: 0.86rem; line-height: 1.6; color: #8a7a6e; max-width: 72ch; }
+.ab-srd { margin: 2.5rem 0 0; font-size: 0.95rem; line-height: 1.6; color: #8a7a6e; max-width: 72ch; }
 .ab-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.5rem; }
 @media (max-width: 640px) { .ab-list > div { grid-template-columns: 1fr; padding: 1.1rem 0.25rem; } }
 @media (prefers-reduced-motion: reduce) { .ab-hero .lp-display, .ab-hero .lp-body { animation: none; } }

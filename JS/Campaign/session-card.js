@@ -88,7 +88,7 @@
         row(fightOk, fightOk ? 'A fight is ready in Combat' : 'No fight set up yet', '<button type="button" class="cv-link-btn" data-ss="combat">' + (fightOk ? 'Open' : 'Set one up') + '</button>'),
       ];
       if (st.recap !== undefined) {
-        rows.push(row(st.recap && st.recap.status === 'published', !st.recap ? 'No recap of last session' : st.recap.status === 'published' ? 'Last recap is shared' : 'Last recap is still a draft',
+        rows.push(row(st.recap && st.recap.status === 'published', !st.recap ? 'No recap of the previous session' : st.recap.status === 'published' ? 'Last recap is shared' : 'Last recap is still a draft',
           '<a class="cv-link-btn" href="#logbook/recaps">' + (st.recap && st.recap.status === 'published' ? 'Read' : st.recap ? 'Publish' : 'Write one') + '</a>'));
       }
       return '<div class="cw-ready" aria-label="Ready check"><p class="cw-ready-h">Ready check · <span data-countdown="' + esc(m.startsAt) + '">' + esc(UI().countdown(m.startsAt)) + '</span></p><ul>' + rows.join('') + '</ul></div>';
@@ -96,8 +96,7 @@
     /** A session left running: one quiet line in the card, never a pop-up. */
     function staleHtml(a) {
       if (!a || keptOpen(a.id) || Date.now() - new Date(a.startedAt).getTime() < STALE_MS) return '';
-      var h = Math.floor((Date.now() - new Date(a.startedAt).getTime()) / 3600000);
-      return '<div class="cw-stale" role="status"><span>Started ' + h + ' hours ago. Still playing?</span>' +
+      return '<div class="cw-stale" role="status"><span>Still playing?</span>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-ss="end">End session</button><button type="button" class="cv-link-btn" data-ss="keep">Still playing</button></div>';
     }
 
@@ -112,7 +111,7 @@
     function draw() {
       if (!alive) return;
       if (!st.loaded) { host.innerHTML = '<section class="cw-card cw-session-card"><p class="cw-loading" role="status">Checking the next session…</p></section>'; return; }
-      if (st.notSetUp) { host.innerHTML = '<section class="cw-card cw-session-card"><h3 class="cw-card-title">Sessions</h3><p class="cw-muted">Session tracking needs the latest database update (migration 20261120120000_session_experience.sql).</p></section>'; return; }
+      if (st.notSetUp) { host.innerHTML = '<section class="cw-card cw-session-card"><h3 class="cw-card-title">Sessions</h3><p class="cw-muted">Session tracking needs the latest database update: migration 20261120120000_session_experience.sql.</p></section>'; return; }
       var a = active(), l = last();
       var pos = position();
       var where = sectionTitle(st.adv, pos.sectionId);
@@ -120,9 +119,9 @@
       var archived = ctx.campaign.status === 'archived';
       var coming = attendeesOf(st.next, ctx);
       // With nothing scheduled the line is left out: the "Next session" card on the same page already says so.
-      var sub = (st.next ? 'Scheduled ' + esc(when(st.next.startsAt)) + (st.next.title ? ' · ' + esc(st.next.title) : '') + '.' : '') + (l ? (st.next ? ' ' : '') + 'Last session: ' + esc(l.title) + ', ' + esc(when(l.endedAt || l.startedAt)) + '.' : '');
+      var sub = (st.next ? 'Scheduled ' + esc(when(st.next.startsAt)) + (st.next.title ? ' · ' + esc(st.next.title) : '') : '') + (l ? (st.next ? ' · ' : '') + 'Previous session: ' + esc(l.title) + ', ' + esc(when(l.endedAt || l.startedAt)) : '');
       var head = a
-        ? '<h3 class="cw-card-title">' + esc(a.title) + '</h3><p class="cw-muted">In progress · started ' + esc(when(a.startedAt)) + (a.results.length ? ' · ' + a.results.length + ' encounter' + (a.results.length === 1 ? '' : 's') + ' recorded' : '') + '</p>'
+        ? '<h3 class="cw-card-title">' + esc(a.title) + '</h3><p class="cw-muted">Started ' + esc(when(a.startedAt)) + (a.results.length ? ' · ' + a.results.length + ' encounter' + (a.results.length === 1 ? '' : 's') + ' recorded' : '') + '</p>'
         : '<h3 class="cw-card-title">Session ' + ((l ? l.number : 0) + 1) + '</h3>' + (sub ? '<p class="cw-muted">' + sub + '</p>' : '');
       var place = '<p class="cw-session-where">' + (where ? 'Now at ' + esc(where) + (encName ? ' · encounter "' + esc(encName) + '"' : '') : ctx.campaign.adventureId ? 'The adventure hasn\'t been started yet.' : 'No adventure is linked to this campaign yet.') + '</p>';
       var ready = !a && !archived ? readyHtml(coming) : '';
@@ -204,7 +203,7 @@
         var dr = global.FogSessionRecap ? await global.FogSessionRecap.draft(ctx, a, cap) : { made: false };
         if (!alive) return;
         var openRecap = function () { ctx.goBack('logbook', ['recaps'], 'the Overview'); };
-        var said = dr.made ? a.title + ' ended. Your recap draft is ready.' : a.title + ' ended. Write the recap in the Logbook.';
+        var said = dr.made ? a.title + ' ended, and your recap draft is ready.' : a.title + ' ended, so write the recap in the Logbook.';
         if (global.FodUI) global.FodUI.toast(said, { kind: 'success', actionLabel: dr.made ? 'Open the recap' : 'Open the Logbook', onAction: openRecap, duration: 12000 });
         else UI().notice(said);
       }

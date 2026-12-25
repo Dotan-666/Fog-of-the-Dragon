@@ -38,7 +38,7 @@
       var s = P().summarize(m.character, c);
       var portrait = P().portraitOf(m.character, s && s.className);
       var headInner = (portrait ? '<img class="cw-portrait" src="' + esc(portrait) + '" alt="">' : '<span class="cw-portrait cw-portrait-empty" aria-hidden="true">' + esc((m.characterName || m.displayName || '?').charAt(0).toUpperCase()) + '</span>') +
-        '<span class="cw-char-head-text"><span class="cw-char-name">' + esc(s ? m.characterName : 'No character yet') + '</span><span class="cw-muted">Player: ' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</span></span>';
+        '<span class="cw-char-head-text"><span class="cw-char-name">' + esc(s ? m.characterName : 'No character yet') + '</span><span class="cw-muted">Player: ' + esc(m.displayName) + (m.isMe ? ' · you' : '') + '</span></span>';
       // Tapping the character (portrait and name) opens what it can do on a turn.
       var head = s && s.derived
         ? '<h3 class="cw-char-head-h"><button type="button" class="cw-char-head cw-char-open" data-ch="details" data-user="' + esc(m.userId) + '" aria-label="' + esc('What can ' + m.characterName + ' do? Open the quick guide') + '">' + headInner + '</button></h3>'
@@ -66,8 +66,8 @@
         var lv = local && local.choices ? local.choices.level : null;
         if (!local) actions.push('<p class="cv-note">To record a level-up, open this character on the device where you made it.</p>');
         else if (lv === s.level + 1) actions.push('<button type="button" class="btn btn-primary btn-sm" data-ch="levelup" data-user="' + esc(m.userId) + '">Record level-up to ' + lv + '</button>');
-        else if (lv > s.level + 1) actions.push('<p class="cv-note">Your character sheet is ' + (lv - s.level) + ' levels ahead. Level-ups are recorded one level at a time, so ask your DM to correct it.</p>');
-        else actions.push('<p class="cv-note">When you level up on your <a href="' + esc(ctx.dashboardUrl('#characters/' + lid + '/levelup')) + '">character sheet</a>, record it here. Characters gain one level at a time.</p>');
+        else if (lv > s.level + 1) actions.push('<p class="cv-note">Your character sheet is ' + (lv - s.level) + ' levels ahead and level-ups go one level at a time, so ask your DM to correct it.</p>');
+        else actions.push('<p class="cv-note">When you level up on your <a href="' + esc(ctx.dashboardUrl('#characters/' + lid + '/levelup')) + '">character sheet</a>, record it here, one level at a time.</p>');
       }
       if (started && ctx.isDm && !m.isMe && s) actions.push('<button type="button" class="cv-link-btn cv-danger" data-ch="replace" data-user="' + esc(m.userId) + '">Correct: replace this character…</button>');
       if (recruiting && m.isMe) {
@@ -78,7 +78,7 @@
             // Only characters of the campaign's rules edition can join (the database enforces it too).
             var ed = edOf(d.id), wrong = ed !== campEd(c);
             return '<option value="' + esc(d.id) + '"' + (wrong ? ' disabled' : '') + '>' + esc(d.name) + ' — level ' + d.level + ' ' + esc(d.className || '') +
-              (wrong ? ' (' + esc(edShort(ed)) + ' rules: this campaign uses ' + esc(edShort(campEd(c))) + ')' : d.level !== c.startingLevel ? ' (campaign starts at ' + c.startingLevel + ')' : '') + '</option>';
+              (wrong ? ' · ' + esc(edShort(ed)) + ' rules, this campaign uses ' + esc(edShort(campEd(c))) : d.level !== c.startingLevel ? ' · campaign starts at ' + c.startingLevel : '') + '</option>';
           }).join('') +
           '</select><button type="button" class="btn btn-secondary btn-sm" data-ch="use" data-user="' + esc(m.userId) + '">Use</button></div></div>');
         actions.push('<button type="button" class="btn btn-primary btn-sm" data-ch="build" data-user="' + esc(m.userId) + '">Build a new character (level ' + c.startingLevel + ')</button>');
@@ -94,10 +94,10 @@
       var players = c.roster.filter(function (m) { return m.role === 'player'; });
       var note = c.phase === 'recruiting' && c.status === 'active'
         ? '<p class="cw-muted">Characters can change until the campaign starts.</p>'
-        : '<p class="cw-muted">The party is locked. Characters level up one level at a time.</p>';
+        : '<p class="cw-muted">The party is locked, and characters level up one level at a time.</p>';
       body.innerHTML = note + (players.length
         ? '<div class="cw-grid cw-grid-cards">' + players.slice().sort(function (a, b) { return (b.isMe ? 1 : 0) - (a.isMe ? 1 : 0); }).map(function (m) { return seatCard(c, m); }).join('') + '</div>'
-        : '<div class="cw-empty cw-empty-lg">' + UI().emptyArt('armor') + '<h3>No players yet</h3><p>Share the invite code from <a href="#settings/members">Campaign Settings → Members</a>. Characters appear here once players join.</p></div>');
+        : '<div class="cw-empty cw-empty-lg">' + UI().emptyArt('armor') + '<h3>No players yet</h3><p>Share the invite code from <a href="#settings/members">Campaign Settings → Members</a>, and characters appear here once players join.</p></div>');
     }
 
     async function run(fn, okText) {
@@ -131,13 +131,13 @@
         var sel = host.querySelector('[data-pick-for="' + member.userId + '"]');
         var doc = sel && sel.value ? global.FogCharacterStore.get(sel.value) : null;
         if (!doc) { say('Choose one of your characters first.'); return; }
-        if (global.FogEditions && global.FogEditions.ofCharacter(doc) !== campEd(c)) { say('"' + doc.narrative.name + '" uses the ' + edShort(global.FogEditions.ofCharacter(doc)) + ' rules, but this campaign plays the ' + edShort(campEd(c)) + ' rules. Build a character with the ' + edShort(campEd(c)) + ' rules instead.'); return; }
+        if (global.FogEditions && global.FogEditions.ofCharacter(doc) !== campEd(c)) { say('"' + doc.narrative.name + '" uses the ' + edShort(global.FogEditions.ofCharacter(doc)) + ' rules, but this campaign plays the ' + edShort(campEd(c)) + ' rules, so build a character with the ' + edShort(campEd(c)) + ' rules instead.'); return; }
         run(function () { return S().setCharacter(c.id, member.userId, doc); }, '"' + doc.narrative.name + '" is now your character in this campaign.');
       } else if (a === 'build') {
         var res = await P().buildFor(ctx, member);
         if (!res.ok) say(res.message);
       } else if (a === 'clear') {
-        var ok = await UI().confirm({ title: 'Remove ' + (member.isMe ? 'your' : member.displayName + '\'s') + ' character?', message: 'The character leaves this campaign. The copy in the Characters list is kept.', confirmLabel: 'Remove', danger: true });
+        var ok = await UI().confirm({ title: 'Remove ' + (member.isMe ? 'your' : member.displayName + '\'s') + ' character?', message: 'The character leaves this campaign, and the copy in the Characters list is kept.', confirmLabel: 'Remove', danger: true });
         if (ok) run(function () { return S().clearCharacter(c.id, member.userId); }, 'Character removed from the campaign.');
       } else if (a === 'levelup') {
         var lid2 = P().localSheetId(member.character);
@@ -146,8 +146,8 @@
         run(function () { return S().levelUp(c.id, ldoc); }, 'Level-up recorded: ' + member.characterName + ' is now level ' + ldoc.choices.level + '.');
       } else if (a === 'replace') {
         var mine2 = P().myCompleteCharacters();
-        if (!mine2.length) { say('You have no finished character of your own to use as the replacement. Build one in Characters first.'); return; }
-        var ans = await UI().reasonDialog({ title: 'Replace ' + member.displayName + '\'s character', message: 'The party is locked, so this is a correction, not a normal change. Choose which of YOUR finished characters takes the seat (it is copied; your own copy stays).',
+        if (!mine2.length) { say('You have no finished character of your own to use as the replacement, so build one in Characters first.'); return; }
+        var ans = await UI().reasonDialog({ title: 'Replace ' + member.displayName + '\'s character', message: 'Choose which of your finished characters takes the seat, and your own copy stays.',
           extraHtml: '<label class="cw-field"><span>Replacement</span><select class="form-control" name="doc">' + mine2.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.name) + ' — level ' + d.level + ' ' + esc(d.className || '') + '</option>'; }).join('') + '</select></label>' });
         if (!ans) return;
         var rdoc = global.FogCharacterStore.get(ans.form.doc.value);

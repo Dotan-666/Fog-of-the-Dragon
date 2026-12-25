@@ -249,10 +249,10 @@
 
   function addUpload(file, meta) {
     meta = meta || {};
-    if (!isAudioFile(file)) return Promise.resolve({ ok: false, message: '"' + (file && file.name) + '" isn\'t a supported audio file (MP3, OGG, WAV, M4A, WEBM or FLAC).' });
+    if (!isAudioFile(file)) return Promise.resolve({ ok: false, message: '"' + (file && file.name) + '" isn\'t a supported audio file: use MP3, OGG, WAV, M4A, WEBM or FLAC.' });
     if (file.size > MAX_FILE_BYTES) return Promise.resolve({ ok: false, message: '"' + file.name + '" is larger than 50 MB.' });
     return usage().then(function (u) {
-      if (u.bytes + file.size > MAX_TOTAL_BYTES) return { ok: false, message: 'Your uploads would use more than 500 MB. Delete some first.' };
+      if (u.bytes + file.size > MAX_TOTAL_BYTES) return { ok: false, message: 'Your uploads would use more than 500 MB, so delete some first.' };
       return probe(file).then(function (duration) {
         var rec = {
           id: newId('u_'),

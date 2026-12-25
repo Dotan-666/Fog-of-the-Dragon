@@ -112,7 +112,7 @@
 }
 
 .error-dice-tag {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -144,7 +144,7 @@
 .error-path {
   margin: -16px 0 24px;
   max-width: 420px;
-  font-size: 0.82rem;
+  font-size: 0.95rem;
   color: rgba(255, 255, 255, 0.5);
   overflow-wrap: anywhere;
 }
@@ -171,7 +171,7 @@
 /* Footer */
 .error-footer {
   margin-top: 24px;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: rgba(255, 255, 255, 0.45);
 }
 

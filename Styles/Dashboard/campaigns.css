@@ -32,7 +32,7 @@
 
 .campaigns-page-container .page-subtitle {
   color: var(--text-muted, var(--fx-text-14));
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   margin: 0;
   line-height: 1.4;
 }
@@ -75,7 +75,7 @@
 .campaigns-resume .cr-text { flex: 1 1 18rem; min-width: 0; line-height: 1.45; }
 .campaigns-resume .cr-label { color: var(--text-muted, var(--fx-text-17)); }
 .campaigns-resume .cr-name { font-family: var(--font-heading, 'Cinzel', Georgia, serif); font-weight: 600; overflow-wrap: anywhere; }
-.campaigns-resume .cr-when { display: block; color: var(--text-muted, var(--fx-text-17)); font-size: 0.9rem; }
+.campaigns-resume .cr-when { display: block; color: var(--text-muted, var(--fx-text-17)); font-size: 0.95rem; }
 @media (max-width: 480px) { .campaigns-resume .btn { width: 100%; justify-content: center; } }
 
 /* "1 / 1 Active DM Campaign": the free limit, quiet beside the title; red when it is used */
@@ -86,7 +86,7 @@
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
   border-radius: 999px;
   font-family: var(--font-body, inherit);
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   font-weight: 500;
   color: var(--text-muted, var(--fx-text-17));
   vertical-align: middle;
@@ -101,7 +101,7 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--text-muted, var(--fx-text-14));
 }
 
@@ -193,7 +193,7 @@
   border: 1px solid rgba(138, 28, 38, 0.4);
   border-radius: 6px;
   padding: 0.45rem 2.25rem 0.45rem 0.85rem;
-  font-size: 0.825rem;
+  font-size: 0.95rem;
   font-family: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -248,7 +248,7 @@
   right: 0.75rem;
   z-index: 2;
   border-radius: var(--fod-radius-xs) !important;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0;
   padding: 0.25rem 0.6rem;
@@ -365,7 +365,7 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  font-size: 0.775rem;
+  font-size: 0.95rem;
   color: var(--text-muted, #7a6e6a);
 }
 
@@ -511,7 +511,7 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.5rem 0.75rem;
-  font-size: 0.825rem;
+  font-size: 0.95rem;
   color: var(--text-parchment-muted, var(--fx-text-20));
   background: transparent;
   border: none;
@@ -689,7 +689,7 @@
 }
 
 .modal-subtitle {
-  font-size: 0.88rem;
+  font-size: 0.95rem;
   color: var(--fx-text-9);
   line-height: 1.45;
 }
@@ -747,7 +747,7 @@
 }
 
 .form-help-text {
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   color: var(--fx-text-28);
 }
 
@@ -770,7 +770,7 @@
   border: 1px solid rgba(184, 29, 50, 0.4);
   background: rgba(184, 29, 50, 0.08);
   color: var(--text-primary, var(--fx-text-29));
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 /* Sections are shown/hidden with the hidden attribute by campaigns.js */

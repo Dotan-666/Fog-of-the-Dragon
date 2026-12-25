@@ -40,7 +40,7 @@
     function saveView() { try { global.sessionStorage.setItem(VIEW_KEY, JSON.stringify({ tab: tab, filters: filters, selected: selected })); } catch (e) { /* preference only */ } }
 
     host.innerHTML = '<div class="cw-page compendium-page cw-bestiary"><header class="cw-page-head"><div><h2 class="cw-page-title">Bestiary</h2>' +
-      '<p class="cw-page-sub">' + (isDm ? 'Look up monsters, spells and rules while you run the game.' : 'Look up any spell from the 5e 2024 rules.') + (isDm ? ' Includes your homebrew.' : '') + '</p></div></header>' +
+      '<p class="cw-page-sub">' + (isDm ? 'Look up monsters, spells, rules and your homebrew while you run the game.' : 'Look up any spell from the 5e 2024 rules.') + '</p></div></header>' +
       (isDm ? '<nav class="cmp-tabs" role="tablist"><button type="button" role="tab" class="cmp-tab" data-bs-tab="monsters">Monsters <span id="bs-count-monsters"></span></button><button type="button" role="tab" class="cmp-tab" data-bs-tab="spells">Spells <span id="bs-count-spells"></span></button></nav>' : '') +
       '<p class="cmp-status" id="bs-status" role="alert" hidden></p>' +
       '<div class="cw-bestiary-grid"><section class="cw-card cw-bs-list-card"><div id="bs-filters"></div><ul class="cw-bs-list" id="bs-list" aria-label="Results"></ul></section>' +
@@ -153,7 +153,7 @@
       listEl.innerHTML = shown.map(function (e) {
         var sub = tab === 'monsters' ? 'CR ' + e.cr + ' · ' + e.size + ' ' + e.type : (e.level === 0 ? 'Cantrip' : 'Level ' + e.level) + ' · ' + e.school;
         return '<li><button type="button" class="cw-bs-item' + (selected[tab] === e.key ? ' is-active' : '') + '" data-bs-pick="' + esc(e.key) + '" aria-pressed="' + (selected[tab] === e.key) + '"><strong>' + esc(e.name) + '</strong><span class="cw-muted">' + esc(sub) + '</span>' + badge(e) + '</button></li>';
-      }).join('') + (items.length > shown.length ? '<li class="cw-muted cw-fine">Showing the first ' + shown.length + ' of ' + items.length + '. Narrow the search to see the rest.</li>' : '');
+      }).join('') + (items.length > shown.length ? '<li class="cw-muted cw-fine">Showing the first ' + shown.length + ' of ' + items.length + ', so narrow the search to see the rest.</li>' : '');
     }
 
     function drawDetail() {
@@ -201,7 +201,7 @@
       }
       var un = e.target.closest('[data-bs-unshare]');
       if (un) {
-        if (!(await UI().confirm({ title: 'Stop sharing this entry?', message: 'It disappears from the campaign\'s homebrew. It stays in your own library.', confirmLabel: 'Stop sharing' }))) return;
+        if (!(await UI().confirm({ title: 'Stop sharing this entry?', message: 'It disappears from the campaign\'s homebrew but stays in your own library.', confirmLabel: 'Stop sharing' }))) return;
         var ru = await global.FogCampaignData.unshareHomebrew(un.getAttribute('data-bs-unshare'));
         if (!ru.ok) { UI().notice(ru.message, 'error'); return; }
         selected[tab] = null;
@@ -216,7 +216,7 @@
         var res = await global.FogCombatSession.addMonsters(ctx, entry, host.querySelector('#bs-count').value);
         add.disabled = false;
         if (!res.ok) UI().notice(res.message, 'error');
-        else UI().notice(res.count + ' × ' + entry.name + ' added to the encounter.' + (res.started ? ' Combat is running: set their initiative in Combat.' : ''));
+        else UI().notice(res.count + ' × ' + entry.name + ' added to the encounter' + (res.started ? ', so set their initiative in Combat.' : '.'));
       }
     });
     host.addEventListener('input', function (e) {
@@ -238,7 +238,7 @@
           data[want].find(function (e) { return e.id === tail || (e.name || '').toLowerCase() === String(deep.key).toLowerCase(); });
         // the linked entry is shown even if saved filters would hide it (the list view keeps its own saved state)
         if (hit) { selected[want] = hit.key; Object.keys(filters[want]).forEach(function (k) { filters[want][k] = ''; }); }
-        else notes.push('"' + deep.key + '" isn\'t in the bestiary (it may have been removed, or it is someone else\'s homebrew).');
+        else notes.push('"' + deep.key + '" isn\'t in the bestiary: it may have been removed or be someone else\'s homebrew.');
       }
     }
     if (notes.length) { var st2 = host.querySelector('#bs-status'); st2.textContent = notes.join(' '); st2.hidden = false; }

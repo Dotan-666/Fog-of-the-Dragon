@@ -74,10 +74,10 @@
   function readiness(c) {
     var players = c.roster.filter(function (m) { return m.role === 'player'; });
     var issues = [];
-    if (!c.adventureId) issues.push(c.role === 'dm' ? 'Choose the adventure this campaign runs (Campaign Settings → Adventure).' : 'The Dungeon Master needs to choose the adventure.');
+    if (!c.adventureId) issues.push(c.role === 'dm' ? 'Choose the adventure this campaign runs in Campaign Settings → Adventure.' : 'The Dungeon Master needs to choose the adventure.');
     if (c.roster.length < c.requiredPlayers) {
       var n = c.requiredPlayers - c.roster.length;
-      issues.push(n + ' more ' + (n === 1 ? 'person needs' : 'people need') + ' to join (' + c.roster.length + ' of ' + c.requiredPlayers + ', including the DM).');
+      issues.push(n + ' more ' + (n === 1 ? 'person needs' : 'people need') + ' to join: ' + c.roster.length + ' of ' + c.requiredPlayers + ' including the DM.');
     }
     players.forEach(function (m) {
       var s = summarize(m.character, c);

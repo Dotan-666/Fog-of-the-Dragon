@@ -19,7 +19,7 @@
   }
 
   function footerHTML() {
-    return '<footer class="site-footer">' +
+    return '<footer class="site-footer">' + // copy-ok: legal footer: copyright, licence and DMCA lines (joined into this footer string)
       '<div class="container footer-container">' +
         '<div class="footer-brand">' +
           '<a href="' + PREFIX + 'index.html" class="brand-logo" aria-label="Fog of the Dragon home">' +
@@ -31,7 +31,7 @@
             '<span class="brand-name">FOG OF THE DRAGON</span>' +
           '</a>' +
           '<p class="footer-tagline">"Make the table better."</p>' +
-          '<p class="copyright">&copy; 2026 Fog of the Dragon. All rights reserved.</p>' +
+          '<p class="copyright">&copy; 2026 Fog of the Dragon. All rights reserved.</p>' + // copy-ok: legal copyright line
         '</div>' +
         '<div class="footer-nav">' +
           '<div class="footer-col">' +

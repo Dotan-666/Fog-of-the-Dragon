@@ -178,7 +178,7 @@
   async function start(o) {
     if (D.status === 'listening' || D.status === 'starting') return { ok: true };
     var cues = (o.cues || []).filter(function (c) { return c.ref || c.when === 'stop'; });
-    if (!cues.length) return { ok: false, message: 'Make a music plan for this campaign\'s adventure first (Foggy → Music plan).' };
+    if (!cues.length) return { ok: false, message: 'Make a music plan for this campaign\'s adventure first in Foggy → Music plan.' };
     if (!global.navigator || !global.navigator.mediaDevices || !global.navigator.mediaDevices.getUserMedia) return { ok: false, message: 'This browser can\'t use a microphone here.' };
     D.campaignId = o.campaignId; D.cues = cues; D.names = (o.names || []).slice(0, 40); D.error = ''; D.log = []; D.last = null;
     D.policy = createPolicy({ cues: cues });
@@ -189,8 +189,8 @@
     } catch (e) {
       D.recorder = null;
       D.status = 'off';
-      D.error = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'Microphone permission was denied. Foggy isn\'t listening. Allow the microphone in the address bar to try again.'
-        : e && e.name === 'NotFoundError' ? 'No microphone was found. Foggy isn\'t listening.' : 'The microphone couldn\'t be started. Foggy isn\'t listening.';
+      D.error = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'Foggy isn\'t listening because microphone permission was denied, so allow the microphone in the address bar to try again.'
+        : e && e.name === 'NotFoundError' ? 'Foggy isn\'t listening because no microphone was found.' : 'Foggy isn\'t listening because the microphone couldn\'t be started.';
       emit();
       return { ok: false, message: D.error };
     }

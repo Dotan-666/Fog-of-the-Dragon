@@ -51,7 +51,7 @@ function initNotifications() {
     const items = store.list();
     const unread = items.filter((n) => !n.read).length;
     indicator.hidden = unread === 0;
-    trigger.setAttribute("aria-label", unread ? `Notifications (${unread} unread)` : "Notifications");
+    trigger.setAttribute("aria-label", unread ? `Notifications, ${unread} unread` : "Notifications");
     document.getElementById("notificationMarkAll").disabled = unread === 0;
     document.getElementById("notificationClear").disabled = items.length === 0;
     list.innerHTML = items.length
@@ -64,7 +64,7 @@ function initNotifications() {
               <span class="notification-item-time">${esc(window.FogAccount.relativeTime(n.createdAt))}</span>
             </button>
           </li>`).join("")
-      : `<li class="notification-empty">No notifications yet. Updates about your campaigns, characters and account will appear here.</li>`;
+      : `<li class="notification-empty">No notifications yet.</li>`;
   }
 
   function setOpen(open) {

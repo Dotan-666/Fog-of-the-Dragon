@@ -60,7 +60,7 @@
   background: transparent;
   border: none;
   color: var(--fx-text-46);
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -103,7 +103,7 @@
   background: rgba(225, 29, 72, 0.15);
   border: 1px solid rgba(225, 29, 72, 0.4);
   color: var(--fx-text-47);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
   padding: 2px 10px;
   border-radius: 12px;
@@ -113,21 +113,21 @@
   background: rgba(159, 18, 57, 0.25);
   border: 1px solid rgba(159, 18, 57, 0.5);
   color: var(--fx-text-56);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
   padding: 2px 10px;
   border-radius: 12px;
 }
 
 .profile-username {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: var(--fx-text-48);
   margin: 0;
   font-family: monospace;
 }
 
 .profile-bio-preview {
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   color: var(--fx-text-39);
   margin-top: 4px;
   line-height: 1.4;
@@ -143,7 +143,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 18px;
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   background: rgba(159, 18, 57, 0.2);
   border: 1px solid #be123c;
   color: var(--fx-text-45);
@@ -203,7 +203,7 @@
 }
 
 .card-desc {
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--fx-text-48);
   margin: 0;
 }
@@ -226,7 +226,7 @@
 }
 
 .info-label {
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--fx-text-48);
   letter-spacing: 0;
@@ -250,7 +250,7 @@
 }
 
 .account-tag {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   background: var(--fx-bg-75);
   color: var(--fx-text-46);
   padding: 2px 8px;
@@ -259,7 +259,7 @@
 }
 
 .info-note {
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   color: #715560;
 }
 
@@ -281,7 +281,7 @@
 }
 
 .plan-label {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--fx-text-48);
 }
 
@@ -296,7 +296,7 @@
   align-items: center;
   gap: 6px;
   color: var(--fx-text-46);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 600;
   text-decoration: none;
   transition: color 0.2s;
@@ -331,7 +331,7 @@
 }
 
 .stat-label {
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   color: var(--fx-text-48);
   letter-spacing: 0;
 }
@@ -370,7 +370,7 @@
 }
 
 .badge-desc {
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   color: var(--fx-text-48);
 }
 
@@ -400,7 +400,7 @@
 }
 
 .actions-desc {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--fx-text-48);
   margin: 0;
 }
@@ -414,7 +414,7 @@
   color: var(--fx-text-47);
   padding: 10px 18px;
   border-radius: 8px;
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s, color 0.2s;
@@ -479,5 +479,5 @@
   border: 1px solid rgba(245, 158, 11, 0.45);
   background: rgba(245, 158, 11, 0.08);
   color: var(--fx-text-30);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }

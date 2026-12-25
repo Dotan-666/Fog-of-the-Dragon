@@ -135,7 +135,7 @@
     audioEl.addEventListener('playing', function () { state.failures = 0; });
     audioEl.addEventListener('error', function () {
       if (!state.current || !audioEl.getAttribute('src')) return;
-      failed('"' + state.current.title + '" could not be loaded (the file is missing or this browser can\'t play it).');
+      failed('"' + state.current.title + '" could not be loaded: the file is missing or this browser can\'t play it.');
     });
     return audioEl;
   }

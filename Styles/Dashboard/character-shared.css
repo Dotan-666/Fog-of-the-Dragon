@@ -18,7 +18,7 @@
 }
 
 :is(.character-wizard-page, .character-sheet-page) .rules-meta dt {
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   letter-spacing: 0;
   color: var(--text-secondary);
 }
@@ -48,7 +48,7 @@
 :is(.character-wizard-page, .character-sheet-page) .feature-list summary {
   cursor: pointer;
   padding: 0.55rem 0;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
@@ -57,7 +57,7 @@
 }
 
 :is(.character-wizard-page, .character-sheet-page) .feature-list details > :not(summary) {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   line-height: 1.5;
   color: var(--fx-text-34);
 }
@@ -78,7 +78,7 @@
 :is(.character-wizard-page, .character-sheet-page) .feature-level {
   display: inline-block;
   min-width: 4.5rem;
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   font-weight: 500;
   color: var(--text-secondary);
 }

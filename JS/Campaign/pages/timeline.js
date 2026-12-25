@@ -138,7 +138,7 @@
         '</div>' +
 
         (events.length === 0
-          ? '<div class="cw-card"><p class="cw-muted">No timeline events yet. Events appear here as you add logbook entries, run sessions, and play through encounters.</p></div>'
+          ? '<div class="cw-card"><p class="cw-muted">No timeline events yet: they appear as you add logbook entries, run sessions and play through encounters.</p></div>'
           : '<div class="tl-track">' + events.map(function (e, i) {
               var isExpanded = expanded[i];
               var text = e.text || '';

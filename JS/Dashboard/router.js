@@ -372,7 +372,7 @@
       showError(
         container,
         'Page not available',
-        'This section is not set up yet in the dashboard. Choose another item from the sidebar.'
+        'This section is not set up yet, so choose another item from the sidebar.'
       );
       return;
     }
@@ -425,7 +425,7 @@
       showError(
         container,
         'Could not load page',
-        'The page could not be reached. If you are running a local server (for example VS Code Live Server), make sure it is still running, then try again.',
+        'The page could not be reached: check your connection or local server, then try again.',
         function () { loadRoute(route, true); }
       );
     }

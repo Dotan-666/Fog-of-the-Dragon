@@ -128,7 +128,7 @@
    */
   async function checkout(product, campaignId) {
     if (!enabled()) return { ok: false, message: 'Payments are not set up yet.' };
-    var r = await invoke('payments-checkout', { product: product, campaignId: campaignId || null }, 'The checkout could not be started. Try again in a moment.');
+    var r = await invoke('payments-checkout', { product: product, campaignId: campaignId || null }, 'The checkout could not be started, so try again in a moment.');
     if (!r.ok) return r;
     if (r.data.changed) return { ok: true, changed: true };
     var txn = r.data.transactionId;
@@ -151,7 +151,7 @@
     var res = await checkout(product, campaignId);
     if (!res.ok || res.changed) return res;
     var P = await loadPaddle();
-    if (!P) return { ok: false, message: 'The secure checkout could not be loaded. Check your connection (or an ad blocker) and try again.' };
+    if (!P) return { ok: false, message: 'The checkout could not be loaded, so check your connection or ad blocker and try again.' };
     var target = withSuccess(successUrl || global.location.href);
     onDone = function () { global.setTimeout(function () { global.location.href = target; }, 1500); };
     P.Checkout.open({ transactionId: res.transactionId, settings: { displayMode: 'overlay', variant: 'one-page' } });
@@ -162,7 +162,7 @@
   async function manage() {
     if (!enabled()) return { ok: false, message: 'Payments are not set up yet.' };
     var w = global.open('', '_blank');   // opened during the click, so it isn't blocked as a popup
-    var r = await invoke('payments-portal', {}, 'The subscription page could not be opened. Try again in a moment.');
+    var r = await invoke('payments-portal', {}, 'The subscription page could not be opened, so try again in a moment.');
     var url = r.ok && r.data.url;
     if (typeof url !== 'string' || !/^https:\/\/([a-z0-9-]+\.)*paddle\.(com|io)\//i.test(url)) {
       if (w) w.close();

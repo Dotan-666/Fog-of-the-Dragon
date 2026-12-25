@@ -62,15 +62,15 @@
       }
       return { ok: true, access: res.data, source: 'server' };
     } catch (e) {
-      return { ok: false, message: 'Foggy\'s access could not be checked. Check your connection and try again.' };
+      return { ok: false, message: 'Foggy\'s access could not be checked, so check your connection and try again.' };
     }
   }
 
   function validate(r) {
     if (!r || KINDS.indexOf(r.kind) < 0) return 'Choose what Foggy should make.';
     var p = String(r.prompt || '').trim();
-    if (p.length < 3) return 'Describe what you want (at least a few words).';
-    if (p.length > 2000) return 'The description is too long (2000 characters at most).';
+    if (p.length < 3) return 'Describe what you want in at least a few words.';
+    if (p.length > 2000) return 'The description is too long: 2000 characters at most.';
     if (r.scope === 'campaign' && !r.campaignId) return 'Campaign Foggy needs a campaign.';
     return null;
   }
@@ -82,7 +82,7 @@
     var a = accessInfo;
     if (!a) { var got = await access(request.campaignId); if (!got.ok) return { ok: false, code: 'error', message: got.message }; a = got.access; }
     if (request.scope === 'campaign' ? !a.campaign : !a.dashboard) return { ok: false, code: 'plan', message: request.scope === 'campaign' ? 'Campaign Foggy is for the Dungeon Master of an active campaign.' : 'Foggie isn\'t available for this account.' };
-    if (!a.canGenerate) return { ok: false, code: 'not_enabled', message: 'Foggy isn\'t switched on yet, so nothing was generated and nothing was sent anywhere.' };
+    if (!a.canGenerate) return { ok: false, code: 'not_enabled', message: 'Foggy isn\'t switched on yet.' };
     // Switched on: the Edge Function decides the rest (AI key present, daily cap) and writes the draft.
     var client = sb();
     if (!client || !client.functions) return { ok: false, code: 'error', message: 'Foggy can\'t reach the server.' };
@@ -92,11 +92,11 @@
       var msg = 'Foggy couldn\'t make that.';
       var code = 'error';
       try { if (res.error.context && res.error.context.json) { var j = await res.error.context.json(); msg = j.error || msg; code = j.code || code; } } catch (e) { /* keep generic */ }
-      if (code === 'error' && /Failed to send|fetch|network/i.test(String(res.error.message || ''))) msg = 'Foggy can\'t reach the server. If this keeps happening, the foggy-generate function may not be deployed yet.';
+      if (code === 'error' && /Failed to send|fetch|network/i.test(String(res.error.message || ''))) msg = 'Foggy can\'t reach the server, so check your connection and try again.';
       return { ok: false, code: code, message: msg };
     }
     var d = res.data && res.data.draft;
-    if (!d || !d.id) return { ok: false, code: 'error', message: 'Foggy answered without a draft. Try again.' };
+    if (!d || !d.id) return { ok: false, code: 'error', message: 'Foggy answered without a draft, so try again.' };
     return { ok: true, draft: fromRow(d), remainingToday: res.data.remainingToday };
   }
 
@@ -115,7 +115,7 @@
       if (res.error) return notSetUp(res.error) ? { ok: true, drafts: [], notSetUp: true } : { ok: false, message: 'Your Foggy drafts could not be loaded (' + res.error.message + ').' };
       return { ok: true, drafts: (res.data || []).map(fromRow) };
     } catch (e) {
-      return { ok: false, message: 'Your Foggy drafts could not be loaded. Check your connection.' };
+      return { ok: false, message: 'Your Foggy drafts could not be loaded, so check your connection.' };
     }
   }
 
@@ -168,7 +168,7 @@
       if (res.error) {
         var msg = 'Foggy couldn\'t answer.'; var code = 'error';
         try { if (res.error.context && res.error.context.json) { var j = await res.error.context.json(); msg = j.error || msg; code = j.code || code; } } catch (e) { /* keep generic */ }
-        if (code === 'error' && /Failed to send|fetch|network/i.test(String(res.error.message || ''))) { code = 'unavailable'; msg = 'Foggy can\'t reach the server (the ' + fn + ' function may not be deployed yet).'; }
+        if (code === 'error' && /Failed to send|fetch|network/i.test(String(res.error.message || ''))) { code = 'unavailable'; msg = 'Foggy can\'t reach the server, so check your connection and try again.'; }
         return { ok: false, code: code, message: msg };
       }
       return Object.assign({ ok: true }, res.data || {});
@@ -273,10 +273,10 @@
     var got = await Store.get(adventureId);
     if (!got.ok) return got;
     var a = got.adventure;
-    var image = { id: 'img' + Date.now().toString(36), path: up.path, caption: img.title + (img.playable ? ' (battle map)' : ''), handout: false };
+    var image = { id: 'img' + Date.now().toString(36), path: up.path, caption: img.title + (img.playable ? ' · battle map' : ''), handout: false };
     if (where === 'cover') a.coverImage = a.coverImage || null;
     var asset = M.newAsset(img.kind === 'portrait' || img.kind === 'villain' ? 'portrait' : /map/.test(img.kind) ? 'map' : img.kind === 'monster' ? 'monster' : img.kind === 'item' ? 'item' : img.kind === 'spell' ? 'spell' : img.kind === 'handout' ? 'handout' : 'location',
-      img.title, { summary: img.playable ? 'Playable battle map (' + (img.grid ? img.grid.cols + '×' + img.grid.rows + ' squares' : 'grid') + '). Check the grid before play.' : '', origin: 'foggy' });
+      img.title, { summary: img.playable ? 'Playable battle map' + (img.grid ? ' of ' + img.grid.cols + '×' + img.grid.rows + ' squares' : '') + ', so check the grid before play.' : '', origin: 'foggy' });
     asset.images = [image];
     if (a.content.assets.length >= M.LIMITS.assets) return { ok: false, message: 'That adventure already has the maximum number of assets.' };
     a.content.assets.push(asset);

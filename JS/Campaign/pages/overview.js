@@ -28,24 +28,23 @@
     var rows = [
       ['Party', c.roster.length + ' of ' + c.requiredPlayers + ' people' + (c.phase === 'recruiting' ? ' joined' : '')],
       ['Level', String(c.startingLevel)],
-      ['Dungeon Master', (dm ? dm.displayName : '—') + (ctx.isDm ? ' (you)' : '')],
+      ['Dungeon Master', (dm ? dm.displayName : '—') + (ctx.isDm ? ' · you' : '')],
       c.startedAt ? ['Started', P().fmtDate(c.startedAt)] : ['Created', P().fmtDate(c.createdAt)],
     ];
     return '<section class="cw-ov-hero' + (c.coverUrl ? ' has-cover' : '') + '" aria-labelledby="ov-about">' +
       '<img class="cw-ov-hero-img" src="' + esc(c.coverUrl || (global.FodPlates ? global.FodPlates.campaignHero(c.id) : DEFAULT_PLATE)) + '" alt="" loading="eager">' +
       '<div class="cw-ov-hero-body"><h2 class="cw-visually-hidden" id="ov-about">About this campaign</h2>' +
-      (c.description ? '<p class="cw-ov-lead">“' + esc(c.description) + '”</p>' : '<p class="cw-ov-lead cw-ov-lead-empty">No description yet.' + (ctx.isDm ? ' <a href="#settings">Add one in Campaign Settings</a>.' : '') + '</p>') +
+      (c.description ? '<p class="cw-ov-lead">“' + esc(c.description) + '”</p>' : '<p class="cw-ov-lead cw-ov-lead-empty">No description yet' + (ctx.isDm ? ', so <a href="#settings">add one in Campaign Settings</a>.' : '.') + '</p>') +
       '<dl class="cw-ov-facts">' + rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></div></section>';
   }
 
   function setupBanner(ctx) {
     var c = ctx.campaign;
-    if (c.status === 'archived') return '<p class="cw-banner">This campaign is archived and read-only. ' + (ctx.isDm ? '<a href="#settings">Restore it in Campaign Settings</a> to continue.' : 'The Dungeon Master can restore it.') +
-      ' Its Logbook stays open, and <a href="#logbook/book">its book</a> keeps the chronicle for the whole group.</p>';
+    if (c.status === 'archived') return '<p class="cw-banner">This campaign is archived and read-only, and <a href="#logbook/book">its book</a> keeps the chronicle' + (ctx.isDm ? ': <a href="#settings">restore it in Campaign Settings</a> to continue.' : '.') + '</p>';
     if (c.phase !== 'recruiting') return '';
     var issues = P().readiness(c);
     if (!issues.length) {
-      return '<div class="cw-banner is-ok"><strong>Everyone is here and every character is ready.</strong> ' + (ctx.isDm ? '<a href="#settings/members">Start the campaign in Campaign Settings → Members</a>.' : 'Waiting for the Dungeon Master to start the campaign.') + '</div>';
+      return '<div class="cw-banner is-ok"><strong>Everyone is here and every character is ready</strong>' + (ctx.isDm ? ', so <a href="#settings/members">start the campaign in Campaign Settings → Members</a>.' : ', so the Dungeon Master can start the campaign.') + '</div>';
     }
     // The DM's next step is usually inviting people, so the invite code is right here (it also stays in Settings → Members).
     var invite = ctx.isDm && c.status === 'active' && c.inviteCode && c.roster.length < c.requiredPlayers
@@ -93,7 +92,7 @@
         '<a class="btn btn-secondary btn-sm" href="#logbook">' + (ctx.isDm && r.status === 'draft' ? 'Review in the Logbook' : 'Read the Logbook') + '</a>';
     }
     var badge = ctx.isDm && state.drafts ? '<span class="cw-pill cw-pill-warn">' + state.drafts + (state.drafts === 1 ? ' draft' : ' drafts') + '</span>' : '';
-    return '<section class="cw-card cw-ov-recap"><div class="cw-card-head"><h2 class="cw-card-title">Last session</h2>' + badge + '</div>' + body + '</section>';
+    return '<section class="cw-card cw-ov-recap"><div class="cw-card-head"><h2 class="cw-card-title">Previous session</h2>' + badge + '</div>' + body + '</section>';
   }
 
   /** The automatic scheduler's card is mounted into #ov-schedule (it keeps its own state across redraws). */
@@ -108,7 +107,7 @@
       var s = m.role === 'owner' ? null : P().summarize(m.character, c);
       // a player's row shows their character's portrait (their own, or the class plate), as in the Design System mock
       var pic = s ? P().portraitOf(m.character, s.className) : null;
-      return '<li class="cw-party-row">' + (pic ? '<img class="cw-avatar cw-avatar-portrait" src="' + esc(pic) + '" alt="">' : P().avatarHtml(m, 'cw-avatar')) + '<div><strong>' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</strong>' +
+      return '<li class="cw-party-row">' + (pic ? '<img class="cw-avatar cw-avatar-portrait" src="' + esc(pic) + '" alt="">' : P().avatarHtml(m, 'cw-avatar')) + '<div><strong>' + esc(m.displayName) + (m.isMe ? ' · you' : '') + '</strong>' +
         '<span class="cw-muted">' + (m.role === 'owner' ? 'Dungeon Master' : s ? esc(m.characterName + ' · ' + s.short) : 'No character yet') + '</span></div></li>';
     }).join('');
     return '<section class="cw-card"><div class="cw-card-head"><h2 class="cw-card-title">Party</h2><a class="cw-link" href="#characters">Open Party</a></div><ul class="cw-party">' + rows + '</ul></section>';
@@ -129,7 +128,7 @@
     var justCreated = false;
     try { justCreated = global.sessionStorage.getItem('fod_campaign_created') === ctx.id; if (justCreated) global.sessionStorage.removeItem('fod_campaign_created'); } catch (e) { /* storage blocked */ }
     function welcomeNote() {
-      return justCreated && ctx.isDm ? '<div class="cw-banner is-ok" role="status"><strong>Your campaign is ready.</strong> Send your players the invite link below.</div>' : '';
+      return justCreated && ctx.isDm ? '<div class="cw-banner is-ok" role="status"><strong>Your campaign is ready</strong>, so send your players the invite link below.</div>' : '';
     }
     /** Within 24 hours of the next session (2026-12-24): players get their character and last session's recap first. */
     function soon() {
@@ -209,7 +208,7 @@
       // The link opens the Dashboard's join step (#join/<code>); signed-out visitors sign up first and come back to it.
       var link = new URL('dashboard.html#join/' + encodeURIComponent(code), global.location.href).href;
       var text = btn.dataset.ov === 'copy-link' ? link : code;
-      var done = btn.dataset.ov === 'copy-link' ? 'Invite link copied. Send it to your players.' : 'Invite code ' + code + ' copied.';
+      var done = btn.dataset.ov === 'copy-link' ? 'Invite link copied.' : 'Invite code ' + code + ' copied.';
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { say(done); }, function () { say(text); });
       else say(text);
     }

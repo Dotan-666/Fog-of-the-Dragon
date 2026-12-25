@@ -447,15 +447,15 @@
   // ===================================================================================================================
   var STYLE = '.adv-pdf-dlg .fod-dialog-body{display:grid;gap:var(--fod-space-4,16px)}' +
     '.adv-pdf-set{margin:0;padding:0;border:0;display:grid;gap:8px}' +
-    '.adv-pdf-set legend{margin-bottom:6px;font-size:var(--fod-type-label,13px);font-weight:600;color:var(--fod-text-strong)}' +
+    '.adv-pdf-set legend{margin-bottom:6px;font-size:var(--fod-type-label,0.95rem);font-weight:600;color:var(--fod-text-strong)}' +
     '.adv-pdf-opt{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--fod-border,rgba(255,255,255,.12));border-radius:var(--fod-radius-md,8px);cursor:pointer}' +
     '.adv-pdf-opt:has(input:checked){border-color:var(--fod-accent,#b3263a);background:color-mix(in srgb,var(--fod-accent,#b3263a) 8%,transparent)}' +
     '.adv-pdf-opt input{margin-top:3px;accent-color:var(--fod-accent,#b3263a)}' +
-    '.adv-pdf-opt strong{display:block;color:var(--fod-text-strong)}.adv-pdf-opt em{display:block;font-style:normal;font-size:13px;line-height:18px;color:var(--fod-text-muted)}' +
+    '.adv-pdf-opt strong{display:block;color:var(--fod-text-strong)}.adv-pdf-opt em{display:block;font-style:normal;font-size:0.95rem;line-height:1.4;color:var(--fod-text-muted)}' +
     '.adv-pdf-row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}' +
     '.adv-pdf-row label{display:inline-flex;gap:8px;align-items:center;color:var(--fod-text)}.adv-pdf-row input{accent-color:var(--fod-accent,#b3263a)}' +
     '.adv-pdf-row select{max-width:100%}' +
-    '.adv-pdf-status{margin:0;min-height:20px;font-size:13px;color:var(--fod-text-muted)}.adv-pdf-status.is-error{color:var(--fod-danger,#e5484d)}';
+    '.adv-pdf-status{margin:0;min-height:20px;font-size:0.95rem;color:var(--fod-text-muted)}.adv-pdf-status.is-error{color:var(--fod-danger,#e5484d)}';
   function ensureStyle() {
     if (document.getElementById('adv-pdf-style')) return;
     var st = document.createElement('style');
@@ -478,7 +478,7 @@
     d.className = 'fod-dialog adv-pdf-dlg';
     d.setAttribute('aria-labelledby', 'adv-pdf-h');
     d.innerHTML = '<form class="fod-dialog-body" method="dialog">' +
-      '<div><h2 class="fod-dialog-title" id="adv-pdf-h">Export to PDF</h2><p class="fod-dialog-text">A PDF of <strong>' + esc(a.title) + '</strong> with selectable text, ready to print or share. It is made on this device; nothing is uploaded.</p></div>' +
+      '<div><h2 class="fod-dialog-title" id="adv-pdf-h">Export to PDF</h2><p class="fod-dialog-text">A PDF of <strong>' + esc(a.title) + '</strong> with selectable text, made on this device and ready to print or share.</p></div>' +
       (players ? '' : '<fieldset class="adv-pdf-set"><legend>Which copy</legend>' +
         '<label class="adv-pdf-opt"><input type="radio" name="view" value="dm"' + (view === 'dm' ? ' checked' : '') + '><span><strong>DM copy</strong><em>Everything: read-aloud text, stats, secret notes and DM-only parts.</em></span></label>' +
         '<label class="adv-pdf-opt"><input type="radio" name="view" value="players"' + (view === 'players' ? ' checked' : '') + '><span><strong>Player copy</strong><em>Only what the players may see: read-aloud text, handouts and visible assets.</em></span></label></fieldset>') +

@@ -43,19 +43,19 @@
 
     function startCard(c) {
       if (c.status !== 'active') return '';
-      if (c.phase === 'started') return '<p class="cv-banner is-ok">The campaign started ' + esc(P().fmtDateTime(c.startedAt)) + '. The party is set and locked.</p>';
+      if (c.phase === 'started') return '<p class="cv-banner is-ok">The campaign started ' + esc(P().fmtDateTime(c.startedAt)) + ', and the party is set and locked.</p>';
       var issues = P().readiness(c);
       if (ctx.isDm) {
         return issues.length
           ? '<div class="cv-banner"><strong>Before you can start:</strong><ul>' + issues.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></div><button type="button" class="btn btn-primary" data-mb="start" disabled>Start Campaign</button>'
           : '<p class="cv-banner is-ok">Everyone is here and every character is ready.</p><button type="button" class="btn btn-primary" data-mb="start">Start Campaign</button>';
       }
-      return '<div class="cv-banner">' + (issues.length ? '<strong>Waiting before the DM can start:</strong><ul>' + issues.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' : 'Everyone is ready. Waiting for the Dungeon Master to start the campaign.') + '</div>';
+      return '<div class="cv-banner">' + (issues.length ? '<strong>Waiting before the DM can start:</strong><ul>' + issues.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' : 'Everyone is ready, waiting for the Dungeon Master to start the campaign.') + '</div>';
     }
 
     function memberRow(c, m) {
       var recruiting = c.phase === 'recruiting' && c.status === 'active';
-      var who = '<div class="cv-member-who">' + P().avatarHtml(m) + '<div><strong>' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</strong><span class="cv-member-role">' + (m.role === 'owner' ? 'Dungeon Master' : 'Player') + '</span></div></div>';
+      var who = '<div class="cv-member-who">' + P().avatarHtml(m) + '<div><strong>' + esc(m.displayName) + (m.isMe ? ' · you' : '') + '</strong><span class="cv-member-role">' + (m.role === 'owner' ? 'Dungeon Master' : 'Player') + '</span></div></div>';
       var info = m.role === 'owner'
         ? '<span class="cv-note">Runs the campaign · created it ' + esc(P().fmtDate(c.createdAt)) + '</span>'
         : '<span class="cv-note">Joined ' + esc(P().fmtDate(m.joinedAt)) + (m.characterName ? ' · plays <strong>' + esc(m.characterName) + '</strong>' : ' · no character yet') + '</span>';
@@ -77,10 +77,10 @@
       if (c.status !== 'active') return '';
       if (c.phase !== 'recruiting') return card('Invite code', 'The party is locked: nobody else can join.', '');
       if (!ctx.isDm) return card('Invite players', 'Only the Dungeon Master can invite people.', '<p class="cv-note">Ask the Dungeon Master for the invite code to bring someone in.</p>');
-      return card('Invite players', 'Share this code. Players enter it under Dashboard → Campaigns → Join Campaign while seats are open.',
+      return card('Invite players', 'Players enter this code under Dashboard → Campaigns → Join Campaign while seats are open.',
         '<p class="cv-invite"><span class="cv-code" id="mb-code">' + esc(c.inviteCode) + '</span><button type="button" class="btn btn-secondary btn-sm" data-mb="copy">Copy code</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-mb="regenerate">Replace code</button></p>' +
-        '<p class="cv-note">Replacing the code stops the old one from working (for example if it was shared by mistake). People who already joined stay.</p>');
+        '<p class="cv-note">Replacing the code stops the old one from working, and people who already joined stay.</p>');
     }
 
     function draw() {
@@ -121,17 +121,17 @@
         if (navigator.clipboard) navigator.clipboard.writeText(c.inviteCode).then(done, function () { say('Invite code: ' + c.inviteCode); });
         else say('Invite code: ' + c.inviteCode);
       } else if (a === 'regenerate') {
-        var ok = await UI().confirm({ title: 'Replace the invite code?', message: 'The current code stops working immediately. People who already joined stay in the campaign.', confirmLabel: 'Replace code' });
+        var ok = await UI().confirm({ title: 'Replace the invite code?', message: 'The current code stops working immediately, and people who already joined stay in the campaign.', confirmLabel: 'Replace code' });
         if (ok) run(function () { return D().regenerateInviteCode(ctx.id); }, 'The invite code was replaced.');
       } else if (a === 'remove') {
         var m = c.roster.concat(c.invited || []).find(function (x) { return x.userId === b.getAttribute('data-user'); });
         if (!m) return;
-        var ok2 = await UI().confirm({ title: 'Remove ' + m.displayName + '?', message: 'They leave "' + c.name + '" and their character is removed from it. (The character stays in their own Characters list.) They can rejoin with the invite code while there is room.', confirmLabel: 'Remove', danger: true });
+        var ok2 = await UI().confirm({ title: 'Remove ' + m.displayName + '?', message: 'They leave "' + c.name + '" and take their character with them, and they can rejoin with the invite code while there is room.', confirmLabel: 'Remove', danger: true });
         if (ok2) run(function () { return S().removeMember(ctx.id, m.userId); }, m.displayName + ' was removed.');
       } else if (a === 'correct-remove') {
         var who = c.roster.find(function (x) { return x.userId === b.getAttribute('data-user'); });
         if (!who) return;
-        var ans = await UI().reasonDialog({ title: 'Remove ' + who.displayName + ' from the started campaign', message: 'The party is locked, so this is a correction (for example a player who left the group). Their character leaves the campaign too.', confirmLabel: 'Remove player' });
+        var ans = await UI().reasonDialog({ title: 'Remove ' + who.displayName + ' from the started campaign', message: 'The party is locked, so this is a correction and their character leaves the campaign too.', confirmLabel: 'Remove player' });
         if (ans) run(function () { return S().overrideLock(ctx.id, 'remove_member', { user_id: who.userId }, ans.reason); }, who.displayName + ' was removed and the correction is in the campaign history.');
       } else if (a === 'start') {
         var ok3 = await UI().confirm({ title: 'Start "' + c.name + '"?', message: 'After this nobody can join, leave or change characters.', confirmLabel: 'Start campaign' });

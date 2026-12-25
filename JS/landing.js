@@ -214,7 +214,7 @@ function initBestiary() {
           }));
           return monsters;
         })
-        .catch(() => { loading = null; status.textContent = 'The bestiary could not load. Check your connection and try again.'; return null; });
+        .catch(() => { loading = null; status.textContent = 'The bestiary could not load, so check your connection and try again.'; return null; });
     }
     return loading;
   }
@@ -254,7 +254,7 @@ function initBestiary() {
     const btn = e.target.closest('button');
     const li = btn && btn.closest('li');
     if (!li) return;
-    if (enc.children.length >= MAX_IN_FIGHT) { status.textContent = 'That is a big fight! Remove a monster to add another.'; return; }
+    if (enc.children.length >= MAX_IN_FIGHT) { status.textContent = 'Remove a monster to add another.'; return; }
     const mod = Number(li.dataset.init) || 0;
     const roll = 1 + Math.floor(Math.random() * 20) + mod;
     const same = Array.from(enc.children).filter((r) => r.dataset.base === li.dataset.name).length;

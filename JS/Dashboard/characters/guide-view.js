@@ -67,10 +67,10 @@
     var g = global.FogCharacterGuide.build(doc, derived);
     var id = g.identity;
     var html = '<div class="character-guide" data-guide-hash="' + esc(g.hash) + '">';
-    html += '<p class="guide-intro">This guide is generated from your character\'s actual choices and the ' + esc(global.FogEditions ? global.FogEditions.short(global.FogEditions.ofCharacter(doc)) : '5e 2024') + ' rules. It updates whenever you edit the character. Click a section title to fold it away.</p>';
+    html += '<p class="guide-intro">This guide is generated from your character\'s actual choices and the ' + esc(global.FogEditions ? global.FogEditions.short(global.FogEditions.ofCharacter(doc)) : '5e 2024') + ' rules, and it updates whenever you edit the character.</p>';
     html += toolbar();
     if (global.FogGuideAI && global.FogGuideAI.enabled()) {
-      html += '<div class="guide-ai-panel"><button type="button" class="btn btn-secondary btn-sm" data-guide-ai>Explain in plain words (AI)</button>' +
+      html += '<div class="guide-ai-panel"><button type="button" class="btn btn-secondary btn-sm" data-guide-ai>Explain in plain words with AI</button>' +
         '<p class="guide-ai-status" role="status" aria-live="polite"></p></div>';
     }
 
@@ -187,7 +187,7 @@
       container.querySelectorAll('.guide-ai-slot').forEach(function (slot) { slot.innerHTML = ''; });
       res.sections.forEach(function (s) {
         var slot = container.querySelector('[data-ai-section="' + s.id + '"]');
-        if (slot) slot.innerHTML = '<div class="guide-ai-text"><span class="guide-ai-label">AI explanation (checked against the rules data)</span>' + s.paragraphs.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>';
+        if (slot) slot.innerHTML = '<div class="guide-ai-text"><span class="guide-ai-label">AI explanation, checked against the rules data</span>' + s.paragraphs.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>';
       });
       status.textContent = (res.cached ? 'Showing saved AI explanation. ' : '') + (res.dropped ? res.dropped + ' AI sentence(s) were removed because they mentioned rules or numbers not in your character\'s data.' : 'AI text passed the rules check.');
     }
@@ -286,7 +286,7 @@
     // ---- Attacks
     var attacks = (d.attacks || []).map(function (a) {
       var body = (a.properties && a.properties.length ? '<p><strong>Properties:</strong> ' + esc(a.properties.join(', ')) + '</p>' : '') +
-        (a.mastery ? '<p><strong>' + esc(a.mastery) + ' (mastery).</strong> ' + esc(rules().rules().masteryProperties[a.mastery] || '') + '</p>' : '') +
+        (a.mastery ? '<p><strong>' + esc(a.mastery) + ' mastery:</strong> ' + esc(rules().rules().masteryProperties[a.mastery] || '') + '</p>' : '') +
         (a.notes ? '<p>' + esc(a.notes) + '</p>' : '');
       return item(a.name, [sg(a.attackBonus) + ' to hit', a.damage, weaponRange(a)], body, a.proficient ? '' : 'not proficient');
     });
@@ -306,7 +306,7 @@
     var featureItems = { action: [], bonus: [], reaction: [], other: [] };
     feats.forEach(function (a) {
       var use = a.actionType === 'Bonus Action' ? 'bonus' : a.actionType === 'Reaction' ? 'reaction'
-        : (a.actionType === 'Action (Magic)' || a.actionType === 'Part of the Attack action') ? 'action' : 'other';
+        : (a.actionType === 'Action (Magic)' || a.actionType === 'Part of the Attack action') ? 'action' : 'other'; // copy-ok: data value compared, not shown
       var info = [use === 'other' ? (a.actionType === 'Always on' ? null : a.actionType) : (a.actionType === 'Part of the Attack action' ? 'With the Attack action' : null),
         a.resource ? 'Now: ' + a.resource : null, a.recharge ? a.recharge.replace(/^Recharges on a /, 'Back on a ') : null];
       featureItems[use].push(item(a.name, info, rulesText(full[a.name] || a.what) + '<p class="tg-muted">' + esc(a.source) + '</p>'));
@@ -371,7 +371,7 @@
     var panels = [];
     panels.push(['actions', 'Actions', attacks.length + featureItems.action.length + spellsByUse.action.length,
       '<p class="tg-hint">On your turn: move up to ' + esc(speed) + ' ft. and take <strong>one</strong> action.</p>' +
-      group('Attacks (the Attack action)', attacks) + group('Features', featureItems.action) + group('Spells', spellItems(spellsByUse.action)) +
+      group('Attacks: the Attack action', attacks) + group('Features', featureItems.action) + group('Spells', spellItems(spellsByUse.action)) +
       (std.length ? '<details class="tg-more"><summary>Other actions anyone can take</summary><ul class="tg-list">' + std.join('') + '</ul></details>' : '')]);
     var bonusItems = featureItems.bonus.concat(spellItems(spellsByUse.bonus)).concat(lightItem ? [lightItem] : []);
     panels.push(['bonus', 'Bonus', bonusItems.length,
@@ -379,17 +379,17 @@
       (bonusItems.length ? '<ul class="tg-list">' + bonusItems.join('') + '</ul>' : '<p class="tg-empty">Nothing gives this character a Bonus Action yet.</p>')]);
     var reactItems = [oppItem].concat(featureItems.reaction, spellItems(spellsByUse.reaction));
     panels.push(['reactions', 'Reactions', reactItems.length,
-      '<p class="tg-hint"><strong>One</strong> Reaction per round, even on someone else\'s turn. It comes back at the start of your turn.</p><ul class="tg-list">' + reactItems.join('') + '</ul>']);
+      '<p class="tg-hint"><strong>One</strong> Reaction per round, even on someone else\'s turn, back at the start of your turn.</p><ul class="tg-list">' + reactItems.join('') + '</ul>']);
 
     if (spellIds.length) {
       var slots = sc && sc.slots ? sc.slots.map(function (c, i) { return c ? '<span class="tg-slot"><strong>' + c + '</strong> × level ' + (i + 1) + '</span>' : ''; }).join('') : '';
       var head = sc ? '<div class="tg-spellhead"><span>Save DC <strong>' + sc.saveDC + '</strong></span><span>Spell attack <strong>' + esc(sg(sc.attackBonus)) + '</strong></span>' +
         '<span>Ability <strong>' + esc(global.FogCharacterUI.abilityName ? global.FogCharacterUI.abilityName(sc.ability) : sc.ability) + '</strong></span></div>' +
-        (slots ? '<p class="tg-slots-label">' + (sc.pact ? 'Pact Magic slots (all level ' + sc.pact.level + ', back on a Short or Long Rest)' : 'Spell slots (back on a Long Rest)') + '</p><div class="tg-slots">' + slots + '</div>' : '') : '';
+        (slots ? '<p class="tg-slots-label">' + (sc.pact ? 'Pact Magic slots: all level ' + sc.pact.level + ', back on a Short or Long Rest' : 'Spell slots: back on a Long Rest') + '</p><div class="tg-slots">' + slots + '</div>' : '') : '';
       var byLevel = {};
       spellIds.forEach(function (id) { var sp = rules().getSpell(id); (byLevel[sp.level] = byLevel[sp.level] || []).push({ sp: sp, id: id }); });
       var lists = Object.keys(byLevel).sort(function (a, b) { return a - b; }).map(function (l) {
-        return group(Number(l) === 0 ? 'Cantrips (no slot needed)' : 'Level ' + l + (sc && sc.pact ? '' : ' (uses a level ' + l + '+ slot)'), spellItems(byLevel[l], true));
+        return group(Number(l) === 0 ? 'Cantrips: no slot needed' : 'Level ' + l + (sc && sc.pact ? '' : ': uses a level ' + l + '+ slot'), spellItems(byLevel[l], true));
       }).join('');
       var book = sc && sc.spellbook ? sc.spellbook.filter(function (id) { return !spellInfo[id] && rules().getSpell(id); }) : [];
       if (book.length) {
@@ -404,7 +404,7 @@
     var resources = (d.classResources || []).map(function (r) { return '<span class="tg-res">' + esc(r.label) + ' <strong>' + esc(r.value) + '</strong></span>'; }).join('');
     panels.push(['features', 'Features', featureItems.other.length,
       (resources ? '<div class="tg-resources">' + resources + '</div>' : '') +
-      '<p class="tg-hint">Always working, or used when its text says. Features you use with an Action, Bonus Action or Reaction are on those tabs.</p>' +
+      '<p class="tg-hint">Always working, or used when its text says; features used with an Action, Bonus Action or Reaction are on those tabs.</p>' +
       (featureItems.other.length ? '<ul class="tg-list">' + featureItems.other.join('') + '</ul>' : '<p class="tg-empty">No other features.</p>')]);
 
     var abil = rules().rules().abilities || Object.keys(d.abilities || {});

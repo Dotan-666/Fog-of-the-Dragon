@@ -395,7 +395,7 @@
       if (c.sections.length > LIMITS.sections) errors.push('"' + c.title + '" has more than ' + LIMITS.sections + ' sections.');
     });
     if ((a.content.assets || []).length > LIMITS.assets) errors.push('An adventure can have at most ' + LIMITS.assets + ' assets.');
-    if (JSON.stringify(a.content).length > 1900000) errors.push('This adventure is too long to save (about 1.9 million characters at most). Split it into two adventures.');
+    if (JSON.stringify(a.content).length > 1900000) errors.push('This adventure is too long to save, about 1.9 million characters at most, so split it into two adventures.');
     return errors;
   }
 

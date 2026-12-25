@@ -122,10 +122,10 @@
         var body = null;
         try { if (res.error.context && res.error.context.json) body = await res.error.context.json(); } catch (e) { /* no body */ }
         if (body && /^(plan|daily_limit)$/.test(body.code || '') && body.error) throw new Error(body.error);
-        throw new Error(status === 429 ? 'The AI service is busy or you asked too often. Try again in a minute.'
+        throw new Error(status === 429 ? 'The AI service is busy, so try again in a minute.'
           : status === 401 ? 'Sign in to use AI explanations.'
             : status === 503 ? 'AI explanations aren\'t set up on the server yet.'
-              : 'The AI explanation couldn\'t be loaded. The guide above is complete without it.');
+              : 'The AI explanation couldn\'t be loaded, but the guide above is complete without it.');
       }
       var data = res.data || {};
       if (data.hash !== guide.hash) throw new Error('The AI answer was for an older version of this character, so it was discarded.');
@@ -196,7 +196,7 @@
     var link = doc.meta && doc.meta.campaignLink;
     return {
       edition: ed,
-      editionLabel: E ? E.label(ed) : 'D&D 5e (2024 rules)',
+      editionLabel: E ? E.label(ed) : 'D&D 5e 2024 rules',
       editionShort: E ? E.short(ed) : '5e 2024',
       level: doc.choices.level || 1,
       campaignName: link ? link.campaignName : null,
@@ -217,7 +217,7 @@
     });
     var classes = A.listClasses().map(function (cls) {
       var subs = A.listSubclasses(cls.id).map(function (s) { return s.name; });
-      return cls.name + ' (' + cls.skillChoices.count + ' skills' + (lvl >= cls.subclassLevel && subs.length ? '; subclass ' + subs.join('/') : '') + ')';
+      return cls.name + ' (' + cls.skillChoices.count + ' skills' + (lvl >= cls.subclassLevel && subs.length ? '; subclass ' + subs.join('/') : '') + ')'; // copy-ok: AI prompt (class list sent to the model)
     });
     var bgs = A.listBackgrounds().map(function (bg) {
       return bg.name + (r14 ? '' : ' (' + bg.abilities.map(function (a) { return a.toUpperCase(); }).join('/') + ')');
@@ -240,14 +240,14 @@
     var sa = methods['standard-array'];
     var pb = methods['point-buy'];
     return [
-      'Create with Foggie: build a player character for the ' + cx.editionLabel + ', level ' + cx.level + (cx.campaignName ? ', campaign "' + cx.campaignName + '"' : '') + '. The app fixes the edition and level; don\'t change them.',
+      'Create with Foggie: build a player character for the ' + cx.editionLabel + ', level ' + cx.level + (cx.campaignName ? ', campaign "' + cx.campaignName + '"' : '') + '. The app fixes the edition and level; don\'t change them.', // copy-ok: AI prompt
       'My character: "' + description + '"',
       viaChat
-        ? 'If something important is missing, ask at most 2 short questions (intent "question"). Otherwise use intent "artifact" with one artifact of kind "character": title = name, summary = 1-2 sentences, fields labelled:'
-        : 'If something important is missing, ask at most 2 short questions (intent "question"). Otherwise use intent "character": name, summary (1-2 sentences) and these fields:',
-      'species, speciesOption (' + (r14 ? 'subrace' : 'lineage/ancestry/size') + ' if any), class, subclass (only if listed), features (class options and feats with a choice at this level, e.g. "Divine Order: Protector", "Fighting Style: Defense", "Origin feat: Alert"), background, abilityMethod ("standard-array" ' + sa.scores.join('/') + ' each once, or "point-buy" ' + pb.min + '-' + pb.max + ', ' + pb.budget + ' points), abilities (base, e.g. "STR 15, DEX 10, CON 14, INT 8, WIS 13, CHA 12")' +
-        (r14 ? '' : ', backgroundIncrease (e.g. "+2 WIS, +1 CON", from the background\'s abilities)') +
-        ', skills (the class\'s number, from its list, none the background gives), cantrips, spells (SRD names castable at this level, or "none"), languages, alignment, appearance, personality (1-2 sentences each), backstory (max 120 words).',
+        ? 'If something important is missing, ask at most 2 short questions (intent "question"). Otherwise use intent "artifact" with one artifact of kind "character": title = name, summary = 1-2 sentences, fields labelled:' // copy-ok: AI prompt
+        : 'If something important is missing, ask at most 2 short questions (intent "question"). Otherwise use intent "character": name, summary (1-2 sentences) and these fields:', // copy-ok: AI prompt
+      'species, speciesOption (' + (r14 ? 'subrace' : 'lineage/ancestry/size') + ' if any), class, subclass (only if listed), features (class options and feats with a choice at this level, e.g. "Divine Order: Protector", "Fighting Style: Defense", "Origin feat: Alert"), background, abilityMethod ("standard-array" ' + sa.scores.join('/') + ' each once, or "point-buy" ' + pb.min + '-' + pb.max + ', ' + pb.budget + ' points), abilities (base, e.g. "STR 15, DEX 10, CON 14, INT 8, WIS 13, CHA 12")' + // copy-ok: AI prompt
+        (r14 ? '' : ', backgroundIncrease (e.g. "+2 WIS, +1 CON", from the background\'s abilities)') + // copy-ok: AI prompt
+        ', skills (the class\'s number, from its list, none the background gives), cantrips, spells (SRD names castable at this level, or "none"), languages, alignment, appearance, personality (1-2 sentences each), backstory (max 120 words).', // copy-ok: AI prompt
       'Options:',
       optionsText(doc),
     ].join('\n');
@@ -256,8 +256,8 @@
   function followMessage(text, kind, viaChat) {
     return (kind === 'change' ? 'Change the proposed character: ' : 'My answer: ') + text +
       (viaChat
-        ? '\nThen propose the full character again in the same format (intent "artifact", one artifact of kind "character" with the same field labels).'
-        : '\nThen propose the full character again (intent "character", every field).');
+        ? '\nThen propose the full character again in the same format (intent "artifact", one artifact of kind "character" with the same field labels).' // copy-ok: AI prompt
+        : '\nThen propose the full character again (intent "character", every field).'); // copy-ok: AI prompt
   }
 
   // Whether the server has the "character" action (foggy-assistant); set to false the first time it answers "Unknown action".
@@ -273,21 +273,21 @@
     }
     var client = sb();
     if (!client || typeof client.rpc !== 'function' || !client.functions) {
-      return { ok: false, reason: 'unavailable', message: 'Foggie isn\'t available here: this page isn\'t connected to the Fog of the Dragon server. You can still build your character step by step.' };
+      return { ok: false, reason: 'unavailable', message: 'Foggie isn\'t connected on this page, but you can still build your character step by step.' };
     }
     try {
       var res = await client.rpc('foggy_access', { p_campaign: null });
-      if (res.error) return { ok: false, reason: 'unavailable', message: 'Foggie\'s access couldn\'t be checked right now. You can still build your character step by step.' };
+      if (res.error) return { ok: false, reason: 'unavailable', message: 'Foggie\'s access couldn\'t be checked right now, but you can still build your character step by step.' };
       return judge(res.data);
     } catch (e) {
-      return { ok: false, reason: 'unavailable', message: 'Foggie couldn\'t be reached. Check your connection, or build your character step by step.' };
+      return { ok: false, reason: 'unavailable', message: 'Foggie couldn\'t be reached: check your connection, or build your character step by step.' };
     }
   }
 
   function judge(acc, message) {
-    if (!acc) return { ok: false, reason: 'unavailable', message: message || 'Foggie isn\'t set up on the server yet. You can still build your character step by step.' };
-    if (!acc.dashboard) return { ok: false, reason: 'plan', message: 'Create with Foggie is included in the plans with Foggie. Your current plan doesn\'t include it, but you can build your character step by step.', access: acc };
-    if (!acc.enabled) return { ok: false, reason: 'unavailable', message: 'Foggie isn\'t switched on yet. You can still build your character step by step.', access: acc };
+    if (!acc) return { ok: false, reason: 'unavailable', message: message || 'Foggie isn\'t set up yet, but you can still build your character step by step.' };
+    if (!acc.dashboard) return { ok: false, reason: 'plan', message: 'Your plan doesn\'t include Create with Foggie, but you can build your character step by step.', access: acc };
+    if (!acc.enabled) return { ok: false, reason: 'unavailable', message: 'Foggie isn\'t switched on yet, but you can still build your character step by step.', access: acc };
     return { ok: true, access: acc };
   }
 
@@ -316,7 +316,7 @@
     var code = r.code || 'error';
     var state = code === 'daily_limit' ? 'limit' : code === 'plan' ? 'plan' : /not_set_up|not_enabled|not_configured|unavailable/.test(code) ? 'unavailable' : 'error';
     var msg = r.message || 'Foggie couldn\'t answer.';
-    if (code === 'busy' || code === 'rate_limited') msg = 'Foggie is busy. Wait a minute and try again.';
+    if (code === 'busy' || code === 'rate_limited') msg = 'Foggie is busy, so try again in a minute.';
     if (code === 'auth') msg = 'Sign in to create a character with Foggie.';
     return { ok: false, state: state, code: code, message: msg };
   }
@@ -400,12 +400,12 @@
     function issue(step, message) { issues.push({ step: step, message: message }); return message; }
     function row(label, value, step, problem) { rows.push({ label: label, value: value || '—', step: step, issue: problem || null }); }
     function settle() { V.sanitizeChoices(d); }
-    function notIn(what, text, step) { return issue(step, 'Foggie suggested ' + what + ' "' + text + '", which isn\'t available in the ' + cx.editionLabel + ' included here. Choose one on the ' + stepName(step) + ' step.'); }
+    function notIn(what, text, step) { return issue(step, 'Foggie suggested ' + what + ' "' + text + '", which isn\'t available in the ' + cx.editionLabel + ' included here, so choose one on the ' + stepName(step) + ' step.'); }
 
     // Class and subclass
     var cls = raw.class ? match(A.listClasses(), raw.class) : null;
     if (cls) c.classId = cls.id;
-    row('Class', cls ? cls.name : raw.class, 'class', cls ? null : raw.class ? notIn('the class', raw.class, 'class') : issue('class', 'Foggie didn\'t choose a class. Choose one on the Class step.'));
+    row('Class', cls ? cls.name : raw.class, 'class', cls ? null : raw.class ? notIn('the class', raw.class, 'class') : issue('class', 'Foggie didn\'t choose a class, so choose one on the Class step.'));
     if (cls && raw.subclass && !/^(none|n\/?a|-)$/i.test(raw.subclass)) {
       if (lvl < cls.subclassLevel) {
         row('Subclass', raw.subclass, 'class', issue('class', cls.name + 's choose a subclass at level ' + cls.subclassLevel + '; this character is level ' + lvl + ', so Foggie\'s "' + raw.subclass + '" is left for later.'));
@@ -437,7 +437,7 @@
         if (hit) {
           c.classOptions[ch.id] = hit.id;
           featNames.push(ch.label + ': ' + hit.name);
-        } else featIssues.push(issue('class', 'Choose your ' + ch.label + ' on the Class step (Foggie didn\'t pick one of its options).'));
+        } else featIssues.push(issue('class', 'Choose your ' + ch.label + ' on the Class step, because Foggie didn\'t pick one of its options.'));
       });
       settle();
     }
@@ -445,7 +445,7 @@
     // Background
     var bg = raw.background ? match(A.listBackgrounds(), raw.background) : null;
     if (bg) c.backgroundId = bg.id;
-    row('Background', bg ? bg.name : raw.background, 'background', bg ? null : raw.background ? notIn('the background', raw.background, 'background') : issue('background', 'Foggie didn\'t choose a background. Choose one on the Background step.'));
+    row('Background', bg ? bg.name : raw.background, 'background', bg ? null : raw.background ? notIn('the background', raw.background, 'background') : issue('background', 'Foggie didn\'t choose a background, so choose one on the Background step.'));
     settle();
 
     // Species and its option (lineage, ancestry, size…)
@@ -464,7 +464,7 @@
       });
     }
     row(sp, spc ? spc.name + (spOpt.length ? ' (' + spOpt.join(', ') + ')' : '') : raw.species, 'species',
-      spc ? null : raw.species ? notIn('the ' + sp.toLowerCase(), raw.species, 'species') : issue('species', 'Foggie didn\'t choose a ' + sp.toLowerCase() + '. Choose one on the ' + sp + ' step.'));
+      spc ? null : raw.species ? notIn('the ' + sp.toLowerCase(), raw.species, 'species') : issue('species', 'Foggie didn\'t choose a ' + sp.toLowerCase() + ', so choose one on the ' + sp + ' step.'));
     settle();
 
     // Feats with a free choice (a Fighting Style, a species Origin feat). Ability Score Improvements stay with the player.
@@ -484,7 +484,7 @@
       });
       settle();
       var unused = feats.filter(function (t, i) { return !usedFeat[i]; });
-      if (unused.length) featIssues.push(issue('feats', 'Not an option for this character here: ' + unused.join(', ') + '. Check the Class and Feats steps.'));
+      if (unused.length) featIssues.push(issue('feats', 'Not an option for this character here: ' + unused.join(', ') + ', so check the Class and Feats steps.'));
       row('Features and feats', featNames.join('; ') || raw.features, featNames.length ? 'feats' : 'class', featIssues.length ? featIssues.join(' ') : null);
     }
 
@@ -500,8 +500,8 @@
       if (sorted === methods['standard-array'].scores.slice().sort(function (x, y) { return x - y; }).join()) method = methods['standard-array'];
     }
     var absProblem = null;
-    if (!method) absProblem = issue('abilities', raw.abilityMethod ? 'Foggie used "' + raw.abilityMethod + '" for ability scores; only Standard Array or Point Buy can be filled in. Choose your scores on the Ability Scores step.' : 'Foggie didn\'t give ability scores. Choose them on the Ability Scores step.');
-    else if (!complete) absProblem = issue('abilities', 'Foggie\'s ability scores were incomplete. Choose them on the Ability Scores step.');
+    if (!method) absProblem = issue('abilities', raw.abilityMethod ? 'Foggie used "' + raw.abilityMethod + '" for ability scores; only Standard Array or Point Buy can be filled in, so choose your scores on the Ability Scores step.' : 'Foggie didn\'t give ability scores, so choose them on the Ability Scores step.');
+    else if (!complete) absProblem = issue('abilities', 'Foggie\'s ability scores were incomplete, so choose them on the Ability Scores step.');
     else {
       var trial = JSON.parse(JSON.stringify(d));
       trial.choices.abilityMethod = method.id;
@@ -522,7 +522,7 @@
       var incProblem = null;
       if (/1\s*[-/]\s*1\s*[-/]\s*1|\+1 to (all|each)/i.test(raw.backgroundIncrease)) c.backgroundIncrease = { mode: '1-1-1', plus2: null, plus1: null };
       else if (bgNow && inc['2'] && inc['1'] && inc['2'] !== inc['1'] && bgNow.abilities.indexOf(inc['2']) >= 0 && bgNow.abilities.indexOf(inc['1']) >= 0) c.backgroundIncrease = { mode: '2-1', plus2: inc['2'], plus1: inc['1'] };
-      else incProblem = issue('abilities', 'Foggie\'s background increase ("' + raw.backgroundIncrease + '") doesn\'t fit ' + (bgNow ? 'the ' + bgNow.name + ' background (' + bgNow.abilities.map(function (a) { return a.toUpperCase(); }).join(', ') + ')' : 'a background') + '. Choose it on the Ability Scores step.');
+      else incProblem = issue('abilities', 'Foggie\'s background increase ("' + raw.backgroundIncrease + '") doesn\'t fit ' + (bgNow ? 'the ' + bgNow.name + ' background (' + bgNow.abilities.map(function (a) { return a.toUpperCase(); }).join(', ') + ')' : 'a background') + ', so choose it on the Ability Scores step.');
       settle();
       row('Background increase', raw.backgroundIncrease, 'abilities', incProblem);
     }

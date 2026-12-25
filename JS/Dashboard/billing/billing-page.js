@@ -61,15 +61,15 @@
     var payments = !!(global.FogPayments && global.FogPayments.enabled && global.FogPayments.enabled());
     var coinsLeft = global.FogAccount.getExtras ? Number(global.FogAccount.getExtras().coins) || 0 : 0;
     var rows = '<dl class="bl-facts"><div><dt>Account</dt><dd><strong id="bl-real-plan">' + esc(global.FogAccount.accountLabel ? global.FogAccount.accountLabel() : 'Free account') + '</strong></dd></div>' +
-      '<div><dt>Gold Coins</dt><dd><span class="fod-coin" aria-hidden="true"></span> ' + esc(fmtCoins(coinsLeft)) + (coinsLeft > 0 ? ' (they never expire)' : '') + '</dd></div>' +
+      '<div><dt>Gold Coins</dt><dd><span class="fod-coin" aria-hidden="true"></span> ' + esc(fmtCoins(coinsLeft)) + (coinsLeft > 0 ? ' · they never expire' : '') + '</dd></div>' +
       (info ? '<div><dt>Status</dt><dd>' + esc(info.status) + '</dd></div><div><dt>' + (info.status === 'active' ? 'Renews or ends' : 'Paid until') + '</dt><dd>' + day(info.periodEnd) + '</dd></div>' : '') +
-      '<div><dt>Payments</dt><dd>' + (payments ? 'Switched on (Paddle)' : 'Not set up yet: no payment can be taken') + '</dd></div></dl>';
+      '<div><dt>Payments</dt><dd>' + (payments ? 'Switched on with Paddle' : 'Not set up yet') + '</dd></div></dl>';
     var paid = !!(info && plan && plan.id !== 'free' && !(t && t.planProvider === 'demo'));
     var actions = '<div class="bl-actions">' + (paid && payments ? '<button type="button" class="btn btn-secondary btn-sm" data-bl-manage>Manage subscription</button>'
         : paid && info.portalUrl ? '<a class="btn btn-secondary btn-sm" href="' + esc(info.portalUrl) + '" target="_blank" rel="noopener">Manage subscription</a>' : '') +
       '<button type="button" class="btn btn-primary btn-sm" data-bl-go="#upgrade">Gold Coins</button></div>';
     return '<section class="bl-card bl-real" aria-labelledby="bl-real-h"><h2 class="bl-h" id="bl-real-h">Your account</h2>' +
-      '<p class="bl-muted">This is real: your account as our server records it. Fog of the Dragon is free; nothing is billed unless you buy Gold Coins. Purchases you make for a campaign (like its book) are shown in that campaign\'s Logbook.</p>' + rows + actions +
+      '<p class="bl-muted">Campaign purchases, such as a book, show in that campaign\'s Logbook.</p>' + rows + actions +
       '<p class="bl-sim-note" id="bl-manage-note" role="status" aria-live="polite"></p></section>';
   }
 
@@ -104,21 +104,20 @@
       var p = a.ent.pools || {}, t = p.text || {}, im = p.image || {}, li = p.listen || {};
       var st = a.storage;
       body = '<div class="bl-allow">' +
-        meter('Monthly Foggie allowance (Gold Coins)', coinsOf(t.monthlyUsed), coinsOf(t.monthly), fmtCoins, t.monthly ? (t.daily ? 'Today: ' + fmtCoins(coinsOf(t.dailyUsed)) + ' of ' + fmtCoins(coinsOf(t.daily)) + ' (part of a subscription from before the free core)' : '') : 'None: Foggie is paid with your Gold Coins') +
-        meter('Foggie pictures', im.monthlyUsed, im.monthly, num, im.monthly ? '' : 'Paid with Gold Coins (3.5 a picture)') +
+        meter('Monthly Foggie allowance in Gold Coins', coinsOf(t.monthlyUsed), coinsOf(t.monthly), fmtCoins, t.monthly ? (t.daily ? 'Today: ' + fmtCoins(coinsOf(t.dailyUsed)) + ' of ' + fmtCoins(coinsOf(t.daily)) : '') : 'None: Foggie is paid with your Gold Coins') +
+        meter('Foggie pictures', im.monthlyUsed, im.monthly, num, im.monthly ? '' : 'Paid with Gold Coins, 3.5 a picture') +
         (li.monthly ? meter('Foggie listening', li.monthlyUsed, li.monthly, num, 'Credits: about ' + (li.monthly / 667).toFixed(1) + ' h of listening a month') : '') +
-        (st ? meter('Picture storage', st.used, st.allowed, bytes, 'Logbook pictures, maps and covers of the campaigns you run. Text is never limited.') : '') +
+        (st ? meter('Picture storage', st.used, st.allowed, bytes, 'Logbook pictures, maps and covers of the campaigns you run.') : '') +
         '</div>';
     }
     var resets = a && a.ent && a.ent.resetsOn;
     return '<section class="bl-card" aria-labelledby="bl-al-h"><h2 class="bl-h" id="bl-al-h">Your allowances</h2>' +
-      '<p class="bl-muted">' + (resets ? 'This month so far. Monthly allowances reset on ' + esc(day(resets)) + '.' : 'Monthly allowances reset on the 1st.') + ' Players in your campaigns use your picture storage, never your Gold Coins.</p>' +
+      '<p class="bl-muted">' + (resets ? 'Monthly allowances reset on ' + esc(day(resets)) : 'Monthly allowances reset on the 1st') + ', and players in your campaigns use your picture storage.</p>' +
       facts + body + '</section>';
   }
 
   function demoBanner(extra) {
-    return '<div class="bl-demo-banner" role="note"><strong>Demo mode — sample data.</strong> Everything below comes from a mock Lemon Squeezy store. ' +
-      'No real account is connected, no money moves, no subscription exists, and nothing here unlocks or changes your plan.' + (extra || '') + '</div>';
+    return '<div class="bl-demo-banner" role="note"><strong>Demo mode — sample data:</strong> everything below comes from a mock Lemon Squeezy store and never changes your plan' + (extra || '') + '.</div>';
   }
 
   function table(cols, rows, empty) {
@@ -135,33 +134,33 @@
       var a = s.attributes;
       return '<article class="bl-sub"><div><h4>' + esc(a.product_name) + ' <span class="bl-muted">· ' + esc(a.variant_name) + '</span> ' + statusPill(a.status) + '</h4>' +
         '<p class="bl-muted">' + money(s.meta.price) + ' / ' + esc(s.meta.interval) + ' · ' + esc(a.card_brand) + ' ending ' + esc(a.card_last_four) + ' · started ' + day(a.created_at) + '</p>' +
-        '<p>' + (a.renews_at ? 'Renews ' + day(a.renews_at) : a.ends_at ? 'Ends ' + day(a.ends_at) + ' (cancelled: the plan stays until then)' : 'Ended') + '</p></div></article>';
+        '<p>' + (a.renews_at ? 'Renews ' + day(a.renews_at) : a.ends_at ? 'Cancelled: the plan stays until ' + day(a.ends_at) : 'Ended') + '</p></div></article>';
     }).join('') : '<p class="bl-muted">No demo subscriptions.</p>';
     return demoBanner() +
       '<section class="bl-card bl-demo" aria-labelledby="bl-ds-h"><h2 class="bl-h" id="bl-ds-h">Subscriptions ' + demoTag() + '</h2><p class="bl-muted">Demo customer: ' + esc(store.customer().attributes.name) + ' · ' + esc(store.customer().attributes.email) + '</p>' + subHtml + '</section>' +
       '<section class="bl-card bl-demo" aria-labelledby="bl-do-h"><h2 class="bl-h" id="bl-do-h">One-time purchases &amp; campaign upgrades ' + demoTag() + '</h2>' +
       table(['Date', 'Purchase', 'Campaign', 'Amount', 'Status'], oneTime.map(function (o) {
         var a = o.attributes;
-        return [day(a.created_at), esc(a.first_order_item.product_name), a.campaign ? esc(a.campaign.name) : '—', money(a.total) + (o.meta.demoPrice ? ' <span class="bl-muted" title="The pricing page has no price for the campaign book; this is a sample price">(sample price)</span>' : ''), statusPill(a.status)];
+        return [day(a.created_at), esc(a.first_order_item.product_name), a.campaign ? esc(a.campaign.name) : '—', money(a.total) + (o.meta.demoPrice ? ' <span class="bl-muted" title="The pricing page has no price for the campaign book; this is a sample price">· sample price</span>' : ''), statusPill(a.status)];
       }), 'No one-time purchases.') + '</section>' +
       '<section class="bl-card bl-demo" aria-labelledby="bl-dh-h"><h2 class="bl-h" id="bl-dh-h">Payment history ' + demoTag() + '</h2>' +
       table(['Date', 'What', 'Amount', 'Result'], history.map(function (t) {
         return [day(t.at), esc(t.what), '<span class="' + (t.amount < 0 ? 'bl-neg' : '') + '">' + money(t.amount) + '</span>', statusPill(t.status, t.status === 'failed' ? 'Failed' : t.status === 'refunded' ? 'Refunded' : 'Paid')];
       }), 'No payments yet.') + '</section>' +
       '<section class="bl-card bl-demo bl-try" aria-labelledby="bl-dt-h"><h2 class="bl-h" id="bl-dt-h">Try the flows ' + demoTag() + '</h2>' +
-      '<p class="bl-muted">These buttons change the sample data on this page only (it resets when you reload). They do not open a checkout, call our server, or change your plan.</p>' +
+      '<p class="bl-muted">These buttons change only the sample data on this page.</p>' +
       '<div class="bl-actions"><button type="button" class="btn btn-secondary btn-sm" data-bl-sim="campaign_book">Demo: buy a campaign book</button>' +
       '<button type="button" class="btn btn-secondary btn-sm" data-bl-sim="failed_payment">Demo: a failed payment</button>' +
       '<button type="button" class="btn btn-secondary btn-sm" data-bl-sim="refund">Demo: refund the last order</button>' +
       '<button type="button" class="btn btn-secondary btn-sm" data-bl-sim="cancel">Demo: cancel the subscription</button></div>' +
       '<p class="bl-sim-note" id="bl-sim-note" role="status" aria-live="polite"></p></section>' +
-      (FogBillingProviders.isOwner() ? '<p><a href="#billing/revenue" class="bl-link">Open the Revenue view (owner, demo data) →</a></p>' : '');
+      (FogBillingProviders.isOwner() ? '<p><a href="#billing/revenue" class="bl-link">Open the Revenue view with demo data →</a></p>' : '');
   }
 
   function revenueView(store) {
     var s = store.summary();
     var tiles = [
-      ['Net revenue (all time)', money(s.net), 'after ' + money(s.refunds) + ' in refunds'],
+      ['Net revenue to date', money(s.net), 'after ' + money(s.refunds) + ' in refunds'],
       ['Last 30 days', money(s.gross30), 'orders and renewals'],
       ['Monthly recurring', money(s.mrr), 'yearly plans counted per month'],
       ['Active subscriptions', String(s.activeSubscriptions), s.cancelled + ' cancelled, still running'],
@@ -170,7 +169,7 @@
     ];
     var plans = Object.keys(s.byPlan).map(function (k) { var p = s.byPlan[k]; return [esc(k), String(p.active), String(p.pastDue), String(p.cancelled), String(p.expired)]; });
     var tx = store.transactions();
-    return demoBanner(' This Revenue view is visible only to the site owner set in FOG_DEMO_BILLING_OWNER.') +
+    return demoBanner(', and only the site owner set in FOG_DEMO_BILLING_OWNER sees this Revenue view') +
       '<section class="bl-card bl-demo" aria-labelledby="bl-rs-h"><h2 class="bl-h" id="bl-rs-h">Summary ' + demoTag() + '</h2><div class="bl-tiles">' +
       tiles.map(function (t) { return '<div class="bl-tile"><span class="bl-tile-l">' + esc(t[0]) + '</span><strong class="bl-tile-v">' + esc(t[1]) + '</strong><span class="bl-muted">' + esc(t[2]) + '</span></div>'; }).join('') + '</div></section>' +
       '<section class="bl-card bl-demo" aria-labelledby="bl-rp-h"><h2 class="bl-h" id="bl-rp-h">Subscriptions by plan ' + demoTag() + '</h2>' + table(['Plan', 'Active', 'Past due', 'Cancelled', 'Expired'], plans, 'No subscriptions.') + '</section>' +
@@ -205,7 +204,7 @@
       if (revenue) {
         head.textContent = 'Sales, subscriptions and payments across the store.';
         if (!demoOn || !FogBillingProviders.isOwner()) {
-          body.innerHTML = '<section class="bl-card"><h2 class="bl-h">Not available</h2><p>The Revenue view is only for the site owner, and only with demo billing switched on. Real revenue needs the payment provider (Paddle) connection, which isn\'t set up yet.</p><button type="button" class="btn btn-secondary btn-sm" data-bl-go="#billing">Back to Billing</button></section>';
+          body.innerHTML = '<section class="bl-card"><h2 class="bl-h">Not available</h2><p>The Revenue view is only for the site owner with demo billing switched on, since the Paddle connection isn\'t set up yet.</p><button type="button" class="btn btn-secondary btn-sm" data-bl-go="#billing">Back to Billing</button></section>';
           return;
         }
         body.innerHTML = revenueView(FogBillingProviders.getDemo());
@@ -213,7 +212,7 @@
       }
       head.textContent = 'Your account and payments.';
       body.innerHTML = realAccount(tierInfo) + allowances(allow) + (demoOn ? demoCustomerView(FogBillingProviders.getDemo())
-        : '<section class="bl-card"><h2 class="bl-h">Payment history</h2><p class="bl-muted">Your invoices and receipts will appear here once payments are connected. Until then there is nothing to show (and nothing has been charged).</p></section>');
+        : '<section class="bl-card"><h2 class="bl-h">Payment history</h2><p class="bl-muted">Your invoices and receipts will appear here once payments are connected.</p></section>');
     }
 
     var tierInfo = null;

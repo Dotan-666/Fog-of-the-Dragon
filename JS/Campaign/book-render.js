@@ -79,7 +79,7 @@
       return items.length ? '<section class="bk-group"><h3>' + g[1] + '</h3>' + items.map(function (m) { return memoryHtml(m, urls); }).join('') + '</section>' : '';
     }).join('');
     var recapsLoose = loose.filter(function (m) { return m.kind === 'recap'; });
-    return '<article class="cw-book" aria-label="Campaign book">' +
+    return '<article class="cw-book" aria-label="Campaign book">' + // copy-ok: legal CC BY 4.0 attribution joined into this book string
       '<section class="bk-title-page">' + (c.cover_url ? '<img class="bk-cover" src="' + esc(c.cover_url) + '" alt="">' : '<div class="bk-ornament" aria-hidden="true">✦</div>') +
       '<h1>' + esc(c.name) + '</h1><p class="bk-sub">A chronicle of the campaign</p>' + (book.dm ? '<p class="bk-by">Told at the table of ' + esc(book.dm) + ', Dungeon Master</p>' : '') +
       (c.description ? '<div class="bk-desc">' + para(c.description) + '</div>' : '') + '</section>' +
@@ -87,7 +87,7 @@
       '<section class="bk-page"><h2>Timeline</h2>' + timeline(book) + '</section>' +
       '<section class="bk-page"><h2>The Story So Far</h2>' + (chapters || '<p class="bk-muted">Chapters appear as sessions are completed.</p>') + recapsLoose.map(function (m) { return memoryHtml(m, urls); }).join('') + '</section>' +
       (back ? '<section class="bk-page"><h2>Remembered</h2>' + back + '</section>' : '') +
-      '<footer class="bk-foot">Made with Fog of the Dragon · D&amp;D 5e 2024 rules content (CC BY 4.0)</footer></article>';
+      '<footer class="bk-foot">Made with Fog of the Dragon · D&amp;D 5e 2024 rules content (CC BY 4.0)</footer></article>'; // copy-ok: legal text (CC BY 4.0 attribution)
   }
 
   /** Every picture the book shows (main pictures and pictures inside the content), to sign before rendering. */

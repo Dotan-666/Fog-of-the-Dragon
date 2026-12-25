@@ -82,7 +82,7 @@
           '<p class="foggie-kicker"><img src="' + esc(HM().artUrl(e.kind)) + '" alt="" width="20" height="20"> ' + esc(K.label) + ' draft · not saved yet</p>' +
           '<div class="compendium-page foggie-hb-block"><article class="cmp-detail" aria-label="Preview of ' + esc(e.name) + '">' + global.FogCompendiumRender.homebrew(e) + '</article></div>' +
           (draft.body.dmNotes ? '<details class="foggie-hb-secrets"><summary>Secrets for the Dungeon Master</summary>' + FP.para(draft.body.dmNotes) + '</details>' : '') +
-          '<p class="foggie-fine">Saving adds it to your Homebrew, where you can change anything in the editor. Your monsters and spells also appear in Monsters &amp; Spells.</p>' +
+          '<p class="foggie-fine">Saving adds it to your Homebrew, and monsters and spells also appear in Monsters &amp; Spells.</p>' +
         '</div>';
       p.foot('<button type="button" class="btn btn-ghost" data-fh="brief">Change the request</button>' +
         '<span class="foggie-foot-end"><button type="button" class="btn btn-secondary" data-fh="again">Try again</button>' +
@@ -92,14 +92,14 @@
     function drawSaved() {
       view = 'saved';
       p.work.innerHTML = '<div class="foggie-done" role="status"><p class="foggie-kicker">Saved to Homebrew</p><h3 class="foggie-done-title">' + esc(saved.name) + '</h3>' +
-        '<p>It is in your Homebrew now. Open it in the editor to fine-tune the numbers, add a picture or change the text.</p></div>';
+        '<p>It is in your Homebrew now, so open it in the editor to fine-tune the numbers, add a picture or change the text.</p></div>';
       p.foot('<button type="button" class="btn btn-secondary" data-fh="new">Make another</button>' +
         '<button type="button" class="btn btn-primary" data-fh="open">Open in the editor</button>');
     }
 
     async function make() {
       readBrief();
-      var invalid = req.text.trim().length < 3 ? 'Describe what you want (at least a few words).' : null;
+      var invalid = req.text.trim().length < 3 ? 'Describe what you want in at least a few words.' : null;
       if (invalid) { p.alert(invalid); var t = p.work.querySelector('textarea'); if (t) t.focus(); return; }
       p.alert(null); p.note(null);
       p.busy('Foggie is writing your ' + HM().KINDS[req.kind].label.toLowerCase() + '…');
@@ -108,7 +108,7 @@
       p.busy(null);
       var row = (r.drafts || [])[0];
       var d = row ? F().fromRow(row) : null;
-      if (!d || !entryOf(d)) { p.alert('Foggie answered without a draft. Try again.'); return; }
+      if (!d || !entryOf(d)) { p.alert('Foggie answered without a draft, so try again.'); return; }
       draft = d;
       drawDraft();
       p.note(p.remaining(r.remainingToday));
@@ -148,7 +148,7 @@
     p = FP.panel({
       root: root, variant: 'homebrew', navigate: opts.navigate,
       eyebrow: 'Foggie · homebrew', title: 'Make with Foggie',
-      lead: 'Describe a creature, character, spell or item. Foggie drafts a full stat block or spell card for you to review before it goes into your Homebrew.',
+      lead: 'Describe a creature, character, spell or item, and Foggie drafts a stat block or spell card for you to review before it goes into your Homebrew.',
       ready: function () { drawBrief(); },
     });
     p.el.addEventListener('click', onClick);

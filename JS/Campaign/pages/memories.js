@@ -122,8 +122,8 @@
       var near = pct >= 80;
       if (!near && tab !== 'archive') { el.innerHTML = ''; return; }
       el.innerHTML = '<div class="cw-storage' + (near ? ' is-near' : '') + '"><div class="cw-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Picture storage used"><span style="width:' + pct + '%"></span></div>' +
-        '<p>Pictures: ' + esc(D().sizeText(storage.used)) + ' of ' + esc(D().sizeText(storage.allowed)) + ' used across your campaigns. Text is unlimited.' +
-        (near ? ' When it is full, remove pictures you no longer need to make room.' : '') + '</p></div>';
+        '<p>Pictures: ' + esc(D().sizeText(storage.used)) + ' of ' + esc(D().sizeText(storage.allowed)) + ' used across your campaigns' +
+        (near ? ', so remove pictures you no longer need to make room.' : ', and text is unlimited.') + '</p></div>';
     }
 
     // ---- Pictures in the content ----------------------------------------------------------------------------------
@@ -194,10 +194,10 @@
 
     function emptyArchive() {
       if (memories.length) return '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('lantern') + '<h3>Nothing matches</h3><p>Try another search, kind or visibility.</p></div>';
-      if (!isDm) return '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('tome') + '<h3>Nothing in the Logbook yet</h3><p>Your Dungeon Master hasn\'t published any memories yet. Recaps, quotes and the moments worth keeping will appear here.</p></div>';
+      if (!isDm) return '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('tome') + '<h3>Nothing in the Logbook yet</h3><p>Recaps, quotes and the moments worth keeping appear here once your Dungeon Master publishes them.</p></div>';
       if (!canWrite()) return '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('tome') + '<h3>No memories yet</h3><p>' + (archived ? 'This campaign is archived, so its Logbook can\'t change.' : 'The Logbook is locked for this campaign.') + '</p></div>';
       return '<div class="cw-card cw-empty cw-empty-lg cw-mem-empty">' + UI().emptyArt('tome') + '<h3>Start the campaign\'s Logbook</h3>' +
-        '<p>Keep what happened at the table: a recap of each meeting, the people and places, the words nobody will forget. Add text boxes, pictures and videos, and publish what the players may read.</p>' +
+        '<p>Keep what happened at the table, from each recap to the words nobody will forget, and publish what the players may read.</p>' +
         '<div class="cw-mem-empty-actions"><button type="button" class="btn btn-primary btn-sm" data-mm="new">Write the first memory</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-mm-tab="recaps">Write a meeting recap</button></div></div>';
     }
@@ -243,11 +243,11 @@
       var other = m.recap ? B().RECAP_SECTIONS.map(function (x) { return x[0] !== 'moments' && m.recap[x[0]] ? '<h4 class="cv-subheading">' + x[1] + '</h4><div class="cw-prose">' + para(m.recap[x[0]]) + '</div>' : ''; }).join('') : '';
       var story = contentHtml(m, null) + other;
       var battles = s && s.results && s.results.length ? '<p class="lb-battles"><strong>Battles:</strong> ' + s.results.map(function (r) {
-        return esc(r.title) + (r.defeated && r.defeated.length ? ' (defeated ' + esc(r.defeated.join(', ')) + ')' : '');
+        return esc(r.title) + (r.defeated && r.defeated.length ? ' · defeated ' + esc(r.defeated.join(', ')) : '');
       }).join('; ') + '</p>' : '';
       var actions = canWrite() ? '<div class="cw-actions"><button type="button" class="btn btn-secondary btn-sm" data-mm="edit" data-id="' + esc(m.id) + '">Edit</button>' +
         (m.status === 'published' ? '<button type="button" class="cv-link-btn" data-mm="toggle" data-id="' + esc(m.id) + '">Unpublish</button>'
-          : '<button type="button" class="btn btn-primary btn-sm" data-mm="toggle" data-id="' + esc(m.id) + '">' + (m.visibility === 'dm' ? 'Publish (DM only)' : 'Publish to party') + '</button>') +
+          : '<button type="button" class="btn btn-primary btn-sm" data-mm="toggle" data-id="' + esc(m.id) + '">' + (m.visibility === 'dm' ? 'Publish DM note' : 'Publish to party') + '</button>') +
         '<button type="button" class="cv-link-btn cv-danger" data-mm="delete" data-id="' + esc(m.id) + '">Delete</button></div>' : '';
       return '<article class="cw-card cw-memory lb-recap' + (m.status !== 'published' ? ' is-draft' : '') + '" data-id="' + esc(m.id) + '" data-kind="recap">' +
         '<header class="lb-recap-head"><p class="lb-recap-meta">' + (label ? '<span class="lb-recap-session">' + esc(label) + '</span>' : '') +
@@ -289,8 +289,8 @@
       }).join('') + '</ul></div>' : '';
       if (!recaps.length) {
         body.innerHTML = todo + '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('tome') + '<h3>No recaps yet</h3><p>' +
-          (isDm ? (canWrite() ? 'After each game, write what happened in a few lines. Players read it here before the next session.' : archived ? 'This campaign is archived, so its Logbook can\'t change.' : 'The Logbook can\'t be written for this campaign right now.')
-            : 'Your Dungeon Master hasn\'t shared a recap yet. When they do, it appears here.') + '</p>' +
+          (isDm ? (canWrite() ? 'After each game, write what happened in a few lines for the players to read before the next session.' : archived ? 'This campaign is archived, so its Logbook can\'t change.' : 'The Logbook can\'t be written for this campaign right now.')
+            : 'Your Dungeon Master hasn\'t shared a recap yet.') + '</p>' +
 '</div>'; // the "Write a recap" button is in the page header
         return;
       }
@@ -326,7 +326,7 @@
           draw();
         } else if (tries >= 20) {
           global.clearInterval(watchTimer); watchTimer = null; confirming = false;
-          UI().notice('The payment hasn\'t been confirmed yet. It can take a minute: reload this page shortly. If your copy never appears, contact support with your receipt.', 'error');
+          UI().notice('The payment hasn\'t been confirmed yet, so reload this page in a minute, and contact support with your receipt if your copy never appears.', 'error');
           if (tab === 'book') draw();
         }
       }, 3000);
@@ -349,13 +349,13 @@
     function buyState() {
       var live = !!(global.FogPayments && global.FogPayments.enabled());
       var reason = null;
-      if (!access) reason = 'The book\'s price couldn\'t be checked. Reload the page.';
-      else if (!(access.bookPricing >= 4)) reason = 'Checkout for the campaign book isn\'t open on the server yet. Nothing can be bought from this page until it is.';
+      if (!access) reason = 'The book\'s price couldn\'t be checked, so reload the page.';
+      else if (!(access.bookPricing >= 4)) reason = 'Checkout for the campaign book isn\'t open on the server yet.';
       else if (access.bookGroupUnlocked) reason = 'The book is already unlocked for everyone in the campaign.';
       else if (bookPrice() == null) reason = 'The book is already included for this campaign.';
       else if (!live) reason = 'Payments aren\'t switched on for this site yet, so nothing can be bought, and no purchase is ever recorded from this page.';
       var can = !reason && !confirming;
-      return { canBuy: can, live: live, note: reason || 'Secure checkout by Paddle. The book unlocks for everyone as soon as Paddle confirms the payment.' };
+      return { canBuy: can, live: live, note: reason || 'The book unlocks for everyone as soon as Paddle confirms the payment.' };
     }
     var bookFreeRead = false; // set by drawBook: the server lets everyone read the book here for free (free core)
     function bindingPanel(mode) {
@@ -371,17 +371,17 @@
       return '<section class="cw-card bo-offer" id="bo-offer" aria-labelledby="bo-title">' +
         '<div class="bo-intro"><div class="bo-intro-text"><p class="bo-eyebrow">' + (archived ? 'The campaign has ended' : 'The campaign book') + '</p>' +
           '<h3 class="bo-title" id="bo-title">' + (bookFreeRead ? 'Export the book, for the whole group' : 'Read and export the book, for the whole group') + '</h3>' +
-          '<p>Every recap, battle, quote, map and moment of <strong>' + esc(name) + '</strong>, in one chronicle. ' + (bookFreeRead ? 'One optional, one-time purchase lets everyone in the campaign export a clean copy to print or save as a PDF.' : 'One optional, one-time purchase opens it for everyone in the campaign, for good.') + '</p></div>' +
+          '<p>Every recap, battle, quote, map and moment of <strong>' + esc(name) + '</strong>, in one chronicle' + (bookFreeRead ? ', and one optional purchase lets everyone in the campaign export a clean copy to print or save as a PDF.' : ', and one optional purchase opens it for everyone in the campaign, for good.') + '</p></div>' +
           (dismiss ? '<div class="bo-intro-actions">' + dismiss + '</div>' : '') + '</div>' +
         '<div class="bo-body"><div class="bo-choose">' +
           '<ul class="bo-includes">' + includes + '</ul>' +
         '</div>' +
         '<aside class="bo-total" aria-label="The book"><div class="bo-preview">' + B().coverHtml('leather', name, 'md', 'A chronicle of the campaign') + '</div>' +
           '<p class="bo-total-label">Whole group, one time</p><strong class="bo-total-sum">' + (price != null ? money(price) : 'Included') + '</strong>' +
-          (confirming ? '<p class="cw-banner" role="status"><strong>Confirming your payment…</strong> This usually takes a few seconds; the book opens for everyone as soon as the payment provider confirms it.</p>' : '') +
+          (confirming ? '<p class="cw-banner" role="status"><strong>Confirming your payment:</strong> the book opens for everyone as soon as the payment provider confirms it, usually in seconds.</p>' : '') +
           '<button type="button" class="btn btn-primary" data-mm="buy-book"' + (st.canBuy ? '' : ' disabled') + '>' + esc(price != null ? 'Unlock the book · ' + money(price) : 'Unlock the book') + '</button>' +
           '<p class="cw-muted cw-fine">' + esc(st.note) + '</p>' +
-          '<p class="cw-muted cw-fine bo-honest">The book on this site is watermarked with the reader\'s name and can\'t be printed, saved or copied here. Screenshots can\'t be fully blocked in a browser. The exported copy is the clean version to keep.</p>' +
+          '<p class="cw-muted cw-fine bo-honest">The book on this site carries the reader\'s name and can\'t be printed or copied here, so the exported copy is the clean version to keep.</p>' +
         '</aside></div></section>';
     }
     // Other tabs: a short reminder while the end-of-campaign offer is open.
@@ -390,7 +390,7 @@
       if (!el) return;
       if (!copy || !copy.offerOpen || tab === 'book') { el.innerHTML = ''; return; }
       var price = bookPrice();
-      el.innerHTML = '<div class="cw-banner bo-ended" role="status"><p><strong>The campaign has ended.</strong> Keep its book: one optional purchase' + (price != null ? ' (' + money(price) + ')' : '') + ' unlocks it for everyone in the campaign, for good.</p>' +
+      el.innerHTML = '<div class="cw-banner bo-ended" role="status"><p><strong>The campaign has ended</strong>, and one optional purchase' + (price != null ? ' of ' + money(price) : '') + ' keeps its book for everyone in the campaign, for good.</p>' +
         '<div class="bo-ended-actions"><button type="button" class="btn btn-primary btn-sm" data-mm-tab="book">See the book</button><button type="button" class="btn btn-secondary btn-sm" data-mm="not-now">Not now</button></div></div>';
     }
     function drawBinding() {
@@ -405,7 +405,7 @@
     function onBlocked() {
       if (Date.now() - lastBlocked < 4000) return;
       lastBlocked = Date.now();
-      UI().notice('Printing, saving and copying are turned off for the book on the site. ' + (copy && copy.hasCopy ? 'Open the digital copy to print it or save it as a PDF.' : 'Once the book is unlocked for the group, each member can open a clean digital copy to print or save.'));
+      UI().notice((copy && copy.hasCopy ? 'Printing is off on the site, so open the digital copy to print it or save it as a PDF.' : 'Printing is off on the site until the book is unlocked for the group.'));
     }
 
     // ---- Book ---------------------------------------------------------------------------------------------------
@@ -439,20 +439,20 @@
       var mine = !!(copy && copy.hasCopy);
       var latest = mine && copy.copies.length ? copy.copies[copy.copies.length - 1] : null;
       var gift = latest && latest.giftFrom ? ', a gift from ' + esc(latest.giftFrom) : '';
-      var readLine = freeRead ? 'Free to read here for everyone in the campaign. A clean copy to print or save as a PDF is an optional one-time purchase.'
+      var readLine = freeRead ? 'Free to read here for everyone in the campaign, with a clean copy to print or save as a PDF as an optional one-time purchase.'
         : access.bookForever ? 'Kept for good: everyone in the campaign can read the book here.'
         : access.bookPurchased ? 'Open for the whole campaign, for good' + (access.bookPurchasedBy ? ', thanks to ' + esc(access.bookPurchasedBy) : '') + '.'
           : access.bookIncludedByPlan ? 'Included for this campaign: everyone in it can read the book here.'
             : 'You can read it here because you have your own copy.';
-      var copyLine = latest ? ' Your copy' + (copy.hasPrinted ? ' (printed, digital included)' : '') + gift + ' is ready to export.' : '';
+      var copyLine = latest ? ' and your copy' + (copy.hasPrinted ? ', printed with digital included' : '') + gift + ' is ready to export.' : '';
       // Your own older copy, without the group unlock: the group can still be given the book.
-      var more = !access.bookGroupUnlocked && bookPrice() != null ? '<button type="button" class="btn ' + (freeRead && !mine ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-mm="choose-binding" aria-expanded="' + chooserOpen + '">' + (freeRead && !mine ? 'Export (print or PDF)' : 'Unlock for everyone') + '</button>' : '';
+      var more = !access.bookGroupUnlocked && bookPrice() != null ? '<button type="button" class="btn ' + (freeRead && !mine ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-mm="choose-binding" aria-expanded="' + chooserOpen + '">' + (freeRead && !mine ? 'Export to print or PDF' : 'Unlock for everyone') + '</button>' : '';
       // Two actions: read it here, or export the clean copy (print or save as PDF).
       body.innerHTML = '<div id="mm-binding-slot"></div>' +
-        '<div class="cw-book-bar lb-book-bar"><div class="lb-book-bar-text"><p>' + readLine + copyLine + '</p></div>' +
+        '<div class="cw-book-bar lb-book-bar"><div class="lb-book-bar-text"><p>' + (copyLine ? readLine.replace(/\.$/, ',') + copyLine : readLine) + '</p></div>' +
         '<div class="cw-book-bar-actions"><button type="button" class="btn btn-secondary btn-sm" data-mm="read-book">Read the book</button>' + more +
-          (mine ? '<button type="button" class="btn btn-primary btn-sm" data-mm="open-copy">Export (print or PDF)</button>' : '') + '</div></div>' +
-        '<p class="cw-muted cw-fine bo-guard-note">The book on this page carries your name and can\'t be printed or copied here. ' + (mine ? 'Use Export for the clean version.' : 'The clean, printable version comes with your own copy.') + '</p>' +
+          (mine ? '<button type="button" class="btn btn-primary btn-sm" data-mm="open-copy">Export to print or PDF</button>' : '') + '</div></div>' +
+        '<p class="cw-muted cw-fine bo-guard-note">The book on this page carries your name and can\'t be printed or copied here, ' + (mine ? 'so use Export for the clean version.' : 'and the clean, printable version comes with your own copy.') + '</p>' +
         '<div class="bo-reader" id="mm-reader" tabindex="-1">' + bookHtml + '</div>';
       drawBinding();
       var reader = body.querySelector('#mm-reader');
@@ -493,7 +493,7 @@
       el.setAttribute('aria-modal', 'true');
       el.setAttribute('aria-labelledby', 'bo-copy-title');
       el.innerHTML = '<header class="bo-copy-top"><div class="bo-copy-head"><p class="bo-eyebrow">Export · your copy</p><h2 id="bo-copy-title">' + esc(title) + '</h2></div>' +
-        '<p class="bo-copy-hint">Print it, or choose “Save as PDF” as the printer. Every page carries your name.</p>' +
+        '<p class="bo-copy-hint">Print it or choose “Save as PDF” as the printer, and every page carries your name.</p>' +
         '<div class="bo-copy-actions"><button type="button" class="btn btn-primary btn-sm" data-bo="print">Print or save as PDF</button><button type="button" class="btn btn-secondary btn-sm" data-bo="close">Close</button></div></header>' +
         '<div class="bo-copy-desk"><div class="bo-copy-sheet"><section class="bo-copy-cover">' + B().coverHtml(cov.id, title, 'lg', 'A chronicle of the campaign') + '</section>' +
         B().render(book, urls) + '<p class="bo-copy-end">Digital copy for ' + esc(name) + ' · Fog of the Dragon</p></div></div>' +
@@ -545,7 +545,7 @@
     // ---- Editor -------------------------------------------------------------------------------------------------
     var PICTURE_ICON = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';
     var MAX_CONTENT = 20000;
-    var OTHER_AUDIENCE = 'This image was uploaded for the other audience. Remove it and add it again after choosing who can read the memory.';
+    var OTHER_AUDIENCE = 'This image was uploaded for the other audience, so remove it and add it again after choosing who can read the memory.';
     var editorSeq = 0;
     function editorTitle(kind, editing) { return kind === 'recap' ? (editing ? 'Edit recap' : 'Write a recap') : (editing ? 'Edit memory' : 'New memory'); }
 
@@ -566,7 +566,7 @@
       var d = UI().dialog('<form class="cw-dialog-body cw-editor cw-mem-editor lb-editor" novalidate><h2 class="cw-dialog-title" data-mm-heading>' + editorTitle(m.kind, !!existing) + '</h2>' +
         '<label class="cw-field"><span>Title</span><input class="form-control" name="title" maxlength="160" required value="' + esc(m.title) + '" placeholder="' + (isRecap ? 'Session 4: The ambush at the bridge' : '') + '"></label>' +
         '<section class="cw-mem-sec lb-story" aria-labelledby="mm-content-label"><h3 class="cw-mem-sec-title" id="mm-content-label">' + (m.kind === 'quote' ? 'The words, exactly as said at the table' : 'The story') + '</h3>' +
-          '<p class="cw-mem-sec-hint" data-story-hint>' + (isRecap ? 'What happened, in a few lines. Write it for the players: they read it before the next game.' : 'Write it like a page of the chronicle.') + '</p><div id="mm-rich-editor"></div></section>' +
+          '<p class="cw-mem-sec-hint" data-story-hint>' + (isRecap ? 'What happened, in a few lines, written for the players to read before the next game.' : 'Write it like a page of the chronicle.') + '</p><div id="mm-rich-editor"></div></section>' +
         '<label class="cw-field lb-key" data-recap-key' + (isRecap ? '' : ' hidden') + '><span>Key moments <span class="cw-mem-opt">optional, one per line</span></span>' +
           '<textarea class="form-control" name="r_moments" rows="4" maxlength="6000" placeholder="For example:&#10;The party spared the goblin chief&#10;Mira found the silver key">' + esc(recap.moments || '') + '</textarea></label>' +
         '<details class="lb-more-opts"' + (moreOpen ? ' open' : '') + '><summary>More options <span class="cw-muted">date, type, picture, who can read it</span></summary>' +
@@ -576,7 +576,7 @@
             sessionList.map(function (x) { return '<option value="' + esc(x.id) + '"' + (m.sessionId === x.id ? ' selected' : '') + '>Session ' + x.number + (x.title && x.title !== 'Session ' + x.number ? ': ' + esc(x.title) : '') + '</option>'; }).join('') + '</select></label>' : '') +
           '<label class="cw-field"><span>Meeting</span><select class="form-control" name="meetingId"><option value="">Not tied to a meeting</option>' + done.map(function (x) { return '<option value="' + esc(x.id) + '"' + (m.meetingId === x.id ? ' selected' : '') + '>' + esc(x.title) + '</option>'; }).join('') + '</select></label></div>' +
           '<label class="cw-field"><span>Character, NPC or place</span><input class="form-control" name="subject" maxlength="120" value="' + esc(m.subject) + '"></label>' +
-          '<section class="cw-mem-sec" data-recap' + (isRecap ? '' : ' hidden') + '><h3 class="cw-mem-sec-title">More recap sections</h3><p class="cw-muted">Fill in what applies. <button type="button" class="cv-link-btn" data-mm="from-summary">Start from the meeting\'s own summary</button> (copies the summary the DM wrote when completing the meeting; nothing is invented).</p>' +
+          '<section class="cw-mem-sec" data-recap' + (isRecap ? '' : ' hidden') + '><h3 class="cw-mem-sec-title">More recap sections</h3><p class="cw-muted"><button type="button" class="cv-link-btn" data-mm="from-summary">Start from the meeting\'s own summary</button></p>' +
             OTHER_SECTIONS.map(function (x) { return '<label class="cw-field"><span>' + x[1] + '</span><textarea class="form-control" name="r_' + x[0] + '" rows="3" maxlength="6000">' + esc(recap[x[0]] || '') + '</textarea></label>'; }).join('') + '</section>' +
           (fullLogbook() || m.imagePath
             ? '<section class="cw-mem-sec cw-mem-picture" aria-labelledby="mm-sec-pic"><h3 class="cw-mem-sec-title" id="mm-sec-pic">Main picture or map <span class="cw-mem-opt">optional</span></h3>' +
@@ -634,7 +634,7 @@
         if (uploading) { el.className = 'cw-mem-drop is-busy'; el.innerHTML = '<p class="cw-mem-drop-busy" role="status">Uploading the picture…</p>'; return; }
         if (!path) {
           el.className = 'cw-mem-drop is-empty';
-          el.innerHTML = '<label class="cw-mem-drop-target" for="' + fileId + '">' + PICTURE_ICON + '<strong>Drop a picture here or choose a file</strong><small>JPEG, PNG or WebP. Shown at the top of the memory and in the book.</small></label>';
+          el.innerHTML = '<label class="cw-mem-drop-target" for="' + fileId + '">' + PICTURE_ICON + '<strong>Drop a picture here or choose a file</strong><small>JPEG, PNG or WebP, shown at the top of the memory and in the book.</small></label>';
           return;
         }
         var u = await D().memoryImageUrls([path]);
@@ -646,7 +646,7 @@
 
       async function uploadMain(file) {
         err.hidden = true;
-        if (!file || !/^image\//.test(file.type || '')) { showError('That file isn\'t a picture. Use a JPEG, PNG or WebP image.'); return; }
+        if (!file || !/^image\//.test(file.type || '')) { showError('That file isn\'t a picture, so use a JPEG, PNG or WebP image.'); return; }
         var vis = visibility();
         showImage(true);
         var up = await D().uploadMemoryImage(ctx.id, vis, file);
@@ -700,10 +700,10 @@
         // The image lives in the folder that matches who may see it; moving a memory between audiences needs a fresh upload.
         if (imagePath && imagePath.split('/')[1] !== folder) { showError(OTHER_AUDIENCE); return; }
         var content = richEd ? richEd.getValue() : (f.content ? f.content.value : '');
-        if (content.length > MAX_CONTENT) { showError('This memory is too long to save (' + content.length.toLocaleString() + ' of ' + MAX_CONTENT.toLocaleString() + ' characters, formatting included). Shorten it or split it into two memories.'); return; }
+        if (content.length > MAX_CONTENT) { showError('This memory is too long to save at ' + content.length.toLocaleString() + ' of ' + MAX_CONTENT.toLocaleString() + ' characters, formatting included, so shorten it or split it into two memories.'); return; }
         var inline = inlinePaths(content);
-        if (inline.some(function (p) { return p.split('/')[0] !== ctx.id; })) { showError('A picture in the content belongs to another campaign. Remove it and add it again here.'); return; }
-        if (inline.some(function (p) { return p.split('/')[1] !== folder; })) { showError('A picture in the content was uploaded for the other audience. Remove it and add it again after choosing who can read the memory.'); return; }
+        if (inline.some(function (p) { return p.split('/')[0] !== ctx.id; })) { showError('A picture in the content belongs to another campaign, so remove it and add it again here.'); return; }
+        if (inline.some(function (p) { return p.split('/')[1] !== folder; })) { showError('A picture in the content was uploaded for the other audience, so remove it and add it again after choosing who can read the memory.'); return; }
         var kind = f.kind.value;
         var rc = null;
         if (kind === 'recap') { rc = {}; B().RECAP_SECTIONS.forEach(function (s) { if (f['r_' + s[0]] && f['r_' + s[0]].value.trim()) rc[s[0]] = f['r_' + s[0]].value.trim(); }); }
@@ -719,7 +719,7 @@
         saved = true;
         removeImages(dropped, (existing && existing.id) || (res.memory && res.memory.id));
         d.close();
-        UI().notice(mode === 'published' ? (vis === 'players' ? 'Published: the party can read it in the Logbook.' : 'Saved as a DM-only note.') : 'Draft saved. Players can\'t see it until you publish it.');
+        UI().notice(mode === 'published' ? (vis === 'players' ? 'Published: the party can read it in the Logbook.' : 'Saved as a DM-only note.') : 'Draft saved, hidden from players until you publish it.');
         load();
       });
       f.title.focus();
@@ -765,7 +765,7 @@
         if (!nn.ok) { b.disabled = false; UI().notice(nn.message, 'error'); return; }
         if (copy) { copy.offerOpen = false; copy.dismissed = true; }
         chooserOpen = false;
-        UI().notice('Not now. The book stays available in Logbook → Campaign book whenever you want it.');
+        UI().notice('Not now: the book stays available in Logbook → Campaign book whenever you want it.');
         drawBindingNote();
         if (tab === 'book') { if (access.bookUnlocked) drawBinding(); else draw(); }
       }
@@ -786,11 +786,11 @@
         editor(null, { kind: 'recap', title: 'Recap: ' + (mt ? mt.title : ''), meetingId: mt ? mt.id : '', occurredOn: mt ? mt.startsAt.slice(0, 10) : '', visibility: 'players' });
       } else if (a === 'toggle' && m) {
         var publish = m.status !== 'published';
-        if (publish && m.visibility === 'dm' && !(await UI().confirm({ title: 'Publish a DM-only note?', message: 'It stays hidden from players and from the book. Only the DM sees it as "published".', confirmLabel: 'Publish' }))) return;
+        if (publish && m.visibility === 'dm' && !(await UI().confirm({ title: 'Publish a DM-only note?', message: 'It stays hidden from players and from the book, and only the DM sees it as "published".', confirmLabel: 'Publish' }))) return;
         var res = await D().saveMemory(ctx.id, Object.assign({}, m, { status: publish ? 'published' : 'draft' }));
         if (!res.ok) UI().notice(res.message, 'error'); else { UI().notice(publish ? 'Published.' : 'Back to draft: players no longer see it.'); load(); }
       } else if (a === 'delete' && m) {
-        if (!(await UI().confirm({ title: 'Delete "' + m.title + '"?', message: 'It is removed from the archive and from the book. This can\'t be undone.', confirmLabel: 'Delete', danger: true }))) return;
+        if (!(await UI().confirm({ title: 'Delete "' + m.title + '"?', message: 'It is removed from the archive and from the book, and this can\'t be undone.', confirmLabel: 'Delete', danger: true }))) return;
         var res2 = await D().deleteMemory(m.id);
         if (!res2.ok) { UI().notice(res2.message, 'error'); return; }
         removeImages([m.imagePath].concat(inlinePaths(m.content)), m.id);

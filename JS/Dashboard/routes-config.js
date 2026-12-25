@@ -56,7 +56,7 @@
   // the Homebrew library and editor back exactly as they were: nothing else needs to change. While it is false, both
   // routes open your homebrew read-only in Monsters & Spells (#bestiary-spells/homebrew).
   var FOD_HOMEBREW_EDITOR = false;
-  var HOMEBREW_OFF = FOD_HOMEBREW_EDITOR ? null : { to: '#bestiary-spells/homebrew', note: 'Creating homebrew is switched off for now. Your homebrew is shown here.' };
+  var HOMEBREW_OFF = FOD_HOMEBREW_EDITOR ? null : { to: '#bestiary-spells/homebrew', note: 'Creating homebrew is switched off for now, but your homebrew is shown here.' };
   global.FOD_HOMEBREW_EDITOR = FOD_HOMEBREW_EDITOR;
 
   global.FogDashboardRoutes = {

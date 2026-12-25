@@ -14,7 +14,7 @@
       <span>Back to Campaigns</span>
     </a>
     <h1 class="page-title">Create campaign</h1>
-    <p class="page-subtitle">A name is enough to begin. Invite your players right after.</p>
+    <p class="page-subtitle">A name is enough to begin, and you can invite your players right after.</p>
     <!-- New accounts with no campaign land here (#start): a player who was given a code joins instead. -->
     <p class="cc-join-instead">Joining a friend's campaign? <a href="#join">Enter an invite code</a></p>
   </header>
@@ -29,7 +29,7 @@
           <!-- Campaign Name -->
           <div class="form-group">
             <label for="campaign-name" class="form-label">
-              Campaign name <span class="form-req">(required)</span>
+              Campaign name
             </label>
             <input type="text" id="campaign-name" class="form-control" placeholder="The Ashen Crown" required maxlength="80" autocomplete="off">
           </div>
@@ -40,7 +40,7 @@
           <!-- How many people the party needs before the campaign can start (the plan sets the maximum) -->
           <div class="form-group cc-party">
             <label for="required-players" class="form-label">
-              Party size <span class="form-req">(required)</span>
+              Party size
             </label>
             <input type="number" id="required-players" class="form-control" min="1" max="5" value="4" required inputmode="numeric" aria-describedby="required-players-help">
             <p class="tier-note" id="required-players-help">Counts everyone, including you. <span id="required-players-limit"></span></p>
@@ -48,7 +48,7 @@
 
           <!-- Cover image (optional): click, drop or press Enter/Space on the dropzone -->
           <div class="form-group">
-            <span class="form-label" id="cover-image-label">Cover image <span class="form-req">(optional)</span></span>
+            <span class="form-label" id="cover-image-label">Cover image</span>
             <div class="image-upload-area">
               <input type="file" id="cover-image-upload" class="file-input-hidden" accept="image/*" disabled>
               <div class="upload-dropzone" aria-labelledby="cover-image-label" aria-describedby="cover-image-hint">
@@ -62,7 +62,7 @@
                 <div class="upload-text-content">
                   <span class="upload-title">Choose cover artwork</span>
                   <span class="upload-subtitle">Drag and drop artwork here or click to browse</span>
-                  <span class="upload-hint" id="cover-image-hint">PNG, JPG, or WEBP up to 5MB (16:9 recommended)</span>
+                  <span class="upload-hint" id="cover-image-hint">PNG, JPG or WEBP up to 5MB, 16:9 recommended</span>
                 </div>
               </div>
             </div>
@@ -70,7 +70,7 @@
 
           </details>
 
-          <p class="cc-defaults-note">Everything else starts with sensible defaults, including an empty draft adventure named after the campaign. Change any of it in the campaign's Settings right after.</p>
+          <p class="cc-defaults-note">Everything else, including an empty draft adventure, starts from defaults you can change in the campaign's Settings.</p>
         </div>
       </section>
 

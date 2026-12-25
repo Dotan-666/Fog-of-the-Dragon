@@ -182,7 +182,7 @@
         (chapters.length ? '<ol class="rd-contents-list">' + chapters.map(function (c, i) {
           return '<li><button type="button" class="rd-contents-item" data-rd-page="' + (i + 1) + '"><span class="rd-contents-num">' + roman(i + 1) + '</span>' +
             '<span class="rd-contents-name">' + esc(c.title) + '</span><span class="rd-leader" aria-hidden="true"></span><span class="rd-contents-page">' + (i + 2) + '</span></button></li>';
-        }).join('') + '</ol>' : '<p class="rd-empty">No chapters yet. Write them in the editor.</p>') + '</section>' +
+        }).join('') + '</ol>' : '<p class="rd-empty">No chapters yet: write them in the editor.</p>') + '</section>' +
         (dm() && String(a.notes || '').trim() ? sealed('General notes', paras(a.notes)) : '') +
         '</div>';
     }
@@ -206,7 +206,7 @@
 
     function appendixPage() {
       return '<div class="rd-chapter rd-appendix"><header class="rd-chapter-head"><p class="rd-chapter-num">Appendix</p><h2 class="rd-chapter-title">' + (dm() ? 'Other assets' : 'For the players') + '</h2>' + DIVIDER + '</header>' +
-        (dm() ? '<p class="rd-hidden-note">These aren\'t placed in a chapter or section yet. Choose "Used in" on each asset in the editor to show it where it belongs.</p>' : '') +
+        (dm() ? '<p class="rd-hidden-note">Choose "Used in" on each of these assets in the editor to place it in a chapter or section.</p>' : '') +
         assetsBlock(appendixAssets()) + '</div>';
     }
     function pageHtml(n) {
@@ -261,7 +261,7 @@
       root.classList.toggle('is-players', !dm());
       root.style.setProperty('--rd-scale', String(size));
       root.querySelectorAll('[data-rd-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-rd-mode') === mode)); });
-      banner(dm() ? '' : '<strong>Player view.</strong> Only text written "For the players", images marked as handouts and assets the DM made visible to players are shown. Private notes, fields and DM-only sections are hidden.');
+      banner(dm() ? '' : '<strong>Player view:</strong> only text written "For the players", handouts and assets the DM made visible are shown.');
       renderPage(0);
     }
 
@@ -362,7 +362,7 @@
         else if (book.requestFullscreen) book.requestFullscreen().catch(function () { /* not allowed here */ });
       } else if (act === 'pdf') {
         if (global.FogAdventurePdf) global.FogAdventurePdf.openDialog(doc, { playersOnly: playersOnly, view: mode, chapter: page > 0 && page <= doc.content.chapters.length ? page - 1 : null, opener: a });
-        else if (global.FodUI) global.FodUI.alert('The PDF export couldn\'t be loaded. Reload the page and try again.');
+        else if (global.FodUI) global.FodUI.alert('The PDF export couldn\'t be loaded: reload the page and try again.');
       } else if (act === 'print') {
         printAll().then(function () { global.print(); });
       }

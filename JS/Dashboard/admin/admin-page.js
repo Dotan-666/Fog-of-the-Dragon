@@ -37,7 +37,7 @@
     var pay = o.payments || {};
     if (Number(pay.stuck || 0) > 0) out.push({ level: 'bad', text: int(pay.stuck) + ' payment event' + (pay.stuck === 1 ? ' is' : 's are') + ' stuck as "received" for over 15 minutes: a webhook may be failing.' });
     if (Number(pay.failedLast7Days || 0) > 0) out.push({ level: 'warn', text: int(pay.failedLast7Days) + ' payment event' + (pay.failedLast7Days === 1 ? '' : 's') + ' failed in the last 7 days; open the list below.' });
-    if (pay.demoPayments) out.push({ level: 'info', text: 'Demo payments are switched on: demo plans count as paid. Switch them off before real payments start.' });
+    if (pay.demoPayments) out.push({ level: 'info', text: 'Demo payments are switched on, so demo plans count as paid: switch them off before real payments start.' });
     return out;
   }
 
@@ -64,7 +64,7 @@
     });
     var total = (o.tiers || []).reduce(function (n, t) { return n + Number(t.estimatedUsd || 0); }, 0);
     return '<section class="bl-card" aria-labelledby="ad-tiers"><h2 class="bl-h" id="ad-tiers">This month by plan</h2>' +
-      '<p class="bl-muted">Since the 1st (UTC). Estimated Foggie cost this month: <strong>' + usd(total) + '</strong> (credits × $0.0005, pictures × $0.0336; an estimate, not Google\'s invoice). Storage: people with campaigns · their pictures.</p>' +
+      '<p class="bl-muted">Estimated Foggie cost since the 1st, UTC: <strong>' + usd(total) + '</strong> from credits × $0.0005 and pictures × $0.0336, and Storage shows people with campaigns · their pictures.</p>' +
       table(['Plan', 'People', 'Using Foggie', 'Credits', 'Pictures', 'Listening credits', 'Est. cost', 'Storage'], rows, 'No data yet.') + '</section>';
   }
 
@@ -77,7 +77,7 @@
       return [esc(when(e.receivedAt)), esc(e.type), pill(e.status, kind), esc(e.result || '—'), int(e.attempts)];
     });
     return '<section class="bl-card" aria-labelledby="ad-pay"><h2 class="bl-h" id="ad-pay">Payments</h2>' +
-      '<p class="bl-muted">Paddle events as the server recorded them. Each event is applied once; a repeated one is recognised and ignored.</p>' +
+      '<p class="bl-muted">Paddle events as the server recorded them, each applied only once.</p>' +
       '<div class="bl-tiles ad-tiles">' + tiles + '</div>' +
       '<h3 class="ad-h3">Subscriptions by plan</h3>' + table(['Source', 'Plan', 'Status', 'Accounts'], subs, 'No paid plans yet.') +
       '<h3 class="ad-h3">Latest events</h3>' + table(['Received', 'Type', 'Status', 'Result', 'Tries'], ev, 'No payment event yet.') + '</section>';
@@ -96,7 +96,7 @@
 
   function draw(body, o, msgs) {
     body.innerHTML = alertsCard(o, msgs) + messagesCard(msgs) + tiersCard(o) + paymentsCard(o) +
-      '<p class="bl-muted ad-foot">As of ' + esc(when(o.asOf)) + ' · month of ' + esc(o.period) + ' (UTC). Nothing on this page changes any plan, limit or setting; the only thing you can do here is mark contact messages done. Email alerts are not included.</p>';
+      '<p class="bl-muted ad-foot">As of ' + esc(when(o.asOf)) + ' · month of ' + esc(o.period) + ', UTC: this page changes no plan, limit or setting and only marks contact messages done.</p>';
   }
 
   function unavailable(body) {

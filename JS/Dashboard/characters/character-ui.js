@@ -98,7 +98,7 @@
     var cat = { origin: 'Origin Feat', general: 'General Feat', 'fighting-style': 'Fighting Style Feat', 'epic-boon': 'Epic Boon Feat' }[f.category];
     return (
       '<h4>' + escapeHtml(f.name) + '</h4>' +
-      '<p class="rules-tag">' + cat + (f.prerequisite ? ' (Prerequisite: ' + escapeHtml(f.prerequisite) + ')' : '') + '</p>' +
+      '<p class="rules-tag">' + cat + (f.prerequisite ? ' (Prerequisite: ' + escapeHtml(f.prerequisite) + ')' : '') + '</p>' + // copy-ok: SRD feat header format
       rulesText(f.description)
     );
   }

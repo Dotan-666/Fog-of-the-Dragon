@@ -97,19 +97,19 @@
   // Error messages people can act on
   // ---------------------------------------------------------------------------
   function friendlyAuthError(error) {
-    if (!error) return 'Something went wrong. Please try again.';
+    if (!error) return 'Something went wrong: try again.';
     var code = error.code || '';
     var msg = error.message || '';
     if (code === 'invalid_credentials' || /Invalid login credentials/i.test(msg)) return 'Incorrect email or password.';
-    if (code === 'email_not_confirmed' || /Email not confirmed/i.test(msg)) return 'Please confirm your email address first. Check your inbox for the confirmation link.';
-    if (code === 'user_already_exists' || /already registered/i.test(msg)) return 'An account with this email already exists. Log in, or reset your password.';
-    if (code === 'weak_password' || /Password should/i.test(msg)) return msg || 'That password is too weak. Use at least 8 characters.';
+    if (code === 'email_not_confirmed' || /Email not confirmed/i.test(msg)) return 'Confirm your email address first with the link in your inbox.';
+    if (code === 'user_already_exists' || /already registered/i.test(msg)) return 'An account with this email already exists, so log in or reset your password.';
+    if (code === 'weak_password' || /Password should/i.test(msg)) return msg || 'That password is too weak: use at least 8 characters.';
     if (code === 'same_password') return 'Your new password must be different from the old one.';
-    if (/rate limit|too many/i.test(msg) || code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') return 'Too many attempts. Please wait a few minutes and try again.';
+    if (/rate limit|too many/i.test(msg) || code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') return 'Too many attempts: wait a few minutes and try again.';
     if (code === 'signup_disabled') return 'New sign-ups are currently disabled.';
     if (code === 'email_address_invalid' || /invalid.*email|email.*invalid/i.test(msg)) return 'That email address isn\'t valid.';
-    if (/fetch|network|Failed to fetch|NetworkError/i.test(msg) || error.status === 0) return 'Can\'t reach the server. Check your connection and try again.';
-    return msg || 'Something went wrong. Please try again.';
+    if (/fetch|network|Failed to fetch|NetworkError/i.test(msg) || error.status === 0) return 'Can\'t reach the server: check your connection and try again.';
+    return msg || 'Something went wrong: try again.';
   }
 
   // ---------------------------------------------------------------------------
@@ -509,9 +509,9 @@
     var client = sb();
     if (!client) return notConfigured();
     var st = await googleStatus();
-    if (st.offline) return { ok: false, message: 'Can\'t reach the server. Check your connection and try again.' };
+    if (st.offline) return { ok: false, message: 'Can\'t reach the server: check your connection and try again.' };
     if (st.enabled === false) {
-      return { ok: false, disabled: true, message: 'Google sign-in isn\'t switched on for this site yet. Use your email address for now. (Site owner: enable Google in Supabase → Authentication → Providers.)' };
+      return { ok: false, disabled: true, message: 'Google sign-in isn\'t switched on for this site yet, so use your email address for now.' };
     }
     var back = 'Pages/Auth/login.html' + (/^#[a-z0-9_\/-]+$/i.test(next || '') ? '?next=' + encodeURIComponent(next) : '');
     storageSet('sessionStorage', SESSION_FLAG, '1'); // this tab comes back signed in
@@ -596,10 +596,10 @@
     if (res.error) {
       var m = res.error.message || '';
       if (res.error.code === '23505' && /username/.test(m)) return { ok: false, message: 'That username is already taken.' };
-      if (res.error.code === '23514') return { ok: false, message: 'Some profile values aren\'t allowed. Usernames use 3–24 lowercase letters, numbers or underscores.' };
+      if (res.error.code === '23514') return { ok: false, message: 'Some profile values aren\'t allowed: usernames use 3–24 lowercase letters, numbers or underscores.' };
       return { ok: false, message: friendlyAuthError(res.error) };
     }
-    if (!res.data) return { ok: false, message: 'Your profile could not be found. Try signing out and in again.' };
+    if (!res.data) return { ok: false, message: 'Your profile could not be found, so try signing out and in again.' };
     state.profile = profileFromRow(res.data, state.user);
     emit('fog:account');
     return { ok: true, profile: state.profile };

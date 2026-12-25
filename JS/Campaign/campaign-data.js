@@ -24,9 +24,9 @@
   }
   function fail(error, fallback) {
     var msg = error && error.message ? error.message : fallback;
-    if (/Failed to fetch|NetworkError/i.test(msg || '')) msg = 'Can\'t reach the server. Check your connection and try again.';
+    if (/Failed to fetch|NetworkError/i.test(msg || '')) msg = 'Can\'t reach the server, so check your connection and try again.';
     else if (/relation .* does not exist|function .* does not exist|Could not find the (table|function)|schema cache/i.test(msg || '')) {
-      msg = 'The campaign workspace database isn\'t set up yet. The site owner needs to run supabase/migrations/20261112120000_campaign_workspace.sql once in Supabase → SQL Editor, then reload this page.';
+      msg = 'The campaign workspace database isn\'t set up yet: the site owner needs to run supabase/migrations/20261112120000_campaign_workspace.sql once in Supabase → SQL Editor, then reload this page.';
     } else if (/row-level security/i.test(msg || '')) {
       msg = 'You don\'t have permission to do that in this campaign.';
     }
@@ -402,7 +402,7 @@
   function timesFail(error, fallback) {
     var msg = error && error.message ? error.message : '';
     if (/campaign_member_times|schedule_rhythm|save_schedule_times|add_schedule_busy|set_schedule_rhythm|answer_schedule_ask|does not exist|schema cache|Could not find the (table|function|column)/i.test(msg)) {
-      return { ok: false, notSetUp: true, message: 'Automatic scheduling isn\'t set up on the server yet. The site owner needs to run ' + TIMES_MIGRATION + ' in Supabase → SQL Editor.' };
+      return { ok: false, notSetUp: true, message: 'Automatic scheduling isn\'t set up on the server yet: the site owner needs to run ' + TIMES_MIGRATION + ' in Supabase → SQL Editor.' };
     }
     return fail(error, fallback);
   }
@@ -597,8 +597,8 @@
     } catch (e) { return { ok: false, message: 'no connection' }; }
   }
   function storageFullMessage(st) {
-    return 'Your picture storage is full: ' + sizeText(st.used) + ' of ' + sizeText(st.allowed) + ' used.' +
-      ' Text memories still work. Delete pictures you no longer need to make room.';
+    return 'Your picture storage is full: ' + sizeText(st.used) + ' of ' + sizeText(st.allowed) + ' used,' +
+      ' so delete pictures you no longer need to make room.';
   }
   /** Before an upload: refuse at once (with the numbers) when a picture can't fit. */
   async function storageCheck() {
@@ -611,7 +611,7 @@
     if (!/row-level security/i.test((error && error.message) || '')) return fail(error, fallback);
     var st = await myStorage();
     if (st.ok && st.used + st.maxPicture > st.allowed) return { ok: false, code: 'storage_full', message: storageFullMessage(st), storage: st };
-    return { ok: false, message: 'The picture couldn\'t be stored. Only the campaign\'s Dungeon Master can add pictures, and at most 200 a day per campaign.' };
+    return { ok: false, message: 'The picture couldn\'t be stored: only the campaign\'s Dungeon Master can add pictures, at most 200 a day per campaign.' };
   }
 
   /** Resizes in the browser and stores in the private bucket: <campaign>/<players|dm>/<id>.jpg. Returns the path. */
@@ -676,7 +676,7 @@
     var nr = notReady();
     if (nr) return nr;
     var res = await sb().rpc('submit_combat_request', { target_campaign: campaignId, p_client_key: req.clientKey, p_attacker: req.attackerId, p_targets: req.targetIds, p_action: req.action });
-    if (res.error) return /submit_combat_request|schema cache/i.test(res.error.message || '') ? { ok: false, message: 'Attack requests aren\'t set up in the database yet (migration 20261119120000_foggy_assistant.sql).' } : fail(res.error, 'Could not send the attack.');
+    if (res.error) return /submit_combat_request|schema cache/i.test(res.error.message || '') ? { ok: false, message: 'Attack requests aren\'t set up in the database yet: run migration 20261119120000_foggy_assistant.sql.' } : fail(res.error, 'Could not send the attack.');
     return { ok: true, id: res.data };
   }
   async function listCombatRequests(campaignId, statuses) {
@@ -715,7 +715,7 @@
     var nr = notReady();
     if (nr) return nr;
     var res = await sb().rpc('start_session', { target_campaign: campaignId, p_meeting: meetingId || null, p_title: title || null });
-    if (res.error) return sessionsNotSetUp(res.error) ? { ok: false, message: 'Sessions aren\'t set up in the database yet (migration 20261120120000_session_experience.sql).' } : fail(res.error, 'Could not start the session.');
+    if (res.error) return sessionsNotSetUp(res.error) ? { ok: false, message: 'Sessions aren\'t set up in the database yet: run migration 20261120120000_session_experience.sql.' } : fail(res.error, 'Could not start the session.');
     return { ok: true, id: res.data };
   }
   async function updateSession(id, patch) {
@@ -786,7 +786,7 @@
     var nr = notReady();
     if (nr) return nr;
     var res = await sb().rpc('save_map', { target_campaign: campaignId, p_key: m.key, p_title: m.title, p_image: m.imagePath, p_grid: m.grid, p_tokens: m.tokens || [], p_hidden: m.hidden || [], p_players_move: !!m.playersMove, p_expected: expectedVersion == null ? null : expectedVersion });
-    if (res.error) return mapsNotSetUp(res.error) ? { ok: false, message: 'Shared maps aren\'t set up in the database yet (migration 20261120120000_session_experience.sql).' } : fail(res.error, 'Could not save the map.');
+    if (res.error) return mapsNotSetUp(res.error) ? { ok: false, message: 'Shared maps aren\'t set up in the database yet: run migration 20261120120000_session_experience.sql.' } : fail(res.error, 'Could not save the map.');
     return { ok: true, id: res.data.id, version: res.data.version };
   }
   async function showMap(campaignId, mapId) {

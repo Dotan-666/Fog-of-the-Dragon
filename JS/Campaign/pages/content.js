@@ -104,7 +104,7 @@
     }
 
     if (!c.adventureId) {
-      body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>No adventure chosen</h3><p>Every campaign runs one of your adventures. Choose one in Campaign Settings, or write one in Adventures.</p>' +
+      body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>No adventure chosen</h3><p>Every campaign runs one of your adventures: choose one in Campaign Settings or write one in Adventures.</p>' +
         '<a class="btn btn-primary" href="#settings">Choose an adventure</a> <a class="btn btn-secondary" href="' + esc(ctx.dashboardUrl('#adventures')) + '">Open Adventures</a></div>';
       return null;
     }
@@ -128,7 +128,7 @@
       'character-engine/data/srd-5.2.1-glossary.js', 'Campaign/combat-model.js', 'Campaign/combat-session.js', 'Campaign/campaign-maps.js', 'Campaign/encounter-launcher.js'];
     global.FogCampaignRouter.loadScripts(LAUNCH_SCRIPTS).catch(function () {});
     function launch(enc) {
-      if (!global.FogEncounterLauncher) { UI().notice('Combat is still loading. Try again in a moment.', 'error'); return Promise.resolve(); }
+      if (!global.FogEncounterLauncher) { UI().notice('Combat is still loading, so try again in a moment.', 'error'); return Promise.resolve(); }
       return global.FogEncounterLauncher.start(ctx, adv, enc).then(function (r) { if (r && !r.ok && !r.cancelled) UI().notice(r.message, 'error'); });
     }
     var progress = results[1].ok ? results[1].progress : { currentSection: null, completed: [] };
@@ -170,7 +170,7 @@
 
 
     function outline() {
-      if (!chapters.length) return '<p class="cw-muted">This adventure has no chapters yet. Write some in the editor.</p>';
+      if (!chapters.length) return '<p class="cw-muted">This adventure has no chapters yet, so write some in the editor.</p>';
       return chapters.map(function (ch, i) {
         var sections = ch.sections.filter(function (s) { return !kindFilter || s.kind === kindFilter; });
         if (!sections.length && kindFilter) return '';
@@ -179,7 +179,7 @@
           var cur = progress.currentSection === s.id;
           return '<li><button type="button" class="cw-ol-item' + (selected === s.id ? ' is-active' : '') + (done ? ' is-done' : '') + '" data-ct-pick="' + esc(s.id) + '"' + (selected === s.id ? ' aria-current="true"' : '') + '>' +
             '<span class="cw-ol-mark" aria-hidden="true">' + (done ? '✔' : cur ? '▶' : kindIcon(s.kind)) + '</span><span class="cw-ol-title">' + esc(s.title || 'Untitled') + '</span>' +
-            (cur ? '<span class="cw-sr">(current)</span>' : '') + (revealOf(s.id) ? '<span class="cw-ol-shared" title="Shared with players">shared</span>' : '') + '</button></li>';
+            (cur ? '<span class="cw-sr">(current)</span>' : '') + (revealOf(s.id) ? '<span class="cw-ol-shared" title="Shared with players">shared</span>' : '') + '</button></li>'; // copy-ok: screen-reader-only text
         }).join('') + '</ul></div>';
       }).join('');
     }
@@ -196,7 +196,7 @@
       var fields = (K.fields || []).map(function (f) { var v = s.fields && s.fields[f.key]; return v ? '<div><dt>' + esc(f.label) + '</dt><dd>' + esc(v) + '</dd></div>' : ''; }).join('');
       return note + '<header class="cw-sec-head"><span class="cw-kind">' + K.icon + ' ' + esc(K.label) + '</span><span class="cw-muted">' + esc(hit.chapter.title) + '</span></header><h3>' + esc(s.title || 'Untitled') + '</h3>' +
         (s.kind === 'encounter' ? 
-          (function () { var pe = (adv.content.encounters || []).find(function (x) { return x.sectionId === s.id; }); return pe ? '<button type="button" class="btn btn-primary btn-sm" data-ct="start-combat" data-id="' + esc(pe.id) + '"' + (archived ? ' disabled' : '') + '>⚔ Go to Combat</button>' : '<p class="cw-muted cw-fine">No prepared encounter is linked to this section yet. Add one in <a class="cw-ct-inline-edit" data-ct-edit href="' + esc(editHref(s.id)) + '">Edit adventure</a> → Encounters and set its section.</p>'; })() : '') +
+          (function () { var pe = (adv.content.encounters || []).find(function (x) { return x.sectionId === s.id; }); return pe ? '<button type="button" class="btn btn-primary btn-sm" data-ct="start-combat" data-id="' + esc(pe.id) + '"' + (archived ? ' disabled' : '') + '>⚔ Go to Combat</button>' : '<p class="cw-muted cw-fine">No prepared encounter is linked to this section yet, so add one in <a class="cw-ct-inline-edit" data-ct-edit href="' + esc(editHref(s.id)) + '">Edit adventure</a> → Encounters and set its section.</p>'; })() : '') +
         '<h4 class="cv-subheading">For the players</h4>' + (s.playerText ? '<div class="cw-prose">' + paragraphs(s.playerText) + '</div>' : '<p class="cw-muted">No player-facing text.</p>') +
         (s.dmNotes ? '<div class="cw-dmnote"><h4><span aria-hidden="true">🔒</span> DM notes</h4><div class="cw-prose">' + paragraphs(s.dmNotes) + '</div></div>' : '') +
         (fields ? '<dl class="cw-facts cw-facts-wide">' + fields + '</dl>' : '') +
@@ -277,7 +277,7 @@
       } else if (a === 'share') {
         var hit = findSection(id);
         if (!hit) return;
-        var ok = await UI().confirm({ title: 'Share "' + (hit.section.title || 'Untitled') + '" with the players?', message: 'Every player in the campaign will be able to read its "For the players" text. Your DM notes and other private fields stay hidden.', confirmLabel: 'Share' });
+        var ok = await UI().confirm({ title: 'Share "' + (hit.section.title || 'Untitled') + '" with the players?', message: 'Every player in the campaign can read its "For the players" text, and your DM notes and other private fields stay hidden.', confirmLabel: 'Share' });
         if (!ok || !alive) return;
         var res = await D().addReveal(ctx.id, { sectionId: id, kind: hit.section.kind, title: hit.section.title || 'Untitled', chapterTitle: hit.chapter.title, body: hit.section.playerText });
         if (!res.ok) { UI().notice(res.message, 'error'); return; }

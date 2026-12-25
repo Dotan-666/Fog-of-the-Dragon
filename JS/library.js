@@ -30,14 +30,14 @@
       .then(function (html) {
         host.innerHTML = html.replace(/<body[\s\S]*$/i, '').replace(/<!--[\s\S]*?-->/g, '');
         var sub = host.querySelector('.page-subtitle');
-        if (sub) sub.textContent = 'Every monster and spell from the D&D 2024 rules (System Reference Document 5.2.1). Search, filter and open the full stat block or spell text.';
+        if (sub) sub.textContent = 'Every monster and spell from the D&D 2024 rules, System Reference Document 5.2.1.';
         host.querySelectorAll('option[value="homebrew"]').forEach(function (o) { o.remove(); });
         if (!global.FogPageInits || !global.FogPageInits.compendium) throw new Error('The library code did not load.');
         global.FogPageInits.compendium(host, {});
       })
       .catch(function (e) {
-        host.innerHTML = '<div class="dashboard-fragment"><div class="page-error-panel"><h2>Couldn’t load the library</h2><p>' + esc(e.message) +
-          '. Check your connection and try again.</p><button type="button" class="btn btn-secondary" data-lib-retry>Try again</button></div></div>';
+        host.innerHTML = '<div class="dashboard-fragment"><div class="page-error-panel"><h2>Couldn’t load the library</h2><p>' +
+          'Check your connection and try again.</p><button type="button" class="btn btn-secondary" data-lib-retry>Try again</button></div></div>';
         mounted = null;
       });
     return mounted;

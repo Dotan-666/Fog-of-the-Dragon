@@ -76,12 +76,12 @@
   --fod-type-h2: 24px;
   --fod-type-h3: 20px;
   --fod-type-h4: 16px;
-  --fod-type-h5: 14px;
-  --fod-type-overline: 12px;
+  --fod-type-h5: 0.95rem;
+  --fod-type-overline: 0.8rem;
   --fod-type-body-lg: 16px;
-  --fod-type-body: 14px;
-  --fod-type-small: 13px;
-  --fod-type-caption: 12px;
+  --fod-type-body: 0.95rem;
+  --fod-type-small: 0.95rem;
+  --fod-type-caption: 0.8rem;
   --fod-type-reading: 18px;
   --fod-type-reading-sm: 16px;
 

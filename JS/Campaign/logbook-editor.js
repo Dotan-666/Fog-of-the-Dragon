@@ -357,8 +357,8 @@
               BOXES.map(function (b) { return '<button type="button" role="menuitem" class="le-box-opt" data-le="box" data-val="' + b[0] + '"><span class="le-box-sample le-box-sample-' + b[0] + '" aria-hidden="true"></span><span><strong>' + esc(b[2]) + '</strong><small>' + esc(b[3]) + '</small></span></button>'; }).join('') +
             '</div>' +
           '</div>' +
-          (canUpload ? ins('picture', ICON.picture, 'Picture', 'Insert a picture (JPEG, PNG or WebP)') : '') +
-          (canVideo ? ins('video', ICON.video, 'Video', 'Insert a YouTube or Vimeo video (plays online)', ' aria-expanded="false" aria-controls="' + id + '-video"') : '') +
+          (canUpload ? ins('picture', ICON.picture, 'Picture', 'Insert a JPEG, PNG or WebP picture') : '') +
+          (canVideo ? ins('video', ICON.video, 'Video', 'Insert a YouTube or Vimeo video', ' aria-expanded="false" aria-controls="' + id + '-video"') : '') +
           ins('columns', ICON.columns, 'Two columns', 'Split the text into two columns') +
           ins('quote', ICON.quote, 'Quote', 'Turn the paragraph into a quote') +
           ins('divider', ICON.divider, 'Divider', 'Insert a divider line') +
@@ -367,10 +367,10 @@
       '<div class="le-panel" id="' + id + '-video" hidden>' +
         '<div class="le-panel-fields">' +
           '<label class="le-panel-field"><span>YouTube or Vimeo link</span><input type="url" class="form-control" data-le-video-url placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" spellcheck="false"></label>' +
-          '<label class="le-panel-field"><span>Caption (optional)</span><input type="text" class="form-control" data-le-video-cap maxlength="200" autocomplete="off"></label>' +
+          '<label class="le-panel-field"><span>Caption</span><input type="text" class="form-control" data-le-video-cap maxlength="200" autocomplete="off"></label>' +
         '</div>' +
         '<p class="le-panel-error" role="alert" hidden></p>' +
-        '<div class="le-panel-foot"><p class="le-panel-hint">Videos play in the online Logbook. The printed book shows the link instead.</p>' +
+        '<div class="le-panel-foot"><p class="le-panel-hint">Videos play in the online Logbook, and the printed book shows the link.</p>' +
           '<div class="le-panel-actions"><button type="button" class="btn btn-secondary btn-sm" data-le="panel-close">Cancel</button><button type="button" class="btn btn-primary btn-sm" data-le="video-add">Add video</button></div></div>' +
       '</div>' +
       '<div class="le-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="' + esc(placeholder) + '" data-placeholder="' + esc(placeholder) + '"></div>' +
@@ -404,7 +404,7 @@
       countEl.textContent = len.toLocaleString() + ' / ' + maxLen.toLocaleString();
       countEl.classList.toggle('le-near', len > maxLen * 0.9 && len <= maxLen);
       countEl.classList.toggle('le-over', len > maxLen);
-      if (len > maxLen) status('Too long to save. Shorten the text or split it into two memories.', true);
+      if (len > maxLen) status('Too long to save, so shorten the text or split it into two memories.', true);
       else if (statusEl.classList.contains('is-error') && /Too long/.test(statusEl.textContent)) status('');
     }
 
@@ -513,7 +513,7 @@
         var cap = fig.querySelector('figcaption');
         if (!cap) { cap = document.createElement('figcaption'); fig.appendChild(cap); }
         cap.setAttribute('contenteditable', 'true');
-        cap.setAttribute('data-placeholder', 'Add a caption (optional)');
+        cap.setAttribute('data-placeholder', 'Add a caption');
         if (!fig.querySelector('.le-media-remove')) fig.insertAdjacentHTML('afterbegin', chromeRemove('Remove picture'));
         var p = img.getAttribute('data-mem-path');
         if (p && urlCache[p] && img.getAttribute('src') !== urlCache[p]) img.setAttribute('src', urlCache[p]);
@@ -529,7 +529,7 @@
         var cap = v.querySelector('.le-video-caption');
         if (!cap) { cap = document.createElement('p'); cap.className = 'le-video-caption'; v.appendChild(cap); }
         cap.setAttribute('contenteditable', 'true');
-        cap.setAttribute('data-placeholder', 'Add a caption (optional)');
+        cap.setAttribute('data-placeholder', 'Add a caption');
       });
     }
 
@@ -627,9 +627,9 @@
 
     async function uploadPicture(file) {
       if (!canUpload) return;
-      if (!file || !/^image\//.test(file.type || '')) { status('That file isn\'t a picture. Use a JPEG, PNG or WebP image.', true); return; }
+      if (!file || !/^image\//.test(file.type || '')) { status('That file isn\'t a picture, so use a JPEG, PNG or WebP image.', true); return; }
       var fig = insertBlock('<figure class="le-figure is-uploading" data-size="full" data-le-new="1"><img alt=""><figcaption></figcaption></figure>');
-      if (!fig) { status('The picture couldn\'t be placed here. Click in the text and try again.', true); return; }
+      if (!fig) { status('The picture couldn\'t be placed here, so click in the text and try again.', true); return; }
       fig.insertAdjacentHTML('beforeend', '<span class="le-chrome le-fig-progress">Uploading picture…</span>');
       status('Uploading picture…');
       var res;
@@ -650,7 +650,7 @@
       if (prog) prog.remove();
       if (!editable.contains(fig)) { emit(); return; } // removed while it was uploading
       select(fig);
-      status('Picture added. Add a caption, a short description (alt text) or make it half width below.');
+      status('Picture added: you can give it a caption, alt text or half width below.');
       emit();
     }
 
@@ -916,7 +916,7 @@
         clean.querySelectorAll('img:not([data-mem-path])').forEach(function (img) { dropped++; var f = img.closest('figure'); (f || img).remove(); });
         cmd('insertHTML', clean.innerHTML);
         decorate();
-        if (dropped) status('Pasted pictures were left out. Use Insert → Picture to add them.');
+        if (dropped) status('Pasted pictures were left out, so use Insert → Picture to add them.');
       } else {
         cmd('insertText', cd.getData('text/plain'));
       }

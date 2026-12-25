@@ -82,7 +82,7 @@
           warning.setAttribute('role', 'alert');
           root.querySelector('.profile-main').prepend(warning);
         }
-        warning.textContent = `Your saved profile couldn't be loaded (${acc.profileError}). Showing your account details only.`;
+        warning.textContent = `Your saved profile couldn't be loaded, so only your account details show: ${acc.profileError}`;
       } else if (warning) {
         warning.remove();
       }

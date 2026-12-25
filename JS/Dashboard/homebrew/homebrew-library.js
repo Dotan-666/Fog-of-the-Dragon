@@ -229,8 +229,8 @@
         var bought = M().isBought(entry);
         $('#hb-delete-title').textContent = bought ? 'Remove from your Homebrew?' : 'Delete homebrew?';
         $('#hb-delete-text').textContent = bought
-          ? 'This removes the ' + M().KINDS[entry.kind].label.toLowerCase() + ' "' + entry.name + '" from your Homebrew. The Marketplace has closed, so it cannot be added back.'
-          : 'This permanently deletes the ' + M().KINDS[entry.kind].label.toLowerCase() + ' "' + entry.name + '". Adventures that mention it by name keep their text. This cannot be undone.';
+          ? 'This removes the ' + M().KINDS[entry.kind].label.toLowerCase() + ' "' + entry.name + '" from your Homebrew, and with the Marketplace closed it cannot be added back.'
+          : 'This permanently deletes the ' + M().KINDS[entry.kind].label.toLowerCase() + ' "' + entry.name + '", while adventures that mention it by name keep their text.';
         root.querySelector('[data-hb-act="confirm-delete"]').textContent = bought ? 'Remove' : 'Delete permanently';
         $('#hb-delete-error').hidden = true;
         openModal('#hb-delete-modal');

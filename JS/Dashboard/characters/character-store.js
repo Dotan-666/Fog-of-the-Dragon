@@ -67,7 +67,7 @@
     });
     if (typeof (doc.choices || {}).level === 'number') fresh.choices.level = doc.choices.level;
     fresh.migrationNotice =
-      'This character was created with an older rules dataset. Its name and story were kept; please choose its class, origin and abilities again.';
+      'This character was made with older rules data, so its name and story were kept and its class, origin and abilities need choosing again.';
     return fresh;
   }
 
@@ -89,7 +89,7 @@
       return { ok: true };
     } catch (e) {
       console.error('Character store write failed', e);
-      return { ok: false, message: 'Could not save: browser storage is full or unavailable. Try a smaller portrait or remove unused characters.' };
+      return { ok: false, message: 'Could not save because browser storage is full or unavailable: try a smaller portrait or remove unused characters.' };
     }
   }
 
@@ -158,7 +158,7 @@
       return { ok: false, message: 'Portrait must be a PNG, JPEG or WebP image.' };
     }
     if (dataUrl.length > MAX_PORTRAIT_CHARS) {
-      return { ok: false, message: 'Portrait is too large to store in this browser. Try a smaller image.' };
+      return { ok: false, message: 'Portrait is too large to store in this browser, so try a smaller image.' };
     }
     doc.narrative.portraitDataUrl = dataUrl;
     return { ok: true };

@@ -87,8 +87,8 @@
     var same = how.every(function (h) { return h === how[0]; });
     if (!same) return { amount: amount, note: 'mixed damage types (' + uniq.join(', ') + '): check resistances by hand' };
     if (how[0] === 'immune') return { amount: 0, note: 'immune to ' + uniq.join('/') };
-    if (how[0] === 'resist') return { amount: Math.floor(amount / 2), note: 'resistant to ' + uniq.join('/') + ' (halved from ' + amount + ')' };
-    if (how[0] === 'vuln') return { amount: amount * 2, note: 'vulnerable to ' + uniq.join('/') + ' (doubled from ' + amount + ')' };
+    if (how[0] === 'resist') return { amount: Math.floor(amount / 2), note: 'resistant to ' + uniq.join('/') + ', halved from ' + amount };
+    if (how[0] === 'vuln') return { amount: amount * 2, note: 'vulnerable to ' + uniq.join('/') + ', doubled from ' + amount };
     return { amount: amount, note: '' };
   }
 
@@ -120,7 +120,7 @@
       });
       if (unsure && d.unsure.indexOf(f.name) < 0) d.unsure.push(String(f.name || 'a feature'));
     });
-    if (d.unsure.length) d.note = 'resistances not applied from ' + d.unsure.join(', ') + ' (the tracker can\'t tell when they apply): adjust by hand if needed.';
+    if (d.unsure.length) d.note = 'resistances not applied from ' + d.unsure.join(', ') + ', since the tracker can\'t tell when they apply: adjust by hand if needed.';
     return d;
   }
 
@@ -142,7 +142,7 @@
     var ac = (attacker && attacker.conditions) || [], tc = (target && target.conditions) || [];
     if (ac.indexOf('Blinded') >= 0) dis.push(attacker.name + ' is Blinded');
     if (ac.indexOf('Poisoned') >= 0) dis.push(attacker.name + ' is Poisoned');
-    if (ac.indexOf('Frightened') >= 0) dis.push(attacker.name + ' is Frightened (if the source is in sight)');
+    if (ac.indexOf('Frightened') >= 0) dis.push(attacker.name + ' is Frightened, if the source is in sight');
     if (ac.indexOf('Prone') >= 0) dis.push(attacker.name + ' is Prone');
     if (ac.indexOf('Restrained') >= 0) dis.push(attacker.name + ' is Restrained');
     if (ac.indexOf('Invisible') >= 0) adv.push(attacker.name + ' is Invisible');
@@ -153,7 +153,7 @@
     if (tc.indexOf('Unconscious') >= 0) adv.push(target.name + ' is Unconscious');
     if (tc.indexOf('Petrified') >= 0) adv.push(target.name + ' is Petrified');
     if (tc.indexOf('Invisible') >= 0) dis.push(target.name + ' is Invisible');
-    if (tc.indexOf('Prone') >= 0) (attackKind === 'ranged' ? dis : adv).push(target.name + ' is Prone (' + (attackKind === 'ranged' ? 'ranged' : 'assumed within 5 feet') + ')');
+    if (tc.indexOf('Prone') >= 0) (attackKind === 'ranged' ? dis : adv).push(target.name + ' is Prone' + (attackKind === 'ranged' ? ', ranged' : ', assumed within 5 feet'));
     var mode = adv.length && !dis.length ? 'advantage' : dis.length && !adv.length ? 'disadvantage' : 'normal';
     return { mode: mode, why: adv.concat(dis), cancelled: !!(adv.length && dis.length), adv: adv, dis: dis };
   }
@@ -299,7 +299,7 @@
           if (dur && (dur.until === 'rounds' || dur.until === 'save') && !dur.early) { var early2 = earlyEnd(chunk); if (early2) dur = Object.assign({}, dur, { early: early2 }); }
           cs.forEach(function (cn) { if (!out.conds.some(function (x) { return x.name === cn; })) out.conds.push({ name: cn, ok: g.ok !== false && !g.adv, viaSave: !!viaSave, duration: dur, why: g.ok === false ? String(g.why || '').slice(0, 90) : '', check: g.check || '' }); });
         }
-        if (g.ok === false && !cs.length && /condition/i.test(sentence)) out.notes.push('Not applied (the tracker can\'t tell): ' + sentence.trim().slice(0, 140));
+        if (g.ok === false && !cs.length && /condition/i.test(sentence)) out.notes.push('Not applied because the tracker can\'t tell: ' + sentence.trim().slice(0, 140));
         if (g.check) out.notes.push('Applied ' + g.check + ': undo it if that is the case.');
         var h = /regains? Hit Points equal to (half )?(?:that amount|the (?:(\w+) )?damage (?:dealt|taken))/i.exec(sentence);
         if (h && !out.heal) { var ht = h[2] || (/equal to the (\w+) damage (?:taken|dealt)/i.exec(sentence) || [])[1]; out.heal = { half: !!h[1], type: ht && DAMAGE_TYPES.indexOf(cap(ht)) >= 0 ? cap(ht) : null }; }
@@ -620,11 +620,11 @@
     if (where && where.long) dis.push('beyond normal range');
     if (where && where.known && where.ranged && cx.pos) {
       var near = cx.enc.combatants.some(function (x) { return x.kind === 'pc' && standing(x) && cx.pos[x.id] && distCells(cx.me, cx.pos[x.id]) <= 1 && NO_ACTIONS.every(function (n) { return (x.conditions || []).indexOf(n) < 0; }); });
-      if (near) dis.push('an enemy is next to ' + cx.actor.name + ' (ranged attack)');
+      if (near) dis.push('a ranged attack with an enemy next to ' + cx.actor.name);
     }
     if (cx.packTactics && cx.pos && cx.pos[t.id]) {
       var ally = cx.enc.combatants.some(function (x) { return x.id !== cx.actor.id && x.kind !== 'pc' && standing(x) && cx.pos[x.id] && distCells(cx.pos[x.id], cx.pos[t.id]) <= 1 && (x.conditions || []).indexOf('Incapacitated') < 0; });
-      if (ally) adv.push('Pack Tactics (an ally is next to ' + t.name + ')');
+      if (ally) adv.push('Pack Tactics, with an ally next to ' + t.name);
     }
     var mode = adv.length && !dis.length ? 'advantage' : dis.length && !adv.length ? 'disadvantage' : 'normal';
     return { mode: mode, why: adv.concat(dis), kind: kind };
@@ -791,13 +791,13 @@
     }
     var mainOpts = acts.filter(function (a) { return a.group === 'action' && (a.type === 'attack' || a.type === 'save' || a.type === 'heal') && available(enc, c, a) && (a.type === 'heal' || riders(a, c.name).parts.some(function (p) { return p.ok; }) || riders(a, c.name).conds.some(function (x) { return x.ok; })); });
     if (!mainOpts.length) {
-      if (!(o.actions || []).length && !spells.length) return { ok: false, reason: c.name + ' has no stat block linked (a custom creature), so there is nothing to play from. Run this turn yourself.' };
-      return { ok: false, reason: c.name + ' has no attack or saving-throw action Full Auto can resolve (only text abilities, or none). Run this turn yourself.' };
+      if (!(o.actions || []).length && !spells.length) return { ok: false, reason: 'Run this turn yourself: ' + c.name + ' has no stat block linked, so there is nothing to play from.' };
+      return { ok: false, reason: 'Run this turn yourself: ' + c.name + ' has no attack or saving-throw action Full Auto can resolve.' };
     }
     var best = mainOpts.filter(function (a) { return a.type !== 'heal'; }).reduce(function (m, a) { return Math.max(m, avg(a)); }, 0) || 5;
     var notes = [];
     if ((c.conditions || []).indexOf('Charmed') >= 0) notes.push(c.name + ' is Charmed: who charmed it isn\'t tracked, so check it didn\'t attack its charmer.');
-    if ((c.conditions || []).indexOf('Grappled') >= 0) notes.push(c.name + ' is Grappled: attacks against anyone but the grappler have Disadvantage (the grappler isn\'t tracked).');
+    if ((c.conditions || []).indexOf('Grappled') >= 0) notes.push(c.name + ' is Grappled: attacks against anyone but the grappler have Disadvantage, and the grappler isn\'t tracked.');
     if (cx.packTactics && !cx.pos) notes.push('Pack Tactics isn\'t applied: there are no map positions to check its allies.');
 
     // 1. Foggy's suggestion, when it names a real, usable action and real targets
@@ -822,7 +822,7 @@
       var pickR = useAlt ? av : rv;
       if (pickR.total > 0) cands.push({ kind: 'routine', value: pickR.total, chosen: pickR.chosen, notes: r.notes });
     } else if (o.entry && (o.entry.actions || []).some(function (a) { return /^Multiattack/i.test(a.name || ''); })) {
-      notes.push('Its Multiattack couldn\'t be read with certainty, so it makes one action. Add the rest by hand if needed.');
+      notes.push('Its Multiattack couldn\'t be read with certainty, so it makes one action: add the rest by hand if needed.');
     }
     mainOpts.forEach(function (a) {
       if (a.type === 'heal') {
@@ -839,8 +839,8 @@
       if (bt) cands.push({ kind: 'single', value: bt.ev, action: a, target: bt.target });
     });
     if (!cands.length) {
-      var far = cx.pos && cx.me ? ' (none is within its reach or range on the map)' : '';
-      return { ok: false, reason: c.name + ' has no target it can affect' + far + '. Run this turn yourself.' };
+      var far = cx.pos && cx.me ? ', as none is within its reach or range on the map' : '';
+      return { ok: false, reason: 'Run this turn yourself: ' + c.name + ' has no target it can affect' + far + '.' };
     }
     // Recharge abilities are worth using while charged; X/Day ones are kept for when they clearly beat the routine
     // or the creature is Bloodied.
@@ -864,13 +864,13 @@
       why = 'Multiattack: ' + summarize(top.chosen.map(function (ch) {
         var alts = (ch.opts || []).filter(function (x) { return !(x.type === 'save' && x.multi) && !x.hits; });
         if (!ch.action.hits && alts.length > 1) return alts.map(nm).join(' or ');
-        return nm(ch.action) + (ch.action.hits > 1 ? ' (' + ch.action.hits + ' attacks)' : '');
+        return nm(ch.action) + (ch.action.hits > 1 ? ' × ' + ch.action.hits + ' attacks' : '');
       })) + '.';
       (top.notes || []).forEach(function (n2) { notes.push(n2); });
     } else if (top.kind === 'area') {
       steps.push({ action: top.action, targetIds: top.targets.map(function (t) { return t.id; }), slot: 'action', area: true });
       why = nm(top.action) + (rechargeMin(top.action.recharge) ? ' is ready' : '') + ': ' + top.targets.map(function (t) { return t.name; }).join(', ') + '.';
-      notes.push('Who is inside ' + nm(top.action) + '\'s area isn\'t tracked: ' + (top.assumed >= top.total ? 'every standing character is' : top.assumed + ' of the ' + top.total + ' characters are') + ' assumed. Adjust on the map if that is wrong.');
+      notes.push('Who is inside ' + nm(top.action) + '\'s area isn\'t tracked: ' + (top.assumed >= top.total ? 'every standing character is' : top.assumed + ' of the ' + top.total + ' characters are') + ' assumed: adjust on the map if that is wrong.');
     } else if (top.kind === 'heal') {
       steps.push({ action: top.action, targetIds: [top.target.id], slot: 'action' });
       why = nm(top.action) + ' on ' + top.target.name + ', who is badly hurt.';
@@ -890,7 +890,7 @@
     });
     if (bStep) steps.push(bStep);
     var textBonus = bonus.filter(function (a) { return a.type === 'text' && !(bStep && bStep.action === a); });
-    if (textBonus.length && !bStep) notes.push('Bonus action available: ' + textBonus.map(function (a) { return nm(a) + ' (' + gist(a.text) + ')'; }).join('; ') + '. The tracker doesn\'t move creatures: your call.');
+    if (textBonus.length && !bStep) notes.push('Bonus action available: ' + textBonus.map(function (a) { return nm(a) + ' (' + gist(a.text) + ')'; }).join('; ') + ', your call since the tracker doesn\'t move creatures.');
     if (!cx.pos || !cx.me) notes.push('No map positions: every standing character was treated as within reach.');
     return { ok: true, steps: steps, why: why, notes: notes, value: top.value, best: best };
   }
@@ -987,10 +987,10 @@
       var add = /adds? (\d+) to its AC against (?:that|the) attack/i.exec(t);
       if (add) {
         if (/melee attack/i.test(t) && o.attackKind === 'ranged') return;
-        if (o.total < ac + Number(add[1])) found = { action: a, bonus: Number(add[1]), until: 'attack', text: d.name + ' uses ' + baseName(a.name).replace(/^./, function (x) { return x.toUpperCase(); }) + ' (+' + add[1] + ' AC against this attack)' };
+        if (o.total < ac + Number(add[1])) found = { action: a, bonus: Number(add[1]), until: 'attack', text: d.name + ' uses ' + baseName(a.name).replace(/^./, function (x) { return x.toUpperCase(); }) + ' for +' + add[1] + ' AC against this attack' };
         return;
       }
-      if (/\bShield\b/.test(String(a.text || '')) && o.total < ac + 5) found = { action: a, bonus: 5, until: 'start', text: d.name + ' casts Shield (+5 AC until the start of its next turn)' };
+      if (/\bShield\b/.test(String(a.text || '')) && o.total < ac + 5) found = { action: a, bonus: 5, until: 'start', text: d.name + ' casts Shield for +5 AC until the start of its next turn' };
     });
     return found;
   }
@@ -1019,7 +1019,7 @@
       if (!min || !spent[a.id]) return;
       var r = 1 + Math.floor((rng ? rng() : Math.random()) * 6);
       if (r >= min) { delete spent[a.id]; lines.push(actor.name + '\'s ' + a.name + ' recharges (rolled ' + r + ').'); }
-      else lines.push(actor.name + '\'s ' + a.name + ' doesn\'t recharge (rolled ' + r + ', needs ' + min + '+).');
+      else lines.push(actor.name + '\'s ' + a.name + ' doesn\'t recharge: rolled ' + r + ', needs ' + min + '+.');
     });
     return lines;
   }
@@ -1060,7 +1060,7 @@
         if (!lu.ok) { say(lu.message); return { ok: false, stopped: false, lines: lines, summary: summary }; }
       }
       if (selfLocks(legend)) { enc.legendLock = enc.legendLock || {}; enc.legendLock[c.id] = (enc.legendLock[c.id] || []).concat([legend.id]); }
-      rep('legendary', 'Legendary Action: ' + nm(legend) + (c.legendary ? ' (' + c.legendary.left + ' of ' + c.legendary.max + ' uses left this round).' : '.'));
+      rep('legendary', 'Legendary Action: ' + nm(legend) + (c.legendary ? ', ' + c.legendary.left + ' of ' + c.legendary.max + ' uses left this round.' : '.'));
     }
     var hitIds = {}, notedFor = {}, defNoted = {}, rxNoted = {};
     // a character's defenses the tracker couldn't apply, once per character hurt this turn
@@ -1090,7 +1090,7 @@
         }
         if (!ids.length) {
           var tr = targetRule(a);
-          if (!step.optional) rep('note', nm(a) + ': ' + (tr.conds ? 'nobody it can use it on (it needs a creature that is ' + tr.conds.join(', ').replace(/, ([^,]*)$/, ' or $1') + ').' : 'no target left.'));
+          if (!step.optional) rep('note', nm(a) + ': ' + (tr.conds ? 'nobody it can use it on, since it needs a creature that is ' + tr.conds.join(', ').replace(/, ([^,]*)$/, ' or $1') + '.' : 'no target left.'));
           continue;
         }
       }
@@ -1123,7 +1123,7 @@
           var autoCrit = rm.kind === 'melee' && (t.conditions || []).some(function (n) { return n === 'Paralyzed' || n === 'Unconscious'; });
           var hit = nat === 20 || (nat !== 1 && tac != null && total >= tac);
           var crit = nat === 20 || (hit && autoCrit);
-          var head = c.name + ' → ' + t.name + ', ' + a.name + ': ' + (rm.mode !== 'normal' ? rm.mode + ' (' + rm.why.join('; ') + '), d20 ' + d20.join('/') + ' → ' : 'd20 ' + nat + ' ') + (a.bonus >= 0 ? '+' : '') + a.bonus + ' = ' + total + (tac != null ? ' vs AC ' + tac : ' (no AC recorded)');
+          var head = c.name + ' → ' + t.name + ', ' + a.name + ': ' + (rm.mode !== 'normal' ? rm.mode + ' (' + rm.why.join('; ') + '), d20 ' + d20.join('/') + ' → ' : 'd20 ' + nat + ' ') + (a.bonus >= 0 ? '+' : '') + a.bonus + ' = ' + total + (tac != null ? ' vs AC ' + tac : ', no AC recorded');
           used = true;
           if (where.known && where.move > 0) rep('note', c.name + ' moves about ' + where.move + ' ft toward ' + t.name + ': move its token on the map.');
           if (tac == null && nat !== 20 && nat !== 1) { say(head + ' — no AC to compare with: decide it yourself.'); rep('note', a.name + ' on ' + t.name + ': ' + total + ' to hit, no AC recorded: decide it yourself.'); continue; }
@@ -1158,20 +1158,20 @@
           // a character's Reaction that could change this hit (Shield, Uncanny Dodge): the DM asks the player
           var rxList = t.kind === 'pc' && !t.reactionUsed && o.reactionsOf && !rxNoted[t.id] ? (o.reactionsOf(t) || []) : [];
           var rxText = rxList.map(function (r) {
-            if (r.id === 'shield' && nat !== 20 && total < tac + 5) return 'Shield (+5 AC: ' + total + ' would miss AC ' + (tac + 5) + ')';
-            if (r.id === 'uncanny-dodge' && dmg > 0) return 'Uncanny Dodge (halves the ' + dmg + ' damage to ' + Math.floor(dmg / 2) + ')';
+            if (r.id === 'shield' && nat !== 20 && total < tac + 5) return 'Shield, +5 AC: ' + total + ' would miss AC ' + (tac + 5);
+            if (r.id === 'uncanny-dodge' && dmg > 0) return 'Uncanny Dodge, halving the ' + dmg + ' damage to ' + Math.floor(dmg / 2);
             return '';
           }).filter(Boolean);
           var condTxt = applyRiders(o, cx, t, R.conds.filter(function (cd) { return !cd.viaSave || riderFailed; }), def, a);
           var healTxt = selfHeal(o, R, dmgText, dmg);
-          say(head + ' — ' + (crit ? 'critical hit! ' : 'hit: ') + dmg + ' damage' + (dmgText.length ? ' (' + dmgText.join(' + ') + ')' : '') + '.' + riderTxt + condTxt.log + healTxt);
-          summary.push(a.name + ' on ' + t.name + ': ' + (crit ? 'critical hit' + (autoCrit && nat !== 20 ? ' (' + t.name + ' can\'t defend)' : '') + ', ' : 'hit (' + total + ' vs AC ' + tac + '), ') + dmg + ' ' + typeWord(dmgText) + 'damage' + (riderTxt ? ';' + riderTxt.replace(/\.$/, '') : '') + '.');
+          say(head + ' — ' + (crit ? 'critical hit: ' : 'hit: ') + dmg + ' damage' + (dmgText.length ? ' (' + dmgText.join(' + ') + ')' : '') + '.' + riderTxt + condTxt.log + healTxt);
+          summary.push(a.name + ' on ' + t.name + ': ' + (crit ? 'critical hit' + (autoCrit && nat !== 20 ? ' because ' + t.name + ' can\'t defend' : '') + ', ' : 'hit (' + total + ' vs AC ' + tac + '), ') + dmg + ' ' + typeWord(dmgText) + 'damage' + (riderTxt ? ';' + riderTxt.replace(/\.$/, '') : '') + '.');
           kinds.push(crit ? 'crit' : 'hit');
-          notesD.forEach(function (n4) { rep('note', a.name + ': ' + n4 + ' (not added).'); });
+          notesD.forEach(function (n4) { rep('note', a.name + ': ' + n4 + ', not added.'); });
           condTxt.lines.forEach(function (l) { rep('cond', l); });
           (condTxt.notes || []).forEach(function (n5) { rep('note', n5); });
           if (healTxt) rep('heal', healTxt.trim());
-          if (rxText.length) { rxNoted[t.id] = true; rep('reaction', t.name + ' could use a Reaction: ' + rxText.join(' or ') + '. Ask the player; if they use it, adjust the hit by hand (Undo reverts this turn).'); }
+          if (rxText.length) { rxNoted[t.id] = true; rep('reaction', t.name + ' could use a Reaction: ' + rxText.join(' or ') + ': ask the player and adjust the hit by hand if they use it.'); }
           defNote(t, def, dmg);
           hitIds[t.id] = true;
           landed = true;
@@ -1200,7 +1200,7 @@
           summary.push(a.name + ' on ' + t.name + ': ' + (autoFail ? 'fails automatically (' + (t.conditions || []).filter(function (n) { return AUTO_FAIL_STR_DEX.indexOf(n) >= 0; })[0] + ')' : ok ? 'saved (' + st + ' vs DC ' + a.dc + ')' : 'failed the save (' + st + ' vs DC ' + a.dc + ')') + ', ' + got + ' ' + typeWord(parts) + 'damage.');
           kinds.push(ok ? 'save' : 'fail');
           if (!ok) landed = true;
-          say(t.name + ' makes a DC ' + a.dc + ' ' + a.abilityName + ' save against ' + a.name + ': ' + (autoFail ? 'automatic failure' : (disSave ? 'Disadvantage (Restrained), d20 ' + srs.join('/') + ' → ' : '') + sr + (bonus != null ? (bonus >= 0 ? ' +' : ' ') + bonus : ' (no save bonus known: +0 used)') + ' = ' + st) + ' — ' + (ok ? 'success' : 'failure') + ', ' + got + ' damage' + (raw ? ' (' + parts.join(' + ') + (ok && a.half ? ', halved' : '') + ')' : '') + '.' + condTxt2.log + healTxt2);
+          say(t.name + ' makes a DC ' + a.dc + ' ' + a.abilityName + ' save against ' + a.name + ': ' + (autoFail ? 'automatic failure' : (disSave ? 'Disadvantage from Restrained, d20 ' + srs.join('/') + ' → ' : '') + sr + (bonus != null ? (bonus >= 0 ? ' +' : ' ') + bonus : ' +0 with no save bonus known') + ' = ' + st) + ' — ' + (ok ? 'success' : 'failure') + ', ' + got + ' damage' + (raw ? ' (' + parts.join(' + ') + (ok && a.half ? ', halved' : '') + ')' : '') + '.' + condTxt2.log + healTxt2);
           condTxt2.lines.forEach(function (l) { rep('cond', l); });
           (condTxt2.notes || []).forEach(function (n6) { rep('note', n6); });
           if (healTxt2) rep('heal', healTxt2.trim());
@@ -1212,7 +1212,7 @@
         else if (t.hp > 0 && t.hpMax) { /* still up: the HP is in the line */ }
         if (concBefore && !t.concentration && t.hp === 0) rep('note', t.name + ' loses Concentration on ' + concBefore + '.');
         var newChecks = (enc.checks || []).slice(checksBefore).filter(function (k) { return k.who === t.id && k.kind === 'concentration'; });
-        newChecks.forEach(function (k) { rep('conc:' + t.id, t.name + ' must make a DC ' + k.dc + ' Constitution save to keep Concentration on ' + (k.spell || t.concentration) + ' (under "To resolve").'); });
+        newChecks.forEach(function (k) { rep('conc:' + t.id, t.name + ' must make a DC ' + k.dc + ' Constitution save to keep Concentration on ' + (k.spell || t.concentration) + ', under "To resolve".'); });
         if (s === o.plan.steps.length - 1 || a.type !== 'attack') { /* hp summary below */ }
       }
       if (used && (dealt || landed) && R.notes.length && !notedFor[a.id]) { notedFor[a.id] = true; R.notes.filter(function (n, i, l) { return l.indexOf(n) === i; }).forEach(function (n) { rep('note', nm(a) + ': ' + n); }); }
@@ -1266,7 +1266,7 @@
     var added = [], skipped = [], notApplied = [];
     conds.forEach(function (cd) {
       var cn = cd.name;
-      if (!cd.ok) { notApplied.push(cn + (cd.why ? ' (only if ' + cd.why + ')' : '')); return; }
+      if (!cd.ok) { notApplied.push(cn + (cd.why ? ' if ' + cd.why : '')); return; }
       if (def && def.condImmune.indexOf(cn) >= 0) { skipped.push(cn + ' (immune)'); return; }
       if ((o.conditionNames || CONDITIONS).indexOf(cn) < 0) return;
       if (t.conditions.indexOf(cn) < 0) o.M.toggleCondition(o.enc, t.id, cn, o.conditionNames || CONDITIONS);
@@ -1285,14 +1285,14 @@
           o.M.addEffect(o.enc, { who: t.id, conds: names, until: d.until, of: d.of === 'actor' ? cx.actor.id : t.id, rounds: d.rounds || (d.until === 'rounds' ? 10 : null), dc: save ? save.dc : null, ability: save ? save.ability : null, abilityName: save ? save.abilityName : null, src: cx.actor.name + '\'s ' + a.name });
         }
         how = d.until === 'start' ? (d.of === 'actor' ? ' until the start of ' + cx.actor.name + '\'s next turn' : ' until the start of its next turn') :
-          d.until === 'end' ? ' until the end of its next turn' : d.until === 'save' ? ' (DC ' + (save && save.dc) + ' ' + (save && save.abilityName) + ' save at the end of each of its turns' + (d.rounds ? ', 1 minute at most' : '') + ')' : ' for 1 minute';
-      } else if (d && d.until === 'escape') how = ' (escape DC ' + d.dc + ')';
+          d.until === 'end' ? ' until the end of its next turn' : d.until === 'save' ? ', DC ' + (save && save.dc) + ' ' + (save && save.abilityName) + ' save at the end of each of its turns' + (d.rounds ? ', 1 minute at most' : '') : ' for 1 minute';
+      } else if (d && d.until === 'escape') how = ', escape DC ' + d.dc;
       out.lines.push(t.name + ' is ' + names.join(' and ') + how + '.');
-      if (d && d.early) out.notes.push(t.name + '\'s ' + names.join(' and ') + ' may end sooner (' + d.early + '): the tracker can\'t tell, so end it by hand if that happens.');
+      if (d && d.early) out.notes.push(t.name + '\'s ' + names.join(' and ') + ' may end sooner, ' + d.early + ', which the tracker can\'t tell, so end it by hand if that happens.');
     });
     if (added.length) out.log += ' ' + t.name + ' now has: ' + added.map(function (x) { return x.name; }).join(', ') + '.';
     if (skipped.length) { out.log += ' Not applied: ' + skipped.join(', ') + '.'; out.lines.push(t.name + ' is immune to ' + skipped.map(function (x) { return x.replace(/ \(immune\)$/, ''); }).join(', ') + '.'); }
-    if (notApplied.length) { out.log += ' Not applied (the tracker can\'t tell): ' + notApplied.join(', ') + '.'; out.lines.push('Not applied to ' + t.name + ': ' + notApplied.join(', ') + ' (apply it by hand if it happened).'); }
+    if (notApplied.length) { out.log += ' Not applied because the tracker can\'t tell: ' + notApplied.join(', ') + '.'; out.lines.push(t.name + ': apply ' + notApplied.join(', ') + ' by hand if it happened.'); }
     return out;
   }
 

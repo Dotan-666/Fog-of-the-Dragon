@@ -45,8 +45,8 @@
   transition: all 0.25s;
 }
 .character-wizard-page .wizard-mode-text { display: flex; flex-direction: column; line-height: 1.15; }
-.character-wizard-page .wizard-mode-text strong { color: var(--text-primary); font-size: 0.88rem; letter-spacing: 0.02em; }
-.character-wizard-page .wizard-mode-state { font-size: 0.75rem; }
+.character-wizard-page .wizard-mode-text strong { color: var(--text-primary); font-size: 0.95rem; letter-spacing: 0.02em; }
+.character-wizard-page .wizard-mode-state { font-size: 0.8rem; } /* copy-ok: short label */
 .character-wizard-page .wizard-mode-state::after { content: 'Off — tips hidden'; }
 .character-wizard-page .wizard-mode-switch {
   position: relative;
@@ -107,7 +107,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   font-family: inherit;
   cursor: pointer;
 }
@@ -135,7 +135,7 @@
   height: 1.3rem;
   border-radius: 50%;
   border: 1px solid var(--fx-border-1);
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   flex-shrink: 0;
 }
 
@@ -164,7 +164,7 @@
 
 .character-wizard-page .wizard-step-intro {
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   margin-bottom: 1rem;
   line-height: 1.45;
 }
@@ -174,7 +174,7 @@
   margin-bottom: 1rem;
   border-left: 3px solid rgba(184, 29, 50, 0.55);
   background: rgba(184, 29, 50, 0.08);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--fx-text-35);
 }
 
@@ -184,7 +184,7 @@
   border: 1px solid rgba(245, 158, 11, 0.45);
   background: rgba(245, 158, 11, 0.08);
   border-radius: 6px;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--fx-text-30);
 }
 
@@ -207,13 +207,13 @@
 }
 
 .character-wizard-page .wizard-subtitle {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   margin: 0.9rem 0 0.45rem;
   color: var(--text-secondary);
 }
 
 .character-wizard-page .wizard-note {
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--text-secondary);
   margin: 0.5rem 0;
   line-height: 1.45;
@@ -221,7 +221,7 @@
 
 .character-wizard-page .count-badge {
   font-family: var(--font-body);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
   padding: 0.1rem 0.5rem;
   border-radius: var(--fod-radius-xs);
@@ -290,7 +290,7 @@
 }
 
 .character-wizard-page .option-card p {
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--text-secondary);
   margin: 0;
   line-height: 1.4;
@@ -308,7 +308,7 @@
   padding: 0.05rem 0.4rem;
   border: 1px solid var(--fod-accent, #8b1a2b);
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -322,12 +322,12 @@
   border-radius: 8px;
   background: var(--fx-bg-8);
   border: 1px solid var(--fx-border-9);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 
 .character-wizard-page .option-detail h4,
 .character-wizard-page .inline-detail h4 {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   margin: 0.25rem 0 0.35rem;
 }
 
@@ -346,7 +346,7 @@
   border-radius: 6px;
   background: rgba(180, 30, 45, 0.15);
   border: 1px solid rgba(180, 30, 45, 0.45);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 
 .character-wizard-page .wizard-errors ul {
@@ -359,12 +359,12 @@
   border-radius: 6px;
   border: 1px solid rgba(214, 40, 57, 0.45);
   background: rgba(184, 29, 50, 0.1);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 .character-wizard-page .wizard-note-box {
   margin-top: 1rem;
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--text-secondary);
 }
 
@@ -409,7 +409,7 @@
   padding: 0.5rem;
   border-radius: 6px;
   border: 1px solid var(--fx-border-7);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 
 .character-wizard-page .spell-pick-item.is-checked {
@@ -439,7 +439,7 @@
 .character-wizard-page .pick-meta,
 .character-wizard-page .pick-note {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   color: var(--text-secondary);
 }
 
@@ -449,7 +449,7 @@
   border-radius: 4px;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   padding: 0.15rem 0.45rem;
   cursor: pointer;
 }
@@ -458,7 +458,7 @@
   flex-basis: 100%;
   padding: 0.5rem 0.25rem 0.25rem;
   border-top: 1px solid var(--fx-border-9);
-  font-size: 0.82rem;
+  font-size: 0.95rem;
   color: var(--fx-text-34);
 }
 
@@ -515,7 +515,7 @@
 }
 
 .character-wizard-page .stepper-cost {
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   color: var(--text-secondary);
 }
 
@@ -536,7 +536,7 @@
 .character-wizard-page .ability-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 
 .character-wizard-page .ability-table th,
@@ -547,7 +547,7 @@
 }
 
 .character-wizard-page .ability-table thead th {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-secondary);
@@ -618,7 +618,7 @@
   border-radius: 10px;
   border: 1px solid var(--fx-border-7);
   background: var(--fx-bg-46);
-  font-size: 0.8rem;
+  font-size: 0.95rem;
 }
 
 .character-wizard-page .preview-portrait {
@@ -647,7 +647,7 @@
 
 .character-wizard-page .preview-stats dt {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
 }
 
 .character-wizard-page .preview-stats dd {
@@ -672,13 +672,13 @@
 }
 
 .character-wizard-page .preview-abilities span {
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   color: var(--text-secondary);
 }
 
 .character-wizard-page .preview-abilities em {
   font-style: normal;
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   color: var(--fx-text-8);
 }
 
@@ -789,21 +789,21 @@
   border-left: 3px solid var(--primary-crimson-hover);
   background: var(--fx-bg-8);
   border-radius: 0 8px 8px 0;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 .character-wizard-page .wizard-edition.is-locked p { margin: 0.15rem 0 0; color: var(--text-secondary); }
 .character-wizard-page .wizard-edition.is-locked strong { color: var(--text-primary); }
 .character-wizard-page .wizard-edition-label {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
-.character-wizard-page .wizard-loading { color: var(--text-secondary); font-size: 0.9rem; }
+.character-wizard-page .wizard-loading { color: var(--text-secondary); font-size: 0.95rem; }
 
 .character-wizard-page .wizard-beyond {
   margin: 0.85rem 0 0.25rem;
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--text-secondary);
 }
 .character-wizard-page .wizard-beyond > summary {
@@ -827,7 +827,7 @@
 .character-wizard-page .wizard-beyond-sources a { color: var(--fx-text-8); overflow-wrap: anywhere; }
 .character-wizard-page .wizard-beyond-sources a:hover { color: var(--text-highlight, var(--fx-text-24)); }
 
-.character-wizard-page .racial-increase-list { margin: 0.25rem 0 0; padding: 0; list-style: none; font-size: 0.88rem; }
+.character-wizard-page .racial-increase-list { margin: 0.25rem 0 0; padding: 0; list-style: none; font-size: 0.95rem; }
 .character-wizard-page .racial-increase-list li {
   display: flex;
   flex-wrap: wrap;
@@ -853,8 +853,8 @@
   background: color-mix(in srgb, var(--fod-accent) 9%, transparent);
   border-radius: 0 8px 8px 0;
 }
-.character-wizard-page .wizard-foggie-entry-text { display: grid; gap: 0.15rem; font-size: 0.85rem; color: var(--fod-text-muted); }
-.character-wizard-page .wizard-foggie-entry-text strong { color: var(--fod-text); font-size: 0.92rem; }
+.character-wizard-page .wizard-foggie-entry-text { display: grid; gap: 0.15rem; font-size: 0.95rem; color: var(--fod-text-muted); }
+.character-wizard-page .wizard-foggie-entry-text strong { color: var(--fod-text); font-size: 0.95rem; }
 .character-wizard-page .wizard-foggie-entry .btn { flex-shrink: 0; }
 
 .character-wizard-page .wizard-foggie-head {
@@ -871,7 +871,7 @@
   align-items: center;
   gap: 0.4rem;
   margin: 0;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -884,11 +884,11 @@
   flex-wrap: wrap;
   gap: 0.35rem 0;
   margin: 0.6rem 0 0.15rem;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--fod-text);
 }
 .character-wizard-page .wizard-foggie-context span + span::before { content: '·'; margin: 0 0.5rem; color: var(--fod-text-muted); }
-.character-wizard-page .wizard-foggie-context-note { margin: 0 0 1rem; font-size: 0.8rem; color: var(--fod-text-muted); }
+.character-wizard-page .wizard-foggie-context-note { margin: 0 0 1rem; font-size: 0.95rem; color: var(--fod-text-muted); }
 
 .character-wizard-page .wizard-foggie-log {
   list-style: none;
@@ -902,7 +902,7 @@
   grid-template-columns: 4.5rem minmax(0, 1fr);
   gap: 0.75rem;
   padding: 0.55rem 0.75rem;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   border-left: 2px solid var(--fod-border);
 }
 .character-wizard-page .wizard-foggie-log li.is-foggie {
@@ -912,7 +912,7 @@
 }
 .character-wizard-page .wizard-foggie-log p { margin: 0; white-space: pre-line; }
 .character-wizard-page .wizard-foggie-who {
-  font-size: 0.72rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -924,15 +924,15 @@
 .character-wizard-page .wizard-foggie-compose { display: grid; gap: 0.45rem; margin-top: 0.25rem; }
 .character-wizard-page .wizard-foggie-compose textarea { width: 100%; resize: vertical; min-height: 4.5rem; line-height: 1.45; }
 .character-wizard-page .wizard-foggie-compose-row { display: flex; align-items: center; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap; }
-.character-wizard-page .wizard-foggie-count { margin-right: auto; font-size: 0.75rem; color: var(--fod-text-muted); }
-.character-wizard-page .wizard-foggie-input-error { margin: 0; font-size: 0.82rem; color: var(--fod-accent-text); }
+.character-wizard-page .wizard-foggie-count { margin-right: auto; font-size: 0.8rem; color: var(--fod-text-muted); }
+.character-wizard-page .wizard-foggie-input-error { margin: 0; font-size: 0.95rem; color: var(--fod-accent-text); }
 
 .character-wizard-page .wizard-foggie-status {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   margin: 0.25rem 0 1rem;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: var(--fod-text-muted);
 }
 .character-wizard-page .wizard-foggie-dots { display: inline-flex; gap: 4px; }
@@ -954,7 +954,7 @@
   border-left: 3px solid var(--fod-border);
   background: var(--fod-surface-2);
   border-radius: 0 8px 8px 0;
-  font-size: 0.88rem;
+  font-size: 0.95rem;
 }
 .character-wizard-page .wizard-foggie-state p { margin: 0 0 0.6rem; }
 .character-wizard-page .wizard-foggie-state.is-error { border-left-color: rgba(180, 30, 45, 0.75); }
@@ -974,7 +974,7 @@
   font-size: 1.35rem;
 }
 .character-wizard-page .wizard-foggie-proposal h3:focus { outline: none; }
-.character-wizard-page .wizard-foggie-summary { margin: 0 0 0.5rem; color: var(--fod-text-muted); font-size: 0.92rem; }
+.character-wizard-page .wizard-foggie-summary { margin: 0 0 0.5rem; color: var(--fod-text-muted); font-size: 0.95rem; }
 .character-wizard-page .wizard-foggie-build { margin: 0; display: grid; }
 .character-wizard-page .wizard-foggie-build > div {
   display: grid;
@@ -982,7 +982,7 @@
   gap: 0.75rem;
   padding: 0.45rem 0;
   border-bottom: 1px solid color-mix(in srgb, var(--fod-border) 70%, transparent);
-  font-size: 0.88rem;
+  font-size: 0.95rem;
 }
 .character-wizard-page .wizard-foggie-build dt { color: var(--fod-text-muted); font-weight: 600; }
 .character-wizard-page .wizard-foggie-build dd { margin: 0; color: var(--fod-text); }
@@ -992,7 +992,7 @@
 .character-wizard-page .wizard-foggie-issues li {
   display: block;
   margin-top: 0.2rem;
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: #f0b44c;
 }
 :root[data-theme='light'] .character-wizard-page .wizard-foggie-issue,
@@ -1000,7 +1000,7 @@
 .character-wizard-page .wizard-foggie-issues { margin: 0.5rem 0 0; padding-left: 1.1rem; }
 .character-wizard-page .wizard-foggie-proposal .wizard-note { margin: 0.9rem 0; }
 
-.character-wizard-page .wizard-foggie-foot { margin: 1.25rem 0 0; font-size: 0.75rem; color: var(--fod-text-muted); }
+.character-wizard-page .wizard-foggie-foot { margin: 1.25rem 0 0; font-size: 0.95rem; color: var(--fod-text-muted); }
 
 @media (max-width: 600px) {
   .character-wizard-page .wizard-foggie-entry { flex-direction: column; align-items: stretch; }

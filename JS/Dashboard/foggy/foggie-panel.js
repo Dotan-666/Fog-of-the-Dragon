@@ -76,14 +76,14 @@
     function checking() { gate('<p class="foggie-wait"><span class="foggie-spin" aria-hidden="true"></span> Checking your Gold Coins…</p>', 'checking'); }
     function locked() {
       gate('<div class="foggie-lock">' + LOCK + '<div><p class="foggie-lock-title">Foggie isn\'t available for this account right now.</p>' +
-        '<p>Nothing here is sent anywhere. Foggie is paid with Gold Coins: every account gets 150 once, and packs add more.</p>' +
+        '<p>Foggie is paid with Gold Coins: every account gets 150 once, and packs add more.</p>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-foggie="plans">Gold Coins</button></div></div>', 'locked');
     }
     function off() {
       var T = acc && acc.ok && acc.access.tier && F().TIERS[acc.access.tier];
       gate('<div class="foggie-lock">' + PAUSE + '<div><p class="foggie-lock-title">Foggie isn\'t switched on yet.</p>' +
-        '<p>Your plan includes it' + (T ? ' (' + esc(T.name) + ')' : '') + '. Writing new drafts will start once it is switched on; until then nothing is sent to any AI service.</p>' +
-        (acc && acc.source === 'local' ? '<p class="foggie-fine">Checked from your plan in this browser; the server will confirm once Foggie is set up there.</p>' : '') + '</div></div>', 'off');
+        '<p>Your ' + (T ? esc(T.name) + ' ' : '') + 'plan includes it, and writing new drafts starts once it is switched on.</p>' +
+        '</div></div>', 'off');
     }
     function errored(msg) {
       gate('<div class="foggie-lock">' + PAUSE + '<div><p class="foggie-lock-title">' + esc(msg || 'Foggie\'s access could not be checked.') + '</p>' +
@@ -146,13 +146,13 @@
         api.busy(null);
         var code = res && res.code;
         // The server's wording says "Foggy"; this page's assistant is "Foggie".
-        var msg = String((res && res.message) || 'Foggie couldn\'t answer. Try again.').replace(/\bFoggy\b/g, 'Foggie');
+        var msg = String((res && res.message) || 'Foggie couldn\'t answer, so try again.').replace(/\bFoggy\b/g, 'Foggie');
         // Out of Gold Coins: say so and keep the work on screen (the last task already finished, server grace rule).
         if (code === 'plan' && /Gold Coins/.test(msg)) { api.alert(msg + ' What you have so far is kept.', 'limit'); return; }
         if (code === 'plan') { locked(); return; }
         if (code === 'not_enabled') { off(); return; }
         if (code === 'daily_limit') { api.alert(msg + ' Nothing was written, and what you have so far is kept.', 'limit'); return; }
-        if (code === 'not_configured' || code === 'not_set_up') { api.alert('Foggie isn\'t set up on the server yet (no AI service is configured there), so nothing was written.', 'setup'); return; }
+        if (code === 'not_configured' || code === 'not_set_up') { api.alert('Foggie isn\'t set up on the server yet, so nothing was written.', 'setup'); return; }
         api.alert(msg);
       },
       // remainingToday is "requests of this size left" (the server charges Gold Coins by real cost), so the wording says so.
@@ -162,7 +162,7 @@
         var c = function (u) { return FA.formatCoins && FA.coins ? FA.formatCoins(FA.coins(u)) : String(u); };
         // Gold Coins (credits.coins, meter units) never reset; only an old subscription's allowance is "today".
         var coinsOnly = credits && typeof credits.coins === 'number' && !(typeof credits.monthly === 'number' && credits.monthly > 0);
-        var left = credits && typeof credits.coins === 'number' ? ' (' + c(credits.coins) + ' Gold Coins left)' : '';
+        var left = credits && typeof credits.coins === 'number' ? ', ' + c(credits.coins) + ' Gold Coins left' : '';
         var when = coinsOnly ? '' : ' today';
         if (n === 0) return 'Not enough Gold Coins left for another request this size' + left + '.';
         return 'About ' + n + ' more Foggie request' + (n === 1 ? '' : 's') + ' this size left' + when + left + '.';

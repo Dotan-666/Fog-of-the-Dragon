@@ -161,7 +161,7 @@
     } catch (err) {
       if (mine !== token) return;
       console.error('Could not open campaign section', route.name, err);
-      panel('Could not open this section', 'Something went wrong while loading it. Check your connection, then try again.', '<button type="button" class="btn btn-primary" data-cw-retry>Try again</button>');
+      panel('Could not open this section', 'Something went wrong while loading it, so check your connection and try again.', '<button type="button" class="btn btn-primary" data-cw-retry>Try again</button>');
       var retry = root.querySelector('[data-cw-retry]');
       if (retry) retry.addEventListener('click', function () { load(true); });
     }

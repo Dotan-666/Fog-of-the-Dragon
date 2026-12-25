@@ -76,7 +76,7 @@
         // A change on the subscription they already pay for: say what happens before it happens.
         const ok = global.FodUI && global.FodUI.confirm ? await global.FodUI.confirm({
           title: 'Switch to ' + p.name + '?',
-          message: 'Your subscription changes now to ' + p.name + ' at ' + money(price) + (period === 'yearly' ? ' a year' : ' a month') + '. Paddle charges or credits the difference for the rest of this billing period.',
+          message: 'Your subscription changes now to ' + p.name + ' at ' + money(price) + (period === 'yearly' ? ' a year' : ' a month') + ', and Paddle charges or credits the difference for the rest of this billing period.',
           confirmLabel: 'Switch plan', cancelLabel: 'Keep my plan',
         }) : false;
         if (!ok) { lock(false); return; }
@@ -86,7 +86,7 @@
       const r = await pay.buy(key, null, global.location.href);
       lock(false);
       if (r.ok && r.changed) {
-        say(planStatus, 'Your plan is changing. It shows here as soon as Paddle confirms it.');
+        say(planStatus, 'Your plan is changing and shows here as soon as Paddle confirms it.');
         global.setTimeout(() => { if (account && account.refreshPlan) account.refreshPlan(); }, 4000);
       } else say(planStatus, r.ok ? '' : r.message);
     }

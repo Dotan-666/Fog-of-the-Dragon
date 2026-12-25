@@ -117,7 +117,7 @@
     var s2 = cat.stages[1];
     var path = cat.stages.map(function (s) {
       var pr = stageProgress(p, s);
-      var status = !s.available ? (s.writing ? 'Being written (' + s.lessons + ' of ' + s.expected + ' lessons so far)' : 'Coming later') : pr.done === pr.total && pr.total ? 'Completed' : pr.done ? 'In progress' : 'Available';
+      var status = !s.available ? (s.writing ? 'Being written: ' + s.lessons + ' of ' + s.expected + ' lessons so far' : 'Coming later') : pr.done === pr.total && pr.total ? 'Completed' : pr.done ? 'In progress' : 'Available';
       return '<li class="ac-stage' + (s.available ? '' : ' is-locked') + (pr.done && pr.done === pr.total ? ' is-done' : '') + '">' +
         '<div class="ac-stage-mark">' + (s.available ? ring(pr.pct) : icon('lock')) + '</div>' +
         '<div class="ac-stage-body"><p class="ac-stage-kicker">Stage ' + s.n + ' · <span>' + esc(status) + '</span></p>' +
@@ -130,13 +130,13 @@
     return '<header class="ac-hero">' +
         '<p class="ac-eyebrow">Dungeon Master Academy</p>' +
         '<h1 class="ac-title">Learn to run sessions your players won\'t forget.</h1>' +
-        '<p class="ac-lead">A practical course for new and growing Dungeon Masters: short lessons, real examples, exercises, and a first session you actually run. Fog of the Dragon\'s tools help along the way, but the craft comes first.</p>' +
+        '<p class="ac-lead">A practical course for new and growing Dungeon Masters: short lessons, real examples, exercises and a first session you actually run.</p>' +
         (cont || (first ? '<div class="ac-hero-cta"><a class="btn btn-primary" href="' + href('lesson', first.id) + '">Start with lesson 1</a><a class="ac-link" href="' + href('stage', 1) + '">See Stage 1</a></div>' : '')) +
       '</header>' +
       (started ? '' : '<section class="ac-start" aria-labelledby="ac-start-title"><h2 id="ac-start-title" class="ac-h2">Where should you start?</h2><div class="ac-start-grid">' +
-        '<a class="ac-start-card" href="' + href('stage', 1) + '"><strong>I\'ve never run a game</strong><span>Begin with Stage 1. It takes you from zero to your first session.</span></a>' +
+        '<a class="ac-start-card" href="' + href('stage', 1) + '"><strong>I\'ve never run a game</strong><span>Stage 1 takes you from zero to your first session.</span></a>' +
         '<a class="ac-start-card" href="' + (first ? href('lesson', cat.stages[0].modules[3] && cat.stages[0].modules[3].lessons[0] ? cat.stages[0].modules[3].lessons[0].id : first.id) : '#academy') + '"><strong>I play, but I\'ve never been the DM</strong><span>Skim Stage 1\'s rules module and start properly at Module 1.4, preparing your first session.</span></a>' +
-        '<a class="ac-start-card" href="' + (s2 && s2.available ? href('stage', 2) : href('stage', 1)) + '"><strong>I\'ve run a few sessions</strong><span>' + (s2 && s2.available ? 'Go to Stage 2, Confident DM.' : 'Stage 2 is being written. Meanwhile the drills and worksheets in Stage 1 are a quick refresher.') + '</span></a>' +
+        '<a class="ac-start-card" href="' + (s2 && s2.available ? href('stage', 2) : href('stage', 1)) + '"><strong>I\'ve run a few sessions</strong><span>' + (s2 && s2.available ? 'Go to Stage 2, Confident DM.' : 'Stage 2 is being written, so use the Stage 1 drills and worksheets as a quick refresher.') + '</span></a>' +
       '</div></section>') +
       '<section aria-labelledby="ac-path-title"><h2 id="ac-path-title" class="ac-h2">Your path</h2><ol class="ac-path">' + path + '</ol></section>' +
       (practice.length ? '<section aria-labelledby="ac-prac-title"><h2 id="ac-prac-title" class="ac-h2">Table kit</h2><p class="ac-muted ac-sub">The starter adventure, ready-made characters and printable worksheets the lessons use.</p><div class="ac-kit">' + practice.map(kitCard).join('') + '</div></section>' : '');
@@ -167,7 +167,7 @@
     return crumbs([['Academy', href()], ['Stage ' + s.n]]) +
       '<header class="ac-stage-head"><div><p class="ac-eyebrow">Stage ' + s.n + '</p><h1 class="ac-title ac-title-sm">' + esc(s.title) + '</h1><p class="ac-lead">' + esc(s.goal) + ' ' + esc(s.outcome) + '</p></div>' +
         '<div class="ac-stage-progress">' + ring(pr.pct) + '<p><strong>' + pr.done + ' of ' + pr.total + '</strong> steps done</p>' +
-        (next ? '<a class="btn btn-primary btn-sm" href="' + href(next.kind, next.id) + '">' + (pr.done ? 'Continue' : 'Start') + '</a>' : '<p class="ac-done-note">Stage complete. Well played!</p>') + '</div></header>' +
+        (next ? '<a class="btn btn-primary btn-sm" href="' + href(next.kind, next.id) + '">' + (pr.done ? 'Continue' : 'Start') + '</a>' : '<p class="ac-done-note">Stage complete.</p>') + '</div></header>' +
       '<div class="ac-modules">' + mods + '</div>' +
       (practice.length ? '<section><h2 class="ac-h2">Table kit for this stage</h2><div class="ac-kit">' + practice.map(kitCard).join('') + '</div></section>' : '');
   }
@@ -198,7 +198,7 @@
           '<header class="ac-lesson-head"><p class="ac-eyebrow">Module ' + esc(ref.module.id) + ' · Lesson ' + l.n + '</p><h1 class="ac-title ac-title-sm">' + esc(l.title) + '</h1>' +
             '<p class="ac-lesson-meta">' + icon('clock') + 'About ' + l.minutes + ' minutes' + (done ? '<span class="ac-done-pill">' + icon('check') + 'Completed</span>' : '') + '</p>' +
             (l.objectives.length ? '<div class="ac-objectives"><p class="ac-side-title">By the end of this lesson you can</p><ul>' + l.objectives.map(function (o) { return '<li>' + esc(o) + '</li>'; }).join('') + '</ul></div>' : '') +
-            (fod ? '<p class="ac-fod"><span>Used in Fog of the Dragon (optional):</span> ' + fod + '</p>' : '') +
+            (fod ? '<p class="ac-fod"><span>Optional in Fog of the Dragon:</span> ' + fod + '</p>' : '') +
           '</header>' +
           '<div class="ac-prose">' + body.html + '</div>' +
           '<footer class="ac-lesson-foot">' +
@@ -335,7 +335,7 @@
           else if (c === b) c.classList.add('is-picked');
         });
         var why = li.querySelector('.ac-why');
-        why.innerHTML = '<p class="ac-why-verdict">' + (key === q.answer ? icon('check') + 'Right.' : 'Not quite. The answer is ' + esc(q.answer) + '.') + '</p>' + q.whyHtml;
+        why.innerHTML = '<p class="ac-why-verdict">' + (key === q.answer ? icon('check') + 'Right.' : 'Not quite: the answer is ' + esc(q.answer) + '.') + '</p>' + q.whyHtml;
         why.hidden = false;
         if (Object.keys(answers).length === qz.questions.length) {
           var right = qz.questions.filter(function (x, i) { return answers[i] === x.answer; }).length;
@@ -343,8 +343,8 @@
           p.quiz[qid] = { best: Math.max(right, prevBest ? prevBest.best : 0), total: qz.questions.length, at: new Date().toISOString() };
           writeProgress(p);
           var foot = quizEl.querySelector('.ac-quiz-foot');
-          foot.querySelector('.ac-score').innerHTML = '<strong>' + right + ' of ' + qz.questions.length + '</strong> right. ' +
-            (right === qz.questions.length ? 'Perfect. You\'re ready for the next module.' : right >= qz.questions.length * 0.7 ? 'Solid. Skim the explanations for the ones you missed.' : 'Worth a second look: reread the lessons behind the ones you missed, then try again.');
+          foot.querySelector('.ac-score').innerHTML = '<strong>' + right + ' of ' + qz.questions.length + '</strong> right: ' +
+            (right === qz.questions.length ? 'perfect, you\'re ready for the next module.' : right >= qz.questions.length * 0.7 ? 'solid, so skim the explanations for the ones you missed.' : 'worth a second look, so reread the lessons behind the ones you missed and try again.');
           foot.hidden = false;
         }
         return;

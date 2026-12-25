@@ -39,7 +39,7 @@
     var esc = UI().escapeHtml;
     box.innerHTML = message
       ? '<p>' + esc(message) + '</p>'
-      : '<h3>' + esc(limitTitle()) + '</h3><p>You can still open, edit, level up and delete the characters you have. To create more, delete one you no longer need.</p>';
+      : '<h3>' + esc(limitTitle()) + '</h3><p>To create more, delete a character you no longer need.</p>';
     box.hidden = false;
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
@@ -119,7 +119,7 @@
       console.error('Characters page: fragment is missing ' + missing.join(', ') + '. Pages/Dashboard/characters.html may have been served incomplete.');
       container.innerHTML =
         '<div class="dashboard-fragment page-error-panel"><h2>Characters page didn\'t load completely</h2>' +
-        '<p>Reload the page. If this keeps happening, the development server may be cutting off the page file.</p></div>';
+        '<p>Reload the page.</p></div>';
       return null;
     }
 
@@ -153,7 +153,7 @@
       var away = ids.filter(function (id) { return !local.some(function (c) { return c.id === id; }); });
       elsewhereEl.hidden = !away.length || !u || u.limit == null;
       if (away.length && u && u.limit != null) {
-        elsewhereEl.innerHTML = '<p>' + away.length + ' of your character slots ' + (away.length === 1 ? 'is' : 'are') + ' used by characters that aren\'t in this browser (made on another device, or removed when browser data was cleared).</p>' +
+        elsewhereEl.innerHTML = '<p>' + away.length + ' of your character slots ' + (away.length === 1 ? 'is' : 'are') + ' used by characters made on another device or removed when browser data was cleared.</p>' +
           '<button type="button" class="btn btn-secondary btn-sm" data-free-slots>Free ' + (away.length === 1 ? 'this slot' : 'these slots') + '</button>';
       }
     }
@@ -186,7 +186,7 @@
       }
       var del = e.target.closest('[data-delete]');
       if (del) {
-        ask({ title: 'Delete "' + del.getAttribute('data-name') + '"?', message: 'The character is removed from this browser. This can’t be undone.', confirmLabel: 'Delete character', danger: true }).then(function (sure) {
+        ask({ title: 'Delete "' + del.getAttribute('data-name') + '"?', message: 'The character is removed from this browser for good.', confirmLabel: 'Delete character', danger: true }).then(function (sure) {
           if (!sure) return;
           var id = del.getAttribute('data-delete');
           var res = global.FogCharacterStore.remove(id);
@@ -214,7 +214,7 @@
         var local = global.FogCharacterStore.listSummaries().map(function (c) { return c.id; });
         var away = ((u && u.ids) || []).filter(function (id) { return local.indexOf(id) < 0; });
         if (!away.length) return;
-        ask({ title: 'Free ' + away.length + ' slot' + (away.length === 1 ? '' : 's') + '?', message: 'Only do this if those characters are gone. If they still exist in another browser, that browser keeps them, but they stop counting until it is used again.', confirmLabel: 'Free slots' }).then(function (sure) {
+        ask({ title: 'Free ' + away.length + ' slot' + (away.length === 1 ? '' : 's') + '?', message: 'Only do this if those characters are gone: a browser that still has them keeps them, but they stop counting until it is used again.', confirmLabel: 'Free slots' }).then(function (sure) {
           if (sure) Promise.all(away.map(function (id) { return Registry().release(id); })).then(refresh);
         });
       }

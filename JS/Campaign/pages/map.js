@@ -27,7 +27,7 @@
     var drawMode = false, drawInst = null;
 
     host.innerHTML = '<div class="cw-page cw-map"><header class="cw-page-head"><div><h2 class="cw-page-title">Map</h2>' +
-      '<p class="cw-page-sub">' + (isDm ? 'Share a map with the party, place the tokens and move them. Everyone sees the map you show, live.' : 'The map your Dungeon Master is showing, live.') + '</p></div><p class="cw-live" id="mp-live" aria-live="polite"></p></header><div id="mp-body"></div></div>';
+      '<p class="cw-page-sub">' + (isDm ? 'Share a map with the party, then place and move the tokens while everyone watches live.' : 'The map your Dungeon Master is showing, live.') + '</p></div><p class="cw-live" id="mp-live" aria-live="polite"></p></header><div id="mp-body"></div></div>';
     var body = host.querySelector('#mp-body');
 
     // While a fight is running, the way back to the Combat page is at the top of the map (Combat links here too).
@@ -55,7 +55,7 @@
         all.map(function (t) {
           var mov = canMove(t, m);
           return '<button type="button" class="mp-token is-' + esc(t.kind) + (t.hidden ? ' is-hidden' : '') + (t.userId === ctx.me.id ? ' is-mine' : '') + (mov ? ' is-movable' : '') + '" data-token="' + esc(t.id) + '"' +
-            ' style="left:' + ((t.x + 0.5) / cols * 100) + '%;top:' + ((t.y + 0.5) / rows * 100) + '%;' + (t.color ? '--tok:' + esc(t.color) : '') + '" title="' + esc(t.label + (t.hidden ? ' (hidden from players)' : '') + (mov ? ' — drag to move' : '')) + '"' + (mov ? '' : ' aria-disabled="true"') + '>' +
+            ' style="left:' + ((t.x + 0.5) / cols * 100) + '%;top:' + ((t.y + 0.5) / rows * 100) + '%;' + (t.color ? '--tok:' + esc(t.color) : '') + '" title="' + esc(t.label + (t.hidden ? ' · hidden from players' : '') + (mov ? ' — drag to move' : '')) + '"' + (mov ? '' : ' aria-disabled="true"') + '>' +
             '<span>' + esc((t.label || '?').split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase()) + '</span></button>';
         }).join('') + '</div></div>';
     }
@@ -68,20 +68,20 @@
           '<button type="button" class="btn btn-secondary btn-sm" data-mp="reset">Line tokens up again</button>' : '') + '</div>' +
         '<details class="mp-share"' + (maps.length ? '' : ' open') + '><summary>Share a map</summary><form class="mp-shareform" id="mp-share"><label class="cw-field"><span>Picture</span><select class="form-control" name="source" id="mp-source"><option value="">Choose…</option><option value="file">An image file…</option></select></label>' +
         '<input type="file" name="file" accept="image/png,image/jpeg,image/webp" hidden><label class="cw-field"><span>Title</span><input class="form-control" name="title" maxlength="120" placeholder="The flooded crypt"></label>' +
-        '<label class="cw-field"><span>Grid (squares)</span><span class="mp-grid-in"><input class="cw-num" type="number" name="cols" min="4" max="40" value="20" aria-label="Columns"> × <input class="cw-num" type="number" name="rows" min="4" max="40" value="20" aria-label="Rows"></span></label>' +
+        '<label class="cw-field"><span>Grid size in squares</span><span class="mp-grid-in"><input class="cw-num" type="number" name="cols" min="4" max="40" value="20" aria-label="Columns"> × <input class="cw-num" type="number" name="rows" min="4" max="40" value="20" aria-label="Rows"></span></label>' +
         '<button type="submit" class="btn btn-primary btn-sm"' + (busy ? ' disabled' : '') + '>' + (busy || 'Share it') + '</button></form>' +
-        '<p class="cw-muted cw-fine">The picture is copied into this campaign so the players can see it. Battle maps work best: Foggy\'s playable maps already have a grid.</p></details>' +
+        '<p class="cw-muted cw-fine">Battle maps work best, and Foggy\'s playable maps already have a grid.</p></details>' +
         '<details class="mp-share"><summary>Draw a map</summary><div id="mp-draw-host"></div></details></section>';
     }
 
     function draw() {
       if (!alive) return;
-      if (notSetUp) { body.innerHTML = '<div class="cw-card cw-empty"><p>' + (isDm ? 'Shared maps aren\'t set up in the database yet (migration 20261120120000_session_experience.sql).' : 'Maps aren\'t available yet.') + '</p></div>'; return; }
+      if (notSetUp) { body.innerHTML = '<div class="cw-card cw-empty"><p>' + (isDm ? 'Shared maps aren\'t set up in the database yet: run migration 20261120120000_session_experience.sql.' : 'Maps aren\'t available yet.') + '</p></div>'; return; }
       var m = current();
       var list = isDm ? '<nav class="mp-list" aria-label="Maps">' + maps.map(function (x) { return '<button type="button" class="mp-mapbtn' + (x.id === viewId ? ' is-on' : '') + '" data-mp="view" data-id="' + esc(x.id) + '">' + esc(x.title) + (x.id === shownId ? ' <span class="cv-pill is-ok">shown</span>' : '') + '</button>'; }).join('') + '</nav>' : '';
       var main = m ? '<div class="mp-head"><h3>' + esc(m.title) + '</h3><span class="cw-muted">' + m.grid.cols + ' × ' + m.grid.rows + ' squares</span><span class="mp-zoom"><button type="button" class="cw-mini-btn" data-mp="zoom-out" aria-label="Zoom out">−</button><button type="button" class="cw-mini-btn" data-mp="zoom-in" aria-label="Zoom in">+</button></span></div>' + board(m) +
         (!isDm ? '<p class="cw-muted cw-fine">' + (m.playersMove ? 'Drag your own token to move it.' : 'The Dungeon Master moves the tokens.') + '</p>' : '')
-        : (isDm && maps.length ? '<div class="cw-card cw-empty"><p>' : '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('lantern') + '<p>') + (isDm ? (maps.length ? 'Choose a map.' : 'No map shared yet. Share one below, or start an encounter that has a map.') : 'The Dungeon Master isn\'t showing a map right now.') + '</p></div>';
+        : (isDm && maps.length ? '<div class="cw-card cw-empty"><p>' : '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('lantern') + '<p>') + (isDm ? (maps.length ? 'Choose a map.' : 'No map shared yet: share one below or start an encounter that has a map.') : 'The Dungeon Master isn\'t showing a map right now.') + '</p></div>';
       body.innerHTML = (error ? '<p class="cw-banner is-warn" role="alert">' + esc(error) + '</p>' : '') + (isDm ? dmTools(m) + list : '') + main;
       if (isDm) { fillSources(); wireDrawTool(); }
     }

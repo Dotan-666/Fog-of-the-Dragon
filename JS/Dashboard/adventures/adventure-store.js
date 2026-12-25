@@ -24,11 +24,11 @@
   }
   function fail(error, fallback) {
     var msg = error && error.message ? error.message : fallback;
-    if (/Failed to fetch|NetworkError/i.test(msg || '')) msg = 'Can\'t reach the server. Check your connection and try again.';
+    if (/Failed to fetch|NetworkError/i.test(msg || '')) msg = 'Can\'t reach the server: check your connection and try again.';
     if (/relation .* does not exist|column .* does not exist|Could not find the (table|function|column)|schema cache/i.test(msg || '')) {
-      msg = 'The adventures database isn\'t set up yet. The site owner needs to run supabase/migrations/20261109120000_adventures.sql once in Supabase → SQL Editor, then reload this page.';
+      msg = 'The adventures database isn\'t set up yet: the site owner needs to run supabase/migrations/20261109120000_adventures.sql once in Supabase → SQL Editor, then reload this page.';
     }
-    if (/adventures_content_size/.test(msg || '')) msg = 'This adventure is too long to save. Split it into two adventures.';
+    if (/adventures_content_size/.test(msg || '')) msg = 'This adventure is too long to save, so split it into two adventures.';
     return { ok: false, message: msg || fallback || 'Something went wrong.' };
   }
 
@@ -89,8 +89,8 @@
     if (res.error) return fail(res.error, 'Could not save the adventure.');
     if (!res.data.length) {
       var still = await sb().from('adventures').select('version').eq('id', adventure.id).maybeSingle();
-      if (!still.error && !still.data) return { ok: false, message: 'This adventure no longer exists (it may have been deleted).' };
-      return { ok: false, conflict: true, message: 'This adventure was saved somewhere else (another tab or device) after you opened it. Reload to get the newest version; your text here is kept as a backup.' };
+      if (!still.error && !still.data) return { ok: false, message: 'This adventure no longer exists and may have been deleted.' };
+      return { ok: false, conflict: true, message: 'This adventure was saved in another tab or device after you opened it: reload to get the newest version, and your text here is kept as a backup.' };
     }
     return { ok: true, version: res.data[0].version, updatedAt: res.data[0].updated_at };
   }

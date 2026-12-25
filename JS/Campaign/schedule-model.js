@@ -384,16 +384,16 @@
         var range = info.from && info.to ? ' between ' + dayMonth(new Date(info.from)) + ' and ' + dayMonth(new Date(info.to)) : '';
         // Follow-up rounds (20261216120000): nothing suited everyone, so the next best times that most of the party can make are asked, one at a time.
         var again = Number(info.attempt) || 0;
-        if (again > 0) return { kind: 'asking', request: open, ask: ask, text: lead('No time has suited everyone yet, so the scheduler is asking about the next best times that most of the party can make' + range + ' (round ' + (again + 1) + '), one time at a time: ' + (n === 1 ? '1 person' : n + ' people') + ' asked.') };
+        if (again > 0) return { kind: 'asking', request: open, ask: ask, text: lead('No time has suited everyone yet, so the scheduler is asking about the next best times that most of the party can make' + range + ' in round ' + (again + 1) + ', one time at a time: ' + (n === 1 ? '1 person' : n + ' people') + ' asked.') };
         return { kind: 'asking', request: open, ask: ask, text: lead('Nothing fits everyone' + range + ', so the scheduler asked the ' + (n === 1 ? 'person' : n + ' people') + ' who could unlock a time.') };
       }
       var tried = Number((open.rhythmInfo || {}).attempt) || 0;
-      return { kind: 'stuck', request: open, ask: ask, text: lead((tried > 0 ? 'Nothing fits everyone, even after asking about the next best times. ' : 'Nothing fits everyone yet. ') + (o.isDm ? 'Ask the party to update their usual times, or set the session yourself with "Schedule a meeting".' : 'The DM decides what happens next.')) };
+      return { kind: 'stuck', request: open, ask: ask, text: lead((tried > 0 ? 'Nothing fits everyone, even after asking about the next best times, so ' : 'Nothing fits everyone yet, so ') + (o.isDm ? 'ask the party to update their usual times or set the session yourself with "Schedule a meeting".' : 'the DM decides what happens next.')) };
     }
-    if (!rhythmOn(rh)) return { kind: 'off', ask: null, text: o.isDm ? 'Automatic scheduling is off. Switch it on in the scheduling settings and the next session is found from everyone\'s usual times.' : 'Automatic scheduling is off. Your usual times are still useful: the DM can switch it on.' };
+    if (!rhythmOn(rh)) return { kind: 'off', ask: null, text: o.isDm ? 'Automatic scheduling is off: switch it on in the scheduling settings to find the next session from everyone\'s usual times.' : 'Automatic scheduling is off, but the DM can switch it on and your usual times still count.' };
     if ((rh.status === 'later' || rh.status === 'paused') && rh.plan_from) return { kind: 'later', ask: null, text: 'The scheduler starts looking for the next session on ' + shortDate(dateKey(new Date(rh.plan_from))) + '.' };
     if (rh.status === 'alone') return { kind: 'alone', ask: null, text: 'Automatic scheduling starts once someone else has joined.' };
-    return { kind: 'pending', ask: null, text: 'The scheduler is looking for the next session (it checks every few minutes).' };
+    return { kind: 'pending', ask: null, text: 'The scheduler is looking for the next session and checks every few minutes.' };
   }
 
   // ---- Feed phrases ----------------------------------------------------------------------------------------------
@@ -459,7 +459,7 @@
       if (seen[k]) return; seen[k] = 1;
       var label = busyLabel({ from: a, to: b });
       out.push({ kind: 'busy', from: a, to: b, label: label,
-        text: 'You wrote you' + (verb === 'away' ? '\'re away ' : verb === 'cant' ? ' can\'t make ' : '\'re busy ') + label + '. Mark ' + (a === b ? 'that day' : 'those days') + ' busy?',
+        text: 'You wrote you' + (verb === 'away' ? '\'re away ' : verb === 'cant' ? ' can\'t make ' : '\'re busy ') + label + ': mark ' + (a === b ? 'that day' : 'those days') + ' busy?',
         action: a === b ? 'Mark that day busy' : 'Mark those days busy' });
     }
     function weekly(day, block, level) {
@@ -468,7 +468,7 @@
       var dl = DAYS.find(function (d) { return d.id === day; }).label;
       var what = block ? dl + ' ' + block : dl + 's';
       out.push({ kind: 'weekly', day: day, block: block || null, level: level,
-        text: level === 'free' ? 'You wrote you\'re free ' + what + '. Mark ' + what + ' as usually free?' : 'You wrote you can\'t do ' + what + '. Mark ' + what + ' as No in your usual times?',
+        text: level === 'free' ? 'You wrote you\'re free ' + what + ': mark ' + what + ' as usually free?' : 'You wrote you can\'t do ' + what + ': mark ' + what + ' as No in your usual times?',
         action: level === 'free' ? 'Mark as usually free' : 'Mark as No' });
     }
     String(body || '').split(/[.!?;\n]+|,\s*but\s+|\s+but\s+|\s+אבל\s+/i).forEach(function (raw) {

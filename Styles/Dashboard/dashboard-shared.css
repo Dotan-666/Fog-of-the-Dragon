@@ -85,7 +85,7 @@
 .btn-sm.btn-outline-crimson,
 .btn-outline-crimson.btn-sm {
   padding: 0.55rem 1.1rem;
-  font-size: 0.875rem;
+  font-size: 0.95rem;
 }
 
 .form-select-dark {
@@ -94,7 +94,7 @@
   color: var(--text-primary, var(--fx-text-29));
   padding: 0.5rem 2rem 0.5rem 0.75rem;
   border-radius: 6px;
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   cursor: pointer;
 }
 
@@ -112,7 +112,7 @@
   border-radius: 6px;
   color: var(--text-primary, var(--fx-text-29));
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 .form-control-dark:focus,
@@ -175,7 +175,7 @@
   align-items: center;
   gap: 8px;
   color: var(--fx-text-36);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 500;
   margin-bottom: 14px;
   background: none;
@@ -226,7 +226,7 @@
   border: 1px solid rgba(184, 29, 50, 0.45);
   background: rgba(184, 29, 50, 0.1);
   color: var(--text-primary, var(--fx-text-29));
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   text-align: center;
 }
 
@@ -250,7 +250,7 @@
   background: var(--fx-bg-66);
   color: var(--text-primary, var(--fx-text-29));
   box-shadow: 0 8px 24px var(--fx-shadow-27);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 .fog-mini-player[hidden] { display: none; }
 .fog-mini-title {
@@ -269,7 +269,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.fog-mini-title small { color: var(--text-secondary, var(--fx-text-10)); font-weight: 400; font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; }
+.fog-mini-title small { color: var(--text-secondary, var(--fx-text-10)); font-weight: 400; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; }
 .fog-mini-btn {
   width: 2rem;
   height: 2rem;
@@ -279,7 +279,7 @@
   background: var(--bg-dark-elevated, var(--fx-bg-39));
   color: inherit;
   cursor: pointer;
-  font-size: 0.75rem;
+  font-size: 0.95rem;
 }
 .fog-mini-btn:hover { border-color: var(--primary-crimson-hover, #b81d32); }
 .fog-mini-eq { display: inline-flex; align-items: flex-end; gap: 2px; width: 14px; height: 12px; flex: none; }
@@ -296,7 +296,7 @@
 .fog-back.dash-back[hidden] { display: none; }
 .dash-back .fog-back-link { font-weight: 700; color: var(--text-highlight, var(--text-primary)); text-decoration: none; }
 .dash-back .fog-back-link:hover, .dash-back .fog-back-link:focus-visible { text-decoration: underline; }
-.dash-back .fog-back-hint { font-size: 0.8rem; color: var(--text-muted, inherit); }
+.dash-back .fog-back-hint { font-size: 0.95rem; color: var(--text-muted, inherit); }
 
 /* ==========================================================================
    Design System components for both shells (Dashboard and Campaign workspace) — DESIGN_SYSTEM.md v1.1, sections 8–9.
@@ -345,7 +345,7 @@
   padding: 8px 16px;
   border-radius: var(--fod-radius-sm);
   font-family: var(--fod-font-ui);
-  font-size: 14px;
+  font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.2;
   transform: none;
@@ -353,7 +353,7 @@
     color var(--fod-dur-fast) var(--fod-ease-standard), box-shadow var(--fod-dur-fast) var(--fod-ease-standard);
 }
 .dashboard-body .btn:hover, .dashboard-body .btn:active { transform: none; }
-.dashboard-body .btn.btn-sm { min-height: 32px; padding: 6px 12px; font-size: 13px; gap: 6px; }
+.dashboard-body .btn.btn-sm { min-height: 32px; padding: 6px 12px; font-size: 0.95rem; gap: 6px; }
 .dashboard-body .btn:is(.btn-lg, .btn-large) { min-height: 48px; padding: 10px 24px; font-size: 16px; gap: 10px; }
 .dashboard-body .btn-primary {
   background: var(--fod-accent);

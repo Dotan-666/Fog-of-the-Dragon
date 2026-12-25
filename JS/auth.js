@@ -69,7 +69,7 @@
       busy(btn, 'Sending…');
       var res = await global.FogAccount.resendConfirmation(email);
       busy(btn, null);
-      btn.textContent = res.ok ? 'Sent. Check your inbox (and spam folder).' : res.message;
+      btn.textContent = res.ok ? 'Sent: check your inbox and spam folder.' : res.message;
       btn.disabled = res.ok;
     });
     box.appendChild(document.createElement('br'));
@@ -110,8 +110,8 @@
     if (!pending || !err) return false;
     var cancelled = /access_denied|cancel/i.test((err.code || '') + ' ' + err.message + ' ' + (params.get('error') || ''));
     notice(card, cancelled
-      ? 'Google sign-in was cancelled. You can try again, or use your email address.'
-      : 'Google sign-in didn\'t work' + (err.message ? ' (' + esc(err.message) + ')' : '') + '. Try again, or use your email address.', cancelled ? 'info' : 'error');
+      ? 'Google sign-in was cancelled, so try again or use your email address.'
+      : 'Google sign-in didn\'t work, so try again or use your email address.', cancelled ? 'info' : 'error');
     return true;
   }
 
@@ -134,16 +134,16 @@
     if (googleReturnError(card)) {
       // explained above
     } else if (linkErr) {
-      var box = notice(card, 'That confirmation link is invalid or has expired' + (linkErr.message ? ' (' + esc(linkErr.message) + ')' : '') + '. Enter your email and request a new one.', 'error');
+      var box = notice(card, 'That confirmation link is invalid or has expired, so enter your email and request a new one.', 'error');
       addResend(box, function () { return email.value.trim(); });
     } else if (params.get('reason') === 'expired') {
-      notice(card, 'Your session ended. Please log in again.', 'info');
+      notice(card, 'Your session ended, so log in again.', 'info');
     } else if (params.get('reason') === 'signed-out') {
       notice(card, 'You\'ve been logged out.', 'info');
     } else if (params.get('reason') === 'deleted') {
       notice(card, 'Your account was deleted.', 'info');
     } else if (params.get('reset') === 'done') {
-      notice(card, 'Password updated. Log in with your new password.', 'success');
+      notice(card, 'Password updated: log in with your new password.', 'success');
     }
 
     form.setAttribute('novalidate', '');
@@ -180,9 +180,9 @@
     var plan = params.get('plan');
     var plans = global.FogAccount.PLANS;
     if (plan && plans[plan] && plan !== 'free' && plan !== 'warlord') {
-      notice(card, 'You picked the <strong>' + esc(plans[plan].name) + '</strong> plan. Paid plans can\'t be purchased yet, so your account will start on the Free plan.', 'info');
+      notice(card, 'You picked the <strong>' + esc(plans[plan].name) + '</strong> plan, and your account starts on the Free plan until paid plans open.', 'info');
     } else if (plan === 'one-shot') {
-      notice(card, 'One-Shot passes can\'t be purchased yet. Create a free account now; the pass will be available from your campaign once payments are set up.', 'info');
+      notice(card, 'One-Shot passes open soon, and you can create a free account now.', 'info');
     }
     var links = card.querySelectorAll('.auth-inline-link');
     if (links[0]) links[0].setAttribute('href', '../Terms&Privacy/terms.html');
@@ -234,7 +234,7 @@
       card.querySelectorAll('.auth-divider, .auth-social').forEach(function (el) { el.hidden = true; });
       card.querySelector('.auth-title').textContent = 'Check your email';
       card.querySelector('.auth-subtitle').textContent = 'One more step to begin your journey.';
-      var box = notice(card, 'We sent a confirmation link to <strong>' + esc(sentTo) + '</strong>. Open it to activate your account, then log in.', 'success');
+      var box = notice(card, 'Open the confirmation link we sent to <strong>' + esc(sentTo) + '</strong>, then log in.', 'success');
       addResend(box, function () { return sentTo; });
     });
   }
@@ -272,7 +272,7 @@
       request.classList.add('hidden');
       success.classList.remove('hidden');
       success.querySelector('.auth-subtitle').innerHTML =
-        'If an account exists for <strong>' + esc(sentTo) + '</strong>, a link to choose a new password is on its way. It expires after a while, so use it soon.';
+        'If an account exists for <strong>' + esc(sentTo) + '</strong>, a link to choose a new password is on its way.';
     });
 
     var resend = success.querySelector('.auth-social');
@@ -299,7 +299,7 @@
     if (linkErr || !auth.session) {
       problem.classList.remove('hidden');
       if (linkErr && linkErr.message) {
-        card.querySelector('#reset-link-problem-text').textContent = 'This password reset link is invalid or has expired (' + linkErr.message + '). Request a new one.';
+        card.querySelector('#reset-link-problem-text').textContent = 'This password reset link is invalid or has expired, so request a new one.';
       }
       return;
     }

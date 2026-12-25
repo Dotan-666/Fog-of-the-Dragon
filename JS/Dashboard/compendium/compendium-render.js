@@ -109,9 +109,9 @@
       '<div class="cmp-lines">' + line('Appearance', d.appearance) + line('Wants', d.motivation) + line('Voice & mannerisms', d.voice) + '</div>' +
       (d.personality ? '<h3 class="cmp-section">Personality</h3>' + desc(d.personality) : '') +
       (d.description ? '<h3 class="cmp-section">Background</h3>' + desc(d.description) : '') +
-      (d.secrets ? '<h3 class="cmp-section">Secrets (DM only)</h3><div class="cmp-higher">' + rich(d.secrets) + '</div>' : '') +
+      (d.secrets ? '<h3 class="cmp-section">DM secrets</h3><div class="cmp-higher">' + rich(d.secrets) + '</div>' : '') +
       (m ? '<h3 class="cmp-section">Stat block</h3><p class="cmp-sub">' + esc(m.size + ' ' + m.type + (m.typeTags ? ' (' + m.typeTags + ')' : '') + (m.alignment ? ', ' + m.alignment : '')) + '</p>' + monsterBody(m)
-        : '<p class="cmp-note">No combat stats. Tick "Give this NPC a stat block" to add them.</p>') +
+        : '<p class="cmp-note">No combat stats: tick "Give this NPC a stat block" to add them.</p>') +
       sourceLine({ hbId: null });
   }
 
@@ -149,7 +149,7 @@
       (r.abilityIncreases ? '<p class="cmp-line"><strong>Ability Score Increases.</strong> ' + esc(r.abilityIncreases) + '</p>' : '') +
       '<p class="cmp-line"><strong>Languages.</strong> ' + esc(r.languages.join(', ')) + '</p>' +
       (r.traits.length && r.traits[0].name ? '<h3 class="cmp-section">Traits</h3>' + r.traits.filter(function (t) { return t.name; }).map(function (t) {
-        return '<p class="cmp-line"><strong>' + esc(t.name) + '.</strong> ' + (t.text ? rich(t.text) : '<em>No description.</em>') + '</p>';
+        return '<p class="cmp-line"><strong>' + esc(t.name) + '.</strong> ' + (t.text ? rich(t.text) : '<em>No description.</em>') + '</p>'; // copy-ok: stat-block rules format, Name. Text.
       }).join('') : '') +
       desc(d.description, 'Add lore and flavor text.') +
       sourceLine({ hbId: null });
@@ -167,9 +167,9 @@
       (c.proficiencies ? '<p class="cmp-line"><strong>Proficiencies.</strong> ' + esc(c.proficiencies) + '</p>' : '') +
       (c.equipment ? '<p class="cmp-line"><strong>Starting Equipment.</strong> ' + esc(c.equipment) + '</p>' : '') +
       (c.castingAbility ? '<p class="cmp-line"><strong>Spellcasting.</strong> ' + esc(c.castingAbility) + (c.castingType ? ' (' + c.castingType + ')' : '') + '</p>' : '') +
-      '<p class="cmp-line"><strong>' + esc(c.subclassName) + '.</strong> Gained at level ' + c.subclassLevel + '.</p>' +
+      '<p class="cmp-line"><strong>' + esc(c.subclassName) + '</strong>, gained at level ' + c.subclassLevel + '.</p>' +
       (c.features.length && c.features[0].name ? '<h3 class="cmp-section">Features</h3>' + c.features.filter(function (f) { return f.name; }).sort(function (a, b) { return a.level - b.level; }).map(function (f) {
-        return '<p class="cmp-line"><strong>' + esc(f.name) + ' (Level ' + f.level + ').</strong> ' + (f.text ? rich(f.text) : '<em>No description.</em>') + '</p>';
+        return '<p class="cmp-line"><strong>Level ' + f.level + ': ' + esc(f.name) + '.</strong> ' + (f.text ? rich(f.text) : '<em>No description.</em>') + '</p>'; // copy-ok: stat-block rules format, Name. Text.
       }).join('') : '') +
       desc(d.description, 'Add lore and flavor text.') +
       sourceLine({ hbId: null });
@@ -182,7 +182,7 @@
     return head(e.name, M.backgroundLine(d)) +
       '<p class="cmp-line"><strong>Skill Proficiencies.</strong> ' + esc(skills.join(', ') || 'None') + '</p>' +
       (d.tool ? '<p class="cmp-line"><strong>Tool Proficiency.</strong> ' + esc(d.tool) + '</p>' : '') +
-      (d.languages ? '<p class="cmp-line"><strong>Languages (2014).</strong> ' + d.languages + ' of your choice</p>' : '') +
+      (d.languages ? '<p class="cmp-line"><strong>Languages, 2014 rules:</strong> ' + d.languages + ' of your choice</p>' : '') +
       ((d.abilities || []).length ? '<p class="cmp-line"><strong>Ability Scores (2024).</strong> ' + esc(d.abilities.map(function (a) { return M.ABIL_NAME[a]; }).join(', ')) + '</p>' : '') +
       (feat ? '<p class="cmp-line"><strong>Origin Feat (2024).</strong> ' + esc(feat[1]) + '</p>' : '') +
       (d.equipment || d.gold ? '<p class="cmp-line"><strong>Equipment.</strong> ' + esc([d.equipment, d.gold ? d.gold + ' GP' : ''].filter(Boolean).join(', ')) + '</p>' : '') +

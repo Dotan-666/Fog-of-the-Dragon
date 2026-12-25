@@ -37,7 +37,7 @@
     if (ORIGINS.indexOf(meta.origin) < 0) e.push('meta.origin must be one of ' + ORIGINS.join(', ') + '.');
     if (meta.origin !== 'homebrew' && !meta.license) e.push('meta.license is required for non-homebrew content.');
     if (meta.origin !== 'homebrew' && !meta.attribution) e.push('meta.attribution is required for non-homebrew content.');
-    if (!meta.edition) e.push('meta.edition is required (do not mix rules editions).');
+    if (!meta.edition) e.push('meta.edition is required so rules editions do not mix.');
     return e;
   }
 
@@ -104,7 +104,7 @@
       var r = register({ meta: meta, entries: monsters });
       if (!r.ok) loadErrors.push('Monster data rejected: ' + r.errors.join(' '));
     }).catch(function (e) {
-      loadErrors.push('The SRD monster data could not be loaded (' + (e && e.message ? e.message : 'network error') + ').');
+      loadErrors.push('The SRD monster data could not be loaded, so check your connection and reload.');
     });
     return loading;
   }

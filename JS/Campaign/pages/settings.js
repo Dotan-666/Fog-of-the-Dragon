@@ -20,7 +20,7 @@
   var P = function () { return global.FogCampaignParty; };
   var UI = function () { return global.FogCampaignUI; };
   var S = function () { return global.FogCampaignStore; };
-  var SOURCE_NAMES = { homebrew: 'Homebrew campaign', existing: 'Existing (published) adventure' };
+  var SOURCE_NAMES = { homebrew: 'Homebrew campaign', existing: 'Published adventure' };
   var CREATED_KEY = 'fod_campaign_created';
 
   function esc(s) { return UI().esc(s); }
@@ -35,10 +35,10 @@
     var row = function (l, v) { return '<div class="cv-info-item"><dt>' + l + '</dt><dd>' + v + '</dd></div>'; };
     return card('Campaign information', '',
       '<dl class="cv-info-grid">' +
-      row('Status', esc(P().statusLabel(c))) + row('Dungeon Master', esc(dm ? dm.displayName : '—') + (isDm ? ' (you)' : '')) +
-      row('Game system', 'D&amp;D 5e') + row('Rules edition', esc(global.FogEditions ? global.FogEditions.label(c.rulesEdition) : 'D&D 5e (2024 rules)')) + row('Content source', esc(SOURCE_NAMES[c.source] || c.source)) +
-      row('Starting level', String(c.startingLevel)) + row('People needed to start', c.requiredPlayers + ' (including the DM)') +
-      row('Who can join', 'Invited players only (invite code)') +
+      row('Status', esc(P().statusLabel(c))) + row('Dungeon Master', esc(dm ? dm.displayName : '—') + (isDm ? ' · you' : '')) +
+      row('Game system', 'D&amp;D 5e') + row('Rules edition', esc(global.FogEditions ? global.FogEditions.label(c.rulesEdition) : 'D&D 5e 2024 rules')) + row('Content source', esc(SOURCE_NAMES[c.source] || c.source)) +
+      row('Starting level', String(c.startingLevel)) + row('People needed to start', c.requiredPlayers + ' including the DM') +
+      row('Who can join', 'Players with the invite code') +
       row('Created', esc(P().fmtDateTime(c.createdAt))) + (c.startedAt ? row('Started', esc(P().fmtDateTime(c.startedAt))) : '') + (c.archivedAt ? row('Archived', esc(P().fmtDateTime(c.archivedAt))) : '') +
       '</dl>' + (c.description ? '<h3 class="cv-subheading">Description</h3><p class="cv-description">' + esc(c.description) + '</p>' : ''));
   }
@@ -58,21 +58,21 @@
     var E = global.FogEditions;
     var hasCharacters = c.roster.some(function (m) { return m.character; });
     var disEd = ro || hasCharacters ? ' disabled' : '';
-    var editions = E ? E.list() : [{ id: '5e-2024', label: 'D&D 5e (2024 rules)', available: true }];
+    var editions = E ? E.list() : [{ id: '5e-2024', label: 'D&D 5e 2024 rules', available: true }];
     var edNote = hasCharacters ? 'Locked: characters have joined.' : 'Can\'t change once a character has joined.';
-    return card('Edit campaign', ro ? 'This campaign is archived. Restore it to change its settings.' : locked ? '' : 'You can change all of these until the campaign starts.',
+    return card('Edit campaign', ro ? 'This campaign is archived, so restore it to change its settings.' : locked ? '' : 'You can change all of these until the campaign starts.',
       '<form class="cv-settings-form" id="cs-form" novalidate><fieldset' + dis + ' class="cv-fieldset">' +
       '<div class="form-group"><label for="cs-name" class="form-label">Campaign name <span class="required-star">*</span></label><input type="text" id="cs-name" class="form-control" value="' + esc(c.name) + '" maxlength="80" required></div>' +
       '<div class="form-group"><label for="cs-description" class="form-label">Short description</label><textarea id="cs-description" class="form-control form-textarea" rows="3" maxlength="2000">' + esc(c.description) + '</textarea></div>' +
       '<div class="form-row"><div class="form-group col-half"><label for="cs-level" class="form-label">Starting level</label><input type="number" id="cs-level" class="form-control" min="1" max="20" value="' + c.startingLevel + '" required' + disLock + '>' + (locked ? '<span class="cv-note">Locked since the start.</span>' : '') + '</div>' +
-      '<div class="form-group col-half"><label for="cs-players" class="form-label">People needed to start (incl. DM' + (Number.isFinite(plan.maxPeople) ? ', up to ' + plan.maxPeople : '') + ')</label><input type="number" id="cs-players" class="form-control" min="' + Math.max(1, c.roster.length) + '"' + maxPeople + ' value="' + c.requiredPlayers + '" required' + disLock + '>' +
+      '<div class="form-group col-half"><label for="cs-players" class="form-label">People needed to start, DM included' + (Number.isFinite(plan.maxPeople) ? ', up to ' + plan.maxPeople : '') + '</label><input type="number" id="cs-players" class="form-control" min="' + Math.max(1, c.roster.length) + '"' + maxPeople + ' value="' + c.requiredPlayers + '" required' + disLock + '>' +
       '</div></div>' +
       '<div class="form-row"><div class="form-group col-half"><label for="cs-edition" class="form-label">Rules edition</label><select id="cs-edition" class="form-control" aria-describedby="cs-edition-note"' + disEd + '>' +
       editions.filter(function (e) { return e.available || e.id === c.rulesEdition; }).map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === c.rulesEdition ? ' selected' : '') + '>' + esc(e.label) + '</option>'; }).join('') +
       '</select><span class="cv-note" id="cs-edition-note">' + edNote + '</span></div></div>' +
       '<div class="form-group"><span class="form-label" id="cs-source-l">Content source</span><div class="access-options-grid" role="radiogroup" aria-labelledby="cs-source-l">' +
       source('homebrew', 'Homebrew campaign') +
-      source('existing', 'Existing (published) adventure') + '</div>' +
+      source('existing', 'Published adventure') + '</div>' +
       (locked ? '<span class="cv-note">Locked since the start.</span>' : '') + '</div>' +
       '<div class="form-group"><span class="form-label">Cover image</span><div class="cv-cover" id="cs-cover">' + cover + '</div><div class="cv-cover-actions"><label class="btn btn-secondary btn-sm">Change cover<input type="file" id="cs-cover-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden' + dis + '></label>' +
       (c.coverUrl ? '<button type="button" class="cv-link-btn" data-cs="remove-cover"' + dis + '>Remove cover</button>' : '') + '</div></div></fieldset>' +
@@ -82,8 +82,8 @@
   function lockCard(c, isDm) {
     if (c.phase !== 'started') return '';
     return card('Locked since the start', 'Started ' + esc(P().fmtDateTime(c.startedAt)) + '.',
-      '<ul class="cw-plain-list"><li><strong>The adventure</strong> this campaign runs</li><li><strong>The party and their characters</strong> (no replacing, no removing)</li><li><strong>The starting setup</strong>: starting level, people needed, content source</li></ul>' +
-      '<p class="cv-note">Characters still level up, one level at a time. A setup mistake can be corrected with a written reason, saved in the campaign history.</p>' +
+      '<ul class="cw-plain-list"><li><strong>The adventure</strong> this campaign runs</li><li><strong>The party and their characters</strong>: no replacing, no removing</li><li><strong>The starting setup</strong>: starting level, people needed, content source</li></ul>' +
+      '<p class="cv-note">Characters still level up one level at a time, and a setup mistake can be corrected with a written reason.</p>' +
       (isDm && c.status === 'active' ? '<button type="button" class="btn btn-secondary btn-sm" data-cs="override-level">Correct the starting level…</button>' : ''), 'cw-lock-card');
   }
 
@@ -94,12 +94,12 @@
   var NOTICE = [[1, '1 day'], [2, '2 days'], [3, '3 days'], [5, '5 days'], [7, '1 week']];
   var WHERE = [['link', 'Our own link'], ['in_person', 'In person']]; // 'fog' (Meeting in the Fog) was removed 2026-12-22
   var SAVED = {
-    proposed: 'Scheduling saved. A time that fits everyone was proposed; each person was notified.',
-    asked: 'Scheduling saved. Nothing fits everyone, so only the people who could unlock a time were asked.',
-    upcoming: 'Scheduling saved. The next session is already planned; the scheduler plans the one after.',
-    running: 'Scheduling saved. It takes over when the current request is finished.',
-    later: 'Scheduling saved. The scheduler starts looking closer to the next session.',
-    alone: 'Scheduling saved. It starts once someone else has joined.',
+    proposed: 'Scheduling saved, and everyone was sent a time that fits them all.',
+    asked: 'Scheduling saved: nothing fits everyone, so only the people who could unlock a time were asked.',
+    upcoming: 'Scheduling saved: the next session is already planned, so the scheduler plans the one after.',
+    running: 'Scheduling saved: it takes over when the current request is finished.',
+    later: 'Scheduling saved: the scheduler starts looking closer to the next session.',
+    alone: 'Scheduling saved: it starts once someone else has joined.',
   };
 
   /**
@@ -121,7 +121,7 @@
       if (!r) return '';
       var on = Number(r.every) > 0;
       return '<p class="cs-sch-state' + (on ? ' is-on' : '') + '" role="status"><strong>' + (on ? 'On' : 'Off') + '</strong> · ' +
-        esc(on ? summary(r) + (r.isDefault ? ' (the default)' : '') + (r.early === true ? ' · ' + ((M() && M().EARLY_NOTE) || 'plans the next session early') : '') : 'nothing is planned by itself. You can still schedule meetings and run polls yourself.') + '</p>';
+        esc(on ? summary(r) + (r.isDefault ? ' · default' : '') + (r.early === true ? ' · ' + ((M() && M().EARLY_NOTE) || 'plans the next session early') : '') : 'nothing is planned by itself, but you can still schedule meetings and run polls yourself.') + '</p>';
     }
     function bodyHtml() {
       if (st.loading) return '<p class="cv-note" role="status">Loading the scheduling settings…</p>';
@@ -129,7 +129,7 @@
       var r = st.rhythm;
       var on = Number(r.every) > 0;
       if (!ctx.isDm) {
-        return stateLine(r) + '<p class="cv-note">The Dungeon Master sets this. Set your usual times on the <a href="' + esc(ctx.refLink ? ctx.refLink('meetings', [], 'Campaign Settings') : '#meetings') + '">Schedule</a> page.</p>';
+        return stateLine(r) + '<p class="cv-note">The Dungeon Master sets this, and you set your usual times on the <a href="' + esc(ctx.refLink ? ctx.refLink('meetings', [], 'Campaign Settings') : '#meetings') + '">Schedule</a> page.</p>';
       }
       var ro = ctx.campaign.status === 'archived';
       var dis = ro || st.saving ? ' disabled' : '';
@@ -142,10 +142,10 @@
         '<label class="cw-field"><span>How often</span>' + sel('every', EVERY, on ? r.every : (global.FogCampaignData.SCHEDULE_RHYTHM_DEFAULT || {}).every || 2, dis) + '</label>' +
         '<label class="cw-field"><span>Session length</span>' + sel('length', LENGTH, r.length || 240, dis) + '</label>' +
         '<label class="cw-field"><span>Plan ahead</span>' + sel('ahead', AHEAD, r.ahead || 21, dis) + '</label>' +
-        '<label class="cw-field"><span>Notice (at least)</span>' + sel('notice', NOTICE, r.notice || 3, dis) + '</label>' +
+        '<label class="cw-field"><span>Minimum notice</span>' + sel('notice', NOTICE, r.notice || 3, dis) + '</label>' +
         '<label class="cw-field"><span>Where</span>' + sel('where', WHERE, where, dis) + '</label>' +
         '<label class="cw-field" data-cs-where="link"' + (where === 'link' ? '' : ' hidden') + '><span>Meeting link</span><input class="form-control" name="link" maxlength="190" placeholder="https://" value="' + esc(r.link || '') + '"' + dis + '></label>' +
-        '<label class="cw-field" data-cs-where="in_person"' + (where === 'in_person' ? '' : ' hidden') + '><span>Usual place (shown to the party)</span><input class="form-control" name="place" maxlength="200" placeholder="e.g. Dana\'s flat" value="' + esc(r.place || '') + '"' + dis + '></label>' +
+        '<label class="cw-field" data-cs-where="in_person"' + (where === 'in_person' ? '' : ' hidden') + '><span>Usual place, shown to the party</span><input class="form-control" name="place" maxlength="200" placeholder="e.g. Dana\'s flat" value="' + esc(r.place || '') + '"' + dis + '></label>' +
         '</div>' +
         '<label class="cs-sch-switch"><input type="checkbox" name="early" role="switch"' + (r.early === true ? ' checked' : '') + dis + '><span><strong>Plan the next session as soon as one is booked</strong></span></label>' +
         '</fieldset><p class="cw-form-error" role="alert" hidden></p>' +
@@ -188,12 +188,12 @@
       f.querySelector('[type=submit]').textContent = 'Saving…';
       var res;
       try { res = await global.FogCampaignData.setScheduleRhythm(ctx.id, r); }
-      catch (x) { res = { ok: false, message: 'The scheduling settings couldn\'t be saved. Check the connection and try again.' }; }
+      catch (x) { res = { ok: false, message: 'The scheduling settings couldn\'t be saved, so check the connection and try again.' }; }
       st.saving = false;
       if (!alive) return;
       if (!res.ok) { f.querySelector('[type=submit]').disabled = false; f.querySelector('[type=submit]').textContent = 'Save scheduling'; err.textContent = res.message; err.hidden = false; return; }
       var s = res.result && res.result.status;
-      UI().notice(r.every === 0 ? 'Automatic scheduling is off. Nothing is planned by itself; a plan already running stays until you cancel it.' : SAVED[s] || 'Scheduling saved.');
+      UI().notice(r.every === 0 ? 'Automatic scheduling is off, and a plan already running stays until you cancel it.' : SAVED[s] || 'Scheduling saved.');
       load();
     });
     load();
@@ -209,7 +209,7 @@
   }
 
   function adventureCard() {
-    return card('Adventure', 'Private to you. Players see only what you share from Campaign Content.',
+    return card('Adventure', 'Players see only what you share from Campaign Content.',
       '<div id="cs-adventure" class="cv-adventure"><p class="cv-note">Loading your adventures…</p></div>', 'cv-adventure-card');
   }
 
@@ -239,7 +239,7 @@
     var invite = c.phase === 'recruiting' && c.status === 'active' && c.inviteCode;
     return '<section class="cs-welcome" id="cs-welcome" tabindex="-1" aria-labelledby="cs-welcome-h"><div class="cs-welcome-text">' +
       '<h3 class="cs-welcome-title" id="cs-welcome-h">Your campaign is created</h3>' +
-      '<p>Everything below starts with defaults. Change what you like, then invite your players.</p>' +
+      '<p>Everything below starts with defaults, so change what you like, then invite your players.</p>' +
       (invite ? '<div class="cs-welcome-actions"><span class="cv-note">Invite code <strong>' + esc(c.inviteCode) + '</strong></span><button type="button" class="btn btn-secondary btn-sm" data-cs="welcome-invite">Invite players</button></div>' : '') +
       '</div><button type="button" class="cw-icon-btn" data-cs="welcome-close" aria-label="Dismiss this note">&#10005;</button></section>';
   }
@@ -293,11 +293,11 @@
       }
       el.innerHTML = (linked
         ? '<p class="cv-adventure-linked"><strong>' + esc(linked.title) + '</strong> <span class="cv-note">' + linked.chapterCount + ' chapters · ' + linked.sectionCount + ' sections</span> <a href="#content">Open Adventures</a> · <a href="' + esc(ctx.dashboardUrl('#adventures/' + linked.id)) + '">Open in editor</a></p>' +
-          (!linked.chapterCount && !linked.sectionCount ? '<p class="cv-note">This adventure is still empty. Write it in the editor, or switch to another of your adventures below.</p>' : '')
-        : '<p class="cv-banner"><strong>Choose an adventure.</strong> ' + (c.adventureId ? 'The adventure this campaign used no longer exists.' : 'This campaign has no adventure yet.') + ' It can\'t start until it has one.</p>') +
+          (!linked.chapterCount && !linked.sectionCount ? '<p class="cv-note">This adventure is still empty, so write it in the editor or switch to another of your adventures below.</p>' : '')
+        : '<p class="cv-banner"><strong>Choose an adventure</strong>: ' + (c.adventureId ? 'the adventure this campaign used no longer exists' : 'this campaign has no adventure yet') + ', and it can\'t start until it has one.</p>') +
         (ro ? '' : (choices.length
           ? '<div class="cv-adventure-pick"><select class="form-control" id="cs-adventure-select" aria-label="Adventure">' + (linked ? '' : '<option value="">Choose an adventure…</option>') + choices.map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === c.adventureId ? ' selected' : '') + '>' + esc(a.title) + '</option>'; }).join('') + '</select> <button type="button" class="btn btn-secondary btn-sm" data-cs="set-adventure">' + (linked ? 'Switch adventure' : 'Use this adventure') + '</button></div>'
-          : '<p class="cv-note">You have no adventures yet. <a href="' + esc(ctx.dashboardUrl('#adventures')) + '">Write one in Adventures</a>.</p>'));
+          : '<p class="cv-note">You have no adventures yet, so <a href="' + esc(ctx.dashboardUrl('#adventures')) + '">write one in Adventures</a>.</p>'));
     }
 
     async function run(fn, okText) {
@@ -323,13 +323,13 @@
         var pick = host.querySelector('#cs-adventure-select');
         if (!pick || !pick.value) { say('Choose one of your adventures first.'); return; }
         if (pick.value === c.adventureId) { say('That adventure is already used by this campaign.'); return; }
-        var ok = await UI().confirm({ title: 'Switch adventure?', message: 'The campaign will run the selected adventure instead. Progress you recorded in Adventures refers to the old adventure\'s sections.', confirmLabel: 'Switch' });
+        var ok = await UI().confirm({ title: 'Switch adventure?', message: 'The campaign will run the selected adventure instead, and progress you recorded in Adventures still refers to the old adventure\'s sections.', confirmLabel: 'Switch' });
         if (ok) run(function () { return S().setAdventure(c.id, pick.value); }, 'This campaign now runs the selected adventure.');
       } else if (a === 'override-adventure') {
         var lres = await global.FogAdventureStore.list();
         var opts = lres.ok ? lres.adventures.filter(function (x) { return x.status !== 'archived' && x.id !== c.adventureId; }) : [];
         if (!opts.length) { say(lres.ok ? 'You have no other adventure to switch to.' : lres.message); return; }
-        var ans = await UI().reasonDialog({ title: 'Switch the campaign\'s adventure', message: 'The campaign has started, so the adventure is normally locked. Choose the adventure it should run from now on. Progress you recorded refers to the old adventure\'s sections.',
+        var ans = await UI().reasonDialog({ title: 'Switch the campaign\'s adventure', message: 'The campaign has started, so choose the adventure it should run from now on, and recorded progress still refers to the old adventure\'s sections.',
           extraHtml: '<label class="cw-field"><span>New adventure</span><select class="form-control" name="adv">' + opts.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.title) + '</option>'; }).join('') + '</select></label>' });
         if (ans) run(function () { return S().overrideLock(c.id, 'set_adventure', { adventure_id: ans.form.adv.value }, ans.reason); }, 'The adventure was changed and the correction is in the campaign history.');
       } else if (a === 'override-level') {
@@ -337,8 +337,8 @@
           extraHtml: '<label class="cw-field"><span>Starting level</span><input class="form-control" type="number" min="1" max="20" name="lvl" value="' + c.startingLevel + '"></label>' });
         if (an2) run(function () { return S().overrideLock(c.id, 'set_starting_level', { level: Number(an2.form.lvl.value) }, an2.reason); }, 'The starting level was corrected and the correction is in the campaign history.');
       } else if (a === 'archive') {
-        var okA = await UI().confirm({ title: 'Archive "' + c.name + '"?', message: 'It becomes read-only and frees an active campaign slot. You can restore it later.', confirmLabel: 'Archive' });
-        if (okA) run(function () { return S().archive(c.id); }, 'Campaign archived. Its info, party and history are kept.');
+        var okA = await UI().confirm({ title: 'Archive "' + c.name + '"?', message: 'It becomes read-only and frees an active campaign slot until you restore it.', confirmLabel: 'Archive' });
+        if (okA) run(function () { return S().archive(c.id); }, 'Campaign archived with its info, party and history kept.');
       } else if (a === 'restore') run(async function () {
         var r = await S().restore(c.id);
         // A free DM already running another campaign: choose a plan, or archive that one and restore this.
@@ -346,7 +346,7 @@
         return r;
       }, 'Campaign restored.');
       else if (a === 'delete') {
-        var okD = await UI().confirm({ title: 'Delete "' + c.name + '" for everyone?', message: 'The campaign, its party, messages, meetings and encounter are removed for every member. This can\'t be undone. (Archive it instead to keep everything.)', confirmLabel: 'Delete forever', danger: true, requireText: c.name });
+        var okD = await UI().confirm({ title: 'Delete "' + c.name + '" for everyone?', message: 'The campaign, its party, messages, meetings and encounter are removed for every member, and this can\'t be undone.', confirmLabel: 'Delete forever', danger: true, requireText: c.name });
         if (!okD) return;
         var res = await S().remove(c.id);
         if (!res.ok) say(res.message); else global.location.href = ctx.dashboardUrl('#campaigns');
@@ -375,7 +375,7 @@
       S().compressCover(e.target.files[0]).then(function (url) {
         pendingCover = url;
         host.querySelector('#cs-cover').innerHTML = '<img class="cover-preview" src="' + url + '" alt="New cover (not saved yet)">';
-        say('New cover selected. Save settings to keep it.');
+        say('New cover selected, so save settings to keep it.');
       }).catch(function (err) { say(err.message); });
     });
 

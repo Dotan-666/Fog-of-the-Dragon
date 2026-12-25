@@ -39,7 +39,7 @@
   function detailHtml(m, s, from, fromLabel) {
     var ed = esc(global.FogEditions ? global.FogEditions.short(global.FogEditions.ofCharacter(m.character)) : '5e 2024');
     var guide = global.FogGuideView.renderTurn(s.doc, s.derived, { spellHref: spellHref(from, fromLabel || m.characterName), footnote: 'Worked out from the character shared with the campaign, with the ' + ed + ' rules.' });
-    return '<div class="cw-detail"><header class="tg-head"><h2 class="cw-dialog-title">' + esc(m.characterName) + '</h2><p class="cw-muted">' + esc(s.line) + ' · played by ' + esc(m.displayName) + (m.isMe ? ' (you)' : '') + '</p></header>' + guide + '</div>';
+    return '<div class="cw-detail"><header class="tg-head"><h2 class="cw-dialog-title">' + esc(m.characterName) + '</h2><p class="cw-muted">' + esc(s.line) + ' · played by ' + esc(m.displayName) + (m.isMe ? ' · you' : '') + '</p></header>' + guide + '</div>';
   }
 
   async function open(ctx, userId, opts) {
@@ -50,7 +50,7 @@
     if (!member.character) return { ok: false, message: member.displayName + ' hasn\'t chosen a character for this campaign yet.' };
     var s = P().summarize(member.character, c);
     if (!s || !s.derived) return { ok: false, message: 'This character couldn\'t be read by the rules engine.' };
-    if (!(await load())) return { ok: false, message: 'The character guide couldn\'t be loaded. Check your connection and try again.' };
+    if (!(await load())) return { ok: false, message: 'The character guide couldn\'t be loaded, so check your connection and try again.' };
     var from = opts.from || ('characters/' + encodeURIComponent(member.userId));
     var offTurn = function () {};
     var sheetId = member.isMe && P().localSheetId ? P().localSheetId(member.character) : null;

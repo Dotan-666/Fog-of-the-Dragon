@@ -245,7 +245,7 @@
     var mine = first.campaign.roster.find(function (m) { return m.isMe && m.status === 'active'; });
     normalize(first.campaign);
     if (!mine) {
-      blocked('Campaign not found', 'This campaign doesn\'t exist, or you aren\'t part of it yet. Join with the invite code from the Campaigns page.');
+      blocked('Campaign not found', 'This campaign doesn\'t exist or you aren\'t part of it yet: join with the invite code from the Campaigns page.');
       return;
     }
     wireSwitcher(id);
@@ -397,7 +397,7 @@
     boot().catch(function (err) {
       console.error('Campaign workspace failed to start', err);
       document.documentElement.classList.remove('fog-auth-pending');
-      blocked('Could not open the campaign', 'Something went wrong while starting the workspace. Reload the page to try again.');
+      blocked('Could not open the campaign', 'Something went wrong while starting the workspace, so reload the page to try again.');
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

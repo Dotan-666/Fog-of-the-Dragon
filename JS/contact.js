@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (sending || !form.reportValidity()) return;
-    if (!cfg.url || !cfg.publishableKey) { say('Sending is not available right now. Please email us at ' + supportEmail + '.', 'error'); return; }
+    if (!cfg.url || !cfg.publishableKey) { say('Sending is not available right now, so email us at ' + supportEmail + '.', 'error'); return; }
     sending = true;
     if (submitBtn) submitBtn.disabled = true;
     say('Sending…', 'info');
@@ -61,12 +61,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const out = res.ok ? await res.json() : null;
       if (out === 'ok') {
         form.reset();
-        say('Thank you, your message was sent. We will reply to the email address you gave, usually within 24–48 hours.', 'ok');
+        say('Your message was sent, and we usually reply to your email within 24–48 hours.', 'ok');
       } else {
-        say(typeof out === 'string' ? out : 'Your message could not be sent. It is still in the form; please try again, or email us at ' + supportEmail + '.', 'error');
+        say(typeof out === 'string' ? out : 'Your message could not be sent but is still in the form, so try again or email us at ' + supportEmail + '.', 'error');
       }
     } catch (err) {
-      say('Your message could not be sent (no connection?). It is still in the form; please try again, or email us at ' + supportEmail + '.', 'error');
+      say('Your message could not be sent, so try again or email us at ' + supportEmail + '.', 'error');
     } finally {
       sending = false;
       if (submitBtn) submitBtn.disabled = false;

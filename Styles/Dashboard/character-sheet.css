@@ -5,7 +5,7 @@
   border: 1px solid rgba(245, 158, 11, 0.45);
   background: rgba(245, 158, 11, 0.08);
   border-radius: 8px;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--fx-text-30);
 }
 
@@ -67,7 +67,7 @@
 }
 
 .character-sheet-page .sheet-chip {
-  font-size: 0.8rem;
+  font-size: 0.85rem; /* copy-ok: short label */
   padding: 0.2rem 0.55rem;
   border-radius: var(--fod-radius-sm);
   border: 1px solid var(--fx-border-10);
@@ -78,7 +78,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: var(--text-secondary);
 }
 
@@ -105,7 +105,7 @@
 
 .character-sheet-page .sheet-tab {
   padding: 0.5rem 0.85rem;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 600;
   font-family: inherit;
   color: var(--text-secondary);
@@ -147,7 +147,7 @@
 }
 
 .character-sheet-page .ability-box .ab-label {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-secondary);
@@ -159,7 +159,7 @@
 }
 
 .character-sheet-page .ability-box .ab-mod {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: var(--fx-text-8);
 }
 
@@ -176,7 +176,7 @@
 }
 
 .character-sheet-page .sheet-subtitle {
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--text-secondary);
   margin: 0.75rem 0 0.25rem;
 }
@@ -190,7 +190,7 @@
 .character-sheet-page .sheet-list li {
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--fx-border-9);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 .character-sheet-page .sheet-checklist li {
@@ -225,7 +225,7 @@
 
 .character-sheet-page .sheet-muted {
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 400;
 }
 
@@ -247,7 +247,7 @@
 }
 
 .character-sheet-page .stat-label {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-secondary);
@@ -258,7 +258,7 @@
 }
 
 .character-sheet-page .stat-note {
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   color: var(--text-secondary);
 }
 
@@ -291,7 +291,7 @@
 .character-sheet-page .sheet-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 
 .character-sheet-page .sheet-table th,
@@ -303,7 +303,7 @@
 }
 
 .character-sheet-page .sheet-table thead th {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-secondary);
@@ -324,7 +324,7 @@
   padding: 0.4rem 0.5rem;
   border-radius: 6px;
   border: 1px solid var(--fx-border-4);
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   color: var(--text-secondary);
 }
 
@@ -353,8 +353,9 @@
   margin-top: 2rem;
   padding-top: 1rem;
   border-top: 1px solid var(--fx-border-9);
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: licence attribution (legal) */
   color: var(--text-muted, #6b5a51);
+  overflow-wrap: anywhere;
 }
 
 .character-sheet-page .sheet-attribution p {
@@ -391,12 +392,12 @@
 .character-sheet-page .sheet-pdf-status {
   flex-basis: 100%;
   margin: 0.25rem 0 0;
-  font-size: 0.8rem;
+  font-size: 0.95rem;
 }
 
 /* Rules edition and the 2014 Race / Subrace labels */
 .character-sheet-page .sheet-chip-key {
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--text-secondary);

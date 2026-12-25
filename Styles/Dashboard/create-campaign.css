@@ -24,7 +24,7 @@
   gap: 8px;
   color: var(--fx-text-36);
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 500;
   margin-bottom: 14px;
   transition: color 0.2s ease, transform 0.2s ease;
@@ -100,7 +100,7 @@
 }
 
 .card-desc {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--fx-text-38);
   margin: 0;
 }
@@ -251,14 +251,14 @@
 
 .type-title,
 .access-title {
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: var(--fx-text-37);
 }
 
 .type-desc,
 .access-desc {
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--fx-text-38);
   line-height: 1.4;
 }
@@ -315,18 +315,18 @@
 }
 
 .upload-title {
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: var(--fx-text-37);
 }
 
 .upload-subtitle {
-  font-size: 0.84rem;
+  font-size: 0.95rem;
   color: var(--fx-text-9);
 }
 
 .upload-hint {
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   color: var(--fx-text-27);
   margin-top: 4px;
 }
@@ -430,7 +430,7 @@
   border: 1px solid rgba(230, 57, 70, 0.5);
   background: rgba(140, 29, 44, 0.12);
   color: var(--fx-text-41);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   line-height: 1.5;
 }
 
@@ -442,10 +442,10 @@
 .tier-note { margin: 0 0 6px 0; color: var(--fx-text-43); font-weight: 600; display: flex; align-items: center; gap: 4px; }
 
 /* Create campaign: name, party size and cover only; the rest starts from defaults (changed later in Campaign Settings) */
-.create-campaign-form .form-req { font-weight: 500; color: var(--fod-text-faint, var(--text-secondary)); font-size: 0.8rem; }
-.create-campaign-form #required-players-help { display: block; margin: 6px 0 0; font-weight: 400; font-size: 0.8rem; color: var(--fod-text-faint, var(--text-secondary)); }
+.create-campaign-form .form-req { font-weight: 500; color: var(--fod-text-faint, var(--text-secondary)); font-size: 0.95rem; }
+.create-campaign-form #required-players-help { display: block; margin: 6px 0 0; font-weight: 400; font-size: 0.95rem; color: var(--fod-text-faint, var(--text-secondary)); }
 .create-campaign-form .cc-party .form-control { max-width: 12rem; }
-.create-campaign-form .cc-defaults-note { margin: 0; padding-top: var(--fod-space-4, 16px); border-top: 1px solid var(--fx-border-9); font-size: 0.85rem; line-height: 1.5;
+.create-campaign-form .cc-defaults-note { margin: 0; padding-top: var(--fod-space-4, 16px); border-top: 1px solid var(--fx-border-9); font-size: 0.95rem; line-height: 1.5;
   color: var(--fod-text-muted, var(--text-secondary)); }
 
 /* Form layout (DESIGN_SYSTEM_VISUAL.html 9, "Form · Tier 0"): the back link on its own line, then the left-aligned H1 with
@@ -459,6 +459,6 @@
 .create-campaign-form .cc-more { margin: 0.5rem 0 1rem; border-top: 1px solid var(--fod-border); }
 .create-campaign-form .cc-more > summary { cursor: pointer; padding: 0.9rem 0; font-weight: 600; color: inherit; list-style-position: inside; }
 .create-campaign-form .cc-more > summary:focus-visible { outline: 2px solid var(--fod-accent-text, #e85a6a); outline-offset: 2px; }
-.create-campaign-form .cc-more-hint { margin-left: 0.4rem; font-weight: 400; color: var(--fod-text-muted); font-size: 0.9em; }
+.create-campaign-form .cc-more-hint { margin-left: 0.4rem; font-weight: 400; color: var(--fod-text-muted); font-size: 0.95rem; }
 .create-campaign-form .cc-more[open] > summary { margin-bottom: 0.5rem; }
-.cc-join-instead { margin: 0.35rem 0 0; font-size: 0.9rem; color: var(--fod-text-muted); }
+.cc-join-instead { margin: 0.35rem 0 0; font-size: 0.95rem; color: var(--fod-text-muted); }

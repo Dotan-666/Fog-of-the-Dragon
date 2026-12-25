@@ -51,7 +51,7 @@ html, body {
   background-color: var(--auth-bg-base);
   color: var(--auth-text-primary);
   font-family: var(--auth-font-body);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -179,7 +179,7 @@ html, body {
 }
 
 .auth-subtitle {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: var(--auth-text-muted);
 }
 
@@ -291,7 +291,7 @@ html, body {
 }
 
 .auth-checkbox-text {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--auth-text-muted);
 }
 
@@ -316,7 +316,7 @@ a.auth-submit {
   border: 1px solid var(--auth-card-border);
   background: rgba(212, 163, 115, 0.06);
   color: var(--auth-text-primary);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   line-height: 1.5;
 }
 
@@ -346,7 +346,7 @@ a.auth-submit {
   background: transparent;
   color: var(--auth-parchment-accent);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.95rem;
   cursor: pointer;
 }
 
@@ -358,7 +358,7 @@ a.auth-submit {
 /* Links */
 .auth-forgot,
 .auth-link {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--auth-parchment-accent);
   text-decoration: none;
   font-weight: 500;
@@ -422,7 +422,7 @@ a.auth-submit {
 
 .auth-divider span {
   padding: 0 12px;
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   font-weight: 600;
   color: var(--auth-text-subtle);
   letter-spacing: 0.05em;
@@ -441,7 +441,7 @@ a.auth-submit {
   border-radius: var(--auth-radius-input);
   color: var(--auth-text-primary);
   font-family: var(--auth-font-body);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 500;
   cursor: pointer;
   transition: var(--auth-transition);
@@ -467,7 +467,7 @@ a.auth-submit {
 .auth-footer {
   margin-top: 28px;
   text-align: center;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--auth-text-muted);
   display: flex;
   align-items: center;

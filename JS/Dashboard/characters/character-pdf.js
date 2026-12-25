@@ -82,7 +82,7 @@
     // Edition of this character: its label and SRD attribution go on the sheet.
     var E = global.FogEditions;
     var edition = E ? E.ofCharacter(doc) : '5e-2024';
-    var editionLabel = E ? E.label(edition) : 'D&D 5E (2024 Rules)';
+    var editionLabel = E ? E.label(edition) : 'D&D 5E 2024 Rules';
     var r14 = edition === '5e-2014';
     var subrace = r14 && global.FogCharacterOptions.speciesPick ? global.FogCharacterOptions.speciesPick(doc, 'lineage') : null;
     var known = r14 && cls && cls.spellcasting && cls.spellcasting.preparation !== 'prepared';
@@ -230,7 +230,7 @@
       pdf.text('Score ' + a.score, x + aw / 2, y + 49, { align: 'center' });
       font(s.proficient ? 'bold' : 'normal', 7.5);
       color(s.proficient ? C.accent : C.muted);
-      pdf.text('Save ' + signed(s.modifier) + (s.proficient ? ' (prof.)' : ''), x + aw / 2, y + 62, { align: 'center' });
+      pdf.text('Save ' + signed(s.modifier) + (s.proficient ? ' (prof.)' : ''), x + aw / 2, y + 62, { align: 'center' }); // copy-ok: printed sheet abbreviation
     });
     y += 80;
     if (d.savingThrowNotes.length) para(d.savingThrowNotes.join(' '), { size: 8, color: C.muted });
@@ -284,7 +284,7 @@
       cols.forEach(function (col) { pdf.text(col[0].toUpperCase(), cx + 4, y + 10.5); cx += col[1] * CW; });
       y += 17;
       d.attacks.forEach(function (a) {
-        var cells = [a.name + (a.proficient ? '' : ' (not proficient)') + (a.notes ? ' - ' + a.notes : ''), signed(a.attackBonus), a.damage, a.mastery || '-', a.properties.join(', ') || '-'];
+        var cells = [a.name + (a.proficient ? '' : ' (not proficient)') + (a.notes ? ' - ' + a.notes : ''), signed(a.attackBonus), a.damage, a.mastery || '-', a.properties.join(', ') || '-']; // copy-ok: printed sheet table cell
         font('normal', 8.5);
         var wrapped = cells.map(function (t, i) { return pdf.splitTextToSize(clean(t), cols[i][1] * CW - 8); });
         var rows = Math.max.apply(null, wrapped.map(function (w) { return w.length; }));
@@ -305,7 +305,7 @@
     }
     if (d.breathWeapon) {
       var bw = d.breathWeapon;
-      labelled(bw.name + ':', bw.area + ', DC ' + bw.dc + ' ' + bw.abilityName + ' save, ' + bw.dice + ' ' + bw.damageType + ' damage (half on a success). ' + bw.timing + '; ' + bw.uses + '.');
+      labelled(bw.name + ':', bw.area + ', DC ' + bw.dc + ' ' + bw.abilityName + ' save, ' + bw.dice + ' ' + bw.damageType + ' damage (half on a success). ' + bw.timing + '; ' + bw.uses + '.'); // copy-ok: printed rules line in stat-block format
     }
 
     // ---- Features -------------------------------------------------------------------
@@ -333,7 +333,7 @@
       var s = Api().getSpell(id);
       if (!s) return;
       need(30);
-      para(s.name + '  (' + (s.level === 0 ? 'Cantrip' : 'Level ' + s.level) + ' ' + s.school + (s.concentration ? ', Concentration' : '') + (s.ritual ? ', Ritual' : '') + (tag ? ', ' + tag : '') + ')', { bold: true, size: 9.5, after: 1 });
+      para(s.name + '  (' + (s.level === 0 ? 'Cantrip' : 'Level ' + s.level) + ' ' + s.school + (s.concentration ? ', Concentration' : '') + (s.ritual ? ', Ritual' : '') + (tag ? ', ' + tag : '') + ')', { bold: true, size: 9.5, after: 1 }); // copy-ok: printed spell header in rules format
       para('Casting Time: ' + s.castingTime + '  -  Range: ' + s.range + '  -  Components: ' + s.components + '  -  Duration: ' + s.duration, { size: 8, indent: 10, color: C.muted, after: 1 });
       if (o.spellText !== false) {
         rulesBlock(s.description);
@@ -345,7 +345,7 @@
       heading('Spells');
       if (sc) {
         labelled('Spellcasting:', UI().abilityName(sc.ability) + ' - save DC ' + sc.saveDC + ', attack ' + signed(sc.attackBonus) + (known ? ' - known ' : ' - prepared ') + sc.prepared.length + ' / ' + sc.spellsPrepared);
-        labelled(sc.pact ? 'Pact slots:' : 'Spell slots:', sc.pact ? sc.pact.slots + ' of level ' + sc.pact.level + ' (Short or Long Rest)' : sc.slots.map(function (k, i) { return k ? 'L' + (i + 1) + ' x' + k : null; }).filter(Boolean).join('   ') || 'none');
+        labelled(sc.pact ? 'Pact slots:' : 'Spell slots:', sc.pact ? sc.pact.slots + ' of level ' + sc.pact.level + ', back on a Short or Long Rest' : sc.slots.map(function (k, i) { return k ? 'L' + (i + 1) + ' x' + k : null; }).filter(Boolean).join('   ') || 'none');
         y += 4;
         if (sc.cantrips.length) {
           para('Cantrips', { bold: true, size: 10.5, color: C.accent });
@@ -416,7 +416,7 @@
       font('normal', 8.5);
       pdf.text(clean(name + ' - level ' + c.level + ' ' + cls.name), M + CW - 12, y + 21, { align: 'right' });
       y += 44;
-      para('How to play this character, built from its saved choices and the ' + (E ? E.short(edition) : '5e 2024') + ' rules. It is the same guide as the sheet\'s Character Guide tab.', { size: 8.5, color: C.muted });
+      para('How to play this character, built from its saved choices and the ' + (E ? E.short(edition) : '5e 2024') + ' rules, the same as the sheet\'s Character Guide tab.', { size: 8.5, color: C.muted });
       var bullets = function (list, opt) {
         (list || []).forEach(function (t) {
           need(lineH(9));
@@ -495,7 +495,7 @@
     }
 
     y += 8;
-    para((E && E.attribution(edition)) || Api().rules().meta.attribution || 'This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, licensed under CC BY 4.0.', { size: 7, color: C.muted });
+    para((E && E.attribution(edition)) || Api().rules().meta.attribution || 'This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, licensed under CC BY 4.0.', { size: 7, color: C.muted }); // copy-ok: legal (SRD licence attribution)
     footer();
     return pdf;
   }

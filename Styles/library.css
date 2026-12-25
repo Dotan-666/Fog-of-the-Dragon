@@ -9,7 +9,7 @@
 
 /* section switch: tabs (8.5) */
 .lib-switch { display: flex; gap: var(--fod-space-5); margin: var(--fod-space-4) 0 var(--fod-space-6); border-bottom: 1px solid var(--fod-border); overflow-x: auto; }
-.lib-switch a { padding: 12px 0; font-size: 14px; font-weight: 600; color: var(--fod-text-muted) !important; white-space: nowrap; box-shadow: inset 0 -2px 0 transparent; }
+.lib-switch a { padding: 12px 0; font-size: 0.95rem; font-weight: 600; color: var(--fod-text-muted) !important; white-space: nowrap; box-shadow: inset 0 -2px 0 transparent; }
 .lib-switch a:hover { color: var(--fod-text) !important; }
 .lib-switch a[aria-current="page"] { color: var(--fod-text-strong) !important; box-shadow: inset 0 -2px 0 var(--fod-accent); }
 
@@ -29,7 +29,7 @@
 .lib-tag { display: inline-block; margin-left: var(--fod-space-1); padding: 0 6px; border-radius: var(--fod-radius-xs); background: var(--fod-gold-soft); color: var(--fod-gold);
   font-family: var(--fod-font-ui); font-size: var(--fod-type-caption); line-height: 20px; font-weight: 600; vertical-align: middle; }
 .lib-empty { padding: var(--fod-space-6) 0; color: var(--fod-text-muted); }
-.lib-attrib { margin-top: var(--fod-space-6); font-size: var(--fod-type-caption); color: var(--fod-text-faint); max-width: 90ch; }
+.lib-attrib { margin-top: var(--fod-space-6); font-size: var(--fod-type-caption); color: var(--fod-text-faint); max-width: 90ch; } /* copy-ok: legal SRD attribution */
 
 .lib-cta { display: flex; align-items: center; justify-content: space-between; gap: var(--fod-space-4); flex-wrap: wrap; margin-top: var(--fod-space-10);
   padding: var(--fod-space-5) var(--fod-space-6); border: 1px solid var(--fod-gold-line); border-radius: var(--fod-radius-md); background: var(--fod-surface); }

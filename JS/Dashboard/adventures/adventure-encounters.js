@@ -16,7 +16,7 @@
 
   var M = function () { return global.FogAdventureModel; };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  var MODE_LABEL = { manual: 'Manual (the DM plays the monsters)', assist: 'Foggy Assist (Foggy suggests, the DM approves)', auto: 'Full Auto (Foggy plays the monsters\' turns)' };
+  var MODE_LABEL = { manual: 'Manual: the DM plays the monsters', assist: 'Foggy Assist: Foggy suggests, the DM approves', auto: 'Full Auto: Foggy plays the monsters\' turns' };
 
   function mount(host, opts) {
     var adv = opts.adventure;
@@ -33,7 +33,7 @@
     }
     function mapOptions(e) {
       var maps = adv.content.assets.filter(function (a) { return a.type === 'map'; });
-      return '<option value="">No map</option>' + maps.map(function (a) { return '<option value="' + esc(a.id) + '"' + (e.mapAssetId === a.id ? ' selected' : '') + '>' + esc(a.title) + (a.images.length ? '' : ' (no picture yet)') + '</option>'; }).join('');
+      return '<option value="">No map</option>' + maps.map(function (a) { return '<option value="' + esc(a.id) + '"' + (e.mapAssetId === a.id ? ' selected' : '') + '>' + esc(a.title) + (a.images.length ? '' : ', no picture yet') + '</option>'; }).join('');
     }
     function musicOptions(e) {
       var Cat = global.FogAudioCatalog;
@@ -69,7 +69,7 @@
         var loader = global.FogDashboardRouter || global.FogCampaignRouter;
         try { if (loader) await loader.loadScripts(['Dashboard/compendium/compendium-render.js']); } catch (e) { /* reported below */ }
       }
-      if (!global.FogCompendiumRender || !alive) { if (global.FodUI) global.FodUI.alert('The stat block couldn\'t be loaded. Check your connection and try again.'); return; }
+      if (!global.FogCompendiumRender || !alive) { if (global.FodUI) global.FodUI.alert('The stat block couldn\'t be loaded: check your connection and try again.'); return; }
       await ensureStatStyle();
       if (!alive || document.querySelector('dialog.enc-statdlg')) return;
       var d = document.createElement('dialog');
@@ -106,7 +106,7 @@
         '<label class="adv-field adv-field-wide"><span class="adv-label">Description <em>for you: the situation, terrain, tactics</em></span><textarea class="form-control-dark" rows="2" data-enc="description" maxlength="4000">' + esc(e.description) + '</textarea></label>' +
         '<fieldset class="enc-monsters"><legend>Monsters <em>from Monsters &amp; Spells: the stat blocks are used, not copied</em></legend>' +
         (e.monsters.length ? '<ul>' + e.monsters.map(function (m, i) {
-          return '<li><input class="cw-num enc-count" type="number" min="1" max="20" value="' + m.count + '" data-enc-count="' + i + '" aria-label="How many ' + esc(m.name) + '"> × ' + monsterLink(m) + (m.ref ? '' : ' <span class="adv-muted">(not linked to a stat block)</span>') +
+          return '<li><input class="cw-num enc-count" type="number" min="1" max="20" value="' + m.count + '" data-enc-count="' + i + '" aria-label="How many ' + esc(m.name) + '"> × ' + monsterLink(m) + (m.ref ? '' : ' <span class="adv-muted">not linked to a stat block</span>') +
             (m.ref && entryFor(m.ref) ? ' ' + statsBtn(m.ref, m.name) : '') +
             ' <button type="button" class="link-btn" data-enc-act="drop-monster" data-i="' + i + '" aria-label="Remove ' + esc(m.name) + '">Remove</button></li>';
         }).join('') + '</ul>' : '') +
@@ -124,7 +124,7 @@
       var L = list();
       host.innerHTML = '<header class="adv-panel-head"><div><p class="adv-crumb">Adventure</p><h2>Encounters</h2></div>' +
         '<div class="adv-panel-tools"><button type="button" class="btn btn-primary btn-sm" data-enc-act="add">+ Add encounter</button></div></header>' +
-        '<p class="adv-help">Fights in play order. In a campaign, <strong>Start encounter</strong> sets up Combat with all of it.</p>' +
+        '<p class="adv-help">Fights in play order, and in a campaign <strong>Start encounter</strong> sets up Combat with all of it.</p>' +
         (L.length ? '<ol class="enc-list">' + L.map(function (e, i) {
           var open = openId === e.id;
           return '<li class="enc-item' + (open ? ' is-open' : '') + '"><div class="enc-head"><span class="enc-num">' + (i + 1) + '</span><button type="button" class="enc-title" data-enc-act="toggle" data-id="' + esc(e.id) + '" aria-expanded="' + open + '"><strong>' + esc(e.name) + '</strong>' + (e.difficulty ? ' <span class="adv-muted">· ' + esc(e.difficulty) + '</span>' : '') + '</button>' +

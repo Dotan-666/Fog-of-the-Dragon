@@ -58,7 +58,7 @@
       Object.keys(d.skills).map(function (id) {
         var s = d.skills[id];
         return '<li class="' + (s.expertise ? 'is-expert' : s.proficient ? 'is-prof' : '') + '"><span class="prof-dot" aria-label="' + (s.expertise ? 'expertise' : s.proficient ? 'proficient' : 'not proficient') + '"></span>' +
-          esc(s.name) + tip('skill:' + id, s.name) + ' <span class="sheet-muted">(' + UI().abilityShort(s.ability) + (s.jackOfAllTrades ? ', Jack of All Trades' : '') + ')</span><strong>' + UI().signed(s.modifier) + '</strong></li>';
+          esc(s.name) + tip('skill:' + id, s.name) + ' <span class="sheet-muted">· ' + UI().abilityShort(s.ability) + (s.jackOfAllTrades ? ', Jack of All Trades' : '') + '</span><strong>' + UI().signed(s.modifier) + '</strong></li>';
       }).join('') + '</ul>' +
       (Object.values(d.skills).some(function (s) { return s.expertise; }) ? '<p class="sheet-muted">Filled marker: Expertise' + tip('expertise', 'Expertise') + '</p>' : '') +
       (Object.values(d.skills).some(function (s) { return s.jackOfAllTrades; }) ? '<p class="sheet-muted">Includes Jack of All Trades' + tip('jackOfAllTrades', 'Jack of All Trades') + '</p>' : '') +
@@ -96,7 +96,7 @@
           return '<input type="checkbox" data-death="' + kind + '" data-n="' + i + '"' + (n >= i ? ' checked' : '') + ' aria-label="' + (kind === 'successes' ? 'Success ' : 'Failure ') + i + '">';
         }).join('') + '</fieldset>';
       }).join('') + '<button type="button" class="link-btn" data-death-reset>Reset</button></div>' +
-      '<p class="sheet-muted">Roll a d20 at the start of each turn at 0 Hit Points: 10 or higher is a success. Three successes: Stable. Three failures: dead. Any healing ends them.</p></section>';
+      '<p class="sheet-muted">At 0 Hit Points roll a d20 each turn: 10 or higher is a success, three successes make you Stable, three failures mean death, and any healing ends the rolls.</p></section>';
 
     if (d.classResources.length) {
       html += title('Class Resources', 'classResources') + '<div class="resource-row">' + d.classResources.map(function (r) {
@@ -107,17 +107,17 @@
     if (d.attacks.length) {
       html += title('Attacks', 'attackBonus') + '<div class="table-scroll"><table class="sheet-table"><thead><tr><th>Weapon</th><th>Attack</th><th>Damage</th><th>Mastery' + tip('weaponMastery', 'Weapon Mastery') + '</th><th>Properties' + tip('weaponProperties', 'Weapon properties') + '</th></tr></thead><tbody>' +
         d.attacks.map(function (a) {
-          return '<tr><td>' + esc(a.name) + tip(a.weaponId ? 'weapon:' + a.weaponId : 'unarmedStrike', a.name) + (a.proficient ? '' : ' <span class="sheet-muted">(not proficient)</span>') +
+          return '<tr><td>' + esc(a.name) + tip(a.weaponId ? 'weapon:' + a.weaponId : 'unarmedStrike', a.name) + (a.proficient ? '' : ' <span class="sheet-muted">· not proficient</span>') +
             (a.notes ? '<br><span class="sheet-muted">' + esc(a.notes) + '</span>' : '') + '</td><td>' + UI().signed(a.attackBonus) + '</td><td>' + esc(a.damage) + '</td><td>' +
             (a.mastery ? esc(a.mastery) + tip('mastery:' + a.mastery, a.mastery) : '—') + '</td><td>' + esc(a.properties.join(', ') || '—') + '</td></tr>';
         }).join('') + '</tbody></table></div>';
-      html += '<p class="sheet-muted">A 20 on the attack roll is a Critical Hit' + tip('criticalHit', 'Critical Hit') + (d.critRange ? '; your weapon attacks also crit on ' + d.critRange + '–20' : '') + '. Damage types' + tip('damageTypes', 'Damage types') + ' matter for Resistance.</p>';
+      html += '<p class="sheet-muted">A 20 on the attack roll is a Critical Hit' + tip('criticalHit', 'Critical Hit') + (d.critRange ? '; your weapon attacks also crit on ' + d.critRange + '–20' : '') + ', and Damage types' + tip('damageTypes', 'Damage types') + ' matter for Resistance.</p>';
     }
     if (d.breathWeapon) {
       var bw = d.breathWeapon;
-      html += '<p><strong>' + esc(bw.name) + '</strong> · ' + esc(bw.area) + ' · DC ' + bw.dc + ' ' + esc(bw.abilityName) + ' save · ' + esc(bw.dice + ' ' + bw.damageType) + ' damage (half on a success) · ' + esc(bw.timing) + ' · ' + esc(bw.uses) + '</p>';
+      html += '<p><strong>' + esc(bw.name) + '</strong> · ' + esc(bw.area) + ' · DC ' + bw.dc + ' ' + esc(bw.abilityName) + ' save · ' + esc(bw.dice + ' ' + bw.damageType) + ' damage, half on a success · ' + esc(bw.timing) + ' · ' + esc(bw.uses) + '</p>';
     }
-    if (d.sneakAttackDice) html += '<p><strong>Sneak Attack</strong>' + tip('sneakAttack', 'Sneak Attack') + ' ' + esc(d.sneakAttackDice) + ' once per turn (see Features).</p>';
+    if (d.sneakAttackDice) html += '<p><strong>Sneak Attack</strong>' + tip('sneakAttack', 'Sneak Attack') + ' ' + esc(d.sneakAttackDice) + ' once per turn, as described in Features.</p>';
     if (d.spellcasting) {
       html += '<p><strong>Spell attack</strong>' + tip('spellAttack', 'Spell attack') + ' ' + UI().signed(d.spellcasting.attackBonus) + ' · <strong>Spell save DC</strong>' + tip('saveDC', 'Spell save DC') + ' ' + d.spellcasting.saveDC + '</p>';
     }
@@ -229,7 +229,7 @@
     var root = container.querySelector('#character-sheet-root');
     var doc = Store().get(params.id);
     if (!doc) {
-      root.querySelector('#sheet-hero').innerHTML = '<div><h1 class="page-title">Character not found</h1><p class="page-subtitle">This character doesn\'t exist in this browser. It may have been deleted.</p></div>';
+      root.querySelector('#sheet-hero').innerHTML = '<div><h1 class="page-title">Character not found</h1><p class="page-subtitle">This character isn\'t in this browser and may have been deleted.</p></div>';
       return null;
     }
     if (doc.status !== 'complete') {
@@ -359,7 +359,7 @@
         return;
       }
       if (e.target.closest('[data-sheet-delete]')) {
-        ask({ title: 'Delete "' + doc.narrative.name + '"?', message: 'The character is removed from this browser. This can’t be undone.', confirmLabel: 'Delete character', danger: true }).then(function (sure) {
+        ask({ title: 'Delete "' + doc.narrative.name + '"?', message: 'The character is removed from this browser for good.', confirmLabel: 'Delete character', danger: true }).then(function (sure) {
           if (!sure) return;
           Store().remove(doc.id);
           if (global.FogCharacterRegistry) global.FogCharacterRegistry.release(doc.id); // the slot is free again
@@ -429,7 +429,7 @@
     E.load(ed).then(function (ok) {
       if (gone) return;
       if (!ok || !E.use(ed)) {
-        hero.innerHTML = '<div><h1 class="page-title">Could not load the rules</h1><p class="page-subtitle">The ' + esc(E.label(ed)) + ' this character uses could not be loaded. Check your connection and try again.</p>' +
+        hero.innerHTML = '<div><h1 class="page-title">Could not load the rules</h1><p class="page-subtitle">The ' + esc(E.label(ed)) + ' this character uses could not be loaded, so check your connection and try again.</p>' +
           '<button type="button" class="btn btn-primary" data-sheet-retry>Try again</button></div>';
         hero.querySelector('[data-sheet-retry]').addEventListener('click', function () { global.FogDashboardRouter.navigateTo(global.location.hash, true); });
         return;

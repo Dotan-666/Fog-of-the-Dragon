@@ -45,7 +45,7 @@ body.dashboard-body {
   background-color: var(--bg-dark-base);
   color: var(--text-primary);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 0.95rem;
   line-height: 1.5;
   min-height: 100vh;
   overflow-x: hidden;
@@ -203,7 +203,7 @@ button {
 .user-name {
   font-weight: 500;
   color: var(--text-primary);
-  font-size: 0.875rem;
+  font-size: 0.95rem;
 }
 
 .chevron-icon {
@@ -219,7 +219,7 @@ button {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 220px;
+  width: 240px;
   background-color: var(--bg-dark-elevated);
   border: 1px solid var(--primary-crimson-border);
   border-radius: 8px;
@@ -246,14 +246,15 @@ button {
   font-family: var(--font-heading);
   font-weight: 700;
   color: var(--text-primary);
-  font-size: 0.82rem;
+  font-size: 0.95rem;
   letter-spacing: 0.05em;
 }
 
 .dropdown-user-email {
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   color: var(--text-muted);
   margin-top: 2px;
+  overflow-wrap: anywhere;
 }
 
 .dropdown-divider {
@@ -268,7 +269,7 @@ button {
   gap: 10px;
   padding: 9px 16px;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 500;
   transition: all var(--transition-fast);
 }
@@ -341,7 +342,7 @@ button {
 .notification-panel-title {
   font-family: var(--font-heading);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   letter-spacing: 0.05em;
   color: var(--text-primary);
 }
@@ -351,7 +352,7 @@ button {
   border: none;
   padding: 0;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -405,7 +406,7 @@ button {
 }
 
 .notification-item-title {
-  font-size: 0.83rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -415,12 +416,12 @@ button {
 }
 
 .notification-item-message {
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   line-height: 1.4;
 }
 
 .notification-item-time {
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   color: var(--text-muted);
 }
 
@@ -449,7 +450,7 @@ button {
 .kind-archive, .tone-archive { --nk: var(--nk-archive); }
 .notification-item { border-left: 3px solid var(--nk); }
 .notification-item-kind {
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -459,7 +460,7 @@ button {
 
 .notification-empty {
   padding: 18px 16px;
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   line-height: 1.5;
   color: var(--text-muted);
 }
@@ -614,7 +615,7 @@ button {
 .nav-group-toggle:hover .nav-group-title { color: var(--text-secondary); }
 .nav-group-title {
   font-family: var(--font-heading);
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   font-weight: 700;
   letter-spacing: 0.16em;
   color: var(--text-muted);
@@ -645,7 +646,7 @@ button {
   position: relative;
   z-index: 2;
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   padding: 1px 5px;
   border-radius: 3px;
@@ -680,6 +681,8 @@ button {
   text-shadow: 0 0 2px 3px rgba(255, 255, 255, 0.7);
   transition: text-shadow var(--transition-normal), color var(--transition-normal);
 }
+/* Dashboard sidebar labels are fixed and short: keep "Monsters & Spells" on one line at body size */
+.sidebar-nav:not(#cw-nav) .fod-nav-label { white-space: nowrap; }
 
 .nav-icon {
   position: relative;

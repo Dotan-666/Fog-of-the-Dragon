@@ -28,7 +28,7 @@
     var cur = await S().load(ctx);
     if (!cur.ok) return cur;
     var running = cur.encounter && cur.encounter.status !== 'ended' && cur.encounter.combatants && cur.encounter.combatants.length;
-    if (running && !(await global.FogCampaignUI.confirm({ title: 'Replace the current encounter?', message: '"' + cur.encounter.name + '" is ' + (cur.encounter.status === 'active' ? 'running' : 'being set up') + '. Starting "' + e.name + '" replaces it.', confirmLabel: 'Start "' + e.name + '"' }))) return { ok: false, cancelled: true };
+    if (running && !(await global.FogCampaignUI.confirm({ title: 'Replace the current encounter?', message: '"' + cur.encounter.name + '" is ' + (cur.encounter.status === 'active' ? 'running' : 'being set up') + ', and starting "' + e.name + '" replaces it.', confirmLabel: 'Start "' + e.name + '"' }))) return { ok: false, cancelled: true };
 
     var notes = [];
     var enc = M().newEncounter(e.name);

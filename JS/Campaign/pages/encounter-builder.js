@@ -65,7 +65,7 @@
       var b = BUDGET_2024[level];
       var budgets = [{ key: 'low', label: 'Low', xp: b[0] * size }, { key: 'moderate', label: 'Moderate', xp: b[1] * size }, { key: 'high', label: 'High', xp: b[2] * size }];
       var tier = !count ? null : raw <= budgets[0].xp ? { label: 'Low', cls: 'is-easy' } : raw <= budgets[1].xp ? { label: 'Moderate', cls: 'is-medium' } : raw <= budgets[2].xp ? { label: 'High', cls: 'is-hard' } : { label: 'Above High', cls: 'is-deadly' };
-      return { rules: rules, rulesLabel: '2024 rules (SRD 5.2.1): XP budget per character, no group multiplier', raw: raw, count: count, multiplier: 1, adjusted: raw, budgets: budgets,
+      return { rules: rules, rulesLabel: '2024 rules, SRD 5.2.1: XP budget per character, no group multiplier', raw: raw, count: count, multiplier: 1, adjusted: raw, budgets: budgets,
         tier: tier, adventureDifficulty: !tier ? '' : tier.label === 'Above High' ? 'High' : tier.label };
     }
     var t = THRESHOLDS_2014[level];
@@ -73,7 +73,7 @@
     var adjusted = Math.round(raw * mult);
     var th = [{ key: 'easy', label: 'Easy', xp: t[0] * size }, { key: 'medium', label: 'Medium', xp: t[1] * size }, { key: 'hard', label: 'Hard', xp: t[2] * size }, { key: 'deadly', label: 'Deadly', xp: t[3] * size }];
     var tier14 = !count ? null : adjusted >= th[3].xp ? { label: 'Deadly', cls: 'is-deadly' } : adjusted >= th[2].xp ? { label: 'Hard', cls: 'is-hard' } : adjusted >= th[1].xp ? { label: 'Medium', cls: 'is-medium' } : adjusted >= th[0].xp ? { label: 'Easy', cls: 'is-easy' } : { label: 'Trivial', cls: 'is-easy' };
-    return { rules: rules, rulesLabel: '2014 rules (DMG 2014): XP thresholds per character, × ' + mult + ' for ' + count + ' monster' + (count === 1 ? '' : 's') + (size < 3 ? ' (small party)' : size >= 6 ? ' (large party)' : ''), raw: raw, count: count, multiplier: mult, adjusted: adjusted, budgets: th,
+    return { rules: rules, rulesLabel: '2014 rules, DMG 2014: XP thresholds per character, × ' + mult + ' for ' + count + ' monster' + (count === 1 ? '' : 's') + (size < 3 ? ', small party' : size >= 6 ? ', large party' : ''), raw: raw, count: count, multiplier: mult, adjusted: adjusted, budgets: th,
       tier: tier14, adventureDifficulty: !tier14 ? '' : tier14.label === 'Medium' ? 'Moderate' : tier14.label === 'Hard' || tier14.label === 'Deadly' ? 'High' : 'Low' };
   }
 
@@ -172,7 +172,7 @@
       var r = await Store.list();
       if (!r.ok) { UI().notice(r.message, 'error'); return; }
       var advs = r.adventures;
-      if (!advs.length) { UI().notice('You don\'t have any adventures yet. Create one from the Adventures page.', 'error'); return; }
+      if (!advs.length) { UI().notice('You don\'t have any adventures yet, so create one from the Adventures page.', 'error'); return; }
       var options = advs.map(function (a) {
         return '<option value="' + esc(a.id) + '">' + esc(a.title) + '</option>';
       }).join('');
@@ -200,8 +200,8 @@
         enc.monsters = built.map(function (b) { return { ref: b.monster.id, name: b.monster.name, count: b.count }; });
         var xp = builtXP();
         enc.difficulty = xp.adventureDifficulty;
-        enc.dmNotes = xp.rules === '2024' ? xp.raw + ' XP, ' + (xp.tier ? xp.tier.label : '') + ' for ' + partySize + ' level ' + partyLevel + ' characters (2024 rules).'
-          : xp.adjusted + ' adjusted XP (' + xp.raw + ' raw × ' + xp.multiplier + '), ' + (xp.tier ? xp.tier.label : '') + ' for ' + partySize + ' level ' + partyLevel + ' characters (2014 rules).';
+        enc.dmNotes = xp.rules === '2024' ? xp.raw + ' XP, ' + (xp.tier ? xp.tier.label : '') + ' for ' + partySize + ' level ' + partyLevel + ' characters, 2024 rules.'
+          : xp.adjusted + ' adjusted XP from ' + xp.raw + ' raw × ' + xp.multiplier + ', ' + (xp.tier ? xp.tier.label : '') + ' for ' + partySize + ' level ' + partyLevel + ' characters (2014 rules).';
         adv.content.encounters = (adv.content.encounters || []).concat([enc]);
         var sr = await Store.save(adv);
         if (!sr.ok) { UI().notice(sr.message, 'error'); return; }
@@ -280,8 +280,8 @@
         '<div class="eb-budget">' +
         xp.budgets.map(function (bd, i) { return '<span class="eb-budget-tier ' + tierCls[i] + '">' + bd.label + (xp.rules === '2024' ? ' budget ' : ' from ') + bd.xp + ' XP</span>'; }).join('') +
         '</div><p class="eb-rules">' + esc(xp.rules === '2024'
-          ? 'This campaign uses the 2024 rules (SRD 5.2.1): the monsters\' XP is added up and compared with the party\'s Low / Moderate / High budgets. There is no group multiplier.'
-          : 'This campaign uses the 2014 rules (Dungeon Master\'s Guide 2014): the XP is multiplied by the number of monsters and compared with the Easy / Medium / Hard / Deadly thresholds.') + '</p>' +
+          ? 'This campaign uses the 2024 rules: the monsters\' XP is added up, with no group multiplier, and compared with the party\'s Low / Moderate / High budgets.'
+          : 'This campaign uses the 2014 rules: the XP is multiplied by the number of monsters and compared with the Easy / Medium / Hard / Deadly thresholds.') + '</p>' +
         '</section>' +
 
         // Current encounter
@@ -303,9 +303,9 @@
             }).join('') +
             '</div>' +
             '<div class="eb-xp-bar"><div class="eb-xp-fill" style="width:' + pct + '%"></div></div>' +
-            '<p class="eb-xp-label">' + (xp.rules === '2024' ? '<strong>' + xp.raw + ' XP</strong> for ' + xp.count + ' creature' + (xp.count !== 1 ? 's' : '') + ' (High budget ' + top + ' XP)' : '<strong>' + xp.adjusted + ' adjusted XP</strong> (' + xp.raw + ' raw, &times;' + xp.multiplier + ' for ' + xp.count + ' creature' + (xp.count !== 1 ? 's' : '') + ')') + '</p>'
+            '<p class="eb-xp-label">' + (xp.rules === '2024' ? '<strong>' + xp.raw + ' XP</strong> for ' + xp.count + ' creature' + (xp.count !== 1 ? 's' : '') + ' · High budget ' + top + ' XP' : '<strong>' + xp.adjusted + ' adjusted XP</strong> · ' + xp.raw + ' raw, &times;' + xp.multiplier + ' for ' + xp.count + ' creature' + (xp.count !== 1 ? 's' : '')) + '</p>'
         ) +
-        (sent ? '<p class="eb-sent" role="status">' + sent.count + ' creature' + (sent.count === 1 ? ' is' : 's are') + ' in Combat' + (sent.started ? ' (joining the fight in progress)' : '') + '. <a class="btn btn-secondary btn-sm" href="#combat">Open Combat →</a></p>' : '') +
+        (sent ? '<p class="eb-sent" role="status">' + sent.count + ' creature' + (sent.count === 1 ? ' is' : 's are') + ' in Combat' + (sent.started ? ', joining the fight in progress' : '') + ': <a class="btn btn-secondary btn-sm" href="#combat">Open Combat →</a></p>' : '') +
         (built.length > 0 && ctx.isDm ? '<div class="eb-actions"><button type="button" class="btn btn-primary btn-sm" data-eb="to-combat"' + (sending ? ' disabled' : '') + '>' + (sending ? 'Adding…' : 'Add to Combat') + '</button><button type="button" class="btn btn-secondary btn-sm" data-eb="save-adventure">Save to Adventure</button><button type="button" class="btn btn-secondary btn-sm" data-eb="save-library">Save to Library</button><button type="button" class="btn btn-secondary btn-sm" data-eb="clear">Clear encounter</button></div>' : '') +
         '</section>' +
 
@@ -314,7 +314,7 @@
         '<h3 class="cw-card-title">Encounter Library</h3>' +
         (function () {
           var lib = getLibrary();
-          if (!lib.length) return '<p class="cw-muted">Save encounters here to reuse them later. They\'re stored on this device.</p>';
+          if (!lib.length) return '<p class="cw-muted">Save encounters here to reuse them later on this device.</p>';
           return '<div class="eb-saved-list">' + lib.map(function (enc, i) {
             var ev = evalFor(enc.monsters, enc.partyLevel || partyLevel, enc.partySize || partySize);
             var diff = ev.tier || { label: '', cls: '' };
@@ -331,7 +331,7 @@
 
         // Monster catalog
         '<section class="eb-catalog">' +
-        '<h3 class="eb-config-title">Monster Catalog <span class="cw-muted">(' + monsters.length + ' creatures)</span></h3>' +
+        '<h3 class="eb-config-title">Monster Catalog <span class="cw-muted">· ' + monsters.length + ' creatures</span></h3>' +
         '<div class="eb-filters">' +
         '<select class="form-control" id="eb-type"><option value="">All types</option>' +
         TYPES.map(function (t) { return '<option value="' + t + '"' + (filterType === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') +
@@ -432,7 +432,7 @@
       draw();
       var ok = await ensureCombat();
       if (!alive) return;
-      if (!ok) { sending = false; UI().notice('Combat couldn\'t be loaded. Check your connection and try again.', 'error'); return; }
+      if (!ok) { sending = false; UI().notice('Combat couldn\'t be loaded, so check your connection and try again.', 'error'); return; }
       var total = 0;
       for (var i = 0; i < built.length; i++) {
         var b = built[i];

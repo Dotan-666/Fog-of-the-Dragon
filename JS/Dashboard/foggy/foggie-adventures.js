@@ -44,7 +44,7 @@
   var PLAN_KIND_LABEL = { scene: 'Scene', npc: 'NPC', location: 'Location', encounter: 'Encounter', item: 'Item', handout: 'Handout', note: 'Note' };
   var FIELD_ALIASES = { creatures: ['monsters', 'enemies', 'foes'], tactics: ['terrain', 'terrain & tactics'], motivation: ['wants', 'goal', 'goals', 'wants / motivation'], voice: ['mannerisms', 'voice & mannerisms'], features: ['notable features'], foundBy: ['found by', 'how it is found', 'how found'], reveals: ['what it reveals'], treasure: ['loot'], milestone: ['xp', 'milestone / xp'] };
   var DIFFICULTY = { low: 'Low', easy: 'Low', moderate: 'Moderate', medium: 'Moderate', high: 'High', hard: 'High', deadly: 'High' };
-  var CHAT_LEAD = '(We are shaping a new adventure together; the plan comes later. Reply as a co-writer: react to the idea, offer a couple of options, and ask at most two short questions. Do not write the plan or finished content yet.)\n\n';
+  var CHAT_LEAD = '(We are shaping a new adventure together; the plan comes later. Reply as a co-writer: react to the idea, offer a couple of options, and ask at most two short questions. Do not write the plan or finished content yet.)\n\n'; // copy-ok: AI prompt
   // THE one limit to change when the server's changes: foggy-assistant keeps this many characters of a chapter brief
   // (payload.chapter, core.ts adventureRequest → clean(payload.chapter, 8000)). Everything below is derived from it.
   var SERVER_CHAPTER_TEXT = 8000;
@@ -123,9 +123,9 @@
         return '- ' + x.title + (x.fields.role ? ' (' + oneLine(x.fields.role, 60) + ')' : '') + ': ' + oneLine(x.summary, 200) +
           (x.fields.motivation ? ' Wants: ' + oneLine(x.fields.motivation, 160) + '.' : '') + (x.dmNotes ? ' Secret: ' + oneLine(x.dmNotes, 200) + '.' : '') + (ch.length ? ' Chapters ' + ch.join(', ') + '.' : '');
       }
-      return '- ' + x.title + ' (place): ' + oneLine(x.summary, 200) + (ch.length ? ' Chapters ' + ch.join(', ') + '.' : '');
+      return '- ' + x.title + ' (place): ' + oneLine(x.summary, 200) + (ch.length ? ' Chapters ' + ch.join(', ') + '.' : ''); // copy-ok: AI prompt
     });
-    var out = '', npcHead = 'Characters and places of this adventure (keep names, roles and secrets consistent; reuse them rather than inventing duplicates):\n';
+    var out = '', npcHead = 'Characters and places of this adventure (keep names, roles and secrets consistent; reuse them rather than inventing duplicates):\n'; // copy-ok: AI prompt
     for (var k = 0; k < lines.length; k++) { if ((npcHead + out + lines[k]).length > CAST_MAX) break; out += lines[k] + '\n'; }
     return out ? npcHead + out.trimEnd() : '';
   }
@@ -136,8 +136,8 @@
     var ask = 'Do NOT write a chapter yet. From the approved plan above, propose the adventure\'s important characters and places, as sections:\n' +
       '- one section of kind "npc" per important character (allies, villains, key NPCs; 4 to 8): title = the name; playerText = a short description (what the players notice); dmNotes = their secret; fields: Role (e.g. villain, patron, rival), Motive.\n' +
       '- one section of kind "location" per important place (3 to 8): title = the name; playerText = what it is; fields: Chapters = the numbers of the chapters that use it, e.g. "1, 3".\n' +
-      'Use the title "Characters and places". Nothing else.';
-    return (clip('Adventure: ' + plan.title + '\n' + clip(plan.pitch, 900) + (lv ? '\n' + lv : '') + '\n\nThe approved plan (chapter by chapter):\n' + planText(plan), BRIEF_MAX - ask.length - 4) + '\n\n' + ask).slice(0, BRIEF_MAX);
+      'Use the title "Characters and places". Nothing else.'; // copy-ok: AI prompt
+    return (clip('Adventure: ' + plan.title + '\n' + clip(plan.pitch, 900) + (lv ? '\n' + lv : '') + '\n\nThe approved plan (chapter by chapter):\n' + planText(plan), BRIEF_MAX - ask.length - 4) + '\n\n' + ask).slice(0, BRIEF_MAX); // copy-ok: AI prompt
   }
   function fieldOf(fields, names) {
     var keys = Object.keys(fields || {});
@@ -177,11 +177,11 @@
   function chapterBrief(plan, i, cast) {
     var c = plan.chapters[i], n = plan.chapters.length;
     var lv = plan.levelMin ? 'Party level ' + plan.levelMin + (plan.levelMax && plan.levelMax !== plan.levelMin ? '–' + plan.levelMax : '') + '.' : '';
-    var head = 'Adventure: ' + plan.title + '\n' + clip(plan.pitch, 900) + (lv ? '\n' + lv : '') + '\n\nThe approved plan (chapter by chapter):\n' + planText(plan, i);
+    var head = 'Adventure: ' + plan.title + '\n' + clip(plan.pitch, 900) + (lv ? '\n' + lv : '') + '\n\nThe approved plan (chapter by chapter):\n' + planText(plan, i); // copy-ok: AI prompt
     var cs = cast ? '\n\n' + cast : '';
     var me = '\n\nWrite chapter ' + (i + 1) + ' of ' + n + ': ' + c.title + '\n' + c.summary + (c.dmNotes ? '\nDM notes: ' + c.dmNotes : '') +
       ((c.sections || []).length ? '\nPlanned sections:\n' + c.sections.map(function (s) { return '- (' + s.kind + ') ' + s.title + (s.summary ? ': ' + oneLine(s.summary, 300) : ''); }).join('\n') : '') +
-      (i > 0 ? '\nEarlier chapters are already written (see the adventure); continue from them.' : '');
+      (i > 0 ? '\nEarlier chapters are already written (see the adventure); continue from them.' : ''); // copy-ok: AI prompt
     me = clip(me, Math.round(BRIEF_MAX * 0.4));
     return (clip(head, BRIEF_MAX - me.length - cs.length) + cs + me).slice(0, BRIEF_MAX);
   }
@@ -202,7 +202,7 @@
     max = max || BRIEF_MAX;
     var c = adv.content.chapters[ci], n = adv.content.chapters.length;
     var cs = castText(adv, planIndexOf(adv, c.id));
-    var head = 'Rewrite this existing chapter of "' + adv.title + '" (chapter ' + (ci + 1) + ' of ' + n + '). Keep what works and every section\'s purpose unless the instructions say otherwise, and keep section titles where the section stays.\n\n' +
+    var head = 'Rewrite this existing chapter of "' + adv.title + '" (chapter ' + (ci + 1) + ' of ' + n + '). Keep what works and every section\'s purpose unless the instructions say otherwise, and keep section titles where the section stays.\n\n' + // copy-ok: AI prompt
       (cs ? cs + '\n\n' : '') +
       'Chapter: ' + c.title + '\nSummary: ' + clip(c.summary, 1200) + (c.dmNotes ? '\nDM notes: ' + clip(c.dmNotes, 900) : '') + '\n\nSections:\n';
     var per = Math.floor((max - head.length - 40) / Math.max(1, c.sections.length)) - 40;
@@ -211,7 +211,7 @@
   function insertBrief(adv, after) {
     var ch = adv.content.chapters, prev = ch[after], next = ch[after + 1];
     var cs = castText(adv, null);
-    return ('Write a NEW chapter for "' + adv.title + '", to be inserted ' + (prev ? 'after chapter ' + (after + 1) + ' "' + prev.title + '"' : 'at the start') + (next ? ' and before "' + next.title + '"' : '') + '.\n' +
+    return ('Write a NEW chapter for "' + adv.title + '", to be inserted ' + (prev ? 'after chapter ' + (after + 1) + ' "' + prev.title + '"' : 'at the start') + (next ? ' and before "' + next.title + '"' : '') + '.\n' + // copy-ok: AI prompt
       (prev ? '\nThe chapter before it: ' + prev.title + '\n' + clip(prev.summary, 1500) : '') + (next ? '\n\nThe chapter after it: ' + next.title + '\n' + clip(next.summary, 1500) : '') +
       (cs ? '\n\n' + cs : '') +
       '\n\nAll chapters:\n' + ch.map(function (c, j) { return (j + 1) + '. ' + c.title + (c.summary ? ': ' + oneLine(c.summary, 160) : ''); }).join('\n')).slice(0, BRIEF_MAX);
@@ -340,7 +340,7 @@
       return r;
     }
     function remainingNote(r) {
-      if (r.credits && r.credits.grace) { p.note('Your Gold Coins ran out during this build, so Foggie finished this step without charging you. Get more Gold Coins to start another adventure.'); return; }
+      if (r.credits && r.credits.grace) { p.note('Your Gold Coins ran out during this build, so Foggie finished this step for free and you need more to start another adventure.'); return; }
       p.note(p.remaining(r.remainingToday, r.credits) || null);
     }
     function tooLong(r) { return r.code === 'too_long' || r.code === 'payload_too_large' || /too long|too large|413/i.test(String(r.message || '')); }
@@ -378,7 +378,7 @@
             return '<div class="foggie-msg is-' + m.role + '"><p class="foggie-msg-who">' + (m.role === 'dm' ? 'You' : 'Foggie') + '</p>' +
               (m.role === 'dm' ? para(m.text) : md(m.text, esc)) +
               (m.list && m.list.length ? '<ol class="foggie-msg-qs">' + m.list.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ol>' : '') + '</div>';
-          }).join('') : '<div class="foggie-chat-empty"><p class="foggie-empty-title">Tell Foggie the idea</p><p>A place, a villain, a mystery, a feeling: a few sentences are enough. Foggie asks a few questions (tone, level, length, setting, hooks), then proposes a plan of chapters for you to approve.</p></div>') +
+          }).join('') : '<div class="foggie-chat-empty"><p class="foggie-empty-title">Tell Foggie the idea</p><p>A few sentences about a place, a villain, a mystery or a feeling are enough, and Foggie asks a few questions before proposing a plan of chapters.</p></div>') +
         '</div>' +
         '<form class="foggie-compose" novalidate>' +
           '<label class="foggie-field"><span>' + (dmSaid ? 'Your answer' : 'Your idea') + '</span>' +
@@ -386,7 +386,7 @@
           '<div class="foggie-compose-row"><small class="foggie-fine">Enter sends; Shift+Enter starts a new line.</small>' +
           '<button type="submit" class="btn ' + (dmSaid ? 'btn-secondary' : 'btn-primary') + ' btn-sm" data-fa="send">Send</button></div>' +
         '</form>' +
-        '<details class="foggie-basics"' + (anyBasics ? ' open' : '') + '><summary>Party level, length and tone <span class="foggie-fine">(optional)</span></summary><div class="foggie-adv-opts">' +
+        '<details class="foggie-basics"' + (anyBasics ? ' open' : '') + '><summary>Party level, length and tone</summary><div class="foggie-adv-opts">' +
           '<fieldset class="foggie-field foggie-levels"><legend>Party level</legend><span class="foggie-pair">' +
             '<select class="form-control-dark" name="levelMin" aria-label="Lowest party level">' + levelOptions(b.levelMin) + '</select><span aria-hidden="true">to</span>' +
             '<select class="form-control-dark" name="levelMax" aria-label="Highest party level">' + levelOptions(b.levelMax) + '</select></span></fieldset>' +
@@ -434,10 +434,10 @@
       p.busy(null);
       if (first) {
         var qs = (r.result && r.result.questions) || [];
-        S.thread.push({ role: 'foggie', text: qs.length ? 'A few questions before I plan:' : 'I have what I need. Draft the plan whenever you are ready.', list: qs });
+        S.thread.push({ role: 'foggie', text: qs.length ? 'A few questions before I plan:' : 'I have what I need, so draft the plan whenever you are ready.', list: qs });
       } else {
         var reply = r.result && r.result.reply;
-        if (!reply) { S.thread.pop(); p.alert('Foggie answered without a reply. Try again.'); drawTalk(); return; }
+        if (!reply) { S.thread.pop(); p.alert('Foggie answered without a reply, so try again.'); drawTalk(); return; }
         S.thread.push({ role: 'foggie', text: reply });
       }
       persistDraft();
@@ -463,7 +463,7 @@
       p.alert(null);
       var c = conversation(), instruction = '';
       if (revision) {
-        instruction = 'Revise the current plan (also under "Draft being written") as the DM asks, keeping everything they did not ask to change: ' + revision;
+        instruction = 'Revise the current plan (also under "Draft being written") as the DM asks, keeping everything they did not ask to change: ' + revision; // copy-ok: AI prompt
         c.answers = clip(c.answers + '\n\nThe current plan: ' + S.plan.title + '\n' + planText(S.plan), 3950);
         if (S.threadId && F().saveWorkspace) { try { await F().saveWorkspace(S.threadId, { plan: S.plan }); } catch (e) { /* the plan also travels in the answers */ } }
       }
@@ -472,7 +472,7 @@
       if (!r.ok) { p.fail(r); return; }
       p.busy(null);
       var o = r.result;
-      if (!o || !Array.isArray(o.chapters) || !o.chapters.length) { p.alert('Foggie answered without a plan. Try again.'); return; }
+      if (!o || !Array.isArray(o.chapters) || !o.chapters.length) { p.alert('Foggie answered without a plan, so try again.'); return; }
       S.prevPlan = S.plan;
       S.plan = planFromOutline(o);
       S.extras = { twists: o.twists || [], sideQuests: o.sideQuests || [], endings: o.endings || [] };
@@ -513,7 +513,7 @@
             '<div class="foggie-compose-row">' + (S.prevPlan ? '<button type="button" class="link-btn" data-fa="plan-undo">Restore the previous plan</button>' : '<span></span>') +
             '<button type="button" class="btn btn-secondary btn-sm" data-fa="revise">Revise the plan</button></div>' +
           '</div>' +
-          '<p class="foggie-fine">Approving creates a new draft adventure and Foggie writes chapter 1 into it. You review each chapter before the next one.</p>' +
+          '<p class="foggie-fine">Approving creates a new draft adventure where Foggie writes chapter 1, and you review each chapter before the next.</p>' +
         '</div>';
       p.foot('<button type="button" class="btn btn-ghost" data-fa="to-talk">Back to the conversation</button>' +
         '<span class="foggie-foot-end"><button type="button" class="btn btn-primary" data-fa="approve">Approve and write chapter 1</button></span>');
@@ -563,7 +563,7 @@
       if (!r.ok) { p.fail(r); if (S.cast) drawCast(); else drawBuild(); return; }
       p.busy(null);
       var c = parseCast(r.result, total());
-      if (!c.characters.length && !c.places.length) { p.alert('Foggie answered without characters or places. Try again, or skip this step.'); if (S.cast) drawCast(); else drawBuild(); return; }
+      if (!c.characters.length && !c.places.length) { p.alert('Foggie answered without characters or places, so try again or skip this step.'); if (S.cast) drawCast(); else drawBuild(); return; }
       S.cast = c;
       writeJson(castKey(), S.cast);
       drawCast();
@@ -579,7 +579,7 @@
       var c = S.cast, n = total();
       p.work.innerHTML = '<div class="foggie-cast">' +
         '<p class="foggie-kicker">Step 2 of 3 · characters and places · nothing is added until you approve</p>' +
-        '<p class="foggie-fine">Every chapter Foggie writes next gets this list, so names, roles and secrets stay the same from chapter to chapter. Approved, they are saved as NPC and Location assets of the adventure.</p>' +
+        '<p class="foggie-fine">Every chapter Foggie writes next gets this list so names and secrets stay the same, and approved entries become NPC and Location assets of the adventure.</p>' +
         '<div class="foggie-plan-head"><h3>Characters <span class="foggie-count">' + c.characters.length + '</span></h3></div>' +
         '<ol class="foggie-cast-list">' + c.characters.map(function (x, i) {
           var L = 'Character ' + (i + 1);
@@ -591,7 +591,7 @@
             '<label class="foggie-field"><span>Description</span><textarea class="form-control-dark" data-cc="description" data-i="' + i + '" rows="2" maxlength="1500">' + esc(x.description) + '</textarea></label>' +
             '<div class="foggie-cast-grid">' +
               '<label class="foggie-field"><span>Motive</span><input class="form-control-dark" data-cc="motive" data-i="' + i + '" maxlength="400" value="' + esc(x.motive) + '"></label>' +
-              '<label class="foggie-field"><span>Secret <span class="foggie-fine">(DM only)</span></span><input class="form-control-dark" data-cc="secret" data-i="' + i + '" maxlength="1500" value="' + esc(x.secret) + '"></label>' +
+              '<label class="foggie-field"><span>DM-only secret</span><input class="form-control-dark" data-cc="secret" data-i="' + i + '" maxlength="1500" value="' + esc(x.secret) + '"></label>' +
             '</div>' +
             '<button type="button" class="foggie-icon-btn foggie-cast-remove" data-fa="cc-remove" data-i="' + i + '" aria-label="Remove ' + esc(x.name || L) + '">✕</button></li>';
         }).join('') + '</ol>' +
@@ -627,9 +627,9 @@
       readCast();
       var c = S.cast;
       var blank = c.characters.findIndex(function (x) { return !x.name.trim(); });
-      if (blank >= 0) { p.alert('Character ' + (blank + 1) + ' needs a name (or remove it).'); p.work.querySelector('[data-cc=name][data-i="' + blank + '"]').focus(); return; }
+      if (blank >= 0) { p.alert('Character ' + (blank + 1) + ' needs a name, or remove it.'); p.work.querySelector('[data-cc=name][data-i="' + blank + '"]').focus(); return; }
       var blankP = c.places.findIndex(function (x) { return !x.name.trim(); });
-      if (blankP >= 0) { p.alert('Place ' + (blankP + 1) + ' needs a name (or remove it).'); p.work.querySelector('[data-cp=name][data-i="' + blankP + '"]').focus(); return; }
+      if (blankP >= 0) { p.alert('Place ' + (blankP + 1) + ' needs a name, or remove it.'); p.work.querySelector('[data-cp=name][data-i="' + blankP + '"]').focus(); return; }
       p.alert(null);
       p.busy('Saving the characters and places…');
       var made = castAssets(c);
@@ -659,7 +659,7 @@
       S.cast = null;
       await refresh();
       drawBuild();
-      p.note('Skipped. Foggie writes the chapters from the plan alone' + (castCount() ? ', plus the NPCs and locations already in the adventure.' : '.'));
+      p.note('Skipped, so Foggie writes the chapters from the plan alone' + (castCount() ? ', plus the NPCs and locations already in the adventure.' : '.'));
     }
 
     // =============================================================================================================
@@ -675,7 +675,7 @@
       // One request writes ONE chapter: the plan, the characters and places, and this chapter's brief.
       var r = await step('chapter', { chapter: chapterBrief(S.plan, i, castText(S.adv, i)), instruction: instruction ? 'The DM asks: ' + instruction : (redo ? 'Write a different version of this chapter.' : '') }, buildTask());
       if (!r.ok) { p.fail(r); drawBuild(); return; }
-      if (!r.result || !(r.result.sections || []).length) { p.busy(null); p.alert('Foggie answered without the chapter. Try again.'); drawBuild(); return; }
+      if (!r.result || !(r.result.sections || []).length) { p.busy(null); p.alert('Foggie answered without the chapter, so try again.'); drawBuild(); return; }
       var ch = toModelChapter(r.result, c.title);
       await saveChapter(i, ch, redo);
       remainingNote(r);
@@ -694,7 +694,7 @@
         placed = clone(ch);
         if (at >= 0) {
           var old = list[at];
-          pushHistory(f, old, (redo ? 'Before Foggie rewrote it' : 'Before Foggie wrote it') + ' (chapter ' + (i + 1) + ')');
+          pushHistory(f, old, (redo ? 'Before Foggie rewrote it' : 'Before Foggie wrote it') + ', chapter ' + (i + 1));
           placed.id = old.id; placed.images = old.images || [];
           list[at] = placed;
         } else {
@@ -738,7 +738,7 @@
         var st = i < done ? 'is-done' : i === done ? 'is-next' : '';
         if (shown && shown.index === i) st += ' is-current';
         return '<li class="foggie-step ' + st + '"><span class="foggie-step-num" aria-hidden="true">' + roman(i) + '</span><span class="foggie-step-title">' + esc(c.title) + '</span>' +
-          '<span class="visually-hidden">' + (i < done ? ' (written)' : ' (not written yet)') + '</span></li>';
+          '<span class="visually-hidden">' + (i < done ? ', written' : ', not written yet') + '</span></li>';
       }).join('') + '</ol>';
       var head = '<div class="foggie-progress"><p class="foggie-progress-label"><strong>' + (shown ? 'Chapter ' + (shown.index + 1) + ' of ' + n : done >= n ? 'All ' + n + ' chapters written' : 'Chapter ' + (done + 1) + ' of ' + n + ' is next') + '</strong>' +
         '<span>' + done + ' of ' + n + ' written · saved in “' + esc(S.adv ? S.adv.title : S.plan.title) + '”</span></p>' +
@@ -751,7 +751,7 @@
           '<h3 class="foggie-ms-title">' + esc(ch.title) + '</h3>' + (ch.summary ? '<div class="foggie-ms-pitch">' + para(ch.summary) + '</div>' : '') +
           (ch.dmNotes ? '<details class="foggie-sec-dm"><summary>Chapter DM notes</summary>' + para(ch.dmNotes) + '</details>' : '') +
           sectionsHtml(ch.sections) + '</article>' +
-          (uns ? '' : '<label class="foggie-field"><span>Note for a redo <span class="foggie-fine">(optional)</span></span><input class="form-control-dark" name="redoNote" maxlength="500" placeholder="e.g. Shorter, and the mayor should be openly hostile"></label>');
+          (uns ? '' : '<label class="foggie-field"><span>Note for a redo</span><input class="form-control-dark" name="redoNote" maxlength="500" placeholder="e.g. Shorter, and the mayor should be openly hostile"></label>');
       } else {
         var nc = S.plan.chapters[Math.min(done, n - 1)];
         body = done >= n ? '<p class="foggie-fine">Every chapter of the plan is in the adventure.</p>' :
@@ -763,7 +763,7 @@
       var castLine = castDone() && castStatus() === 'approved' ? '<p class="foggie-fine foggie-cast-note">Characters and places: ' + castCount() + ', sent with every chapter.</p>' : '';
       if (castOpen) {
         body = '<div class="foggie-resume foggie-cast-offer"><div><p class="foggie-resume-title">Characters and places' + (draft ? ': a proposal is waiting for you' : ' aren\'t set yet') + '</p>' +
-          '<p>' + (draft ? 'Review the list Foggie proposed, then approve it or skip it.' : 'Foggie can propose the important characters and places from the plan, so every chapter uses the same names. Or skip it and write from the plan alone.') + '</p></div></div>' + body;
+          '<p>' + (draft ? 'Review the list Foggie proposed, then approve it or skip it.' : 'Foggie can propose the important characters and places from the plan so every chapter uses the same names, or you can skip this and write from the plan alone.') + '</p></div></div>' + body;
       }
       p.work.innerHTML = '<div class="foggie-build">' + head + steps + castLine + body + '</div>';
       var more = done < n;
@@ -798,10 +798,10 @@
       var n = total(), done = nextIndex(), rest = S.plan.chapters.slice(done);
       var inEditor = !!opts.adapter;
       p.work.innerHTML = '<div class="foggie-done" role="status"><p class="foggie-kicker">Paused</p><h3 class="foggie-ms-title">' + esc(S.adv.title) + '</h3>' +
-        '<p>' + done + ' of ' + n + ' chapters are written and saved. The plan is kept with the adventure: open <strong>Edit with Foggie</strong> from the adventure or its card to continue.</p></div>' +
+        '<p>' + done + ' of ' + n + ' chapters are written and saved, so open <strong>Edit with Foggie</strong> from the adventure or its card to continue.</p></div>' +
         (rest.length ? '<div class="foggie-rest"><p class="foggie-kicker">Still to write</p><ol class="foggie-toc" start="' + (done + 1) + '">' + rest.map(function (c, k) {
           return '<li class="foggie-toc-ch"><span class="foggie-toc-num" aria-hidden="true">' + roman(done + k) + '</span><div class="foggie-toc-body"><h4>' + esc(c.title) + '</h4>' + (c.summary ? '<p class="foggie-toc-sum">' + esc(c.summary) + '</p>' : '') + '</div></li>';
-        }).join('') + '</ol><p class="foggie-fine">“Add them as outlines” puts these chapters into the adventure with their summaries and planned sections, for you to write yourself. Foggie won\'t continue the plan after that.</p></div>' : '');
+        }).join('') + '</ol><p class="foggie-fine">“Add them as outlines” puts these chapters into the adventure with their summaries and planned sections for you to write yourself, and Foggie stops the plan there.</p></div>' : '');
       p.foot('<button type="button" class="btn btn-ghost" data-fa="resume">Continue writing</button>' +
         '<span class="foggie-foot-end">' + (rest.length ? '<button type="button" class="btn btn-secondary" data-fa="outline-rest">Add them as outlines</button>' : '') +
         (inEditor ? '<button type="button" class="btn btn-primary" data-foggie="close">Back to the editor</button>' : '<button type="button" class="btn btn-primary" data-fa="open">Open the adventure</button>') + '</span>');
@@ -836,7 +836,7 @@
       S.taskId = null;
       var inEditor = !!opts.adapter;
       p.work.innerHTML = '<div class="foggie-done" role="status"><p class="foggie-kicker">Done</p><h3 class="foggie-ms-title">' + esc(S.adv.title) + '</h3>' +
-        '<p>' + (outlined ? 'The written chapters and the outlines of the rest are in the adventure.' : 'All ' + total() + ' chapters of the plan are written and saved in the adventure.') + ' Edit anything in the editor, or ask Foggie for changes with <strong>Edit with Foggie</strong>.</p></div>';
+        '<p>' + (outlined ? 'The written chapters and the outlines of the rest are in the adventure' : 'All ' + total() + ' chapters of the plan are written and saved in the adventure') + ', so edit anything in the editor, or ask Foggie for changes with <strong>Edit with Foggie</strong>.</p></div>';
       p.foot(inEditor ? '<span class="foggie-foot-end"><button type="button" class="btn btn-secondary" data-fa="to-edit">Ask for changes</button><button type="button" class="btn btn-primary" data-foggie="close">Back to the editor</button></span>'
         : (mode === 'create' ? '<button type="button" class="btn btn-ghost" data-fa="new">Write another</button>' : '') + '<span class="foggie-foot-end"><button type="button" class="btn btn-primary" data-fa="open">Open the adventure</button></span>');
     }
@@ -893,7 +893,7 @@
             (e.what === 'section' ? '<label class="foggie-field"><span>Section</span><select class="form-control-dark" name="section">' + secs.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === e.section ? ' selected' : '') + '>' + esc(kindLabel(s.kind)) + ': ' + esc(s.title) + '</option>'; }).join('') + '</select></label>' : '')
             : '<div class="foggie-empty"><p class="foggie-empty-title">No chapters yet</p><p>Ask Foggie for a first chapter below, or write one in the editor.</p></div>') +
           '<label class="foggie-field"><span>Your request</span><textarea class="form-control-dark" name="request" rows="4" maxlength="1800" placeholder="' + esc(e.what === 'add' ? 'e.g. A tense negotiation with the smugglers before the party reaches the chapel.' : e.what === 'section' ? 'e.g. Make the mayor openly hostile, and give her a reason to lie.' : 'e.g. Make it darker: the villagers are hiding the drowned.') + '">' + esc(e.request) + '</textarea>' +
-          '<small>Foggie reads the adventure\'s outline and ' + (e.what === 'section' ? 'this section' : 'this chapter') + ' in full' + (castCount() ? ', plus the adventure\'s ' + castCount() + ' characters and places' : '') + '. You see the proposal before anything changes.</small></label>' +
+          '<small>Foggie reads the adventure\'s outline and ' + (e.what === 'section' ? 'this section' : 'this chapter') + ' in full' + (castCount() ? ', plus the adventure\'s ' + castCount() + ' characters and places' : '') + ', and you see the proposal before anything changes.</small></label>' +
         '</form>' +
         (hist.length ? '<details class="foggie-history"><summary>Earlier versions kept (' + hist.length + ')</summary><ul>' + hist.slice().reverse().map(function (h, k) {
           var idx = hist.length - 1 - k;
@@ -926,13 +926,13 @@
         var cs = castText(a, planIndexOf(a, c.id));
         r = await step('section', { how: 'rewrite', section: (cs ? cs + '\n\n' : '') + 'In chapter "' + c.title + '" of "' + a.title + '":\n' + sectionText(sec, 11000 - cs.length), instruction: req });
         if (!r.ok) { p.fail(r); return; }
-        if (!r.result) { p.busy(null); p.alert('Foggie answered without a new version. Try again.'); return; }
+        if (!r.result) { p.busy(null); p.alert('Foggie answered without a new version, so try again.'); return; }
         S.proposal = { what: 'section', chapterId: c.id, sectionId: sec.id, request: req, section: toModelSection(r.result) };
       } else if (e.what === 'add' || !c) {
         p.busy('Foggie is writing the new chapter…');
         r = await step('chapter', { chapter: insertBrief(a, ci), instruction: req });
         if (!r.ok) { p.fail(r); return; }
-        if (!r.result || !(r.result.sections || []).length) { p.busy(null); p.alert('Foggie answered without the chapter. Try again.'); return; }
+        if (!r.result || !(r.result.sections || []).length) { p.busy(null); p.alert('Foggie answered without the chapter, so try again.'); return; }
         S.proposal = { what: 'add', afterId: c ? c.id : '', request: req, chapter: toModelChapter(r.result) };
       } else {
         p.busy('Foggie is rewriting “' + c.title + '”…');
@@ -940,7 +940,7 @@
         // An older server that refuses the long text: once more, trimmed to the old limit (never for limits or plans).
         if (!r.ok && tooLong(r)) r = await step('chapter', { how: 'rewrite', chapter: chapterSource(a, ci, BRIEF_MAX), instruction: req });
         if (!r.ok) { p.fail(r); return; }
-        if (!r.result || !(r.result.sections || []).length) { p.busy(null); p.alert('Foggie answered without the chapter. Try again.'); return; }
+        if (!r.result || !(r.result.sections || []).length) { p.busy(null); p.alert('Foggie answered without the chapter, so try again.'); return; }
         S.proposal = { what: 'chapter', chapterId: c.id, request: req, chapter: toModelChapter(r.result) };
       }
       p.busy(null);
@@ -977,7 +977,7 @@
               '<p class="foggie-fine">Kept as it is unless you tick it to remove it.</p></li>';
           }).join('') + '</ol>';
       }
-      h += '<p class="foggie-fine">Untick anything you don\'t want. Kept sections keep their images, encounters and assets. ' + (pr.what === 'add' ? 'You can undo the new chapter right after applying it.' : 'The current version is saved under “Earlier versions”, so you can restore it later.') + '</p></div>';
+      h += '<p class="foggie-fine">' + (pr.what === 'add' ? 'Untick anything you don\'t want, and undo the new chapter right after applying it if needed.' : 'Untick anything you don\'t want, and restore the current version later from “Earlier versions” if needed.') + '</p></div>';
       p.work.innerHTML = h;
       p.foot('<button type="button" class="btn btn-ghost" data-fa="discard">Discard</button><span class="foggie-foot-end"><button type="button" class="btn btn-secondary" data-fa="ask-again">Ask again</button><button type="button" class="btn btn-primary" data-fa="apply">Apply the changes</button></span>');
       p.scrollTop();
@@ -1020,7 +1020,7 @@
           if (si < 0) return 'That section isn\'t in the adventure any more.';
           var cur = list[ci].sections[si], n = pr.section;
           list[ci].sections[si] = Object.assign({}, cur, { kind: n.kind, title: n.title, playerText: n.playerText, dmNotes: n.dmNotes, fields: Object.assign({}, cur.kind === n.kind ? cur.fields : {}, n.fields) });
-          pushHistory(f, old, 'Before “' + label + '” (section “' + cur.title + '”)');
+          pushHistory(f, old, 'Before “' + label + '” in section “' + cur.title + '”');
           undo = { type: 'chapter', chapter: old, label: '“' + label + '” on “' + cur.title + '”' };
         } else {
           list[ci] = mergeChapter(list[ci], pr.chapter, pk);
@@ -1158,7 +1158,7 @@
       root: root, variant: 'adventures', navigate: opts.navigate,
       eyebrow: isEdit ? 'Foggie · adventure editing' : 'Foggie · adventure writing',
       title: isEdit ? 'Edit with Foggie' : 'Write with Foggie',
-      lead: isEdit ? 'Ask for a change to a chapter or section, or a new chapter. Foggie proposes it; nothing changes until you apply it.'
+      lead: isEdit ? 'Ask for a change to a chapter or section, or a new chapter, and nothing changes until you apply Foggie\'s proposal.'
         : 'In steps: talk the idea through and approve a plan, then the main characters and places, then Foggie writes the adventure chapter by chapter while you review each one.',
       ready: function () {
         if (isEdit) { loadEdit(); return; }
@@ -1166,7 +1166,7 @@
         if (d && (d.thread && d.thread.length || d.plan)) {
           S.threadId = d.threadId || null; S.thread = d.thread || []; S.basics = Object.assign(S.basics, d.basics || {}); S.plan = d.plan || null; S.prevPlan = d.prevPlan || null; S.extras = d.extras || null;
           if (d.view === 'plan' && S.plan) drawPlan(); else drawTalk();
-          p.note('Picked up where you left off. “Start over” clears it.');
+          p.note('Picked up where you left off, and “Start over” clears it.');
         } else drawTalk();
       },
     });

@@ -1,9 +1,10 @@
 /* Characters home — scoped to .characters-page */
 .characters-page .characters-attribution {
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: licence attribution (legal) */
   color: var(--text-muted, #6b5a51);
   margin-top: 2rem;
   line-height: 1.45;
+  overflow-wrap: anywhere;
   padding: 0.75rem 1rem;
   border-left: 3px solid rgba(184, 29, 50, 0.45);
   background: var(--fx-bg-48);
@@ -81,13 +82,13 @@
 }
 
 .characters-page .character-card-notice {
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   color: var(--fx-text-30);
 }
 
 .characters-page .character-card-badge {
   display: inline-block;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   letter-spacing: 0;
   padding: 0.15rem 0.45rem;
   border-radius: 4px;
@@ -109,7 +110,7 @@
   flex: 1;
   min-width: 0;
   padding: 0.55rem 0.75rem;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 
 @media (max-width: 480px) {
@@ -123,7 +124,7 @@
 }
 
 /* Character limit (Free plan: 3). Colors from the theme tokens, so both themes keep their look. */
-.characters-page .characters-usage { margin: 0.5rem 0 0; display: inline-block; padding: 0.15rem 0.7rem; border-radius: var(--fod-radius-xs); border: 1px solid var(--fod-border); color: var(--fod-text-muted); font-size: 0.8rem; font-weight: 600; }
+.characters-page .characters-usage { margin: 0.5rem 0 0; display: inline-block; padding: 0.15rem 0.7rem; border-radius: var(--fod-radius-xs); border: 1px solid var(--fod-border); color: var(--fod-text-muted); font-size: 0.95rem; font-weight: 600; }
 .characters-page .characters-usage.is-full { color: var(--fod-accent-text); border-color: var(--fod-accent); }
 .characters-page .characters-limit, .characters-page .characters-elsewhere { margin: 0 0 1.25rem; padding: 1rem 1.2rem; border-radius: var(--fod-radius-md); border: 1px solid var(--fod-accent); background: var(--fod-surface); color: var(--fod-text); }
 .characters-page .characters-elsewhere { border-color: var(--fod-border); }
@@ -140,18 +141,18 @@
 .fog-modal-close { background: none; border: none; color: var(--fod-text-muted, #999); font-size: 1.5rem; cursor: pointer; padding: 0 0.25rem; line-height: 1; }
 .fog-modal-close:hover { color: var(--fod-text, #e5e5e5); }
 .fog-modal-body { padding: 1.25rem; overflow-y: auto; flex: 1; }
-.fog-modal-body p { margin: 0 0 0.75rem; font-size: 0.9rem; }
+.fog-modal-body p { margin: 0 0 0.75rem; font-size: 0.95rem; }
 .fog-modal-footer { display: flex; gap: 0.5rem; justify-content: flex-end; padding: 1rem 1.25rem; border-top: 1px solid var(--fod-border, #333); }
-.import-formats { margin: 0 0 1rem; padding-left: 1.2rem; font-size: 0.85rem; }
+.import-formats { margin: 0 0 1rem; padding-left: 1.2rem; font-size: 0.95rem; }
 .import-formats li { margin-bottom: 0.25rem; }
 .import-drop { border: 2px dashed var(--fod-border, #444); border-radius: 10px; padding: 2rem; text-align: center; transition: border-color 0.2s; }
 .import-drop.is-dragover { border-color: var(--fod-accent, #b81d32); background: rgba(184, 29, 50, 0.08); }
 .import-drop p { margin: 0; color: var(--fod-text-muted, #999); }
 .import-preview { margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 8px; background: var(--fx-bg-48, rgba(255,255,255,0.04)); }
 .import-preview h3 { margin: 0 0 0.25rem; font-size: 1rem; }
-.import-preview p { margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--fod-text-muted); }
-.import-warnings { margin: 0.5rem 0 0; padding-left: 1rem; font-size: 0.8rem; color: var(--fod-text-muted); }
-.import-error { margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 8px; background: rgba(184, 29, 50, 0.15); color: var(--fod-accent-text, #ff6b7a); font-size: 0.85rem; }
+.import-preview p { margin: 0 0 0.5rem; font-size: 0.95rem; color: var(--fod-text-muted); }
+.import-warnings { margin: 0.5rem 0 0; padding-left: 1rem; font-size: 0.95rem; color: var(--fod-text-muted); }
+.import-error { margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 8px; background: rgba(184, 29, 50, 0.15); color: var(--fod-accent-text, #ff6b7a); font-size: 0.95rem; }
 
 /* Rules edition tag on each character (5e 2024 / 5e 2014) */
 .characters-page .character-card-edition {
@@ -160,7 +161,7 @@
   padding: 0 0.4rem;
   border: 1px solid var(--fod-border, rgba(138, 28, 38, 0.35));
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   line-height: 1.5;
   white-space: nowrap;
   vertical-align: 1px;

@@ -56,7 +56,7 @@
       var C = Cat();
       var r = C ? C.get(id) : null;
       if (!r) {
-        host.innerHTML = '<div class="cw-page"><div class="cw-card cw-empty"><h2 class="cw-card-title">Track not found</h2><p>' + (C && C.error() ? esc(C.error()) : 'This track isn\'t in the music library (it may have been removed).') + '</p><a class="btn btn-secondary btn-sm" href="#music">Music</a></div></div>';
+        host.innerHTML = '<div class="cw-page"><div class="cw-card cw-empty"><h2 class="cw-card-title">Track not found</h2><p>' + (C && C.error() ? esc(C.error()) : 'This track isn\'t in the music library.') + '</p><a class="btn btn-secondary btn-sm" href="#music">Music</a></div></div>';
         return;
       }
       var lic = C.license(r.license) || {};
@@ -91,7 +91,7 @@
 
   function render(host, ctx, params) {
     if (!Player() || !Store()) {
-      host.innerHTML = '<div class="cw-page"><div class="cw-empty cw-empty-lg">' + UI().emptyArt('lute') + '<h2>Music isn\'t available</h2><p>The music player could not be loaded. Reload the page to try again.</p></div></div>';
+      host.innerHTML = '<div class="cw-page"><div class="cw-empty cw-empty-lg">' + UI().emptyArt('lute') + '<h2>Music isn\'t available</h2><p>The music player could not be loaded, so reload the page to try again.</p></div></div>';
       return null;
     }
     if (params && params.rest && params.rest[0] === 'track' && params.rest[1]) return renderTrack(host, ctx, params.rest[1]);
@@ -109,7 +109,7 @@
     function trackLink(id, name) { return ctx.refLink ? '<a class="cw-ref-in" href="' + esc(ctx.refLink('music', ['track', id], 'Music')) + '">' + esc(name) + '</a>' : esc(name); }
 
     host.innerHTML = '<div class="cw-page cw-music"><header class="cw-page-head"><div><h2 class="cw-page-title">Music</h2>' +
-      '<p class="cw-page-sub">Control the sound of the game. Playlists and uploads come from your Music Studio; only you hear this, through this device.</p></div>' +
+      '<p class="cw-page-sub">Play your Music Studio playlists and uploads, heard only on this device.</p></div>' +
       '<a class="btn btn-secondary btn-sm" href="' + esc(ctx.dashboardUrl('#music')) + '">Open Music Studio</a></header>' +
       '<section class="cw-card cw-keys" aria-labelledby="cm-keys-h"><h2 class="cw-card-title" id="cm-keys-h">Keyboard shortcuts</h2><div id="cm-keys"></div></section>' +
       '<section class="cw-card cv-session-music cw-music-card"><div id="cm-controller"></div></section>' +
@@ -122,9 +122,9 @@
     // ---- Shortcuts ----------------------------------------------------------------------------------------------
     function drawKeys() {
       $('#cm-keys').innerHTML = '<ul class="cw-keylist"><li><kbd>Space</kbd> play / pause</li><li><kbd>N</kbd> next track</li><li><kbd>P</kbd> previous track</li><li><kbd>S</kbd> stop</li>' +
-        '<li><kbd>Tab</kbd> next cue · <kbd>Shift</kbd>+<kbd>Tab</kbd> previous cue <span class="cw-muted">(cue mode only)</span></li></ul>' +
+        '<li><kbd>Tab</kbd> next cue · <kbd>Shift</kbd>+<kbd>Tab</kbd> previous cue <span class="cw-muted">in cue mode</span></li></ul>' +
         '<div class="cw-cuemode"><button type="button" class="cw-mode-toggle' + (cueMode ? ' is-on' : '') + '" data-cm="cuemode" aria-pressed="' + cueMode + '"' + (cues.length ? '' : ' disabled') + '>Cue mode: ' + (cueMode ? 'on' : 'off') + '</button>' +
-        '<span class="cw-muted cw-fine">' + (cues.length ? (cueMode ? 'Tab now advances the cue instead of moving keyboard focus. Press Esc or switch it off to use Tab normally.' : 'Switch on while you run the scene: Tab then plays the next cue. Off, Tab moves focus as usual.') : 'Add cues below to use Tab.') + '</span></div>' +
+        '<span class="cw-muted cw-fine">' + (cues.length ? (cueMode ? 'Tab now plays the next cue: press Esc or switch it off to use Tab normally.' : 'Switch on while you run the scene so Tab plays the next cue.') : 'Add cues below to use Tab.') + '</span></div>' +
         '';
     }
 
@@ -156,7 +156,7 @@
           '<div class="cw-cue-tools"><button type="button" class="cw-mini-btn" data-cm="cue-play" data-i="' + i + '">▶ Play</button><button type="button" class="cw-icon-btn" data-cm="cue-up" data-i="' + i + '" aria-label="Move cue ' + (i + 1) + ' up"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
           '<button type="button" class="cw-icon-btn" data-cm="cue-down" data-i="' + i + '" aria-label="Move cue ' + (i + 1) + ' down"' + (i === cues.length - 1 ? ' disabled' : '') + '>↓</button><button type="button" class="cw-icon-btn" data-cm="cue-del" data-i="' + i + '" aria-label="Remove cue ' + (i + 1) + '">✕</button></div></li>';
       }).join('');
-      $('#cm-cues').innerHTML = '<p class="cw-muted">A cue is a scene or situation with the music for it, in the order you expect to need it. Tie each one to a playlist or a single track.</p>' +
+      $('#cm-cues').innerHTML = '<p class="cw-muted">A cue is a scene with its playlist or track, in the order you expect to need it.</p>' +
         (cues.length ? '<ol class="cw-cues">' + rows + '</ol>' : '<p class="cw-muted">No cues yet.</p>') +
         '<form class="cw-cue-form" data-cm-form="cue" novalidate><label class="cw-field"><span>Scene or situation</span><input class="form-control" name="label" list="cm-scenes" maxlength="40" placeholder="Tavern, Boss Fight…" required></label><datalist id="cm-scenes">' + SCENES.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist>' +
         '<label class="cw-field"><span>Music</span><select class="form-control" name="target"><option value="">Choose…</option>' +
@@ -164,7 +164,7 @@
         (tracks.length ? '<optgroup label="Single track">' + tracks.map(function (t) { return '<option value="rec:' + esc(t.id) + '">' + esc(t.name) + '</option>'; }).join('') + '</optgroup>' : '') + '</select></label>' +
         '<button type="submit" class="btn btn-secondary btn-sm">Add cue</button></form><p class="cw-form-error" role="alert" hidden></p>';
     }
-    function persistCues() { if (!saveCues(ctx, cues)) UI().notice('Could not save the cues in this browser (storage full or blocked).', 'error'); }
+    function persistCues() { if (!saveCues(ctx, cues)) UI().notice('Could not save the cues because this browser\'s storage is full or blocked.', 'error'); }
 
     // ---- Playlist builder ---------------------------------------------------------------------------------------
     function drawLists() {
@@ -197,7 +197,7 @@
               '<button type="button" class="cw-icon-btn" data-cm="tr-up" data-id="' + esc(cur.id) + '" data-i="' + i + '" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
               '<button type="button" class="cw-icon-btn" data-cm="tr-down" data-id="' + esc(cur.id) + '" data-i="' + i + '" aria-label="Move down"' + (i === cur.items.length - 1 ? ' disabled' : '') + '>↓</button>' +
               '<button type="button" class="cw-icon-btn" data-cm="tr-del" data-id="' + esc(cur.id) + '" data-i="' + i + '" aria-label="Remove from the playlist">✕</button></span></li>';
-          }).join('') + '</ol>' : '<p class="cw-muted">This playlist is empty. Add tracks from the library below.</p>') +
+          }).join('') + '</ol>' : '<p class="cw-muted">This playlist is empty: add tracks from the library below.</p>') +
           '<h4 class="cv-subheading">Add from the library</h4><label class="cw-field"><span class="cw-visually-hidden">Search the library</span><input class="form-control" type="search" id="cm-search" value="' + esc(query) + '" placeholder="Search music, ambience and effects…" autocomplete="off"></label>' +
           (C ? '<div class="cw-lib-filters"><label class="cw-visually-hidden" for="cm-mood">Mood</label><select class="form-control" id="cm-mood">' + opt(C.moods(), libMood, 'Any mood') + '</select>' +
             '<label class="cw-visually-hidden" for="cm-scene">Scene</label><select class="form-control" id="cm-scene">' + opt(C.scenes(), libScene, 'Any scene') + '</select></div>' : '') +
@@ -212,7 +212,7 @@
       var hist = Store().history().slice(0, 12);
       $('#cm-log').innerHTML = hist.length
         ? '<ol class="cw-musiclog">' + hist.map(function (h) { return '<li><span>' + esc(h.title) + '</span><time datetime="' + esc(h.at) + '" class="cw-muted">' + esc(new Date(h.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + '</time></li>'; }).join('') + '</ol>'
-        : '<p class="cw-muted">Nothing has been played yet. Start a scene above; what plays is listed here (the same history as the Music Studio).</p>';
+        : '<p class="cw-muted">Nothing has been played yet: start a scene above.</p>';
     }
 
     // ---- Events -------------------------------------------------------------------------------------------------

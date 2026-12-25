@@ -25,7 +25,7 @@
   function limitText() {
     var u = state && state.usage;
     var n = u && u.limit != null ? u.limit : null;
-    return 'You\'ve reached the limit of ' + (n != null ? n + ' ' : '') + 'characters. Delete a character you no longer need to make room.';
+    return 'You\'ve reached the limit of ' + (n != null ? n + ' ' : '') + 'characters, so delete one you no longer need to make room.';
   }
 
   function sb() { return global.FogSupabase && global.FogSupabase.client; }
@@ -68,7 +68,7 @@
   async function claim(id) {
     await ready();
     if (state.mode === 'unenforced') return { ok: true, usage: null };
-    if (state.mode === 'error') return { ok: false, message: 'The character limit could not be checked (' + (state.error || 'no connection') + '). Check your connection and try again.' };
+    if (state.mode === 'error') return { ok: false, message: 'The character limit could not be checked, so check your connection and try again.' };
     if (state.granted[id]) return { ok: true, usage: state.usage };
     var res = await sb().rpc('register_character', { p_id: id });
     if (res.error) {
@@ -106,7 +106,7 @@
     atLimit: atLimit,
     mode: function () { return state.mode; },
     mayCreate: function (id) { return state.mode === 'unenforced' || !!state.granted[id]; },
-    blockMessage: function () { return atLimit() ? limitText() : 'This character has no slot on your account yet. Create it from the Characters page.'; },
+    blockMessage: function () { return atLimit() ? limitText() : 'This character has no slot on your account yet, so create it from the Characters page.'; },
     limitText: limitText, PLANS_TEXT: PLANS_TEXT,
   };
 })(window);

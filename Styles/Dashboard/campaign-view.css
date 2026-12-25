@@ -17,7 +17,7 @@
 .campaign-view-page .campaign-view-status {
   padding: 3px 10px;
   border-radius: var(--fod-radius-xs);
-  font-size: 0.76rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   font-weight: 700;
   letter-spacing: 0;
   color: var(--fx-text-4);
@@ -39,7 +39,7 @@
 }
 
 .campaign-view-page .cv-info-item dt {
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   letter-spacing: 0;
   color: var(--fx-text-6);
   margin-bottom: 4px;
@@ -47,7 +47,7 @@
 
 .campaign-view-page .cv-info-item dd {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   color: var(--fx-text-7);
   overflow-wrap: anywhere;
 }
@@ -60,7 +60,7 @@
 
 .campaign-view-page .cv-subheading {
   margin: 20px 0 6px;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--fx-text-9);
 }
 
@@ -73,7 +73,7 @@
 .campaign-view-page .cv-note {
   display: block;
   margin: 12px 0 0;
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--fx-text-6);
 }
 
@@ -82,7 +82,7 @@
   border: none;
   padding: 0;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--fx-text-8);
   text-decoration: underline;
   cursor: pointer;
@@ -178,7 +178,7 @@
 
 .campaign-view-page .cv-member-role {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.8rem; /* copy-ok: short label */
   color: var(--text-secondary, var(--fx-text-10));
 }
 
@@ -212,14 +212,14 @@
 
 .campaign-view-page .cv-char-line {
   flex-basis: 100%;
-  font-size: 0.86rem;
+  font-size: 0.95rem;
 }
 
 .campaign-view-page .cv-pill {
   display: inline-block;
   padding: 2px 9px;
   border-radius: var(--fod-radius-xs);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
   border: 1px solid var(--fx-border-1);
 }
@@ -236,7 +236,7 @@
 
 .campaign-view-page .cv-errors {
   flex-basis: 100%;
-  font-size: 0.8rem;
+  font-size: 0.95rem;
 }
 
 .campaign-view-page .cv-errors ul {
@@ -277,7 +277,7 @@
   border-radius: 8px;
   border: 1px solid rgba(251, 191, 36, 0.35);
   background: rgba(251, 191, 36, 0.07);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 .campaign-view-page .cv-banner.is-ok {
@@ -317,20 +317,20 @@
 /* Session music (JS/Dashboard/music/session-music.js) */
 .cv-session-music .sm-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0.9rem; border: 1px solid var(--bg-dark-border); border-radius: 10px; background: var(--bg-dark-elevated); }
 .cv-session-music .sm-now-text { display: flex; flex-direction: column; min-width: 0; }
-.cv-session-music .sm-now-text small { color: var(--text-secondary); font-size: 0.78rem; }
+.cv-session-music .sm-now-text small { color: var(--text-secondary); font-size: 0.95rem; }
 .cv-session-music .sm-error { color: var(--primary-crimson-hover) !important; }
 .cv-session-music .sm-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.cv-session-music .sm-vol { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--text-secondary); }
+.cv-session-music .sm-vol { display: flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; color: var(--text-secondary); }
 .cv-session-music .sm-vol input { width: 110px; accent-color: var(--primary-crimson-hover); }
-.cv-session-music .sm-head { margin: 1rem 0 0.5rem; font-size: 0.9rem; color: var(--text-secondary); font-family: inherit; }
+.cv-session-music .sm-head { margin: 1rem 0 0.5rem; font-size: 0.95rem; color: var(--text-secondary); font-family: inherit; }
 .cv-session-music .sm-scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.5rem; }
 .cv-session-music .sm-scene { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.7rem 0.8rem; border: 1px solid var(--bg-dark-border); border-radius: 10px; background: var(--bg-dark-surface); color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
-.cv-session-music .sm-scene small { color: var(--text-secondary); font-size: 0.75rem; }
+.cv-session-music .sm-scene small { color: var(--text-secondary); font-size: 0.95rem; }
 .cv-session-music .sm-scene:hover:not(:disabled) { border-color: var(--primary-crimson-border); }
 .cv-session-music .sm-scene.is-on { border-color: var(--primary-crimson-hover); box-shadow: 0 0 0 1px var(--primary-crimson-hover) inset; }
 .cv-session-music .sm-scene:disabled { opacity: 0.5; cursor: default; }
 .cv-session-music .sm-fx { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.cv-session-music .sm-fx-btn { padding: 0.4rem 0.7rem; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-sm); background: var(--bg-dark-surface); color: var(--text-primary); font: inherit; font-size: 0.8rem; cursor: pointer; }
+.cv-session-music .sm-fx-btn { padding: 0.4rem 0.7rem; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-sm); background: var(--bg-dark-surface); color: var(--text-primary); font: inherit; font-size: 0.95rem; cursor: pointer; }
 .cv-session-music .sm-fx-btn:hover { border-color: var(--primary-crimson-hover); }
 
 /* Adventure link (DM only) */
@@ -340,7 +340,7 @@
 .cv-adventure-card .cv-adventure-pick select { flex: 1 1 220px; width: auto; }
 
 /* Schedule → Next session: the quiet line between a "no" and the scheduler's next one-time question (scheduler-ui.js) */
-.cw-auto .cw-auto-wait { margin: 0.9rem 0 0; padding: 0.1rem 0 0.1rem 0.9rem; border-left: 3px solid var(--cw-border); color: var(--cw-muted); font-size: 0.92rem; }
+.cw-auto .cw-auto-wait { margin: 0.9rem 0 0; padding: 0.1rem 0 0.1rem 0.9rem; border-left: 3px solid var(--cw-border); color: var(--cw-muted); font-size: 0.95rem; }
 .cw-auto .cw-auto-wait:focus:not(:focus-visible), .cw-auto .cw-auto-state:focus:not(:focus-visible) { outline: none; }
 
 /* Campaign Settings: the one-time note after creating a campaign (settings.js) */
@@ -348,7 +348,7 @@
 .campaign-view-page .cs-welcome:focus:not(:focus-visible) { outline: none; }
 .campaign-view-page .cs-welcome-text { flex: 1; min-width: 0; }
 .campaign-view-page .cs-welcome-title { margin: 0 0 0.2rem; font-size: 1rem; font-weight: 700; }
-.campaign-view-page .cs-welcome-text p { margin: 0; font-size: 0.92rem; }
+.campaign-view-page .cs-welcome-text p { margin: 0; font-size: 0.95rem; }
 .campaign-view-page .cs-welcome-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin-top: 0.6rem; }
 .campaign-view-page .cs-welcome .cw-icon-btn { flex: none; }
 
@@ -361,7 +361,7 @@
 .cw-char-open:focus-visible { outline: 2px solid var(--cw-accent-text); outline-offset: 3px; }
 .cw-char-head-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
 .cw-char-name { font-family: var(--fod-font-display); font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
-.cw-char-head-text .cw-muted { font-size: 0.85rem; }
+.cw-char-head-text .cw-muted { font-size: 0.95rem; }
 .cw-char-actions .btn.btn-sm.cw-char-guide-btn { min-height: 40px; }
 
 /* The character quick guide dialog ("What can I do on my turn?") moved to Styles/Campaign/party-guide.css (2026-12-22),
@@ -375,7 +375,7 @@
 .lb-tabbar .cw-tab { min-height: 44px; }
 .lb-more-tabs { display: contents; }
 .lb-more-tabs[hidden] { display: none; }
-.lb-more-btn { flex: none; min-height: 44px; padding: 0.5rem 0.8rem; border: 0; background: none; color: var(--cw-muted); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.lb-more-btn { flex: none; min-height: 44px; padding: 0.5rem 0.8rem; border: 0; background: none; color: var(--cw-muted); font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
 .lb-more-btn:hover, .lb-more-btn[aria-expanded="true"] { color: var(--cw-text); }
 .lb-more-btn::after { content: ''; display: inline-block; width: 0.4rem; height: 0.4rem; margin-left: 0.45rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-3px) rotate(45deg); }
 .lb-more-btn[aria-expanded="true"]::after { transform: translateY(1px) rotate(-135deg); }
@@ -394,11 +394,11 @@
 .lb-recap-title { margin: 0; font-family: var(--fod-font-display); font-size: 1.2rem; overflow-wrap: anywhere; }
 .lb-recap-head .cw-pills { margin-top: 0.45rem; }
 .lb-moments { margin: 0 0 0.8rem; }
-.lb-moments-title { margin: 0 0 0.3rem; font-family: var(--fod-font-ui); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-muted); }
+.lb-moments-title { margin: 0 0 0.3rem; font-family: var(--fod-font-ui); font-size: 0.95rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-muted); }
 .lb-moments ul { margin: 0; padding-left: 1.15rem; list-style: disc; }
 .lb-moments li { margin: 0.2rem 0; line-height: 1.5; }
 .lb-moments li::marker { color: var(--cw-accent-text); }
-.lb-battles { margin: 0 0 0.7rem; font-size: 0.9rem; color: var(--cw-muted); }
+.lb-battles { margin: 0 0 0.7rem; font-size: 0.95rem; color: var(--cw-muted); }
 .lb-battles strong { color: var(--cw-text); }
 .cw-page .lb-recap .cw-actions .btn.btn-sm, .cw-page .lb-recap .cw-mem-more, .cw-page .lb-recap .cv-link-btn { min-height: 40px; display: inline-flex; align-items: center; }
 
@@ -412,7 +412,7 @@
 .lb-more-opts > summary::-webkit-details-marker { display: none; }
 .lb-more-opts > summary::before { content: ''; align-self: center; width: 0.42rem; height: 0.42rem; margin-right: 0.2rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.15s; }
 .lb-more-opts[open] > summary::before { transform: rotate(45deg); }
-.lb-more-opts > summary .cw-muted { font-weight: 400; font-size: 0.85rem; }
+.lb-more-opts > summary .cw-muted { font-weight: 400; font-size: 0.95rem; }
 .lb-editor .cw-dialog-actions { position: sticky; bottom: -1.3rem; z-index: 2; margin: 1rem -1.4rem -1.3rem; padding: 0.7rem 1.4rem; border-top: 1px solid var(--cw-border); background: var(--cw-surface); }
 .cw-dialog .lb-editor .cw-dialog-actions .btn.btn-sm { min-height: 40px; }
 .le-wrap .le-more-tools { margin-left: auto; }

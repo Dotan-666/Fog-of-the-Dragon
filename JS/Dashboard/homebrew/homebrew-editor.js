@@ -63,7 +63,7 @@
     function wrap(label, inner, opts) {
       opts = opts || {};
       return '<div class="hb-field' + (opts.wide ? ' hb-field-wide' : '') + (opts.cls ? ' ' + opts.cls : '') + '">' +
-        (label ? '<label class="hb-label" for="' + esc(opts.forId || '') + '">' + esc(label) + (opts.optional ? ' <em>(optional)</em>' : '') + '</label>' : '') +
+        (label ? '<label class="hb-label" for="' + esc(opts.forId || '') + '">' + esc(label) + '' + '</label>' : '') +
         inner + (opts.help ? '<p class="hb-help">' + esc(opts.help) + '</p>' : '') + (opts.hint ? '<p class="hb-hint" data-hint="' + esc(opts.hint) + '"></p>' : '') + '</div>';
     }
     function attrs(path, type, extra) {
@@ -119,8 +119,8 @@
         (has && pictureUrl ? '<img src="' + esc(pictureUrl) + '" alt="Picture of ' + esc(entry.name) + '">'
           : '<img class="is-art" src="' + esc(M().artUrl(entry.kind)) + '" alt="">') +
         (uploadingPicture ? '<span class="hb-picture-spinner" aria-hidden="true"></span>' : '') + '</div>' +
-        '<div class="hb-picture-actions"><span class="hb-label">Picture <em>(optional)</em></span>' +
-        '<p class="hb-help">A portrait, token art or illustration of your own. It replaces the medallion on the card and appears in the preview. Choose a file, or drop or paste an image here. Resized to 1600 px in your browser; private to you.</p>' +
+        '<div class="hb-picture-actions"><span class="hb-label">Picture</span>' +
+        '<p class="hb-help">Your own portrait or art for the card and preview, private to you: choose a file, or drop or paste an image here.</p>' +
         '<div class="hb-picture-buttons"><label class="btn btn-secondary btn-sm hb-file-btn">' + (has ? 'Replace picture' : 'Choose picture') +
         '<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-hb-file hidden></label>' +
         (has ? '<button type="button" class="btn btn-outline-crimson btn-sm" data-hb-act="remove-picture">Remove</button>' : '') + '</div>' +
@@ -202,7 +202,7 @@
         card('Defense & movement', fNum('data.ac', 'Armor Class', 1, 30) +
           fText('data.acNote', 'Armor note', { optional: true, max: 60, placeholder: 'e.g. Leather Armor, Shield' }) +
           fNum('data.hitDice', 'Number of Hit Dice', 1, 99, { hint: 'hp' }) +
-          fNum('data.hpOverride', 'Hit Points override', 1, 999, { nullable: true, optional: true, placeholder: 'Auto', help: 'Leave empty to use the Hit Dice average. Fill in only for a fixed number.' }) +
+          fNum('data.hpOverride', 'Hit Points override', 1, 999, { nullable: true, optional: true, placeholder: 'Auto', help: 'Leave empty to use the Hit Dice average, or fill in a fixed number.' }) +
           fText('data.speed', 'Speed', { max: 120, placeholder: '30 ft., Fly 60 ft.' }) +
           fSelect('data.initiativeProf', 'Initiative', [['0', 'Dexterity modifier'], ['1', 'Proficient (+PB)'], ['2', 'Expertise (+2×PB)']], { type: 'int', hint: 'init' })) +
         card('Ability scores & saving throws', '<div class="hb-abils hb-field-wide">' + abil + '</div>', { intro: 'Tick "Save" for saving throws the creature is proficient in; its proficiency bonus is added.' }) +
@@ -233,7 +233,7 @@
       var p = 'data.' + listKey + '.' + i + '.';
       var modes = Object.keys(M().ITEM_MODES).filter(function (m) { return listKey !== 'traits' || m === 'text' || m === it.mode; });
       var head = '<div class="hb-item-head">' +
-        '<input type="text" class="form-control-dark hb-item-name"' + attrs(p + 'name') + ' value="' + esc(it.name) + '" maxlength="80" placeholder="Name, e.g. ' + (it.mode === 'attack' ? 'Claw' : it.mode === 'save' ? 'Fire Breath (Recharge 5–6)' : 'Multiattack') + '" aria-label="Name">' +
+        '<input type="text" class="form-control-dark hb-item-name"' + attrs(p + 'name') + ' value="' + esc(it.name) + '" maxlength="80" placeholder="Name, e.g. ' + (it.mode === 'attack' ? 'Claw' : it.mode === 'save' ? 'Fire Breath (Recharge 5–6)' : 'Multiattack') + '" aria-label="Name">' + // copy-ok: rules notation the engine reads for recharge
         '<select class="form-control-dark hb-item-mode"' + attrs(p + 'mode', '', ' data-rerender') + ' aria-label="Kind of entry">' + modes.map(function (m) { return '<option value="' + m + '"' + (m === it.mode ? ' selected' : '') + '>' + esc(M().ITEM_MODES[m]) + '</option>'; }).join('') + '</select>' +
         '<span class="hb-item-tools">' +
         '<button type="button" class="hb-icon-btn" data-hb-act="move-item" data-list="' + listKey + '" data-i="' + i + '" data-dir="-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="Move up" title="Move up">↑</button>' +
@@ -267,7 +267,7 @@
 
     function diceFields(p, label, countKey, dieKey, typeKey, optional) {
       var types = (optional && typeKey === 'extraType' ? [['', '— none —']] : []).concat(M().DAMAGE_TYPES.map(function (t) { return [t, t]; }));
-      return '<div class="hb-field hb-field-wide"><span class="hb-label">' + esc(label) + (optional ? ' <em>(optional)</em>' : '') + '</span><div class="hb-dice">' +
+      return '<div class="hb-field hb-field-wide"><span class="hb-label">' + esc(label) + '' + '</span><div class="hb-dice">' +
         '<input type="number" inputmode="numeric" class="form-control-dark hb-num"' + attrs(p + countKey, 'int') + ' min="0" max="40" value="' + esc(getPath(entry, p + countKey)) + '" aria-label="' + esc(label) + ': number of dice">' +
         '<select class="form-control-dark"' + attrs(p + dieKey, 'int') + ' aria-label="' + esc(label) + ': die">' + dieOptions().map(function (o) { return '<option value="' + o[0] + '"' + (String(getPath(entry, p + dieKey)) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
         '<select class="form-control-dark"' + attrs(p + typeKey) + ' aria-label="' + esc(label) + ': damage type">' + types.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (getPath(entry, p + typeKey) === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' +
@@ -282,8 +282,8 @@
           fText('data.voice', 'Voice & mannerisms', { optional: true, placeholder: 'How to play them at the table' }) +
           fArea('data.personality', 'Personality', { optional: true, rows: 3, max: 2000 }) +
           fArea('data.description', 'Background', { optional: true, rows: 4, help: MARKUP_HINT }) +
-          fArea('data.secrets', 'Secrets (only for you)', { optional: true, rows: 3, max: 4000, cls: 'hb-dm' })) +
-        card('Combat', fCheck('data.hasStats', 'Give this NPC a stat block', { rerender: true, wide: true }), { intro: 'Not every NPC needs one. Add it when the NPC may fight.' }) +
+          fArea('data.secrets', 'Secrets only you see', { optional: true, rows: 3, max: 4000, cls: 'hb-dm' })) +
+        card('Combat', fCheck('data.hasStats', 'Give this NPC a stat block', { rerender: true, wide: true }), { intro: 'Add one only when the NPC may fight.' }) +
         (d.hasStats ? statBlockForm() : '');
     }
 
@@ -324,7 +324,7 @@
         card('Feat', fSelect('data.category', 'Category', M().FEAT_CATEGORIES) +
           fText('data.prerequisite', 'Prerequisite', { optional: true, max: 120, placeholder: 'e.g. Level 4+, Strength 13+' }) +
           fText('data.abilityIncrease', 'Ability Score Increase', { optional: true, wide: true, max: 200, placeholder: 'e.g. Increase your Strength or Constitution by 1, to a maximum of 20.' }) +
-          fCheck('data.repeatable', 'Repeatable (can be taken more than once)', { wide: true }) +
+          fCheck('data.repeatable', 'Can be taken more than once', { wide: true }) +
           fArea('data.description', 'Benefits', { rows: 6, help: MARKUP_HINT }));
     }
 
@@ -367,10 +367,10 @@
         return '<label class="hb-check"><input type="checkbox" data-bg-abil="' + a + '"' + (checked ? ' checked' : '') + '> <span>' + esc(M().ABIL_NAME[a]) + '</span></label>';
       }).join('');
       return basics() +
-        card('Proficiencies', '<div class="hb-field hb-field-wide"><span class="hb-label">Skill proficiencies <em>(choose 2)</em></span><div class="hb-checks">' + skillChecks + '</div></div>' +
+        card('Proficiencies', '<div class="hb-field hb-field-wide"><span class="hb-label">Skill proficiencies · choose 2</span><div class="hb-checks">' + skillChecks + '</div></div>' +
           fText('data.tool', 'Tool proficiency', { optional: true, max: 60, placeholder: "e.g. Thieves' Tools, Herbalism Kit" }) +
           fNum('data.languages', 'Extra languages (2014)', 0, 2, { optional: true })) +
-        card('2024 rules', '<div class="hb-field hb-field-wide"><span class="hb-label">Ability scores <em>(choose 3; the player raises them +2/+1 or +1/+1/+1)</em></span><div class="hb-checks">' + abilChecks + '</div></div>' +
+        card('2024 rules', '<div class="hb-field hb-field-wide"><span class="hb-label">Ability scores <em>choose 3: the player raises them +2/+1 or +1/+1/+1</em></span><div class="hb-checks">' + abilChecks + '</div></div>' +
           fSelect('data.feat', 'Origin feat', M().BG_FEATS), { intro: 'With the 2014 rules a background gives no ability increase or feat; these are used with the 2024 rules.' }) +
         card('Equipment', fArea('data.equipment', 'Starting equipment', { optional: true, rows: 2, max: 1000, placeholder: 'e.g. A lantern, a tinderbox, traveler\'s clothes' }) +
           fNum('data.gold', 'Gold pieces', 0, 200)) +
@@ -436,7 +436,7 @@
       M().ABILS.forEach(function (a) { hint('mod-' + a, sg(dv.mods[a])); hint('save-' + a, sg(dv.saves[a])); });
       Object.keys(M().SKILLS).forEach(function (k) { hint('skill-' + k, dv.skillBonus[k] != null ? sg(dv.skillBonus[k]) : ''); });
       hint('cr', 'XP ' + (d.cr === '0' ? '0 or 10' : dv.xp.toLocaleString('en-US')) + ' · Proficiency bonus ' + sg(dv.pb));
-      hint('hp', 'Hit Dice ' + dv.hpFormula + ' = ' + dv.hpAvg + ' HP on average (' + d.size + ' creatures use d' + M().HIT_DIE[d.size] + ', plus the Constitution modifier per die).');
+      hint('hp', 'Hit Dice ' + dv.hpFormula + ' = ' + dv.hpAvg + ' HP on average, from a d' + M().HIT_DIE[d.size] + ' per ' + d.size + ' creature plus the Constitution modifier per die.');
       hint('init', 'Initiative ' + sg(dv.initMod) + ' (' + (10 + dv.initMod) + ')');
       hint('pp', 'Passive Perception ' + dv.passivePerception + ' is added automatically.');
       M().ACTION_LISTS.forEach(function (l) {
@@ -726,7 +726,7 @@
       var banner = $('#hb-banner');
       banner.classList.toggle('is-info', readOnly);
       banner.setAttribute('role', readOnly ? 'note' : 'alert');
-      banner.innerHTML = readOnly ? '<p><strong>Bought content.</strong> It is read-only: you can read it here and use it in Monsters &amp; Spells and your campaigns, but not edit, rename or duplicate it.</p>' : '';
+      banner.innerHTML = readOnly ? '<p><strong>Bought content:</strong> read-only here, and usable in Monsters &amp; Spells and your campaigns.</p>' : '';
       banner.hidden = !readOnly;
       $('#hb-save').hidden = readOnly;
       $('#hb-save-now').hidden = readOnly;

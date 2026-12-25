@@ -17,14 +17,14 @@
 
   var EDITIONS = {
     '5e-2024': {
-      id: '5e-2024', year: '2024', label: 'D&D 5e (2024 rules)', short: '5e 2024', srd: 'SRD 5.2.1', available: true,
+      id: '5e-2024', year: '2024', label: 'D&D 5e 2024 rules', short: '5e 2024', srd: 'SRD 5.2.1', available: true,
       species: 'Species', speciesPlural: 'Species', subspecies: 'Lineage',
-      attribution: 'This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.',
+      attribution: 'This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.', // copy-ok: legal SRD attribution, wording required by CC BY 4.0
     },
     '5e-2014': {
-      id: '5e-2014', year: '2014', label: 'D&D 5e (2014 rules)', short: '5e 2014', srd: 'SRD 5.1', available: true,
+      id: '5e-2014', year: '2014', label: 'D&D 5e 2014 rules', short: '5e 2014', srd: 'SRD 5.1', available: true,
       species: 'Race', speciesPlural: 'Races', subspecies: 'Subrace',
-      attribution: 'This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.',
+      attribution: 'This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.', // copy-ok: legal SRD attribution, wording required by CC BY 4.0
     },
   };
   var DEFAULT = '5e-2024';

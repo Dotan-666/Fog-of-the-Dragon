@@ -41,12 +41,12 @@
 
     root.innerHTML =
       '<div class="cw-page cw-feed"><header class="cw-page-head"><div><h2 class="cw-page-title">Feed</h2>' +
-      '<p class="cw-page-sub">Messages between the Dungeon Master and the party. Only people in this campaign can read them.</p></div>' +
+      '<p class="cw-page-sub">Messages between the Dungeon Master and the party.</p></div>' +
       '<p class="cw-live" id="fd-live" hidden></p></header>' +
       '<section class="cw-card cw-chat"><div class="cw-chat-scroll" id="fd-scroll" tabindex="0" aria-label="Messages" role="log" aria-live="polite"><div id="fd-list"></div></div>' +
       '<form class="cw-composer" id="fd-form" novalidate>' +
       '<label class="cw-visually-hidden" for="fd-input">Write a message</label>' +
-      '<textarea id="fd-input" class="form-control" rows="2" maxlength="' + MAX + '" placeholder="' + (archived ? 'This campaign is archived: the feed is read-only.' : 'Write a message… (Enter sends, Shift+Enter adds a line)') + '"' + (archived ? ' disabled' : '') + '></textarea>' +
+      '<textarea id="fd-input" class="form-control" rows="2" maxlength="' + MAX + '" placeholder="' + (archived ? 'This campaign is archived: the feed is read-only.' : 'Write a message: Enter sends, Shift+Enter adds a line') + '"' + (archived ? ' disabled' : '') + '></textarea>' +
       '<div class="cw-composer-row"><span class="cw-muted" id="fd-count">0 / ' + MAX + '</span><button type="submit" class="btn btn-primary btn-sm" id="fd-send"' + (archived ? ' disabled' : '') + '>Send</button></div>' +
       '</form></section></div>';
 
@@ -107,7 +107,7 @@
         var canDelete = !archived && (mine || ctx.isDm);
         html += '<article class="cw-msg' + (mine ? ' is-mine' : '') + (grouped ? ' is-grouped' : '') + '" data-id="' + esc(m.id) + '">' +
           (grouped ? '<span class="cw-msg-gutter"></span>' : global.FogCampaignParty.avatarHtml(a, 'cw-avatar')) +
-          '<div class="cw-msg-main">' + (grouped ? '' : '<header class="cw-msg-head"><strong>' + esc(a.displayName) + (mine ? ' (you)' : '') + '</strong>' +
+          '<div class="cw-msg-main">' + (grouped ? '' : '<header class="cw-msg-head"><strong>' + esc(a.displayName) + (mine ? ' · you' : '') + '</strong>' +
             (a.role === 'owner' ? '<span class="cw-pill cw-pill-role">DM</span>' : '') + '<time datetime="' + esc(m.createdAt) + '">' + esc(timeLabel(m.createdAt)) + '</time></header>') +
           '<p class="cw-msg-body">' + esc(m.body) + '</p>' + hintHtml(m) + '</div>' +
           // Only the DM writes the Logbook (the database allows nothing else).
@@ -216,7 +216,7 @@
       if (!alive) return;
       if (!res.ok) { b.disabled = false; UI().notice(res.message, 'error'); return; }
       dismiss(key);
-      UI().notice(h.kind === 'busy' ? 'Added to your busy dates. Only the scheduler sees them.' : 'Your usual times were updated. Only the scheduler sees them.');
+      UI().notice(h.kind === 'busy' ? 'Added to your busy dates, which only the scheduler sees.' : 'Your usual times were updated, and only the scheduler sees them.');
       draw();
     }
     async function loadHints() {

@@ -37,7 +37,7 @@
 
   function parse(text) {
     var m = /^\s*(\d{0,2})\s*d\s*(\d{1,4}|%)\s*(?:([+-])\s*(\d{1,3}))?\s*$/i.exec(String(text || ''));
-    if (!m) return { error: 'Write a roll like d20, 2d6+3 or d% (up to ' + MAX_DICE + ' dice).' };
+    if (!m) return { error: 'Write a roll like d20, 2d6+3 or d%, up to ' + MAX_DICE + ' dice.' };
     var count = m[1] === '' ? 1 : Number(m[1]);
     var sides = m[2] === '%' ? 100 : Number(m[2]);
     if (count < 1 || count > MAX_DICE) return { error: 'Roll between 1 and ' + MAX_DICE + ' dice at a time.' };

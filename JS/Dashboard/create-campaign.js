@@ -35,7 +35,7 @@
       if (text) message.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     function limitText() {
-      return `A free account runs ${plan.activeCampaigns} active campaign${plan.activeCampaigns === 1 ? '' : 's'} as Dungeon Master, and yours is in use. Archive it, or choose a plan, to start another. Joining campaigns as a player is unlimited.`;
+      return `A free account runs ${plan.activeCampaigns} active campaign${plan.activeCampaigns === 1 ? '' : 's'} as Dungeon Master and yours is in use, so archive it or choose a plan to start another.`;
     }
 
     store.canActivateAnother().then((ok) => {
@@ -90,7 +90,7 @@
           dropzone.prepend(preview);
         }
         preview.src = url;
-        title.textContent = `Cover selected: ${file.name} (click to change)`;
+        title.textContent = `Cover selected: ${file.name}`;
         showMessage('');
       }).catch((err) => showMessage(err.message));
     }
@@ -106,7 +106,7 @@
         return;
       }
       if (!advStore) {
-        showMessage('Adventures could not be loaded, so a campaign can\'t be created right now. Reload the page.');
+        showMessage('Adventures could not be loaded, so reload the page to create a campaign.');
         return;
       }
       const submit = form.querySelector('[type=submit]');

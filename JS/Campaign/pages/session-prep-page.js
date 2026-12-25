@@ -118,10 +118,10 @@
     }
 
     function buildPrompt(hooks, npcs, questions, encounters, recap) {
-      var parts = ['You are Foggy, the AI assistant for a D&D campaign. Generate a DM session prep document.'];
+      var parts = ['You are Foggy, the AI assistant for a D&D campaign. Generate a DM session prep document.']; // copy-ok: AI prompt
       parts.push('Campaign: ' + esc(ctx.campaign.name || 'Unnamed'));
       if (memories.length) {
-        parts.push('Recent logbook entries (most recent first):');
+        parts.push('Recent logbook entries (most recent first):'); // copy-ok: AI prompt
         memories.slice(0, 15).forEach(function (m) {
           parts.push('- [' + (m.kind || 'note') + '] ' + (m.text || m.content || '').substring(0, 200));
         });
@@ -130,12 +130,12 @@
         parts.push('Party members: ' + characters.map(function (c) { return c.displayName || c.name || 'Unknown'; }).join(', '));
       }
       parts.push('Include these sections:');
-      if (recap) parts.push('- A brief "Last time on..." recap suitable for reading aloud (2-3 paragraphs)');
+      if (recap) parts.push('- A brief "Last time on..." recap suitable for reading aloud (2-3 paragraphs)'); // copy-ok: AI prompt
       if (hooks) parts.push('- Unresolved plot hooks and quest threads the party has encountered');
       if (npcs) parts.push('- Key NPCs the party might interact with, with personality reminders');
       if (questions) parts.push('- Questions players are likely to ask based on recent events');
       if (encounters) parts.push('- 2-3 encounter ideas that fit the current narrative');
-      parts.push('Format each section with a clear heading. Be specific to this campaign\'s events.');
+      parts.push('Format each section with a clear heading. Be specific to this campaign\'s events.'); // copy-ok: AI prompt
       return parts.join('\n');
     }
 
@@ -165,7 +165,7 @@
         lines: memories.length
           ? ['Based on ' + memories.length + ' logbook entries, here are the most recent events:', '']
             .concat(memories.slice(0, 5).map(function (m) { return '- ' + (m.text || m.content || 'Entry').substring(0, 150); }))
-          : ['No logbook entries found. Start recording events during your sessions to get AI-powered prep.'],
+          : ['No logbook entries found: record events during your sessions to get AI-powered prep.'],
       });
       sections.push({
         title: 'Party',
@@ -176,12 +176,10 @@
       sections.push({
         title: 'Session Tips',
         lines: [
-          '- Review any unresolved plot hooks from the last session',
+          '- Review any unresolved plot hooks from the previous session',
           '- Prepare stat blocks for likely combat encounters',
           '- Have 2-3 NPC voices/personalities ready',
           '- Set up ambient music for key scenes',
-          '',
-          '*Tip: The more logbook entries and session notes you have, the better Foggy\'s prep becomes.*',
         ],
       });
       return sections;

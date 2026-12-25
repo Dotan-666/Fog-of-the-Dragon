@@ -21,30 +21,30 @@
   var TIPS_KEY = 'fog_wizard_tips';
 
   var STEP_INFO = {
-    level: { title: 'Level', key: 'level', intro: 'Choose the level your character starts at. Level sets your Proficiency Bonus, Hit Points, class features, feats and spell slots.', tip: 'New players usually start at level 1. Your Dungeon Master may ask you to start higher.' },
-    class: { title: 'Class', key: 'class', intro: 'Your class is your character\'s main training. It sets Hit Points, proficiencies, and the features you gain at each level.', tip: 'Barbarians, Fighters, Monks and Rogues don\'t cast spells, so they have fewer choices to learn. Every class is fully supported here.' },
-    background: { title: 'Background', key: 'background', intro: 'Your background is where you came from. It gives two skills, a tool, an Origin feat, starting equipment, and decides which three abilities you can increase.', tip: 'Pick a background whose abilities include your class\'s main ability.' },
+    level: { title: 'Level', key: 'level', intro: 'Your starting level sets your Proficiency Bonus, Hit Points, class features, feats and spell slots.', tip: 'New players usually start at level 1 unless the Dungeon Master asks for higher.' },
+    class: { title: 'Class', key: 'class', intro: 'Your class is your character\'s main training and sets Hit Points, proficiencies and the features you gain at each level.', tip: 'Barbarians, Fighters, Monks and Rogues don\'t cast spells, so they have fewer choices to learn.' },
+    background: { title: 'Background', key: 'background', intro: 'Your background is where you came from: it gives two skills, a tool, an Origin feat, starting equipment and the three abilities you can increase.', tip: 'Pick a background whose abilities include your class\'s main ability.' },
     species: { title: 'Species', key: 'species', intro: 'Your species gives your size, speed and special traits.', tip: 'Species no longer change ability scores in the 2024 rules; that comes from your background.' },
     abilities: { title: 'Ability Scores', key: 'abilityScores', intro: 'Generate your six ability scores, then apply your background\'s increases.', tip: 'Put your highest score in your class\'s primary ability.' },
-    proficiencies: { title: 'Skills & Languages', key: 'skills', intro: 'Choose your class skills, any extra skills, tools and Expertise your class gives, and your languages. Skills you already have from your background or species are shown as granted.', tip: 'Every character knows Common plus two standard languages.' },
+    proficiencies: { title: 'Skills & Languages', key: 'skills', intro: 'Choose your class skills, any extra skills, tools and Expertise your class gives, and your languages; skills from your background or species show as granted.', tip: 'Every character knows Common plus two standard languages.' },
     feats: { title: 'Feats', key: 'feats', intro: 'Feats from your background, species, class, and the Ability Score Improvement levels you have reached.', tip: 'Most players take the Ability Score Improvement feat at level 4.' },
     equipment: { title: 'Equipment', key: 'startingEquipment', intro: 'Choose your class and background starting equipment, and your Weapon Mastery if your class has it.', tip: 'Gold-only options let you buy equipment yourself; the sheet only lists what you choose here.' },
-    spells: { title: 'Spells', key: 'spellSlots', intro: 'Choose your cantrips and prepared spells. Only spells of a level you can cast are offered.', tip: 'Some classes change prepared spells after a Long Rest, others one at a time when they gain a level — the "?" next to Prepared spells explains yours.' },
+    spells: { title: 'Spells', key: 'spellSlots', intro: 'Choose your cantrips and prepared spells from the spell levels you can cast.', tip: 'Some classes change prepared spells after a Long Rest, others one at a time when they gain a level — the "?" next to Prepared spells explains yours.' },
     features: { title: 'Class Features', key: 'classResources', intro: 'Choose the options your class features give you, such as Metamagic or Eldritch Invocations.', tip: 'Options you can\'t take yet are listed with the reason, so you can plan ahead.' },
-    details: { title: 'Details', key: 'alignment', intro: 'Name your character and describe who they are.', tip: 'Only the name is required. You can fill in the rest later.' },
-    levelup: { title: 'Level Up', key: 'levelUp', intro: 'Gaining a level (5e 2024 Rules): you gain one more Hit Die and its Hit Points, the class features of your new level, and any new choices such as a subclass, a feat or more spells.', tip: 'Only the steps with something new to choose are listed. Spellcasters can also swap spells here.' },
-    review: { title: 'Review', intro: 'Check your character. Every step must be complete before you can save.', tip: '' },
-    guide: { title: 'Character Guide', intro: 'A guide to playing this character, built from your choices and the rules. It updates whenever you change anything.', tip: '' },
+    details: { title: 'Details', key: 'alignment', intro: 'Name your character and describe who they are.', tip: 'Only the name is required, and you can fill in the rest later.' },
+    levelup: { title: 'Level Up', key: 'levelUp', intro: 'Gaining a level in the 5e 2024 Rules gives one more Hit Die and its Hit Points, the class features of your new level, and any new choices such as a subclass, a feat or more spells.', tip: 'Only steps with something new to choose are listed, and spellcasters can also swap spells here.' },
+    review: { title: 'Review', intro: 'Every step must be complete before you can save.', tip: '' },
+    guide: { title: 'Character Guide', intro: 'A guide to playing this character, built from your choices and updated whenever you change anything.', tip: '' },
   };
 
   // 2014 rules (SRD 5.1): only the wording and steps that differ. 2024 keeps STEP_INFO exactly as above.
   var STEP_INFO_2014 = {
-    background: { intro: 'Your background is where you came from. It gives two skills, languages or tools, starting equipment and a background feature.', tip: 'In the 2014 rules your background doesn\'t change ability scores; your race does that.' },
-    species: { title: 'Race', intro: 'Your race gives ability score increases, your size, speed and racial traits. A subrace adds more increases and traits.', tip: 'Pick a race whose increases include your class\'s main ability.' },
-    abilities: { intro: 'Generate your six ability scores. Your race (and subrace) then increases some of them.', tip: 'Put your highest score in your class\'s primary ability.' },
-    proficiencies: { intro: 'Choose your class skills, any tools and Expertise your class gives, and your languages. Skills you already have from your background or race are shown as granted.', tip: 'Your race and background decide how many extra languages you learn.' },
-    feats: { intro: 'Your Fighting Style, if your class has one, and the Ability Score Improvements you have reached. At each Ability Score Improvement you can take a feat instead, if your GM allows feats.', tip: 'Most players take the Ability Score Improvement at level 4.' },
-    levelup: { intro: 'Gaining a level (5e 2014 rules): you gain one more Hit Die and its Hit Points, the class features of your new level, and any new choices such as a subclass, an Ability Score Improvement or more spells.' },
+    background: { intro: 'Your background is where you came from: it gives two skills, languages or tools, starting equipment and a background feature.', tip: 'In the 2014 rules your background doesn\'t change ability scores; your race does that.' },
+    species: { title: 'Race', intro: 'Your race gives ability score increases, your size, speed and racial traits, and a subrace adds more.', tip: 'Pick a race whose increases include your class\'s main ability.' },
+    abilities: { intro: 'Generate your six ability scores, then your race and subrace increase some of them.', tip: 'Put your highest score in your class\'s primary ability.' },
+    proficiencies: { intro: 'Choose your class skills, any tools and Expertise your class gives, and your languages; skills from your background or race show as granted.', tip: 'Your race and background decide how many extra languages you learn.' },
+    feats: { intro: 'Your Fighting Style if your class has one, and the Ability Score Improvements you have reached, each of which can be a feat if your GM allows feats.', tip: 'Most players take the Ability Score Improvement at level 4.' },
+    levelup: { intro: 'Gaining a level in the 5e 2014 rules gives one more Hit Die and its Hit Points, the class features of your new level, and any new choices such as a subclass, an Ability Score Improvement or more spells.' },
   };
 
   function is2014() {
@@ -74,7 +74,7 @@
     var out = Object.assign({}, info, STEP_INFO_2014[id] || {});
     if (id === 'spells') {
       var cls = Api().getClass(doc.choices.classId);
-      out.intro = knownCaster(cls) ? 'Choose your cantrips and the spells you know. Only spells of a level you can cast are offered.' : 'Choose your cantrips and prepared spells. Only spells of a level you can cast are offered.';
+      out.intro = knownCaster(cls) ? 'Choose your cantrips and the spells you know from the spell levels you can cast.' : 'Choose your cantrips and prepared spells from the spell levels you can cast.';
       out.tip = knownCaster(cls) ? 'You can replace one spell you know with another each time you gain a level in this class.' : 'You can change your prepared spells after each Long Rest.';
     }
     return out;
@@ -84,7 +84,7 @@
   function beyondPanel(names) {
     var b = is2014() && Api().rules().beyondSrd;
     if (!b || !names || !names.length) return '';
-    return '<details class="wizard-beyond"><summary>More 2014 options (not in the free rules)</summary>' +
+    return '<details class="wizard-beyond"><summary>More 2014 options outside the free rules</summary>' +
       '<ul class="wizard-beyond-list">' + names.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' +
       (b.note ? '<p class="wizard-note">' + esc(b.note) + '</p>' : '') +
       ((b.sources || []).length ? '<ul class="wizard-beyond-sources">' + b.sources.map(function (s) {
@@ -148,7 +148,6 @@
   // ---------------------------------------------------------------------------
   // Small HTML builders
   // ---------------------------------------------------------------------------
-  var HOMEBREW_NOTE = 'Your own homebrew races, classes and backgrounds (Homebrew page) are listed with the others, marked "Homebrew".';
 
   function tipBtn(key, label) {
     return global.FogTips ? global.FogTips.button(key, label) : '';
@@ -255,15 +254,15 @@
         '<p><strong>' + esc(E.label(cur)) + '</strong> · This campaign uses the ' + esc(E.get(cur).year) + ' rules, so this character does too.</p></div>';
     }
     var BLURB = {
-      '5e-2024': 'The current rules. Your background raises your ability scores and gives an Origin feat.',
-      '5e-2014': 'The original 5th edition rules. Your race raises your ability scores; feats are optional.',
+      '5e-2024': 'The current rules, where your background raises your ability scores and gives an Origin feat.',
+      '5e-2014': 'The original 5th edition rules, where your race raises your ability scores and feats are optional.',
     };
     return '<section class="wizard-section wizard-edition"><h3 class="wizard-section-title">Rules edition</h3>' +
       '<div class="option-grid wizard-edition-grid" role="group" aria-label="Rules edition">' + E.list().map(function (e) {
         if (e.id !== cur && !E.isAvailable(e.id)) return '';
         return card({ act: 'edition', val: e.id, selected: e.id === cur, title: e.label, sub: e.srd, body: BLURB[e.id] });
       }).join('') + '</div>' +
-      '<p class="wizard-note">Switching the edition clears the rules choices you have made (class, background, ' + esc(E.term(cur, 'species').toLowerCase()) + ', abilities and so on). The level, name and story are kept.</p></section>';
+      '<p class="wizard-note">Switching the edition clears your class, background, ' + esc(E.term(cur, 'species').toLowerCase()) + ', abilities and other rules choices, but keeps the level, name and story.</p></section>';
   }
 
   var CASTER_LABEL = { full:'Full spellcaster', half: 'Half caster', pact: 'Pact Magic' };
@@ -284,7 +283,7 @@
     if (!cls) return html;
 
     html += '<div class="option-detail"><h4>' + esc(cls.name) + '</h4><dl class="rules-meta">' +
-      '<div>' + dt('Hit Point Die', 'hitPoints') + '<dd>d' + cls.hitDie + ' (level 1: ' + cls.hitDie + ' + Con; later levels: ' + cls.fixedHpPerLevel + ' + Con)</dd></div>' +
+      '<div>' + dt('Hit Point Die', 'hitPoints') + '<dd>d' + cls.hitDie + ' · level 1: ' + cls.hitDie + ' + Con, later levels: ' + cls.fixedHpPerLevel + ' + Con</dd></div>' +
       '<div>' + dt('Saving Throws', 'savingThrows') + '<dd>' + cls.savingThrows.map(UI().abilityName).join(', ') + '</dd></div>' +
       '<div>' + dt('Skills', 'skills') + '<dd>Choose ' + cls.skillChoices.count + ': ' + cls.skillChoices.from.map(function (s) { return Api().getSkill(s).name; }).join(', ') + '</dd></div>' +
       '<div>' + dt('Weapons', 'weaponProficiency') + '<dd>' + esc(cls.weaponProficiencyText) + '</dd></div>' +
@@ -301,7 +300,7 @@
         '<div class="option-grid">' + subs.map(function (s) {
           return card({ act: 'pick', key: 'subclassId', val: s.id, selected: c.subclassId === s.id, title: s.name, sub: s.tagline || (s.pack ? 'Content pack' : ''), tip: 'subclass:' + cls.id + ':' + s.id });
         }).join('') + '</div>' +
-        (subs.length === 1 ? '<p class="wizard-note">' + (is2014() ? 'The free 2014 rules (SRD 5.1) include one subclass per class.' : 'The 2024 rules include one subclass per class.') + '</p>' : '') +
+        (subs.length === 1 ? '<p class="wizard-note">' + (is2014() ? 'The free 2014 SRD 5.1 rules include one subclass per class.' : 'The 2024 rules include one subclass per class.') + '</p>' : '') +
         (sub ? '<div class="option-detail">' + UI().rulesText(sub.description) + featureList(sub.features.filter(function (f) { return f.level <= c.level; })) + '</div>' : '') +
         beyondPanel(beyond('subclasses', cls.id)), null, 'subclass');
     } else {
@@ -338,13 +337,13 @@
         tip: 'background:' + bg.id,
       });
     }).join('') + '</div>' +
-      '<p class="wizard-note">The free 2014 rules (SRD 5.1) include one background, the Acolyte. ' + HOMEBREW_NOTE + '</p>' +
+      '<p class="wizard-note">The free 2014 SRD 5.1 rules include one background, the Acolyte.</p>' +
       beyondPanel(beyond('backgrounds'));
     var bg = Opt().backgroundOf(doc);
     if (!bg) return html;
     html += '<div class="option-detail"><h4>' + esc(bg.name) + '</h4><dl class="rules-meta">' +
       '<div>' + dt('Skill Proficiencies', 'skills') + '<dd>' + esc(skillNames(bg)) + '</dd></div>' +
-      (bg.languageChoices ? '<div>' + dt('Languages', 'languages') + '<dd>' + bg.languageChoices + ' of your choice (chosen on the Skills &amp; Languages step)</dd></div>' : '') +
+      (bg.languageChoices ? '<div>' + dt('Languages', 'languages') + '<dd>' + bg.languageChoices + ' of your choice, chosen on the Skills &amp; Languages step</dd></div>' : '') +
       '<div>' + dt('Equipment', 'startingEquipment') + '<dd>' + esc(bg.equipmentText) + '</dd></div>' +
       (bg.feature ? '<div><dt>Feature</dt><dd>' + esc(bg.feature.name) + '</dd></div>' : '') +
       '</dl>' +
@@ -367,12 +366,12 @@
       act: 'pick', key: 'backgroundId', val: Opt().CUSTOM_BACKGROUND, selected: c.backgroundId === Opt().CUSTOM_BACKGROUND, title: 'Custom background',
       sub: 'Build your own', body: 'Choose 3 abilities, an Origin feat, 2 skills and a tool; 50 GP of equipment.', tip: 'background:custom',
     }) + '</div>' +
-      '<p class="wizard-note">The free 2024 rules include four backgrounds. The other published backgrounds aren\'t included — but you can recreate any background you own (with your GM\'s approval) as a custom background. ' + HOMEBREW_NOTE + '</p>';
+      '<p class="wizard-note">The free 2024 rules include four backgrounds, and with your GM\'s approval you can recreate any other background you own as a custom background.</p>';
     var bg = Opt().backgroundOf(doc);
     if (!bg) return html;
     if (bg.custom) return html + renderCustomBackground(doc);
     html += '<div class="option-detail"><h4>' + esc(bg.name) + '</h4><dl class="rules-meta">' +
-      '<div>' + dt('Ability Scores', 'backgroundIncrease') + '<dd>' + bg.abilities.map(UI().abilityName).join(', ') + ' (+2/+1 or +1/+1/+1, chosen on the Ability Scores step)</dd></div>' +
+      '<div>' + dt('Ability Scores', 'backgroundIncrease') + '<dd>' + bg.abilities.map(UI().abilityName).join(', ') + ' · +2/+1 or +1/+1/+1, chosen on the Ability Scores step</dd></div>' +
       '<div>' + dt('Skill Proficiencies', 'skills') + '<dd>' + bg.skills.map(function (s) { return Api().getSkill(s).name; }).join(', ') + '</dd></div>' +
       '<div>' + dt('Tool Proficiency', 'tools') + '<dd>' + esc(bg.tool.name || bg.tool.text) + '</dd></div>' +
       '<div>' + dt('Equipment', 'startingEquipment') + '<dd>' + esc(bg.equipmentText) + '</dd></div>' +
@@ -394,10 +393,10 @@
     var abilities = cb.abilities || [];
     var skills = cb.skills || [];
     var origin = Api().listFeats('origin');
-    var html = '<div class="option-detail"><p class="wizard-note">Homebrew: check with your GM before using a custom background. It follows the same structure as the official backgrounds.</p>' +
+    var html = '<div class="option-detail"><p class="wizard-note">Homebrew: check with your GM before using a custom background.</p>' +
       '<label class="form-label" for="cb-name">Background name</label>' +
       '<input id="cb-name" type="text" class="form-control-dark" maxlength="40" data-act="cbName" value="' + esc(cb.name || '') + '" placeholder="For example: Ship\'s Hand"></div>';
-    html += section('Abilities it can increase', '<p class="wizard-note">Choose 3. On the Ability Scores step you raise one by 2 and another by 1, or all three by 1.</p><div class="spell-pick-list two-col">' +
+    html += section('Abilities it can increase', '<p class="wizard-note">Choose 3: on the Ability Scores step you raise one by 2 and another by 1, or all three by 1.</p><div class="spell-pick-list two-col">' +
       Api().rules().abilities.map(function (ab) {
         return pickItem({ list: 'customBackground.abilities', val: ab, label: UI().abilityName(ab), checked: abilities.indexOf(ab) >= 0, max: 3, tip: 'ability:' + ab });
       }).join('') + '</div>', countBadge(abilities.length, 3), 'backgroundIncrease');
@@ -417,7 +416,7 @@
           return '<option value="' + t.id + '"' + (cb.toolId === t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>';
         }).join('') + '</optgroup>';
       }).join('') + '</select>', countBadge(cb.toolId ? 1 : 0, 1), 'tools');
-    html += section('Equipment', '<p>50 GP to spend on equipment (the same as the gold option of the official backgrounds).</p>', null, 'startingEquipment');
+    html += section('Equipment', '<p>50 GP to spend on equipment, the same as the gold option of the official backgrounds.</p>', null, 'startingEquipment');
     return html;
   }
 
@@ -466,7 +465,7 @@
         }).join('') + '</div>' + (function () {
           var o = ch.options.find(function (x) { return x.id === so[ch.id]; });
           if (!o || !o.spells) return '';
-          return '<p class="wizard-note">Spells: ' + [3, 5].map(function (l) { return 'level ' + l + ': ' + esc((Api().getSpell(o.spells[l]) || {}).name); }).join('; ') + ' (character level).</p>';
+          return '<p class="wizard-note">Spells: ' + [3, 5].map(function (l) { return 'level ' + l + ': ' + esc((Api().getSpell(o.spells[l]) || {}).name); }).join('; ') + ', by character level.</p>';
         })());
       } else if (ch.abilities) {
         // Half-Elf: the two +1 increases go to different abilities
@@ -480,7 +479,7 @@
         html += section(ch.label, '<select class="form-select-dark" data-act="speciesOpt" data-key="' + ch.id + '"><option value="">Choose a skill…</option>' +
           ch.skills.map(function (s) {
             var no = otherSkill === s && so[ch.id] !== s;
-            return '<option value="' + s + '"' + (so[ch.id] === s ? ' selected' : '') + (no ? ' disabled' : '') + '>' + esc(Api().getSkill(s).name) + (no ? ' (already chosen)' : '') + '</option>';
+            return '<option value="' + s + '"' + (so[ch.id] === s ? ' selected' : '') + (no ? ' disabled' : '') + '>' + esc(Api().getSkill(s).name) + (no ? ' · already chosen' : '') + '</option>';
           }).join('') + '</select>');
       } else if (ch.sizes) {
         html += section(ch.label, '<div class="option-grid">' + ch.sizes.map(function (s) {
@@ -510,7 +509,7 @@
           control = '<select class="form-select-dark" data-act="score" data-ab="' + ab + '"><option value="">—</option>' +
             m.scores.map(function (s) {
               var taken = used.indexOf(s) >= 0 && m.scores.filter(function (v) { return v === s; }).length <= used.filter(function (v) { return v === s; }).length;
-              return '<option value="' + s + '"' + (base[ab] === s ? ' selected' : '') + (taken ? ' disabled' : '') + '>' + s + (taken ? ' (used)' : '') + '</option>';
+              return '<option value="' + s + '"' + (base[ab] === s ? ' selected' : '') + (taken ? ' disabled' : '') + '>' + s + (taken ? ' · used' : '') + '</option>';
             }).join('') + '</select>';
         } else if (m.id === 'point-buy') {
           var v = typeof base[ab] === 'number' ? base[ab] : 8;
@@ -529,7 +528,7 @@
         extra = '<p class="wizard-note">Points spent: <strong>' + spent + ' / ' + m.budget + '</strong></p>';
       }
       if (m.id === 'random') {
-        extra = '<p><button type="button" class="btn btn-secondary btn-sm" data-act="roll">Roll 4d6 (drop lowest) for all six</button> <span class="wizard-note">Rolls fill Strength to Charisma in order; you can edit any value.</span></p>';
+        extra = '<p><button type="button" class="btn btn-secondary btn-sm" data-act="roll">Roll 4d6, drop lowest, for all six</button> <span class="wizard-note">Rolls fill Strength to Charisma in order; you can edit any value.</span></p>';
       }
       html += section('Base scores', extra + '<div class="ability-assign-grid">' + rows + '</div>');
     }
@@ -568,7 +567,7 @@
     var race = Api().getSpecies(c.speciesId);
     if (!race) return '<p class="wizard-note">Choose a race to apply its ability score increases.</p>';
     var sub = Opt().speciesPick ? Opt().speciesPick(doc, 'lineage') : null;
-    var sources = [race.name, race.name + ' (your choice)'].concat(sub ? [sub.name] : []);
+    var sources = [race.name, race.name + ', your choice'].concat(sub ? [sub.name] : []);
     var bd = Opt().abilityScores(doc).breakdown;
     var lines = [];
     Api().rules().abilities.forEach(function (ab) {
@@ -585,7 +584,7 @@
     if (missing.length) {
       inner += '<p class="wizard-note">Still to choose on the <button type="button" class="link-btn" data-act="goto" data-step="species">Race step</button>: ' + esc(missing.map(function (ch) { return ch.label; }).join(', ')) + '.</p>';
     }
-    return section('Racial increases', '<p class="wizard-note">These come from your race' + (sub ? ' and subrace' : '') + ', chosen on the Race step. None of them can raise a score above 20.</p>' + inner);
+    return section('Racial increases', '<p class="wizard-note">These come from your race' + (sub ? ' and subrace' : '') + ', chosen on the Race step, and none can raise a score above 20.</p>' + inner);
   }
 
   function renderProficiencies(doc) {
@@ -633,7 +632,7 @@
         return pickItem({ list: 'languages', val: id, label: Api().getLanguage(id).name, checked: c.languages.indexOf(id) >= 0, max: lo.count });
       }).join('') + '</div>', countBadge(c.languages.length, lo.count), 'languages');
     if (lo.extra) {
-      html += section('Extra language (' + lo.extra.source + ': Thieves\' Cant)',
+      html += section('Extra language from ' + lo.extra.source + ': Thieves\' Cant',
         '<select class="form-select-dark" data-act="classOpt" data-key="extraLanguage" aria-label="Extra language"><option value="">Choose a language…</option>' +
         lo.extra.from.map(function (id) {
           return '<option value="' + id + '"' + (c.classOptions.extraLanguage === id ? ' selected' : '') + '>' + esc(Api().getLanguage(id).name) + '</option>';
@@ -702,7 +701,7 @@
     var alt = o.alternativeCantripOptions(inst.featId);
     if (alt) {
       var ac = inst.cantrips || [];
-      html += '<h4 class="wizard-subtitle">' + esc(cap(alt.list)) + ' cantrips (' + esc(UI().abilityName(alt.ability)) + ' is their spellcasting ability) ' + countBadge(ac.length, alt.count) + '</h4><div class="spell-pick-list two-col">' +
+      html += '<h4 class="wizard-subtitle">' + esc(cap(alt.list)) + ' cantrips · ' + esc(UI().abilityName(alt.ability)) + ' spellcasting '  + countBadge(ac.length, alt.count) + '</h4><div class="spell-pick-list two-col">' +
         alt.from.map(function (id) {
           return pickItem({ act: 'featToggle', list: 'cantrips', slot: slot.key, val: id, label: Api().getSpell(id).name, meta: Api().getSpell(id).school, checked: ac.indexOf(id) >= 0, max: alt.count, detailKind: 'spell', tip: 'spell:' + id });
         }).join('') + '</div>';
@@ -738,7 +737,7 @@
           if (!group.length && !no.length) return '';
           var label = { general: 'General feats', origin: 'Origin feats', 'fighting-style': 'Fighting Style feats', 'epic-boon': 'Epic Boons' }[cat];
           return '<optgroup label="' + label + '">' + group.map(function (f) {
-            return '<option value="' + f.id + '"' + (inst.featId === f.id ? ' selected' : '') + '>' + esc(f.name) + (f.alternative ? ' (instead of a Fighting Style feat)' : '') + '</option>';
+            return '<option value="' + f.id + '"' + (inst.featId === f.id ? ' selected' : '') + '>' + esc(f.name) + (f.alternative ? ' — instead of a Fighting Style feat' : '') + '</option>';
           }).join('') + no.map(function (b) {
             return '<option disabled>' + esc(b.feat.name) + ' — ' + esc(b.reason) + '</option>';
           }).join('') + '</optgroup>';
@@ -755,7 +754,7 @@
   function slotLabel(slot) {
     if (!is2014()) return slot.label;
     var where = slot.source && slot.level ? ' (' + slot.source + ' ' + slot.level + ')' : '';
-    if (slot.kind === 'asi') return 'Ability Score Improvement (or a feat)' + where;
+    if (slot.kind === 'asi') return 'Ability Score Improvement or feat' + where;
     if (slot.categories && slot.categories[0] === 'fighting-style') return 'Fighting Style' + where;
     return slot.label;
   }
@@ -767,7 +766,7 @@
       var cls = Api().getClass(doc.choices.classId);
       if (is2014() && cls) {
         var next = cls.featLevels.filter(function (fl) { return fl.level > doc.choices.level; })[0];
-        return '<p class="wizard-note">Nothing to choose here at level ' + doc.choices.level + '.' + (next ? ' Your first Ability Score Improvement (or a feat) comes at ' + esc(cls.name) + ' level ' + next.level + '.' : '') + '</p>' + more;
+        return '<p class="wizard-note">Nothing to choose here at level ' + doc.choices.level + (next ? ', and your first Ability Score Improvement or feat comes at ' + esc(cls.name) + ' level ' + next.level : '') + '.</p>' + more;
       }
       return '<p class="wizard-note">Choose a class and background first.</p>' + more;
     }
@@ -791,7 +790,7 @@
     if (bg) html += section(bg.name + ' background equipment', equipmentCards(bg.equipmentOptions, c.backgroundEquipment, 'pick', 'backgroundEquipment'), null, 'startingEquipment');
     var wm = Opt().weaponMasteryOptions(doc);
     if (wm) {
-      html += section('Weapon Mastery', '<p class="wizard-note">You can use the mastery property of these kinds of weapons. After a Long Rest you can change your choices (see your class feature for how many).</p><div class="spell-pick-list two-col">' +
+      html += section('Weapon Mastery', '<p class="wizard-note">You can use the mastery property of these kinds of weapons and change your choices after a Long Rest, as many as your class feature says.</p><div class="spell-pick-list two-col">' +
         wm.from.map(function (id) {
           var w = Api().getWeapon(id);
           return pickItem({ list: 'weaponMasteries', val: id, label: w.name, meta: w.mastery + ' · ' + w.damage + ' ' + w.damageType, checked: c.weaponMasteries.indexOf(id) >= 0, max: wm.count, detailKind: 'weapon', tip: 'weapon:' + id });
@@ -835,7 +834,7 @@
     var s = c.spells;
     var cls = Api().getClass(c.classId);
     var slotText = so.pact
-      ? so.pact.count + ' × level ' + so.pact.level + ' (Pact Magic)'
+      ? so.pact.count + ' × level ' + so.pact.level + ' · Pact Magic'
       : so.slots.map(function (n, i) { return n ? 'L' + (i + 1) + ': ' + n : null; }).filter(Boolean).join(' · ');
     var html = '<div class="option-detail"><dl class="rules-meta">' +
       '<div>' + dt('Spellcasting ability', 'spellcastingAbility') + '<dd>' + esc(UI().abilityName(so.ability)) + '</dd></div>' +
@@ -844,7 +843,7 @@
       '<div>' + dt('Spell slots', so.pact ? 'pactMagic' : 'spellSlots') + '<dd>' + esc(slotText) + '</dd></div>' +
       '<div>' + dt('Highest spell level', 'upcasting') + '<dd>' + so.maxSpellLevel + '</dd></div></dl>' +
       '<p class="wizard-note">Spell tags: C = Concentration' + tipBtn('concentration', 'Concentration') + ', R = Ritual' + tipBtn('ritual', 'Ritual') +
-      '. Each spell lists its components' + tipBtn('components', 'Components') + ', range' + tipBtn('range', 'Range') + ' and duration' + tipBtn('duration', 'Duration') + ' in Details.</p></div>' +
+      '; each spell lists its components' + tipBtn('components', 'Components') + ', range' + tipBtn('range', 'Range') + ' and duration' + tipBtn('duration', 'Duration') + ' in Details.</p></div>' +
       '<input type="search" class="form-control-dark spell-filter" placeholder="Filter spells by name or school…" aria-label="Filter spells">';
 
     if (so.lists.length > 1) {
@@ -862,19 +861,19 @@
 
     if (so.spellbook) {
       var limits = so.spellbook.limits.map(function (l) { return 'at most ' + l.max + ' of level ' + l.spellLevel + '+'; }).join(', ');
-      html += section('Spellbook', '<p class="wizard-note">Your spellbook starts with six level 1 spells and gains two spells per Wizard level, each of a level you had slots for. ' +
-        (limits ? 'At level ' + c.level + ' that means ' + esc(limits) + '.' : '') + '</p>' +
+      html += section('Spellbook', '<p class="wizard-note">Your spellbook starts with six level 1 spells and gains two spells per Wizard level, each of a level you had slots for' +
+        (limits ? ', which at level ' + c.level + ' means ' + esc(limits) : '') + '.</p>' +
         spellListByLevel(so.spellbook.from, function (sp) {
           return pickItem({ list: 'spells.spellbook', val: sp.id, label: sp.name, meta: spellMetaShort(sp), checked: s.spellbook.indexOf(sp.id) >= 0, max: so.spellbook.count, detailKind: 'spell', tip: 'spell:' + sp.id });
         }), countBadge(s.spellbook.length, so.spellbook.count), 'spellbook');
       if (so.spellMastery) {
-        html += section('Spell Mastery (level 18)', '<p class="wizard-note">One level 1 and one level 2 spell from your spellbook with a casting time of an action. Always prepared; cast at their lowest level without a slot.</p>' +
+        html += section('Spell Mastery, level 18', '<p class="wizard-note">One level 1 and one level 2 spell from your spellbook with a casting time of an action, always prepared and cast at their lowest level without a slot.</p>' +
           (so.spellMastery.from.length ? spellListByLevel(so.spellMastery.from, function (sp) {
             return pickItem({ list: 'spells.spellMastery', val: sp.id, label: sp.name, meta: spellMetaShort(sp), checked: s.spellMastery.indexOf(sp.id) >= 0, max: 2, detailKind: 'spell' });
           }) : '<p class="wizard-note">Add level 1 and 2 spells with a casting time of an action to your spellbook first.</p>'), countBadge(s.spellMastery.length, 2));
       }
       if (so.signature) {
-        html += section('Signature Spells (level 20)', '<p class="wizard-note">Two level 3 spells from your spellbook. Always prepared; each can be cast once at level 3 without a slot per Short or Long Rest.</p>' +
+        html += section('Signature Spells, level 20', '<p class="wizard-note">Two level 3 spells from your spellbook, always prepared, each cast once at level 3 without a slot per Short or Long Rest.</p>' +
           (so.signature.from.length ? spellListByLevel(so.signature.from, function (sp) {
             return pickItem({ list: 'spells.signature', val: sp.id, label: sp.name, meta: spellMetaShort(sp), checked: s.signature.indexOf(sp.id) >= 0, max: so.signature.count, detailKind: 'spell' });
           }) : '<p class="wizard-note">Add level 3 spells to your spellbook first.</p>'), countBadge(s.signature.length, so.signature.count));
@@ -885,7 +884,7 @@
     Opt().choicesForStep(doc, 'spells').forEach(function (ch) {
       var co = Opt().choiceOptions(doc, ch);
       var cur = c.classOptions[ch.id] || [];
-      html += section(ch.label, '<p class="wizard-note">Choose ' + ch.count + ' spells from the ' + esc(ch.lists.map(cap).join(', ')) + ' lists: cantrips or spells of a level you have slots for. They are always prepared.</p>' +
+      html += section(ch.label, '<p class="wizard-note">Choose ' + ch.count + ' spells from the ' + esc(ch.lists.map(cap).join(', ')) + ' lists, cantrips or spells of a level you have slots for, always prepared.</p>' +
         spellListByLevel(co.from, function (sp) {
           return pickItem({ list: 'classOptions.' + ch.id, val: sp.id, label: sp.name, meta: spellMetaShort(sp), checked: cur.indexOf(sp.id) >= 0, max: ch.count, detailKind: 'spell', tip: 'spell:' + sp.id });
         }), countBadge(cur.length, ch.count), featureTipFor(cls, ch));
@@ -909,7 +908,7 @@
     // Warlock Mystic Arcanum: one spell of each unlocked level
     so.arcanum.forEach(function (arc) {
       var cur = (s.arcanum || {})[arc.spellLevel] || '';
-      html += section('Mystic Arcanum (level ' + arc.spellLevel + ' spell, from Warlock level ' + arc.gainedAt + ')',
+      html += section('Mystic Arcanum: level ' + arc.spellLevel + ' spell, from Warlock level ' + arc.gainedAt,
         '<select class="form-select-dark" data-act="set" data-path="choices.spells.arcanum.' + arc.spellLevel + '" aria-label="Mystic Arcanum level ' + arc.spellLevel + ' spell"><option value="">Choose a level ' + arc.spellLevel + ' Warlock spell…</option>' +
         arc.from.map(function (id) { return '<option value="' + id + '"' + (cur === id ? ' selected' : '') + '>' + esc(Api().getSpell(id).name) + '</option>'; }).join('') + '</select>' +
         (cur ? '<div class="option-detail">' + UI().spellDetail(cur) + '</div>' : ''), null, 'mysticArcanum');
@@ -926,7 +925,7 @@
       if (ch.type === 'multi-option') {
         var co = o.choiceOptions(doc, ch);
         var cur = c.classOptions[ch.id] || [];
-        html += section(ch.label, '<p class="wizard-note">Choose ' + co.count + '. Each use costs Sorcery Points.</p><div class="spell-pick-list two-col">' +
+        html += section(ch.label, '<p class="wizard-note">Choose ' + co.count + '; each use costs Sorcery Points.</p><div class="spell-pick-list two-col">' +
           co.from.map(function (id) {
             var m = Api().getMetamagic(id);
             return pickItem({ list: 'classOptions.' + ch.id, val: id, label: m.name, meta: m.cost, checked: cur.indexOf(id) >= 0, max: co.count, tip: 'metamagic:' + id });
@@ -953,7 +952,7 @@
       }).join('');
       var available = io.all.filter(function (x) { return !x.reason; });
       var blocked = io.all.filter(function (x) { return x.reason; });
-      html += section('Eldritch Invocations', '<p class="wizard-note">Choose ' + io.count + '. Invocations with a prerequisite you don\'t meet yet are listed with the reason.</p>' +
+      html += section('Eldritch Invocations', '<p class="wizard-note">Choose ' + io.count + '; invocations with a prerequisite you don\'t meet yet are listed with the reason.</p>' +
         (picked ? '<ul class="invocation-list">' + picked + '</ul>' : '') +
         (list.length < io.count
           ? '<div class="inline-fields"><label>Add an invocation <select class="form-select-dark" data-act="invAdd" aria-label="Add an invocation"><option value="">Choose…</option>' +
@@ -965,7 +964,7 @@
       var to = o.tomeOptions(doc);
       if (to) {
         var tome = c.spells.tome || { cantrips: [], rituals: [] };
-        html += section('Book of Shadows (Pact of the Tome)', '<p class="wizard-note">Three cantrips and two level 1 Ritual spells from any class\'s list. They are prepared while the book is on you and count as Warlock spells.</p>' +
+        html += section('Book of Shadows: Pact of the Tome', '<p class="wizard-note">Three cantrips and two level 1 Ritual spells from any class\'s list, prepared while the book is on you and counted as Warlock spells.</p>' +
           '<h4 class="wizard-subtitle">Cantrips ' + countBadge(tome.cantrips.length, 3) + '</h4>' +
           spellListByLevel(to.cantrips.from, function (sp) {
             return pickItem({ list: 'spells.tome.cantrips', val: sp.id, label: sp.name, meta: spellMetaShort(sp), checked: tome.cantrips.indexOf(sp.id) >= 0, max: 3, detailKind: 'spell', tip: 'spell:' + sp.id });
@@ -1007,7 +1006,7 @@
       (n.portraitDataUrl ? '<button type="button" class="btn-back" data-act="portrait-remove">Remove portrait</button>' : '') +
       '<p class="wizard-note">Resized to 256px and stored in this browser.</p><p class="wizard-note portrait-error" role="alert" hidden></p></div>' +
       '<div class="details-fields">' +
-      field('name', 'Character name (required)') +
+      field('name', 'Character name, required') +
       '<label class="form-label" for="nar-alignment">Alignment</label>' + tipBtn('alignment', 'Alignment') + '<select id="nar-alignment" class="form-select-dark" data-narr="alignment"><option value="">Not chosen</option>' +
       Api().rules().alignments.map(function (a) { return '<option' + (n.alignment === a ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('') + '</select>' +
       field('appearance', 'Appearance', 3) +
@@ -1033,7 +1032,7 @@
         return '<li><button type="button" class="link-btn" data-act="goto" data-step="' + e.step + '">' + esc(stepInfo(e.step, doc).title) + '</button>: ' + esc(words(e.message)) + '</li>';
       }).join('') + '</ul></div>';
     } else {
-      html += '<div class="wizard-success">Everything is complete. Save to add this character to your roster.</div>';
+      html += '<div class="wizard-success">Everything is complete, so save to add this character to your roster.</div>';
     }
     var row = function (label, value, step) {
       return '<div><dt>' + esc(label) + '</dt><dd>' + esc(value || '—') + (step ? ' <button type="button" class="link-btn" data-act="goto" data-step="' + step + '">Change</button>' : '') + '</dd></div>';
@@ -1047,7 +1046,7 @@
       row('Abilities', Api().rules().abilities.map(function (a) { return UI().abilityShort(a) + ' ' + d.abilities[a].score; }).join(' · '), 'abilities') +
       row('Hit Points', d.combat.hpMax != null ? String(d.combat.hpMax) : null) +
       row('Armor Class', String(d.combat.ac)) +
-      row('Skills', Object.values(d.skills).filter(function (s) { return s.proficient; }).map(function (s) { return s.name + (s.expertise ? ' (Expertise)' : ''); }).join(', '), 'proficiencies') +
+      row('Skills', Object.values(d.skills).filter(function (s) { return s.proficient; }).map(function (s) { return s.name + (s.expertise ? ' · Expertise' : ''); }).join(', '), 'proficiencies') +
       row('Languages', d.proficiencies.languages.join(', '), 'proficiencies') +
       row('Feats', Opt().featSlots(doc).map(function (s) { var f = c.feats[s.key]; return f && Api().getFeat(f.featId) ? Api().getFeat(f.featId).name : null; }).filter(Boolean).join(', '), 'feats') +
       row('Equipment', d.inventory.map(function (i) { return (i.count > 1 ? i.count + ' ' : '') + i.name; }).concat(d.gold ? [d.gold + ' GP'] : []).join(', '), 'equipment') +
@@ -1073,7 +1072,7 @@
       '<div class="preview-portrait">' + UI().portraitHtml(doc.narrative.portraitDataUrl) + '</div>' +
       '<h3>' + esc(doc.narrative.name || 'Unnamed character') + '</h3>' +
       '<p class="preview-sub">Level ' + c.level + (cls ? ' ' + esc(cls.name) : '') + (sp ? ' · ' + esc(sp.name) : '') + (bg ? ' · ' + esc(bg.name) : '') + '</p>' +
-      (doc.meta && doc.meta.campaignLink ? '<p class="preview-sub">For campaign: <strong>' + esc(doc.meta.campaignLink.campaignName) + '</strong>' + (doc.meta.campaignLink.forName ? ' (player: ' + esc(doc.meta.campaignLink.forName) + ')' : '') + '</p>' : '') +
+      (doc.meta && doc.meta.campaignLink ? '<p class="preview-sub">For campaign: <strong>' + esc(doc.meta.campaignLink.campaignName) + '</strong>' + (doc.meta.campaignLink.forName ? ' · player ' + esc(doc.meta.campaignLink.forName) : '') + '</p>' : '') +
       '<dl class="preview-stats">' +
       '<div>' + dt('HP', 'hitPoints') + '<dd>' + (d.combat.hpMax != null ? d.combat.hpMax : '—') + '</dd></div>' +
       '<div>' + dt('AC', 'armorClass') + '<dd>' + d.combat.ac + '</dd></div>' +
@@ -1113,7 +1112,7 @@
       '<span class="levelup-to">Level ' + c.level + ' ' + esc(cls.name) + '</span></div>';
 
     // Hit Points
-    var hp = '<p class="wizard-note">You gain one Hit Die (d' + cls.hitDie + '). Roll it and add your Constitution modifier (' + UI().signed(conMod) + '), minimum 1, or take the fixed value.' + tipBtn('hitPoints', 'Hit Points') + '</p>';
+    var hp = '<p class="wizard-note">You gain one d' + cls.hitDie + ' Hit Die: roll it and add your Constitution modifier of ' + UI().signed(conMod) + ', minimum 1, or take the fixed value.' + tipBtn('hitPoints', 'Hit Points') + '</p>';
     if (roll) {
       hp += '<div class="levelup-hp-result">You rolled <strong>' + roll.value + '</strong> on the d' + roll.die + ': <strong>+' + Math.max(1, roll.value + conMod) + '</strong> Hit Points.</div>';
     } else {
@@ -1159,7 +1158,7 @@
     var todo = Opt().stepsFor(doc).filter(function (s) { return s !== 'review' && s !== 'guide' && Val().validateStep(doc, s).length; });
     html += section('Choices for this level', todo.length
       ? '<ul class="levelup-todo">' + todo.map(function (s) { return '<li><button type="button" class="link-btn" data-act="goto" data-step="' + s + '">' + esc(stepInfo(s, doc).title) + '</button>: ' + esc(words(Val().validateStep(doc, s)[0].message)) + '</li>'; }).join('') + '</ul>'
-      : '<p class="wizard-note">Nothing is required. ' + (dNew.spellcasting ? 'You can still swap spells in the Spells step, then review and save.' : 'Continue to review and save.') + '</p>');
+      : '<p class="wizard-note">Nothing is required: ' + (dNew.spellcasting ? 'you can still swap spells in the Spells step, then review and save.' : 'continue to review and save.') + '</p>');
     return html;
   }
 
@@ -1184,7 +1183,7 @@
   function renderFoggieEntry() {
     return '<div class="wizard-foggie-entry">' +
       '<div class="wizard-foggie-entry-text"><strong>Rather just describe your character?</strong>' +
-      '<span>Tell Foggie who you have in mind. Foggie proposes a full build, and you check and change every step before saving.</span></div>' +
+      '<span>Foggie proposes a full build from your description, and you check every step before saving.</span></div>' +
       '<button type="button" class="btn btn-secondary btn-with-icon" data-act="foggie-open">' + FOGGIE_ICON + '<span>Create with Foggie</span></button></div>';
   }
 
@@ -1195,7 +1194,7 @@
       (link ? '<span>For ' + esc(link.campaignName) + '</span>' : '') + '</p>' +
       '<p class="wizard-foggie-context-note">' + (link
         ? 'The campaign sets the rules and the starting level, so Foggie builds within them.'
-        : 'Foggie builds within these rules and this level. To change them, go back to the step-by-step creator first.') + '</p>';
+        : 'Foggie builds within these rules and this level; change them in the step-by-step creator first.') + '</p>';
   }
 
   function foggieProposal(f) {
@@ -1218,8 +1217,8 @@
       (unrowed.length ? '<ul class="wizard-foggie-issues">' + unrowed.map(function (i) { return '<li>' + esc(words(i.message)) + '</li>'; }).join('') + '</ul>' : '') +
       (story ? '<h4 class="wizard-subtitle">Story</h4><dl class="wizard-foggie-build wizard-foggie-story">' + story + '</dl>' : '') +
       '<p class="wizard-note">' + (res.issues.length
-        ? 'Marked picks aren\'t allowed for this character, so they are left for you to choose. '
-        : '') + 'Equipment and anything else Foggie didn\'t pick are chosen in the creator as usual. Every step is checked by the rules before you can save.</p>' +
+        ? 'Marked picks aren\'t allowed for this character, so choose them in the creator along with equipment.'
+        : 'Choose equipment and anything else Foggie didn\'t pick in the creator as usual.') + '</p>' +
       '<div class="wizard-foggie-actions">' +
       '<button type="button" class="btn btn-primary" data-act="foggie-use">Use this</button>' +
       '<button type="button" class="btn btn-secondary" data-act="foggie-change">Change something…</button>' +
@@ -1267,8 +1266,8 @@
         '<button type="button" class="btn btn-primary" data-act="foggie-send">' + (first ? 'Ask Foggie' : 'Send') + '</button></div>' +
         (f.inputError ? '<p class="wizard-foggie-input-error" role="alert">' + esc(f.inputError) + '</p>' : '') + '</div>';
     }
-    html += '<p class="wizard-foggie-foot">Foggie only proposes. Each pick is checked against the rules data, and nothing is saved until you finish the creator.' +
-      (typeof f.remaining === 'number' ? ' About ' + f.remaining + ' more Foggie request' + (f.remaining === 1 ? '' : 's') + ' this size left.' : ' Each message uses a little of your Gold Coins.') + '</p></section>';
+    html += '<p class="wizard-foggie-foot">' +
+      (typeof f.remaining === 'number' ? 'About ' + f.remaining + ' more Foggie request' + (f.remaining === 1 ? '' : 's') + ' this size left, and nothing is saved until you finish the creator.' : 'Each message uses a few Gold Coins, and nothing is saved until you finish the creator.') + '</p></section>';
     return html;
   }
 
@@ -1280,7 +1279,7 @@
     var stored = mode === 'create' ? Store().get(params.draftId) : Store().get(params.id);
 
     if (!stored) {
-      root.innerHTML = '<div class="page-error-panel"><h2>Character not found</h2><p>This character doesn\'t exist in this browser. It may have been deleted.</p>' +
+      root.innerHTML = '<div class="page-error-panel"><h2>Character not found</h2><p>This character isn\'t in this browser and may have been deleted.</p>' +
         '<button type="button" class="btn btn-primary" data-act="exit">Back to Characters</button></div>';
       root.querySelector('[data-act="exit"]').addEventListener('click', function () { global.FogDashboardRouter.navigateTo('#characters'); });
       return null;
@@ -1291,7 +1290,7 @@
     }
     if (mode === 'levelup') {
       var blocked = stored.status !== 'complete' ? 'Finish creating this character before levelling it up.'
-        : stored.editDraft ? 'This character has unsaved edits. Save or discard them before levelling up.'
+        : stored.editDraft ? 'This character has unsaved edits, so save or discard them before levelling up.'
         : (stored.choices.level || 1) >= 20 ? 'This character is already level 20, the highest level.' : null;
       if (blocked) {
         root.innerHTML = '<div class="page-error-panel"><h2>Can\'t level up</h2><p>' + esc(blocked) + '</p>' +
@@ -1316,7 +1315,7 @@
       if (stored.editDraft) {
         doc.choices = clone(stored.editDraft.choices);
         doc.narrative = clone(stored.editDraft.narrative);
-        notices.push('Resumed your unsaved edits. Save changes to apply them, or Discard edits to go back to the saved character.');
+        notices.push('Resumed your unsaved edits: Save changes to apply them, or Discard edits to go back to the saved character.');
       }
       root.querySelector('.page-title').textContent = 'Edit Character';
       root.querySelector('#wizard-exit').textContent = 'Back to sheet';
@@ -1334,7 +1333,7 @@
     if (doc.migrationNotice) notices.push(doc.migrationNotice);
     var campaignLink = doc.meta && doc.meta.campaignLink;
     if (campaignLink && mode === 'create') {
-      notices.push('Building ' + (campaignLink.forName ? 'a character for ' + campaignLink.forName : 'your character') + ' for the campaign "' + campaignLink.campaignName + '". Saving sends it to the campaign.');
+      notices.push('Building ' + (campaignLink.forName ? 'a character for ' + campaignLink.forName : 'your character') + ' for the campaign "' + campaignLink.campaignName + '", and saving sends it to the campaign.');
       // Leaving the creator goes back where it started: the campaign's Characters page (the draft is kept).
       // (a fresh copy of the button drops the router's own "go to #characters" click handler)
       var oldExit = root.querySelector('#wizard-exit');
@@ -1478,7 +1477,7 @@
             lvSave.insertAdjacentHTML('afterend', ' <button type="button" class="btn btn-secondary" data-act="cancelLevelUp">Cancel</button>');
           }
           var ok = body.querySelector('.wizard-success');
-          if (ok) ok.textContent = 'Everything for level ' + doc.choices.level + ' is chosen. Save to level up your character.';
+          if (ok) ok.textContent = 'Everything for level ' + doc.choices.level + ' is chosen, so save to level up your character.';
         }
       }
       if (mode === 'edit' && id === 'review') {
@@ -1533,7 +1532,7 @@
         else if (radio || max === 1) list = [val];
         else if (max == null || list.length < max) list.push(val);
         else {
-          notices = ['You can choose ' + max + '. Remove one first.'];
+          notices = ['You can choose ' + max + ', so remove one first.'];
           return;
         }
         setPath(c, listPath, list);
@@ -1628,13 +1627,13 @@
       var c = doc.choices;
       var had = c.classId || c.speciesId || c.backgroundId || c.abilityMethod;
       var link = doc.meta && doc.meta.campaignLink;
-      (had ? ask({ title: 'Replace your current choices?', message: 'Foggie\'s proposal replaces the rules choices you have made so far. The level' + (link ? ' and the campaign\'s rules' : ' and rules edition') + ' stay as they are.', confirmLabel: 'Use this' }) : Promise.resolve(true)).then(function (sure) {
+      (had ? ask({ title: 'Replace your current choices?', message: 'Foggie\'s proposal replaces the rules choices you have made so far, and the level' + (link ? ' and the campaign\'s rules' : ' and rules edition') + ' stay as they are.', confirmLabel: 'Use this' }) : Promise.resolve(true)).then(function (sure) {
         if (!sure || !alive) return;
         var res = global.FogCharacterFoggie.resolve(doc, f.proposal.raw);
         doc.choices = clone(res.choices);
         Object.keys(res.narrative).forEach(function (k) { doc.narrative[k] = res.narrative[k]; });
         var removed = Val().sanitizeChoices(doc);
-        notices = ['Foggie\'s proposal is filled in. Check each step and change anything you like. Steps without a ✓ still need a choice.']
+        notices = ['Foggie\'s proposal is filled in, so check each step and finish any step without a ✓.']
           .concat(res.issues.map(function (i) { return i.message; }), removed);
         f.open = false;
         steps = computeSteps();
@@ -1885,7 +1884,7 @@
             var i = list.indexOf(id);
             if (i >= 0) list.splice(i, 1);
             else if (list.length < max) list.push(id);
-            else notices = ['You can choose ' + max + ' cantrips here. Remove one first.'];
+            else notices = ['You can choose ' + max + ' cantrips here, so remove one first.'];
             inst.cantrips = list;
           });
           break;
@@ -1925,7 +1924,7 @@
             var i = picks.findIndex(function (p) { return p.type === type && p.id === id; });
             if (i >= 0) picks.splice(i, 1);
             else if (picks.length < 3) picks.push({ type: type, id: id });
-            else notices = ['Skilled gives three proficiencies. Remove one first.'];
+            else notices = ['Skilled gives three proficiencies, so remove one first.'];
             inst.picks = picks;
           });
           break;
@@ -1976,7 +1975,7 @@
       if (!E || mode !== 'create' || (doc.meta && doc.meta.campaignLink)) return;
       next = E.normalize(next);
       if (next === E.ofCharacter(doc) || (!E.isAvailable(next) && next !== E.ofCharacter(stored))) return;
-      ask({ title: 'Switch to the ' + E.label(next) + '?', message: 'Your rules choices (class, background, abilities and so on) are cleared. The level, name and story are kept.', confirmLabel: 'Switch rules' }).then(function (sure) {
+      ask({ title: 'Switch to the ' + E.label(next) + '?', message: 'Your class, background, abilities and other rules choices are cleared, but the level, name and story are kept.', confirmLabel: 'Switch rules' }).then(function (sure) {
         if (sure) applyEdition(next, btn);
       });
     }
@@ -1987,7 +1986,7 @@
       E.load(next).then(function (ok) {
         if (btn) btn.removeAttribute('aria-busy');
         if (!ok) {
-          showErrors([{ message: 'The ' + E.label(next) + ' could not be loaded. Check your connection and try again.' }]);
+          showErrors([{ message: 'The ' + E.label(next) + ' could not be loaded, so check your connection and try again.' }]);
           return;
         }
         clearTimeout(saveTimer);
@@ -2015,7 +2014,7 @@
       if (mode === 'levelup') {
         var cur = Store().get(stored.id);
         if (!cur || cur.editDraft || (cur.choices.level || 1) !== levelUpBase.choices.level) {
-          showErrors([{ message: 'This character changed in another tab. Reopen Level Up from the character sheet.' }]);
+          showErrors([{ message: 'This character changed in another tab, so reopen Level Up from the character sheet.' }]);
           return;
         }
         cur.choices = doc.choices;
@@ -2154,7 +2153,7 @@
     E.load(ed).then(function (ok) {
       if (gone) return;
       if (!ok || !E.use(ed)) {
-        root.innerHTML = '<div class="page-error-panel"><h2>Could not load the rules</h2><p>The ' + esc(E.label(ed)) + ' this character uses could not be loaded. Check your connection and try again.</p>' +
+        root.innerHTML = '<div class="page-error-panel"><h2>Could not load the rules</h2><p>The ' + esc(E.label(ed)) + ' this character uses could not be loaded, so check your connection and try again.</p>' +
           '<button type="button" class="btn btn-primary" data-act="retry">Try again</button> <button type="button" class="btn btn-secondary" data-act="exit">Back to Characters</button></div>';
         root.querySelector('[data-act="retry"]').addEventListener('click', function () { global.FogDashboardRouter.navigateTo(global.location.hash, true); });
         root.querySelector('[data-act="exit"]').addEventListener('click', function () { global.FogDashboardRouter.navigateTo('#characters'); });

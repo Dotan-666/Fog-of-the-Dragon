@@ -124,7 +124,7 @@
             (archived ? '' : '<button type="button" class="cw-icon-btn" data-sa="busy-del" data-i="' + i + '" aria-label="Remove busy dates ' + esc(M().busyLabel(b)) + '">&#10005;</button>') + '</li>';
         }).join('') + '</ul>' : '') +
         (archived ? '' : '<div class="cw-busy-add"><label class="cw-field"><span>From</span><input class="form-control" type="date" name="sa-from" min="' + today + '"></label>' +
-          '<label class="cw-field"><span>To (optional)</span><input class="form-control" type="date" name="sa-to" min="' + today + '"></label>' +
+          '<label class="cw-field"><span>To</span><input class="form-control" type="date" name="sa-to" min="' + today + '"></label>' +
           '<button type="button" class="btn btn-secondary btn-sm" data-sa="busy-add">Add busy dates</button></div>') +
         '</div><p class="cw-auto-saved" role="status" aria-live="polite">' + esc(savedText) + '</p></div></details>';
     }
@@ -143,20 +143,20 @@
       var label = function (s) { return M().whenLabel(s.start, dur ? new Date(new Date(s.start).getTime() + dur * 60000).toISOString() : s.end); };
       // One time at a time (20261206120000): after a "no", a quiet line until the next question (about an hour later).
       if (ask.waiting) {
-        return '<p class="cw-auto-wait" data-sa-wait tabindex="-1">Thanks. The scheduler will ask about another time ' + esc(nextAtText(ask.nextAt)) + '.</p>';
+        return '<p class="cw-auto-wait" data-sa-wait tabindex="-1">Thanks, the scheduler will ask about another time ' + esc(nextAtText(ask.nextAt)) + '.</p>';
       }
       if (ask.one) {
         var s1 = ask.slots[0];
         var rid = esc(ask.request.id);
         // The button names the day it is about (the next session's own answer may be on the same card).
         var day1 = M().shortDate(M().dateKey(new Date(s1.start)));
-        return '<div class="cw-auto-ask is-one" role="group" aria-labelledby="sa-ask-h" aria-describedby="sa-ask-d"><p><strong id="sa-ask-h">Could you make ' + esc(label(s1)) + '?</strong> ' +
-          '<span id="sa-ask-d">' + (ask.onlyMe ? 'Everyone else can.' : 'It works for most of the party.') + '</span></p><div class="cw-auto-ask-opts">' +
+        return '<div class="cw-auto-ask is-one" role="group" aria-labelledby="sa-ask-h" aria-describedby="sa-ask-d"><p><strong id="sa-ask-h">Could you make ' + esc(label(s1)) + '</strong>' +
+          '<span id="sa-ask-d">' + (ask.onlyMe ? ', when everyone else can?' : ', which works for most of the party?') + '</span></p><div class="cw-auto-ask-opts">' +
           '<button type="button" class="btn btn-primary btn-sm" data-sa="ask" data-one="1" data-id="' + rid + '" data-slot="' + esc(s1.id) + '" aria-label="' + esc('I can make ' + label(s1)) + '">I can make ' + esc(day1) + '</button>' +
           '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask-none" data-one="1"' + (ask.last ? ' data-last="1"' : '') + ' data-id="' + rid + '" aria-label="' + esc('I can\'t make ' + label(s1)) + '">I can\'t</button></div></div>';
       }
-      return '<div class="cw-auto-ask" role="group" aria-labelledby="sa-ask-h"><p id="sa-ask-h"><strong>Could you make one of these?</strong> ' +
-        (ask.onlyMe ? 'Everyone else can.' : 'They work for most of the party.') + '</p><div class="cw-auto-ask-opts">' +
+      return '<div class="cw-auto-ask" role="group" aria-labelledby="sa-ask-h"><p id="sa-ask-h"><strong>Could you make one of these</strong>' +
+        (ask.onlyMe ? ', when everyone else can?' : ', which work for most of the party?') + '</p><div class="cw-auto-ask-opts">' +
         ask.slots.map(function (s) { return '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask" data-id="' + esc(ask.request.id) + '" data-slot="' + esc(s.id) + '">I can make ' + esc(label(s)) + '</button>'; }).join('') +
         '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask-none" data-id="' + esc(ask.request.id) + '">None of these</button></div></div>';
     }
@@ -293,7 +293,7 @@
       if (!alive) return;
       go.disabled = false;
       if (!res.ok) { UI().notice(res.message, 'error'); return; }
-      UI().notice('Added ' + M().whenLabel(res.meeting.startsAt) + '. The party can answer it now.', 'success');
+      UI().notice('Added ' + M().whenLabel(res.meeting.startsAt) + ', and the party can answer it now.', 'success');
       st.meetings = (st.meetings || []).concat([Object.assign({ rsvps: [] }, res.meeting)]);
       at.value = '';
       draw();
@@ -371,7 +371,7 @@
         UI().notice(a === 'ask' ? 'Thanks: the scheduler will use it.'
           : !one ? 'Thanks: the scheduler knows these don\'t work for you.'
           : b.getAttribute('data-last') === '1' ? 'Thanks: the scheduler knows this time doesn\'t work for you.'
-          : 'Thanks. The scheduler will ask about another time in about an hour.');
+          : 'Thanks, the scheduler will ask about another time in about an hour.');
         refocus = true; // the question is replaced by the answer: focus stays on that spot instead of falling to the page
         load(); changed();
       } else if (a === 'confirm') {
@@ -380,7 +380,7 @@
         UI().notice(rc.data ? 'Confirmed by everyone: the session is in Upcoming.' : 'Thanks: your confirmation is saved.');
         load(); changed();
       } else if (a === 'decline') {
-        if (!(await UI().confirm({ title: 'You can\'t make this time?', message: 'The proposal is withdrawn for everyone. This day is added to your busy dates and the next best time is proposed by itself. Nobody is told why.', confirmLabel: 'I can\'t make it' }))) return;
+        if (!(await UI().confirm({ title: 'You can\'t make this time?', message: 'The proposal is withdrawn for everyone and the next best time is proposed, with this day added to your busy dates and nobody told why.', confirmLabel: 'I can\'t make it' }))) return;
         var rd = await D().declineSchedule(b.getAttribute('data-id'));
         if (!rd.ok) { UI().notice(rd.message, 'error'); return; }
         UI().notice('Done: the scheduler is looking for the next best time.');

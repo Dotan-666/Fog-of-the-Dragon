@@ -161,12 +161,12 @@
 
     async function load() {
       drawName();
-      if (!store) { resume.innerHTML = '<p class="fh-when">Your campaigns couldn\'t be loaded. <a href="#campaigns">Open Campaigns</a></p>'; return; }
+      if (!store) { resume.innerHTML = '<p class="fh-when">Your campaigns couldn\'t be loaded, so <a href="#campaigns">open Campaigns</a>.</p>'; return; }
       var res = await store.list();
       if (!alive) return;
       resume.removeAttribute('aria-busy');
       if (!res.ok) {
-        resume.innerHTML = '<p class="fh-when">' + esc(res.message || 'Your campaigns couldn\'t be loaded.') + ' <a href="#campaigns">Open Campaigns</a></p>';
+        resume.innerHTML = '<p class="fh-when">' + esc(res.message || 'Your campaigns couldn\'t be loaded') + ' · <a href="#campaigns">Open Campaigns</a></p>';
         return;
       }
       var active = res.campaigns.filter(function (c) { return c.status === 'active'; });

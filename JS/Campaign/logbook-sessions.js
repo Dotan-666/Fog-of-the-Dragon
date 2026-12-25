@@ -55,7 +55,7 @@
       var LE = global.FogLogbookEditor;
       var urls = o.imageUrls ? o.imageUrls() : {};   // signed URLs for pictures in the recaps (resolved by the Logbook page)
       var recapHtml = (isDm ? recaps : pub).map(function (m) {
-        return '<div class="ls-recap"><h4 class="cv-subheading">' + esc(m.title) + (isDm && m.status !== 'published' ? ' <span class="cw-muted">(draft)</span>' : '') + (isDm && m.visibility === 'dm' ? ' <span class="cw-muted">(DM only)</span>' : '') + '</h4>' +
+        return '<div class="ls-recap"><h4 class="cv-subheading">' + esc(m.title) + (isDm && m.status !== 'published' ? ' <span class="cw-muted">· draft</span>' : '') + (isDm && m.visibility === 'dm' ? ' <span class="cw-muted">· DM only</span>' : '') + '</h4>' +
           (m.content ? '<div class="cw-prose' + (LE && LE.isHtml(m.content) ? ' cw-rich-content' : '') + '">' + (LE ? LE.renderContent(m.content, { urls: urls }) : para(m.content)) + '</div>' : '') +
           (m.recap ? B().RECAP_SECTIONS.map(function (x) { return m.recap[x[0]] ? '<h5>' + x[1] + '</h5><div class="cw-prose">' + para(m.recap[x[0]]) + '</div>' : ''; }).join('') : '') +
           (isDm ? '<button type="button" class="cv-link-btn" data-ls="edit-recap" data-id="' + esc(m.id) + '">Edit</button>' : '') + '</div>';
@@ -63,14 +63,14 @@
       var dm = '';
       if (isDm) {
         var n = notes[s.id];
-        dm = '<details class="ls-dm" data-ls-dm="' + esc(s.id) + '"' + (open ? ' open' : '') + '><summary>🔒 DM notes <span class="cw-muted">(never shown to players)</span></summary>' +
+        dm = '<details class="ls-dm" data-ls-dm="' + esc(s.id) + '"' + (open ? ' open' : '') + '><summary>🔒 DM notes <span class="cw-muted">· never shown to players</span></summary>' +
           (!n ? '<p class="cw-loading">Loading…</p>' : '<form data-ls-form="' + esc(s.id) + '"><label class="cw-field"><span>Title</span><input class="form-control" name="title" maxlength="120" value="' + esc(s.title) + '"></label>' +
             '<label class="cw-field"><span>Notes</span><textarea class="form-control" name="notes" rows="4" maxlength="20000">' + esc(n.notes) + '</textarea></label>' +
             NOTE_FIELDS.map(function (x) { var v = n.details[x[0]]; return '<label class="cw-field"><span>' + x[1] + '</span><textarea class="form-control" name="d_' + x[0] + '" rows="2" maxlength="6000">' + esc(Array.isArray(v) ? v.join('\n') : v || '') + '</textarea></label>'; }).join('') +
             (n.details.combat ? '<details><summary>Combat logs (' + Object.keys(n.details.combat).length + ')</summary>' + Object.keys(n.details.combat).map(function (k) { var c = n.details.combat[k]; return '<h5>' + esc(c.title) + '</h5>' + (c.hidden && c.hidden.length ? '<p class="cw-muted">Hidden from players: ' + esc(c.hidden.join(', ')) + '</p>' : '') + '<ol class="cw-fine">' + (c.log || []).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ol>'; }).join('') + '</details>' : '') +
             '<div class="cw-actions"><button type="submit" class="btn btn-secondary btn-sm"' + (o.canWrite() ? '' : ' disabled') + '>Save notes</button>' +
             '<button type="button" class="btn btn-secondary btn-sm" data-ls="recap" data-id="' + esc(s.id) + '"' + (o.canWrite() ? '' : ' disabled') + '>Write the player recap</button>' +
-            '<button type="button" class="btn btn-secondary btn-sm" data-ls="foggy" data-id="' + esc(s.id) + '"' + (o.canWrite() ? '' : ' disabled') + ' title="Foggie writes a first draft from your notes. Uses a little of your Gold Coins.">Draft with Foggie <span class="ls-credit">(uses <span class="fod-coin" aria-hidden="true"></span> Gold Coins)</span></button>' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-ls="foggy" data-id="' + esc(s.id) + '"' + (o.canWrite() ? '' : ' disabled') + ' title="Foggie writes a first draft from your notes for a few Gold Coins.">Draft with Foggie <span class="ls-credit">· <span class="fod-coin" aria-hidden="true"></span> Gold Coins</span></button>' +
             (s.status === 'active' ? '<button type="button" class="cv-link-btn" data-ls="end" data-id="' + esc(s.id) + '">End this session</button>' : '') + '</div></form>') + '</details>';
       }
       var body = recapHtml || (s.results.length ? '' : '<p class="cw-muted">' + (isDm ? 'Nothing recorded yet.' : 'No recap published yet.') + '</p>');
@@ -79,7 +79,7 @@
 
     function draw() {
       if (!alive) return;
-      if (notSetUp) { host.innerHTML = '<div class="cw-card cw-empty"><p>Sessions need the latest database update (migration 20261120120000_session_experience.sql).</p></div>'; return; }
+      if (notSetUp) { host.innerHTML = '<div class="cw-card cw-empty"><p>Sessions need the latest database update: migration 20261120120000_session_experience.sql.</p></div>'; return; }
       if (error) { host.innerHTML = '<div class="cw-card cw-empty"><p>' + esc(error) + '</p></div>'; return; }
       var q = f.q.trim().toLowerCase();
       var list = sessions.filter(function (s) {
@@ -93,7 +93,7 @@
         '<select class="form-control" data-ls-f="recap" aria-label="Recap"><option value="">Any recap</option><option value="yes"' + (f.recap === 'yes' ? ' selected' : '') + '>With a published recap</option><option value="no"' + (f.recap === 'no' ? ' selected' : '') + '>Without a recap</option></select>' +
         '<select class="form-control" data-ls-f="order" aria-label="Order"><option value="newest">Newest first</option><option value="oldest"' + (f.order === 'oldest' ? ' selected' : '') + '>Oldest first</option></select></div>';
       host.innerHTML = tools + (sessions.length ? (list.length ? '<div class="cw-stack">' + list.map(sessionHtml).join('') + '</div>' : '<p class="cw-muted">No session matches.</p>')
-        : '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('campfire') + '<p>' + (isDm ? 'No sessions yet. Start one from the Overview ("Start session"); it appears here with its encounters, your notes and the recap.' : 'No sessions recorded yet.') + '</p></div>');
+        : '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('campfire') + '<p>' + (isDm ? 'No sessions yet: start one from the Overview.' : 'No sessions recorded yet.') + '</p></div>');
     }
 
     async function loadNotes(id) {
@@ -129,8 +129,8 @@
       var box = d.el.querySelector('.cw-dialog-body');
       if (!r.ok) { box.innerHTML = '<h2 class="cw-dialog-title">Foggie couldn\'t draft this</h2><p>' + esc(r.message) + '</p><div class="cw-dialog-actions"><button type="button" class="btn btn-secondary btn-sm" data-dialog-close>Close</button></div>'; return; }
       var res = r.result;
-      box.innerHTML = '<h2 class="cw-dialog-title">Review Foggie\'s drafts</h2><p class="cw-muted">Edit anything. The player recap is saved as a <strong>draft</strong> (publish it when you\'re happy); the rest goes into your private notes. Nothing is saved if you cancel.</p>' +
-        '<form class="cw-editor"><fieldset class="cw-fieldset"><legend>Player recap (players will see this once published)</legend>' + B().RECAP_SECTIONS.map(function (x) { return '<label class="cw-field"><span>' + x[1] + '</span><textarea class="form-control" name="r_' + x[0] + '" rows="3">' + esc(res.playerRecap[x[0]] || '') + '</textarea></label>'; }).join('') + '</fieldset>' +
+      box.innerHTML = '<h2 class="cw-dialog-title">Review Foggie\'s drafts</h2><p class="cw-muted">The player recap is saved as a <strong>draft</strong> and the rest goes into your private notes.</p>' +
+        '<form class="cw-editor"><fieldset class="cw-fieldset"><legend>Player recap, shown to players once published</legend>' + B().RECAP_SECTIONS.map(function (x) { return '<label class="cw-field"><span>' + x[1] + '</span><textarea class="form-control" name="r_' + x[0] + '" rows="3">' + esc(res.playerRecap[x[0]] || '') + '</textarea></label>'; }).join('') + '</fieldset>' +
         '<fieldset class="cw-fieldset"><legend>🔒 For you only</legend><label class="cw-field"><span>DM summary</span><textarea class="form-control" name="dmSummary" rows="3">' + esc(res.dmSummary || '') + '</textarea></label>' +
         '<label class="cw-field"><span>Unresolved threads</span><textarea class="form-control" name="threads" rows="3">' + esc((res.threads || []).join('\n')) + '</textarea></label>' +
         '<label class="cw-field"><span>Hooks for next time</span><textarea class="form-control" name="hooks" rows="3">' + esc((res.hooks || []).join('\n')) + '</textarea></label></fieldset>' +
@@ -151,7 +151,7 @@
         if (!sv.ok) { errEl.textContent = 'The recap draft was saved, but the notes weren\'t: ' + sv.message; errEl.hidden = false; return; }
         notes[s.id] = { notes: cur.notes, details: det };
         d.close();
-        UI().notice('Recap saved as a draft. Publish it from this session when you\'re ready.');
+        UI().notice('Recap saved as a draft: publish it from this session when you\'re ready.');
         o.reload();
       });
     }
@@ -181,7 +181,7 @@
       if (!alive) return;
       if (!r.ok) { UI().notice(r.message, 'error'); return; }
       notes[id] = { notes: v.notes, details: v.details };
-      UI().notice('Session notes saved (only you can see them).');
+      UI().notice('Session notes saved, visible only to you.');
       load();
     });
     host.addEventListener('click', async function (e) {
@@ -199,7 +199,7 @@
         var r = await D().endSession(s.id);
         if (!r.ok) { UI().notice(r.message, 'error'); return; }
         var dr = global.FogSessionRecap ? await global.FogSessionRecap.draft(ctx, s, cap) : { made: false };
-        if (dr.made) { UI().notice('Session ' + s.number + ' ended. ' + (dr.merged ? 'Your answers were added to its recap.' : 'A recap draft was made from your answers, battles and notes.')); ctx.emit('memory'); }
+        if (dr.made) { UI().notice('Session ' + s.number + ' ended' + (dr.merged ? ', and your answers were added to its recap.' : ', and a recap draft was made from your answers, battles and notes.')); ctx.emit('memory'); }
         load();
       }
     });

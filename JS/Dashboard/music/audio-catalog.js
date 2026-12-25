@@ -51,7 +51,7 @@
         loadError = null;
       })
       .catch(function (e) {
-        loadError = 'The recorded audio library could not be loaded (' + (e && e.message ? e.message : 'network error') + ').';
+        loadError = 'The recorded audio library could not be loaded, so check your connection and reload.';
         entries = [];
         byId = {};
       });

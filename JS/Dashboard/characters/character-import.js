@@ -40,7 +40,7 @@
       }
     }
     if (text.charAt(0) === '#' || /^---\n/.test(text)) return { format: 'markdown', data: text };
-    return { format: 'unknown', error: 'Unrecognized file format. Supported: JSON (FOD, D&D Beyond, Foundry VTT) or Markdown.' };
+    return { format: 'unknown', error: 'Unrecognized file format: use FOD, D&D Beyond or Foundry VTT JSON, or Markdown.' };
   }
 
   function parseFod(obj) {
@@ -55,10 +55,10 @@
     var warnings = [];
     var draft = Store().createDraft();
     draft.narrative.name = d.name || 'Imported Character';
-    if (d.race && d.race.fullName) warnings.push('Species: ' + d.race.fullName + ' (choose manually in the creator).');
+    if (d.race && d.race.fullName) warnings.push('Species: ' + d.race.fullName + ', choose it in the creator.');
     if (d.classes && d.classes.length) {
       var cls = d.classes[0];
-      warnings.push('Class: ' + (cls.definition ? cls.definition.name : 'unknown') + ' level ' + (cls.level || 1) + ' (choose manually).');
+      warnings.push('Class: ' + (cls.definition ? cls.definition.name : 'unknown') + ' level ' + (cls.level || 1) + ', choose it in the creator.');
       draft.choices.level = clamp(d.classes.reduce(function (s, c) { return s + (c.level || 0); }, 0), 1, 20);
     }
     var stats = d.stats || d.abilities;
@@ -93,7 +93,7 @@
       if (s.details.biography && s.details.biography.value) {
         draft.narrative.backstory = s.details.biography.value.replace(/<[^>]+>/g, '').trim();
       }
-      if (s.details.race) warnings.push('Species: ' + s.details.race + ' (choose manually).');
+      if (s.details.race) warnings.push('Species: ' + s.details.race + ', choose it in the creator.');
     }
     if (s.abilities) {
       var map = { str: 'str', dex: 'dex', con: 'con', int: 'int', wis: 'wis', cha: 'cha' };
@@ -138,7 +138,7 @@
     if (sections.flaws) draft.narrative.flaws = sections.flaws;
     var levelMatch = text.match(/level\s*:?\s*(\d+)/i);
     if (levelMatch) draft.choices.level = clamp(levelMatch[1], 1, 20);
-    warnings.push('Narrative fields imported. Class, species, background, abilities and spells must be chosen in the creator.');
+    warnings.push('Only the story fields were imported, so choose class, species, background, abilities and spells in the creator.');
     return { ok: true, character: draft, warnings: warnings };
   }
 
@@ -155,7 +155,7 @@
         var draft = Store().createDraft();
         draft.narrative.name = obj.name;
         if (obj.level) draft.choices.level = clamp(obj.level, 1, 20);
-        return { ok: true, character: draft, warnings: ['Generic JSON detected. Only the name and level were imported. Use the creator to set up the full character.'] };
+        return { ok: true, character: draft, warnings: ['Only the name and level were imported, so set up the rest in the creator.'] };
       }
     }
     return { ok: false, error: detected.error || 'Could not parse this file.' };
@@ -172,7 +172,7 @@
       '<div class="fog-modal import-modal">' +
       '<header class="fog-modal-header"><h2>Import Character</h2><button type="button" class="fog-modal-close" aria-label="Close">&times;</button></header>' +
       '<div class="fog-modal-body">' +
-      '<p>Upload a character file to import it. Supported formats:</p>' +
+      '<p>Upload a character file in one of these formats:</p>' +
       '<ul class="import-formats"><li><strong>Fog of the Dragon</strong> JSON export</li><li><strong>D&amp;D Beyond</strong> JSON export</li><li><strong>Foundry VTT</strong> actor JSON</li><li><strong>Markdown</strong> with headings for Backstory, Appearance, etc.</li></ul>' +
       '<div class="import-drop" id="import-drop">' +
       '<input type="file" id="import-file" accept=".json,.md,.txt,.markdown" hidden>' +
@@ -248,7 +248,7 @@
       if (Registry()) {
         var slot = await Registry().claim(parsed.id);
         if (!slot.ok) {
-          showResult({ ok: false, error: slot.message || 'Character limit reached. Delete a character or upgrade your plan.' });
+          showResult({ ok: false, error: slot.message || 'Character limit reached: delete a character or upgrade your plan.' });
           return;
         }
       }

@@ -123,7 +123,7 @@
       out.push({
         id: 'trait:breath-weapon', name: bw.name, group: 'action', type: 'save', ability: bw.ability, abilityName: bw.abilityName, dc: bw.dc,
         area: bw.area, multi: true, half: true, damage: [{ dice: bw.dice, average: null, type: bw.damageType }], onSuccess: 'Half damage.',
-        text: bw.name + ': ' + bw.area + ', DC ' + bw.dc + ' ' + bw.abilityName + ' save, ' + bw.dice + ' ' + bw.damageType + ' damage (half on a success). ' + bw.uses + '.',
+        text: bw.name + ': ' + bw.area + ', DC ' + bw.dc + ' ' + bw.abilityName + ' save, ' + bw.dice + ' ' + bw.damageType + ' damage (half on a success). ' + bw.uses + '.', // copy-ok: rules text in stat-block format (breath weapon)
       });
     }
     var sc = d.spellcasting;

@@ -13,11 +13,11 @@
 /* ---- header: the Dashboard header, with a short public navigation and Log in ---- */
 .fod-public-header { gap: var(--fod-space-6); }
 .fod-public-nav { display: flex; align-items: center; gap: var(--fod-space-1); margin-right: auto; margin-left: var(--fod-space-6); }
-.fod-public-nav a { padding: 8px 12px; border-radius: var(--fod-radius-sm); color: #d8cfc6; font-size: 14px; font-weight: 500; transition: background-color var(--fod-dur-fast) var(--fod-ease-standard), color var(--fod-dur-fast) var(--fod-ease-standard); }
+.fod-public-nav a { padding: 8px 12px; border-radius: var(--fod-radius-sm); color: #d8cfc6; font-size: 0.95rem; font-weight: 500; transition: background-color var(--fod-dur-fast) var(--fod-ease-standard), color var(--fod-dur-fast) var(--fod-ease-standard); }
 .fod-public-nav a:hover { background: rgba(238, 231, 221, 0.08); color: #fff; }
 .fod-public-nav a[aria-current="page"] { color: #fff; box-shadow: inset 0 -2px 0 var(--fod-accent-hover); border-radius: 0; }
 .fod-public-actions { gap: var(--fod-space-4); }
-.fod-public-link { color: #d8cfc6; font-size: 14px; font-weight: 600; }
+.fod-public-link { color: #d8cfc6; font-size: 0.95rem; font-weight: 600; }
 .fod-public-link:hover { color: #fff; text-decoration: underline; }
 .fod-public-header .btn-primary { min-width: 96px; }
 
@@ -110,7 +110,7 @@
 }
 @media (max-width: 479px) {
   .fod-public-header { padding: 0 12px; }
-  .fod-public-header .brand-title { font-size: 0.8rem; }
+  .fod-public-header .brand-title { font-size: 0.8rem; } /* copy-ok: short label (brand wordmark, protected branding) */
   .fod-public-link { display: none; }
   .fh-actions .btn { width: 100%; }
 }

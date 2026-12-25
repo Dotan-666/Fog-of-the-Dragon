@@ -374,8 +374,8 @@
         area('adv.notes', doc.notes, 'General notes', { rows: 6, max: M().LIMITS.notes, cls: 'adv-dm', icon: '🔒', hint: 'only you see these', placeholder: 'Themes to hit, the big secret, how it can end, prep reminders…' }) +
         '</div>' +
         '<section class="adv-linked"><h3>Campaigns using this adventure</h3>' + (campaigns.length
-          ? '<ul>' + campaigns.map(function (c) { return '<li><a href="#campaigns/' + esc(c.id) + '" data-fog-go="#campaigns/' + esc(c.id) + '">' + esc(c.name) + '</a>' + (c.status === 'archived' ? ' <span class="adv-muted">(archived)</span>' : '') + '</li>'; }).join('') + '</ul>'
-          : '<p class="adv-help">None yet. Choose it in a campaign\'s Settings to run it.</p>') + '</section>' +
+          ? '<ul>' + campaigns.map(function (c) { return '<li><a href="#campaigns/' + esc(c.id) + '" data-fog-go="#campaigns/' + esc(c.id) + '">' + esc(c.name) + '</a>' + (c.status === 'archived' ? ' <span class="adv-muted">· archived</span>' : '') + '</li>'; }).join('') + '</ul>'
+          : '<p class="adv-help">None yet: choose it in a campaign\'s Settings to run it.</p>') + '</section>' +
         '<nav class="adv-pager" aria-label="Chapters"><span></span>' + (doc.content.chapters.length
           ? '<button type="button" class="btn btn-primary btn-sm" data-ed-sel="chapter" data-cid="' + esc(doc.content.chapters[0].id) + '">' + esc(chapterLabel(doc.content.chapters[0])) + ' →</button>'
           : '<button type="button" class="btn btn-primary btn-sm" data-ed-act="add-chapter">+ Add the first chapter</button>') + '</nav></section>';
@@ -461,14 +461,14 @@
         }).join('') + '</ul></section>';
       }).join('');
       return '<section class="adv-panel"><header class="adv-panel-head"><div><p class="adv-crumb">Adventure</p><h2>Assets &amp; book</h2></div></header>' +
-        '<p class="adv-help">Everything the adventure carries besides its text: NPCs, portraits, maps, locations, monsters and encounters, magic items, spells and handouts. Place each one in a chapter or section, and choose what goes into the book.</p>' +
+        '<p class="adv-help">Place each NPC, map, monster, item or handout in a chapter or section, and choose what goes into the book.</p>' +
         '<div class="adv-add-kinds" role="group" aria-label="Add an asset">' + M().ASSET_ORDER.map(function (k) {
           return '<button type="button" class="adv-add-kind" data-ed-act="add-asset" data-type="' + k + '" title="' + esc(M().ASSET_TYPES[k].hint) + '"' + (full ? ' disabled' : '') + '><span aria-hidden="true">' + esc(M().ASSET_TYPES[k].icon) + '</span> ' + esc(M().ASSET_TYPES[k].label) + '</button>';
         }).join('') + '</div>' +
-        (groups || '<p class="adv-empty-assets">No assets yet. Add an NPC, a map or a handout above, or from any chapter or section.</p>') +
+        (groups || '<p class="adv-empty-assets">No assets yet: add an NPC, a map or a handout above, or from any chapter or section.</p>') +
         (full ? '<p class="adv-help">This adventure has the maximum of ' + M().LIMITS.assets + ' assets.</p>' : '') +
         '<section class="adv-book" aria-labelledby="adv-book-h"><h3 id="adv-book-h">PDF book</h3>' +
-        '<p class="adv-help">Used by <strong>Export PDF</strong> (at the top of this page and in the reader): the default paper size, the appendix and handout pages. Assets not marked "In the book" are left out of the PDF.</p>' +
+        '<p class="adv-help"><strong>Export PDF</strong> uses these settings and leaves out assets not marked "In the book".</p>' +
         '<div class="adv-fields">' +
         select('book.pageSize', book.pageSize, 'Page size', [['letter', 'US Letter'], ['a4', 'A4']]) +
         '<label class="adv-check"><input type="checkbox" data-bind="book.appendix"' + (book.appendix ? ' checked' : '') + '> Add an appendix with the assets marked "In the book"</label>' +
@@ -509,7 +509,7 @@
         fields + refBlock +
         area('asset.summary', x.summary, 'Description', { rows: 5, max: M().LIMITS.summary, cls: 'adv-player', icon: '📜', hint: 'what players may see or hear', placeholder: 'How it looks, what is written on it, what the players learn…' }) +
         area('asset.dmNotes', x.dmNotes, 'DM only', { rows: 5, cls: 'adv-dm', icon: '🔒', hint: 'never shown to players', placeholder: 'Secrets, stats, how to use it at the table…' }) +
-        '<label class="adv-check"><input type="checkbox" data-bind="asset.printable"' + (x.printable ? ' checked' : '') + '> In the book (appendix of the future printable book)</label>' +
+        '<label class="adv-check"><input type="checkbox" data-bind="asset.printable"' + (x.printable ? ' checked' : '') + '> In the appendix of the printable book</label>' +
         '<label class="adv-check"><input type="checkbox" data-bind="asset.playerVisible"' + (x.playerVisible ? ' checked' : '') + '> Players may see the description and pictures</label>' +
         '</div>' + imagesBlock(x) + '</section>';
     }
@@ -576,7 +576,7 @@
       var busy = uploads.filter(function (u) { return u.hostId === host.id; });
       return '<section class="adv-images" aria-label="Images">' +
         '<div class="adv-images-head"><span class="adv-label">Images <em>(' + list.length + ' of ' + max + ')</em></span>' +
-        '<span class="adv-help">Maps, portraits, scenes and handouts. Tick "Player handout" for pictures you may show the players.</span></div>' +
+        '<span class="adv-help">Maps, portraits, scenes and handouts: tick "Player handout" for pictures you may show the players.</span></div>' +
         (list.length || busy.length ? '<ul class="adv-image-grid">' + list.map(function (im, i) {
           return '<li class="adv-image' + (im.handout ? ' is-handout' : '') + '" data-img-id="' + esc(im.id) + '">' +
             '<button type="button" class="adv-image-frame" data-ed-act="img-view" data-img-id="' + esc(im.id) + '" aria-label="View image larger"><img data-img-path="' + esc(im.path) + '" alt="' + esc(im.caption || 'Adventure image') + '"><span class="adv-image-loading" aria-hidden="true"></span>' +
@@ -594,7 +594,7 @@
           : '<label class="adv-dropzone" tabindex="0" data-dropzone><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-ed-file="images" hidden>' +
             '<span class="adv-dropzone-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5.5-5.5L5 20"/></svg></span>' +
             '<span><strong>Drop images here</strong>, paste them, or <span class="adv-dropzone-link">choose files</span></span>' +
-            '<span class="adv-help">JPG, PNG, WEBP or GIF. Resized to 1600 px in your browser, private to you.</span></label>') +
+            '<span class="adv-help">JPG, PNG, WEBP or GIF, resized to 1600 px and private to you.</span></label>') +
         '<p class="adv-form-error" id="adv-img-error" role="alert" hidden></p></section>';
     }
     function refreshImages() {
@@ -655,7 +655,7 @@
         }
         if (imageHost() === host) refreshImages();
       }
-      if (skipped) errors.push(skipped + ' image' + (skipped === 1 ? ' was' : 's were') + ' not added (at most ' + max + ').');
+      if (skipped) errors.push(skipped + ' image' + (skipped === 1 ? ' was' : 's were') + ' not added: the most is ' + max + '.');
       if (errors.length && imageHost() === host) imageError(errors.join(' '));
     }
     function imageById(host, imgId) {
@@ -1058,8 +1058,8 @@
       var b = readBackup();
       if (b && b.doc && JSON.stringify(M().normalize(Object.assign({}, b.doc, { version: null, updatedAt: null, createdAt: null }))) !== JSON.stringify(M().normalize(Object.assign({}, doc, { version: null, updatedAt: null, createdAt: null })))) {
         var newer = b.baseVersion !== doc.version;
-        banner('<p><strong>Unsaved changes were found</strong> from ' + esc(new Date(b.at).toLocaleString()) + ' in this browser. ' +
-          (newer ? 'The adventure was saved again after that (another tab or device); restoring will replace that newer version.' : 'They were never saved to your account.') + '</p>' +
+        banner('<p><strong>Unsaved changes were found</strong> from ' + esc(new Date(b.at).toLocaleString()) + ' in this browser' +
+          (newer ? ', and restoring them replaces a newer version saved from another tab or device.' : ', and they were never saved to your account.') + '</p>' +
           '<p><button type="button" class="btn btn-primary btn-sm" data-ed-act="restore-backup">Restore my unsaved changes</button> ' +
           '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="discard-backup">Discard them</button></p>');
       } else if (b) {
@@ -1169,7 +1169,7 @@
         flush: async function () { if (dirty && !conflict) { await saveNow(); await settleSave(); } },
         commit: async function (mutate) {
           if (!doc) return { ok: false, message: 'The adventure is still loading.' };
-          if (conflict) return { ok: false, message: 'This adventure was saved somewhere else. Reload it in the editor first; nothing was changed.' };
+          if (conflict) return { ok: false, message: 'This adventure was saved somewhere else and nothing was changed: reload it in the editor first.' };
           var err = mutate(doc);
           if (typeof err === 'string') return { ok: false, message: err };
           changed();
@@ -1194,7 +1194,7 @@
         btn.removeAttribute('aria-busy');
         if (!alive) return;
         if (failed || !(global.FogFoggie && global.FogFoggie.adventureEdit)) {
-          var msg = 'Foggie couldn\'t be loaded. Check your connection and try again.';
+          var msg = 'Foggie couldn\'t be loaded: check your connection and try again.';
           if (global.FodUI && global.FodUI.toast) global.FodUI.toast(msg, { kind: 'error' }); else banner('<p>' + esc(msg) + '</p>');
           return;
         }

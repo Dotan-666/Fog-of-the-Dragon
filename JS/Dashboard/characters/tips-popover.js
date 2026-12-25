@@ -63,7 +63,7 @@
         '<p class="fog-tip-source">' + esc(tip.rule.source) + '</p></details>';
     }
     if (tip.extraRule) {
-      html += '<details class="fog-tip-rule"><summary>' + esc(tip.extraRule.title) + ' (Rules Glossary)</summary>' +
+      html += '<details class="fog-tip-rule"><summary>' + esc(tip.extraRule.title) + ' · Rules Glossary</summary>' +
         '<div class="fog-tip-rule-text">' + UI.rulesText(tip.extraRule.text) + '</div><p class="fog-tip-source">' + esc(tip.extraRule.source) + '</p></details>';
     }
     html += '<p class="fog-tip-license">Rules text: ' + (r14 ? 'SRD 5.1' : '5e 2024 Rules') + ', CC BY 4.0.</p></div>';

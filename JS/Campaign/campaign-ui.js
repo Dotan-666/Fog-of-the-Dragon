@@ -115,7 +115,7 @@
     return new Promise(function (resolve) {
       var answer = null;
       var d = dialog('<form class="cw-dialog-body" novalidate><h2 class="cw-dialog-title">' + esc(o.title) + '</h2><p>' + esc(o.message || '') + '</p>' + (o.extraHtml || '') +
-        '<label class="cw-field"><span>Why is this needed? (saved in the campaign history, visible to every member)</span><textarea class="form-control" name="reason" rows="3" maxlength="300" required></textarea></label>' +
+        '<label class="cw-field"><span>Reason for the change, shown to every member in the campaign history</span><textarea class="form-control" name="reason" rows="3" maxlength="300" required></textarea></label>' +
         '<label class="cw-check"><input type="checkbox" name="ack"> I understand this changes something that was locked when the campaign started, and that it is recorded.</label>' +
         '<p class="cw-form-error" role="alert" hidden></p><div class="cw-dialog-actions"><button type="button" class="btn btn-secondary btn-sm" data-dialog-close>Cancel</button>' +
         '<button type="submit" class="btn cw-btn-danger btn-sm" disabled>' + esc(o.confirmLabel || 'Apply correction') + '</button></div></form>', { label: o.title, onClose: function () { resolve(answer); } });
