@@ -58,7 +58,7 @@
         damage: damages(atk[4]), onHit: strip(atk[4]).slice(0, 400),
       });
     }
-    var sv = /^_(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw:_\s*DC\s*(\d+)\s*,?\s*([^_]*?)\s*(?:_Failure:_\s*([\s\S]*?))?\s*(?:_Success:_\s*([\s\S]*?))?\s*(?:_Failure or Success:_[\s\S]*)?$/.exec(text);
+    var sv = /^_(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) Saving Throw:_\s*DC\s*(\d+)\s*,?\s*([^_]*?)\s*(?:_Failure:_\s*([\s\S]*?))?\s*(?:_Success:_\s*([\s\S]*?))?\s*(?:_Failure or Success:_[\s\S]*)?$/.exec(text.replace(/_First Failure:_/g, '_Failure:_')); // Basilisk, Medusa, Gorgon: "First Failure" is the failure
     if (sv) {
       var area = (sv[3] || '').replace(/[.,]\s*$/, '').trim();
       return Object.assign(base, {

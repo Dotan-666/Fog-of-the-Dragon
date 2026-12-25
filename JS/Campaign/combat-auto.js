@@ -8,6 +8,8 @@
  *
  *   FogCombatAuto.defenses(entry)              stat block → { resist, immune, vuln (damage types), condImmune (conditions) }
  *   FogCombatAuto.adjust(amount, types, def)   damage after immunity / resistance / vulnerability → { amount, note }
+ *   FogCombatAuto.pcDefenses(features)         a character's always-on resistances from its sheet → defenses + { unsure, note }
+ *   FogCombatAuto.earlyEnd(text)               an ending the tracker can't see ("until it takes damage") → clause | ''
  *   FogCombatAuto.conditionsIn(text)           SRD conditions an action imposes ("has the Prone condition", "is Grappled")
  *   FogCombatAuto.rollModeFor(attacker, target, attackKind) → { mode, why[] }    from SRD 5.2.1 conditions
  *   FogCombatAuto.rechargeMin(text)            "Recharge 5–6" → 5
@@ -17,6 +19,8 @@
  *   FogCombatAuto.plan(o)                      what the creature does this turn → { ok, steps:[{ action, targetIds, slot }], why, notes }
  *   FogCombatAuto.planLegendary(o)             one Legendary Action after another creature's turn → plan | null
  *   FogCombatAuto.execute(o)                   rolls and applies a plan step by step (stoppable) → Promise<{ ok, stopped, lines, summary }>
+ *                                              (o.reactionsOf(pc) → [{ id: 'shield' | 'uncanny-dodge' }]: the report names
+ *                                              a character's Reaction that could change a hit, for the DM to ask about)
  *   FogCombatAuto.reactionOnHit(o)             a monster's AC Reaction (Parry, Shield) that turns a hit into a miss → { … } | null
  *   FogCombatAuto.startOfTurn(enc, actor, actions, rng)  recharge rolls → [log lines]
  *   FogCombatAuto.turnKey(enc)                 identifies this exact turn (guards against playing it twice)
@@ -86,6 +90,38 @@
     if (how[0] === 'resist') return { amount: Math.floor(amount / 2), note: 'resistant to ' + uniq.join('/') + ' (halved from ' + amount + ')' };
     if (how[0] === 'vuln') return { amount: amount * 2, note: 'vulnerable to ' + uniq.join('/') + ' (doubled from ' + amount + ')' };
     return { amount: amount, note: '' };
+  }
+
+  /**
+   * A character's defenses from the features on its sheet (FogDeriveCharacter's derived.features). Only plain, always-on
+   * wording from species traits and feats counts ("You have Resistance to Poison damage", "You are immune to the Poisoned
+   * condition"). Any other feature that mentions Resistance or immunity (Rage, a resistance chosen by ancestry) is named
+   * in `unsure`, and `note` tells the DM those resistances were not applied.
+   */
+  function pcDefenses(features) {
+    var d = { resist: [], immune: [], vuln: [], condImmune: [], unsure: [], note: '' };
+    (features || []).forEach(function (f) {
+      var txt = clean(f && f.description);
+      if (!/resistan|immun/i.test(txt)) return;
+      var plain = f.kind === 'species' || f.kind === 'feat';
+      var unsure = false;
+      txt.split(/\n+|\.\s+/).forEach(function (raw) {
+        var st = raw.replace(/^[\s*-]+/, '').trim();
+        if (!/resistan|immun/i.test(st)) return;
+        var cond = /\b(?:while|during|until|when|whenever|if|as a reaction|can|choose|chosen|determined|associated)\b/i.test(st);
+        var r = /^you have resistance to ([a-z ,]+?) damage\b/i.exec(st);
+        var ci = /^you (?:are|have) immun(?:e|ity) to (?:the )?([a-z ,]+?) conditions?\b/i.exec(st);
+        var di = /^you (?:are|have) immun(?:e|ity) to ([a-z ,]+?) damage\b/i.exec(st);
+        var got = false;
+        if (plain && !cond && r) { pick(DAMAGE_TYPES, r[1]).forEach(function (x) { got = true; if (d.resist.indexOf(x) < 0) d.resist.push(x); }); }
+        if (plain && !cond && di) { pick(DAMAGE_TYPES, di[1]).forEach(function (x) { got = true; if (d.immune.indexOf(x) < 0) d.immune.push(x); }); }
+        if (plain && !cond && ci) { pick(CONDITIONS, ci[1]).forEach(function (x) { got = true; if (d.condImmune.indexOf(x) < 0) d.condImmune.push(x); }); }
+        if (!got && /resistance to|immune to|immunity to/i.test(st)) unsure = true;
+      });
+      if (unsure && d.unsure.indexOf(f.name) < 0) d.unsure.push(String(f.name || 'a feature'));
+    });
+    if (d.unsure.length) d.note = 'resistances not applied from ' + d.unsure.join(', ') + ' (the tracker can\'t tell when they apply): adjust by hand if needed.';
+    return d;
   }
 
   function conditionsIn(text) {
@@ -220,11 +256,21 @@
     if (cache && cache.forName === (actorName || '')) return cache;
     var text = clean(a.type === 'attack' ? (a.onHit || '') : a.type === 'save' ? (a.onFail || '') : '');
     var out = { parts: [], conds: [], save: null, heal: null, notes: [], forName: actorName || '' };
+    // "Second Failure: …" (Sleep Breath, Petrifying Bite, Petrifying Gaze…) happens on a LATER failed save, never now:
+    // it is cut off here and handed to the DM as a note.
+    var second = /\s*Second Failure:\s*([\s\S]*)$/i.exec(text);
+    if (second) {
+      text = text.slice(0, second.index);
+      var said = second[1].trim().split(/(?<=\.)\s+(?=[A-Z])/)[0];
+      if (said.length > 200) said = said.slice(0, 200).replace(/\s+\S*$/, '') + '…';
+      else if (!/[.!?)]$/.test(said)) said = said.replace(/\s+\S*$/, '') + '…'; // the source text was cut short mid-word
+      out.notes.push('On a second failed save: ' + said + ' Apply it yourself if that happens.');
+    }
     var sv = SAVE_RE.exec(text);
     var before = sv ? text.slice(0, sv.index) : text;
     var after = sv ? text.slice(sv.index + sv[0].length) : '';
     if (sv) {
-      var fail = /Failure:\s*([\s\S]*?)(?:Success:|Failure or Success:|$)/i.exec(after);
+      var fail = /Failure:\s*([\s\S]*?)(?:Success:|Failure or Success:|Second Failure:|$)/i.exec(after);
       out.save = { dc: Number(sv[2]), ability: ABIL[cap(sv[1])], abilityName: cap(sv[1]) };
       after = fail ? fail[1] : after;
     }
@@ -250,6 +296,7 @@
         var cs = conditionsIn(sentence);
         if (cs.length) {
           var dur = durationIn(sentence, actorName) || durationIn(chunk, actorName);
+          if (dur && (dur.until === 'rounds' || dur.until === 'save') && !dur.early) { var early2 = earlyEnd(chunk); if (early2) dur = Object.assign({}, dur, { early: early2 }); }
           cs.forEach(function (cn) { if (!out.conds.some(function (x) { return x.name === cn; })) out.conds.push({ name: cn, ok: g.ok !== false && !g.adv, viaSave: !!viaSave, duration: dur, why: g.ok === false ? String(g.why || '').slice(0, 90) : '', check: g.check || '' }); });
         }
         if (g.ok === false && !cs.length && /condition/i.test(sentence)) out.notes.push('Not applied (the tracker can\'t tell): ' + sentence.trim().slice(0, 140));
@@ -271,6 +318,8 @@
   function durationIn(text, actorName) {
     var t = String(text || '');
     if (/repeats? the save at the end of each of (?:its|their) turns/i.test(t)) return { until: 'save', rounds: /\b1 minute\b/i.test(t) ? 10 : null };
+    // Basilisk / Medusa / Gorgon / Cockatrice: one repeat at the end of its next turn; a success ends it (a second failure is the DM's note)
+    if (/repeats? the save at the end of (?:its|the target's) next turn/i.test(t) && !/until the end of (?:its|the target's) next turn/i.test(t)) return { until: 'save', rounds: null };
     var st = /until the start of (?:the )?([\w' -]+?)'s next turn/i.exec(t);
     if (st && !/target/i.test(st[1])) return { until: 'start', of: 'actor' };
     if (st) return { until: 'start', of: 'target' };
@@ -279,8 +328,20 @@
     if (/until the start of its next turn/i.test(t)) return { until: 'start', of: 'target' };
     var esc = /escape DC (\d+)/i.exec(t);
     if (esc) return { until: 'escape', dc: Number(esc[1]) };
-    if (/\bfor 1 minute\b/i.test(t)) return { until: 'rounds', rounds: 10 };
+    if (/\bfor 1 minute\b/i.test(t)) return { until: 'rounds', rounds: 10, early: earlyEnd(t) };
+    // longer than a fight: 10 rounds a minute, kept for the whole encounter
+    var long = /\bfor (10 minutes|1 hour|8 hours|24 hours)\b/i.exec(t);
+    if (long) return { until: 'rounds', rounds: { '10 minutes': 100, '1 hour': 600, '8 hours': 4800, '24 hours': 14400 }[long[1].toLowerCase()], early: earlyEnd(t) };
     return null;
+  }
+  /**
+   * An ending the tracker can't see ("until it takes damage", "ends early if…", "or until the shrieker dies"): the
+   * condition lasts its full duration and the report tells the DM to end it by hand. → the clause, or ''.
+   */
+  function earlyEnd(text) {
+    var t = clean(text);
+    var m = /\b(?:ends? (?:early )?(?:for (?:the|that) (?:target|creature) )?if [^.]+|(?:,|\bor) until (?!the (?:start|end) of)[^.]+)/i.exec(t);
+    return m ? m[0].replace(/^,\s*/, '').replace(/\s+/g, ' ').trim().slice(0, 120) : '';
   }
 
   /** Who an action may target, from its wording ("one creature within 5 feet that has the Prone condition"). */
@@ -977,7 +1038,7 @@
 
   /**
    * o: { enc, actor, plan, M (FogCombatModel), dice: { parse, rollSpec }, rng?, saveBonus(c, ability), defensesOf(c),
-   *      conditionNames, shouldStop(), onStep(line), delayMs?, entry?, positions?, speedFt? }
+   *      conditionNames, shouldStop(), onStep(line), delayMs?, entry?, positions?, speedFt?, reactionsOf(c)? }
    * Each step is applied to the encounter immediately (and logged) so a stop leaves a consistent state.
    * summary: the report card lines ("Scimitar on Brienne: hit (17 vs AC 15), 6 Slashing damage."); summary.kinds says
    * what each line is (hit, crit, miss, save, fail, heal, cond, down, bonus, legendary, reaction, recharge, note).
@@ -1001,7 +1062,9 @@
       if (selfLocks(legend)) { enc.legendLock = enc.legendLock || {}; enc.legendLock[c.id] = (enc.legendLock[c.id] || []).concat([legend.id]); }
       rep('legendary', 'Legendary Action: ' + nm(legend) + (c.legendary ? ' (' + c.legendary.left + ' of ' + c.legendary.max + ' uses left this round).' : '.'));
     }
-    var hitIds = {}, notedFor = {};
+    var hitIds = {}, notedFor = {}, defNoted = {}, rxNoted = {};
+    // a character's defenses the tracker couldn't apply, once per character hurt this turn
+    function defNote(t, def, dealtNow) { if (dealtNow > 0 && def && def.note && !defNoted[t.id]) { defNoted[t.id] = true; rep('note', t.name + ': ' + def.note); } }
     for (var s = 0; s < o.plan.steps.length; s++) {
       if (o.shouldStop && o.shouldStop()) { say('Stopped by the Dungeon Master: the rest of the turn is yours.'); return { ok: true, stopped: true, lines: lines, summary: summary }; }
       var step = o.plan.steps[s], a = step.action;
@@ -1032,7 +1095,7 @@
         }
       }
       if (slot === 'bonus') rep('bonus', 'Bonus action: ' + nm(a) + '.');
-      var used = false, dealt = false;
+      var used = false, dealt = false, landed = false; // landed: a hit or a failed save, even for 0 damage
       for (var ti = 0; ti < ids.length; ti++) {
         var t = M.find(enc, ids[ti]);
         if (!t || t.removed) continue;
@@ -1092,6 +1155,13 @@
             });
           }
           if (dmg > 0) { M.damage(enc, t.id, dmg, { crit: crit }); dealt = true; }
+          // a character's Reaction that could change this hit (Shield, Uncanny Dodge): the DM asks the player
+          var rxList = t.kind === 'pc' && !t.reactionUsed && o.reactionsOf && !rxNoted[t.id] ? (o.reactionsOf(t) || []) : [];
+          var rxText = rxList.map(function (r) {
+            if (r.id === 'shield' && nat !== 20 && total < tac + 5) return 'Shield (+5 AC: ' + total + ' would miss AC ' + (tac + 5) + ')';
+            if (r.id === 'uncanny-dodge' && dmg > 0) return 'Uncanny Dodge (halves the ' + dmg + ' damage to ' + Math.floor(dmg / 2) + ')';
+            return '';
+          }).filter(Boolean);
           var condTxt = applyRiders(o, cx, t, R.conds.filter(function (cd) { return !cd.viaSave || riderFailed; }), def, a);
           var healTxt = selfHeal(o, R, dmgText, dmg);
           say(head + ' — ' + (crit ? 'critical hit! ' : 'hit: ') + dmg + ' damage' + (dmgText.length ? ' (' + dmgText.join(' + ') + ')' : '') + '.' + riderTxt + condTxt.log + healTxt);
@@ -1099,8 +1169,12 @@
           kinds.push(crit ? 'crit' : 'hit');
           notesD.forEach(function (n4) { rep('note', a.name + ': ' + n4 + ' (not added).'); });
           condTxt.lines.forEach(function (l) { rep('cond', l); });
+          (condTxt.notes || []).forEach(function (n5) { rep('note', n5); });
           if (healTxt) rep('heal', healTxt.trim());
+          if (rxText.length) { rxNoted[t.id] = true; rep('reaction', t.name + ' could use a Reaction: ' + rxText.join(' or ') + '. Ask the player; if they use it, adjust the hit by hand (Undo reverts this turn).'); }
+          defNote(t, def, dmg);
           hitIds[t.id] = true;
+          landed = true;
         } else if (a.type === 'save') {
           var bonus = o.saveBonus ? o.saveBonus(t, a.ability) : null;
           var autoFail = (a.ability === 'str' || a.ability === 'dex') && (t.conditions || []).some(function (n) { return AUTO_FAIL_STR_DEX.indexOf(n) >= 0; });
@@ -1125,9 +1199,12 @@
           var healTxt2 = selfHeal(o, R, parts, got);
           summary.push(a.name + ' on ' + t.name + ': ' + (autoFail ? 'fails automatically (' + (t.conditions || []).filter(function (n) { return AUTO_FAIL_STR_DEX.indexOf(n) >= 0; })[0] + ')' : ok ? 'saved (' + st + ' vs DC ' + a.dc + ')' : 'failed the save (' + st + ' vs DC ' + a.dc + ')') + ', ' + got + ' ' + typeWord(parts) + 'damage.');
           kinds.push(ok ? 'save' : 'fail');
+          if (!ok) landed = true;
           say(t.name + ' makes a DC ' + a.dc + ' ' + a.abilityName + ' save against ' + a.name + ': ' + (autoFail ? 'automatic failure' : (disSave ? 'Disadvantage (Restrained), d20 ' + srs.join('/') + ' → ' : '') + sr + (bonus != null ? (bonus >= 0 ? ' +' : ' ') + bonus : ' (no save bonus known: +0 used)') + ' = ' + st) + ' — ' + (ok ? 'success' : 'failure') + ', ' + got + ' damage' + (raw ? ' (' + parts.join(' + ') + (ok && a.half ? ', halved' : '') + ')' : '') + '.' + condTxt2.log + healTxt2);
           condTxt2.lines.forEach(function (l) { rep('cond', l); });
+          (condTxt2.notes || []).forEach(function (n6) { rep('note', n6); });
           if (healTxt2) rep('heal', healTxt2.trim());
+          defNote(t, def, got);
           hitIds[t.id] = true;
         }
         // What the damage did: down, death saves, a Concentration check
@@ -1138,7 +1215,7 @@
         newChecks.forEach(function (k) { rep('conc:' + t.id, t.name + ' must make a DC ' + k.dc + ' Constitution save to keep Concentration on ' + (k.spell || t.concentration) + ' (under "To resolve").'); });
         if (s === o.plan.steps.length - 1 || a.type !== 'attack') { /* hp summary below */ }
       }
-      if (used && dealt && R.notes.length && !notedFor[a.id]) { notedFor[a.id] = true; R.notes.filter(function (n, i, l) { return l.indexOf(n) === i; }).forEach(function (n) { rep('note', nm(a) + ': ' + n); }); }
+      if (used && (dealt || landed) && R.notes.length && !notedFor[a.id]) { notedFor[a.id] = true; R.notes.filter(function (n, i, l) { return l.indexOf(n) === i; }).forEach(function (n) { rep('note', nm(a) + ': ' + n); }); }
       if (used) {
         if (rechargeMin(a.recharge)) { enc.recharge = enc.recharge || {}; enc.recharge[c.id] = enc.recharge[c.id] || {}; enc.recharge[c.id][a.id] = 'spent'; }
         spendUse(enc, c.id, a);
@@ -1184,7 +1261,7 @@
 
   /** Conditions from the action text, with their duration recorded (FogCombatModel ends them at the right moment). */
   function applyRiders(o, cx, t, conds, def, a) {
-    var out = { log: '', lines: [] };
+    var out = { log: '', lines: [], notes: [] };
     if (!conds.length) return out;
     var added = [], skipped = [], notApplied = [];
     conds.forEach(function (cd) {
@@ -1204,12 +1281,14 @@
       if (d && o.M.addEffect && (d.until === 'start' || d.until === 'end' || d.until === 'save' || d.until === 'rounds')) {
         var save = d.until === 'save' ? { dc: a.type === 'save' ? a.dc : (riders(a, cx.actor.name).save || {}).dc, ability: a.type === 'save' ? a.ability : (riders(a, cx.actor.name).save || {}).ability, abilityName: a.type === 'save' ? a.abilityName : (riders(a, cx.actor.name).save || {}).abilityName } : null;
         if (d.until !== 'save' || (save && save.dc)) {
-          o.M.addEffect(o.enc, { who: t.id, conds: names, until: d.until === 'rounds' ? 'end' : d.until, of: d.of === 'actor' ? cx.actor.id : t.id, rounds: d.rounds || (d.until === 'rounds' ? 10 : null), dc: save ? save.dc : null, ability: save ? save.ability : null, abilityName: save ? save.abilityName : null, src: cx.actor.name + '\'s ' + a.name });
+          // "for 1 minute": counted down over the target's turns (until 'rounds'), never ended at the end of its next turn
+          o.M.addEffect(o.enc, { who: t.id, conds: names, until: d.until, of: d.of === 'actor' ? cx.actor.id : t.id, rounds: d.rounds || (d.until === 'rounds' ? 10 : null), dc: save ? save.dc : null, ability: save ? save.ability : null, abilityName: save ? save.abilityName : null, src: cx.actor.name + '\'s ' + a.name });
         }
         how = d.until === 'start' ? (d.of === 'actor' ? ' until the start of ' + cx.actor.name + '\'s next turn' : ' until the start of its next turn') :
           d.until === 'end' ? ' until the end of its next turn' : d.until === 'save' ? ' (DC ' + (save && save.dc) + ' ' + (save && save.abilityName) + ' save at the end of each of its turns' + (d.rounds ? ', 1 minute at most' : '') + ')' : ' for 1 minute';
       } else if (d && d.until === 'escape') how = ' (escape DC ' + d.dc + ')';
       out.lines.push(t.name + ' is ' + names.join(' and ') + how + '.');
+      if (d && d.early) out.notes.push(t.name + '\'s ' + names.join(' and ') + ' may end sooner (' + d.early + '): the tracker can\'t tell, so end it by hand if that happens.');
     });
     if (added.length) out.log += ' ' + t.name + ' now has: ' + added.map(function (x) { return x.name; }).join(', ') + '.';
     if (skipped.length) { out.log += ' Not applied: ' + skipped.join(', ') + '.'; out.lines.push(t.name + ' is immune to ' + skipped.map(function (x) { return x.replace(/ \(immune\)$/, ''); }).join(', ') + '.'); }
@@ -1219,7 +1298,7 @@
 
   global.FogCombatAuto = {
     DAMAGE_TYPES: DAMAGE_TYPES, CONDITIONS: CONDITIONS, NO_ACTIONS: NO_ACTIONS,
-    defenses: defenses, adjust: adjust, conditionsIn: conditionsIn, rollModeFor: rollModeFor, rechargeMin: rechargeMin,
+    defenses: defenses, adjust: adjust, pcDefenses: pcDefenses, earlyEnd: earlyEnd, conditionsIn: conditionsIn, rollModeFor: rollModeFor, rechargeMin: rechargeMin,
     multiattack: multiattack, routine: routine, spellcasting: spellcasting, spellActions: spellActions, riders: riders, targetRule: targetRule,
     durationIn: durationIn, usesOf: usesOf, usesLeft: usesLeft, available: available, acOf: acOf,
     plan: plan, planLegendary: planLegendary, execute: execute, reactionOnHit: reactionOnHit, useReaction: useReaction,

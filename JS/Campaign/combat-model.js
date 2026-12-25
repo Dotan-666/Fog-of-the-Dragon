@@ -38,9 +38,15 @@
  *   until 'start': the conditions end at the start of `of`'s next turn ("until the start of the lich's next turn");
  *   until 'end':   at the end of `of`'s next turn (not the turn it was applied in: `at` is that turn's key);
  *   until 'save':  at the end of each of `who`'s turns a saving throw is asked for (a check of kind 'save' the DM resolves);
+ *   until 'rounds': only the countdown below ends it ("for 1 minute": 10 of `who`'s turns), not the end of a next turn;
  *   rounds:        a cap counted down at the end of `who`'s turns ("1 minute"). ac: an Armor Class bonus (Shield).
  * A condition removed by hand drops its effect. enc.legendLock[cid] (Legendary Actions used "until the start of its next
  * turn") is cleared at the start of that creature's turn.
+ *
+ * Full Auto bookkeeping: enc.autoPlayed = [turn key] (newest last, at most 50) lists the monster turns already played, so
+ * none is played twice, also after an Undo or a reload (markPlayed, wasPlayed, mergePlayed; enc.autoRanFor, the single
+ * key older pages wrote, is read as part of it and kept as the newest key). strikeDefaults(enc, actorId, lastId) says
+ * whom the Damage and Heal buttons on the active creature's card aim at first.
  *
  * publicView(encounter) is what players receive: monster hit points, AC, notes and hidden combatants are left out.
  */
@@ -165,9 +171,9 @@
   /** Records an effect the rules engine applied (its conditions are already on the creature). */
   function addEffect(enc, f) {
     if (!f || !f.who || !find(enc, f.who)) return { ok: false, message: 'Unknown combatant.' };
-    var fx = { id: 'fx' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who: f.who, conds: (f.conds || []).slice(0, 6), until: f.until === 'save' || f.until === 'end' ? f.until : 'start', of: f.of || f.who, src: String(f.src || '').slice(0, 80), at: enc.status === 'active' ? turnKeyOf(enc) : null };
+    var fx = { id: 'fx' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), who: f.who, conds: (f.conds || []).slice(0, 6), until: f.until === 'save' || f.until === 'end' || f.until === 'rounds' ? f.until : 'start', of: f.of || f.who, src: String(f.src || '').slice(0, 80), at: enc.status === 'active' ? turnKeyOf(enc) : null };
     if (f.ac) fx.ac = int(f.ac, 0);
-    if (f.rounds) fx.rounds = Math.max(1, Math.min(100, int(f.rounds, 10)));
+    if (f.rounds || fx.until === 'rounds') fx.rounds = Math.max(1, Math.min(100, int(f.rounds, 10)));
     if (fx.until === 'save') { fx.dc = int(f.dc, 10); fx.ability = f.ability || null; fx.abilityName = f.abilityName || ''; }
     // the same conditions from the same source replace the older record (a second hit doesn't stack durations)
     enc.fx = (enc.fx || []).filter(function (x) { return !(x.who === fx.who && x.src === fx.src && String(x.conds) === String(fx.conds) && !!x.ac === !!fx.ac); });
@@ -210,7 +216,8 @@
     var now = turnKeyOf(enc);
     (enc.fx || []).slice().forEach(function (f) {
       if (!find(enc, f.who)) return;
-      if (f.until === 'end' && f.of === c.id) {
+      // A duration in rounds ("for 1 minute") ends only by its countdown below, never at the end of the next turn.
+      if (f.until === 'end' && f.of === c.id && !f.rounds) {
         if (f.at === now) { f.at = null; return; } // applied during this very turn: it lasts until the end of the next one
         expireEffect(enc, f, 'end of ' + c.name + '\'s turn');
         return;
@@ -667,6 +674,51 @@
     return { lines: lines, total: total, survivors: survivors, each: survivors.length ? Math.floor(total / survivors.length) : 0 };
   }
 
+  // ---- Full Auto: the turns already played ------------------------------------------------------------------------------
+  var PLAYED_MAX = 50;
+  function playedKeys(enc) {
+    var list = enc && Array.isArray(enc.autoPlayed) ? enc.autoPlayed.filter(function (k) { return typeof k === 'string' && k; }) : [];
+    if (enc && enc.autoRanFor && list.indexOf(enc.autoRanFor) < 0) list.push(enc.autoRanFor);
+    return list;
+  }
+  /** Records a monster turn as played by Full Auto (or stopped by the DM): it is not played again by itself. */
+  function markPlayed(enc, key) {
+    if (!enc || !key) return;
+    var list = playedKeys(enc).filter(function (k) { return k !== key; });
+    list.push(String(key));
+    enc.autoPlayed = list.slice(-PLAYED_MAX);
+    enc.autoRanFor = String(key);
+  }
+  function wasPlayed(enc, key) { return !!key && playedKeys(enc).indexOf(key) >= 0; }
+  /** Undo: the restored fight keeps every turn already played (from) as played, so an undone turn isn't replayed. */
+  function mergePlayed(into, from) {
+    if (!into) return;
+    var newest = from && from.autoRanFor;
+    playedKeys(from).forEach(function (k) { if (k !== newest) markPlayed(into, k); });
+    if (newest) markPlayed(into, newest);
+  }
+
+  /**
+   * The Damage / Heal row on the active creature's card. Damage aims at the last creature it hit (lastId) while that one
+   * is still standing, else at the first standing opponent after it in the turn order (characters against everyone
+   * else), else at anyone else standing; Heal aims at the creature itself. → { dmg, heal } (ids).
+   */
+  function strikeDefaults(enc, actorId, lastId) {
+    var actor = enc && find(enc, actorId);
+    if (!actor) return { dmg: null, heal: null };
+    var side = function (c) { return c.kind === 'pc' ? 'party' : 'foes'; };
+    var standing = function (c) { return !c.removed && !isDefeated(c) && !(c.hpMax > 0 && c.hp === 0); };
+    var order = turnOrder(enc);
+    var at = order.indexOf(actor);
+    var ring = at >= 0 ? order.slice(at + 1).concat(order.slice(0, at)) : order.slice();
+    enc.combatants.forEach(function (c) { if (c !== actor && ring.indexOf(c) < 0) ring.push(c); });
+    ring = ring.filter(function (c) { return c !== actor && standing(c); });
+    var last = lastId ? ring.find(function (c) { return c.id === lastId; }) : null;
+    var opp = ring.find(function (c) { return side(c) !== side(actor); });
+    var pick = last || opp || ring[0] || actor;
+    return { dmg: pick.id, heal: actor.id };
+  }
+
   /** What the players see. Monster numbers, notes and hidden combatants never leave the DM's browser. */
   function publicView(enc) {
     var view = { schema: 1, name: enc.name, status: enc.status, paused: !!enc.paused, round: enc.round, turnId: null, nextId: null, combatants: [] };
@@ -757,6 +809,10 @@
     xpForCr: xpForCr,
     experience: experience,
     publicView: publicView,
+    markPlayed: markPlayed,
+    wasPlayed: wasPlayed,
+    mergePlayed: mergePlayed,
+    strikeDefaults: strikeDefaults,
     clone: clone,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
