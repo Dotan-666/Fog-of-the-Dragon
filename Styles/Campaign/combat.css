@@ -38,6 +38,7 @@
 .cf-bar-tools .cw-nextbtn { min-height: 2.5rem; padding-inline: 1.2rem; font-size: 0.98rem; }
 .cf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 1rem; margin-top: 0.15rem; font-size: 0.8rem; }
 .cf-meta-link { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--cw-accent-text); font-size: 0.8rem; }
+@media (max-width: 760px) { .cf-meta-link { min-height: 2.5rem; } } /* a full-size tap area on touch screens */
 .cf-meta .cf-ico { width: 0.95em; height: 0.95em; }
 
 /* icons inside buttons (an icon never stands alone on a destructive button: it always has its word) */
