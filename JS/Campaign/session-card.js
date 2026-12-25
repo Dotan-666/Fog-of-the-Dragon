@@ -119,9 +119,11 @@
       var encName = encounterName(st.adv, pos.encounterId);
       var archived = ctx.campaign.status === 'archived';
       var coming = attendeesOf(st.next, ctx);
+      // With nothing scheduled the line is left out: the "Next session" card on the same page already says so.
+      var sub = (st.next ? 'Scheduled ' + esc(when(st.next.startsAt)) + (st.next.title ? ' · ' + esc(st.next.title) : '') + '.' : '') + (l ? (st.next ? ' ' : '') + 'Last session: ' + esc(l.title) + ', ' + esc(when(l.endedAt || l.startedAt)) + '.' : '');
       var head = a
         ? '<h3 class="cw-card-title">' + esc(a.title) + '</h3><p class="cw-muted">In progress · started ' + esc(when(a.startedAt)) + (a.results.length ? ' · ' + a.results.length + ' encounter' + (a.results.length === 1 ? '' : 's') + ' recorded' : '') + '</p>'
-        : '<h3 class="cw-card-title">Session ' + ((l ? l.number : 0) + 1) + '</h3><p class="cw-muted">' + (st.next ? 'Scheduled ' + esc(when(st.next.startsAt)) + (st.next.title ? ' · ' + esc(st.next.title) : '') + '.' : 'No meeting scheduled.') + (l ? ' Last session: ' + esc(l.title) + ', ' + esc(when(l.endedAt || l.startedAt)) + '.' : '') + '</p>';
+        : '<h3 class="cw-card-title">Session ' + ((l ? l.number : 0) + 1) + '</h3>' + (sub ? '<p class="cw-muted">' + sub + '</p>' : '');
       var place = '<p class="cw-session-where">' + (where ? 'Now at ' + esc(where) + (encName ? ' · encounter "' + esc(encName) + '"' : '') : ctx.campaign.adventureId ? 'The adventure hasn\'t been started yet.' : 'No adventure is linked to this campaign yet.') + '</p>';
       var ready = !a && !archived ? readyHtml(coming) : '';
       host.innerHTML = '<section class="cw-card cw-session-card" aria-label="Session">' + head + place + (st.error ? '<p class="cw-banner is-warn" role="alert">' + esc(st.error) + '</p>' : '') +

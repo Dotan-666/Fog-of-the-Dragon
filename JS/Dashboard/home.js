@@ -5,7 +5,8 @@
  *    meeting in your active campaigns since four hours ago). With nothing scheduled, the campaign you touched last, with
  *    "No session scheduled". The panel shows its cover (or its painted plate), the next session, the party
  *    (FogCampaignStore.get: the roster's avatars and character names) and three shortcuts into it: Go to Combat, Last recap,
- *    Quick guide (players: their own character).
+ *    and, for a player, Quick guide (their own character and its guide); a DM has no guide of their own there, so the
+ *    third shortcut says where it goes: Characters (the party's characters).
  *    With no campaign at all: the landing page's promise, "Start a free campaign" and "Join with a code".
  * 2. Your other active campaigns (up to three), each one click from its Overview.
  * The sidebar lists the Dashboard's places and the header shows the Gold Coins, so Home repeats neither.
@@ -90,7 +91,10 @@
       }
 
       var me = A && A.getAccount && A.getAccount() ? A.getAccount().id : '';
-      var guideHref = c.role === 'dm' || !me ? campaignUrl(c.id, 'characters') : campaignUrl(c.id, 'characters/' + encodeURIComponent(me));
+      // A player's own character page holds their Guide; the DM (or anyone not known yet) goes to the party's characters,
+      // and the link is named after that place instead of promising a guide.
+      var ownGuide = c.role !== 'dm' && !!me;
+      var guideHref = ownGuide ? campaignUrl(c.id, 'characters/' + encodeURIComponent(me)) : campaignUrl(c.id, 'characters');
       var art = artUrl(c);
       resume.classList.remove('is-first');
       resume.innerHTML = (art ? '<div class="fh-art" aria-hidden="true"><img src="' + esc(art) + '" alt="" decoding="async"></div>' : '') +
@@ -101,7 +105,7 @@
         '<nav class="fh-quick" aria-label="Shortcuts into ' + esc(c.name) + '">' +
         '<a class="fh-q" href="' + esc(campaignUrl(c.id, 'combat')) + '">' + ICON.combat + '<span>Go to Combat</span></a>' +
         '<a class="fh-q" href="' + esc(campaignUrl(c.id, 'logbook/recaps')) + '">' + ICON.recap + '<span>Last recap</span></a>' +
-        '<a class="fh-q" href="' + esc(guideHref) + '">' + ICON.guide + '<span>Quick guide</span></a>' +
+        '<a class="fh-q" href="' + esc(guideHref) + '">' + ICON.guide + '<span>' + (ownGuide ? 'Quick guide' : 'Characters') + '</span></a>' +
         '</nav></div></div>';
       loadParty(c);
     }

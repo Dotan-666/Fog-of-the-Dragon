@@ -113,28 +113,61 @@ function initNotifications() {
     openLink(item.dataset.link);
   });
 
-  // Important notifications as toasts: each one once (remembered in this browser), at most three at a time, only
-  // unread ones from the last week. Shown when the page opens (after the server's notifications are fetched) and
-  // whenever new ones arrive.
+  // Important notifications as toasts: each one once (remembered in this browser), only unread ones from the last week.
+  // Shown when the page opens (after the server's notifications are fetched) and whenever new ones arrive.
+  // ONE toast at a time, one line (the title; the full text is its tooltip and stays in the bell's panel), so it never
+  // buries the page's own controls. None for a notification that points at the page already open (same campaign and
+  // section): that page is already asking the question. The newest one wins; the rest wait in the bell's panel.
   const TOASTED_KEY = "fod_notifications_toasted";
   function toasted() { try { return JSON.parse(localStorage.getItem(TOASTED_KEY) || "[]"); } catch (e) { return []; } }
+  /** True when a notification's link opens the section on screen now. */
+  function pointsHere(link) {
+    if (!link) return false;
+    const top = (hash) => String(hash || "").replace(/^#/, "").split("/")[0];
+    const hereTop = top(window.location.hash);
+    const camp = /^campaign\.html\?c=([0-9a-f-]{36})(?:#([\w/-]*))?$/i.exec(link);
+    if (camp) {
+      if (!window.FogCampaign) return false;
+      const hereId = new URLSearchParams(window.location.search).get("c") || "";
+      return hereId.toLowerCase() === camp[1].toLowerCase() && (top(camp[2]) || "overview") === (hereTop || "overview");
+    }
+    if (window.FogCampaign) return false; // a Dashboard link, seen from a campaign
+    const dash = /^(?:dashboard\.html)?#([\w/-]+)$/.exec(link);
+    return !!dash && top(dash[1]) === hereTop;
+  }
+  let liveToast = null;
   function popImportant() {
     if (!window.FodUI || !window.FodUI.toast) return;
     const seen = toasted();
     const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
-    const fresh = store.list().filter((n) => !n.read && IMPORTANT.includes(kindOf(n)) && !seen.includes(n.id) && new Date(n.createdAt).getTime() > weekAgo).slice(0, 3);
+    const fresh = store.list().filter((n) => !n.read && IMPORTANT.includes(kindOf(n)) && !seen.includes(n.id) && new Date(n.createdAt).getTime() > weekAgo);
     if (!fresh.length) return;
-    fresh.reverse().forEach((n) => {
-      // The kind's label leads the toast, unless the title already says it ("Meeting confirmed: …").
-      const label = KINDS[kindOf(n)];
-      const lead = String(n.title || "").toLowerCase().includes(label.toLowerCase()) ? "" : `${label}: `;
-      window.FodUI.toast(`${lead}${n.title}${n.message ? ` — ${n.message}` : ""}`, {
-        kind: "info", tone: kindOf(n), duration: 12000,
-        actionLabel: n.link ? "Open" : null,
-        onAction: () => { store.markRead(n.id); openLink(n.link); },
-      });
-    });
+    // Every one of them counts as shown: the page in view answers some, the panel keeps the rest.
     try { localStorage.setItem(TOASTED_KEY, JSON.stringify(seen.concat(fresh.map((n) => n.id)).slice(-300))); } catch (e) { /* storage full */ }
+    const n = fresh.find((x) => !pointsHere(x.link)); // the list is newest first
+    if (!n) return;
+    // The kind's label leads the toast, unless the title already says it ("Meeting confirmed: …").
+    const label = KINDS[kindOf(n)];
+    // On a phone the colour and icon already say the kind: the room goes to the title itself.
+    const narrow = window.matchMedia && window.matchMedia("(max-width: 479px)").matches;
+    const lead = narrow || String(n.title || "").toLowerCase().includes(label.toLowerCase()) ? "" : `${label}: `;
+    if (liveToast) liveToast.close();
+    liveToast = window.FodUI.toast(`${lead}${n.title}`, {
+      kind: "info", tone: kindOf(n), duration: 8000,
+      actionLabel: n.link ? "Open" : null,
+      onAction: () => { store.markRead(n.id); openLink(n.link); },
+    });
+    const text = liveToast && liveToast.el && liveToast.el.querySelector(".fod-toast-text");
+    if (text) text.title = `${lead}${n.title}${n.message ? ` — ${n.message}` : ""}`;
+    // Scrolling the page means working on it: the toast steps aside (the bell keeps the notification), so it never
+    // sits on the buttons the person scrolls to.
+    const mine = liveToast;
+    const fromY = window.scrollY;
+    const onScroll = () => {
+      if (!mine || !mine.el || !mine.el.isConnected) { window.removeEventListener("scroll", onScroll); return; }
+      if (Math.abs(window.scrollY - fromY) > 48) { window.removeEventListener("scroll", onScroll); mine.close(); }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
   }
   let popTimer = null;
   function schedulePop(delay) { clearTimeout(popTimer); popTimer = setTimeout(popImportant, delay); }

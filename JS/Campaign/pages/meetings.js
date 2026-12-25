@@ -1,7 +1,7 @@
 /**
  * Meetings: the campaign scheduler and its history (public.campaign_meetings, public.campaign_meeting_rsvps).
  * The DM schedules, edits, completes (with a summary of what happened), cancels and deletes; every member answers
- * Yes / Maybe / No for upcoming meetings. A completed meeting is history: it can't be reopened or deleted.
+ * I can make it / Maybe / I can't for upcoming meetings. A completed meeting is history: it can't be reopened or deleted.
  */
 (function (global) {
   'use strict';
@@ -9,7 +9,8 @@
   var D = function () { return global.FogCampaignData; };
   var UI = function () { return global.FogCampaignUI; };
   var P = function () { return global.FogCampaignParty; };
-  var ANSWERS = [['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']];
+  // The same words as the scheduler's card (scheduler-ui.js RSVP); the stored values stay yes / maybe / no.
+  var ANSWERS = [['yes', 'I can make it'], ['maybe', 'Maybe'], ['no', 'I can\'t']];
 
   function esc(s) { return UI().esc(s); }
 
@@ -43,7 +44,7 @@
     // Automatic scheduling (usual times, the rhythm, the state in words): scheduler-ui.js
     var auto = global.FogCampaignScheduler && global.FogCampaignScheduler.mountAuto
       ? global.FogCampaignScheduler.mountAuto(host.querySelector('#mt-auto'), ctx, {
-        onChanged: function () { if (alive) refreshMeetings(); },
+        onChanged: function () { if (alive) load(); }, // a time added or answered up there shows in the list right away
       })
       : null;
     var autoTimer = null;
@@ -61,15 +62,19 @@
       var answers = {};
       m.rsvps.forEach(function (r) { answers[r.userId] = r.response; });
       var mine = answers[ctx.me.id];
-      var label = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
+      var label = { yes: 'Coming', maybe: 'Maybe', no: 'Can\'t come' };
       var open = m.status === 'scheduled' && !D().meetingIsPast(m) && !archived;
       var counts = { yes: 0, maybe: 0, no: 0 };
       m.rsvps.forEach(function (r) { counts[r.response] += 1; });
+      var waiting = Math.max(0, players.length - m.rsvps.length);
+      // One plain sentence: only the numbers that aren't zero.
+      var said = [counts.yes ? counts.yes + ' coming' : '', counts.maybe ? counts.maybe + ' maybe' : '', counts.no ? counts.no + ' can\'t come' : '', waiting ? waiting + ' still to answer' : ''].filter(Boolean);
+      var sum = !m.rsvps.length ? 'Nobody has answered yet.' : said.join(', ') + '.';
       return '<div class="cw-rsvp"><h4>Who is coming</h4>' +
         (open ? '<div class="cw-rsvp-me" role="group" aria-label="Your answer">' + ANSWERS.map(function (a) {
-          return '<button type="button" class="cw-chip' + (mine === a[0] ? ' is-on' : '') + '" data-mt="rsvp" data-id="' + esc(m.id) + '" data-answer="' + a[0] + '" aria-pressed="' + (mine === a[0]) + '">' + a[1] + '</button>';
+          return '<button type="button" class="cw-chip' + (mine === a[0] ? ' is-on' : '') + '" data-mt="rsvp" data-id="' + esc(m.id) + '" data-answer="' + a[0] + '" aria-pressed="' + (mine === a[0]) + '">' + (mine === a[0] ? '&#10003; ' : '') + esc(a[1]) + '</button>';
         }).join('') + '</div>' : '') +
-        '<p class="cw-muted">' + counts.yes + ' yes · ' + counts.maybe + ' maybe · ' + counts.no + ' no · ' + (players.length - m.rsvps.length) + ' waiting</p>' +
+        '<p class="cw-muted cw-rsvp-sum">' + esc(sum) + '</p>' +
         '<ul class="cw-rsvp-list">' + players.map(function (p) {
           var a = answers[p.userId];
           return '<li>' + P().avatarHtml(p, 'cw-avatar cw-avatar-sm') + '<span>' + esc(p.displayName) + (p.isMe ? ' (you)' : '') + '</span><span class="cw-pill cw-pill-' + (a || 'none') + '">' + (a ? label[a] : 'No answer') + '</span></li>';
@@ -103,14 +108,12 @@
         (actions.length ? '<div class="cw-actions">' + actions.join('') + '</div>' : '') + '</article>';
     }
 
-    // Reload the meeting lists (the tab counts) without redrawing the list on screen.
-    async function refreshMeetings() {
-      var res = await D().listMeetings(campaignId);
-      if (!alive || !res.ok) return;
-      meetings = res.meetings;
-      var groups = split();
-      host.querySelector('#mt-tab-upcoming').textContent = 'Upcoming (' + groups.upcoming.length + ')';
-      host.querySelector('#mt-tab-history').textContent = 'History (' + groups.history.length + ')';
+    /** A selector that finds the same control in the list again after a redraw (null when there is none). */
+    function focusKey(el) {
+      if (!el || !list.contains(el)) return null;
+      var a = el.getAttribute('data-mt');
+      if (!a) return null;
+      return '[data-mt="' + a + '"]' + ['data-id', 'data-answer'].map(function (k) { var v = el.getAttribute(k); return v ? '[' + k + '="' + v.replace(/"/g, '') + '"]' : ''; }).join('');
     }
 
     function draw() {
@@ -131,7 +134,11 @@
           : '<div class="cw-empty cw-empty-lg">' + UI().emptyArt('hourglass') + '<h3>No meeting history yet</h3><p>Completed and cancelled meetings are kept here.</p></div>';
         return;
       }
+      // Redrawn in place (after an answer, or a time added in the card above): the focus stays on the same control.
+      var keep = focusKey(document.activeElement);
       list.innerHTML = '<div class="cw-stack">' + items.map(card).join('') + '</div>';
+      var again = keep ? list.querySelector(keep) : null;
+      if (again) again.focus({ preventScroll: true });
     }
 
     async function load(scroll) {
@@ -226,7 +233,8 @@
       else if (a === 'summary' && m) summaryDialog(m, false);
       else if (a === 'rsvp' && m) {
         var res = await D().setRsvp(m.id, b.getAttribute('data-answer'));
-        if (!res.ok) UI().notice(res.message, 'error'); else load();
+        if (!res.ok) UI().notice(res.message, 'error');
+        else { await load(); if (alive && auto) auto.refresh(); } // the card above shows the same answer
       } else if (a === 'cancel' && m) {
         var ok = await UI().confirm({ title: 'Cancel "' + m.title + '"?', message: 'The meeting stays in the history as cancelled. You can reschedule it later.', confirmLabel: 'Cancel meeting', danger: true });
         if (!ok || !alive) return;

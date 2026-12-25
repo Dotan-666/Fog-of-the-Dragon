@@ -531,12 +531,24 @@
 .fod-toast[class*="tone-"] .fod-toast-icon { color: var(--nk); }
 .fod-toast.is-error .fod-toast-icon { color: var(--fod-danger); }
 .fod-toast-text { flex: 1; min-width: 0; }
-.fod-toast-action { flex: none; padding: 4px 8px; border: 0; border-radius: var(--fod-radius-sm); background: none; color: var(--fod-accent-text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+/* A notification toast is one line (its full text is the tooltip and stays in the bell's panel). */
+.fod-toast[class*="tone-"] .fod-toast-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Close and action are full-size tap targets (40px). */
+.fod-toast-action { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--fod-space-3); border: 0; border-radius: var(--fod-radius-sm); background: none; color: var(--fod-accent-text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
 .fod-toast-action:hover { background: var(--fod-hover); text-decoration: underline; }
-.fod-toast-close { flex: none; width: 28px; height: 28px; border: 0; border-radius: var(--fod-radius-sm); background: none; color: var(--fod-text-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.fod-toast-close { flex: none; width: 40px; height: 40px; border: 0; border-radius: var(--fod-radius-sm); background: none; color: var(--fod-text-muted); font-size: 18px; line-height: 1; cursor: pointer; }
 .fod-toast-close:hover { background: var(--fod-hover); color: var(--fod-text); }
 @keyframes fod-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (max-width: 479px) { .fod-toasts { left: 8px; right: 8px; width: auto; } }
+/* While the bell's panel is open it lists every notification, so the toasts step aside. */
+body:has(.notification-panel.is-active) .fod-toasts { display: none; }
+/* Phones: one compact toast at a time (the newest), just under the header, where the page shows its title rather
+   than its controls (at the bottom it sat on the first screen's buttons); never taller than a quarter of the screen. */
+@media (max-width: 479px) {
+  .fod-toasts { top: calc(var(--header-height, 64px) + 8px); bottom: auto; left: 8px; right: 8px; width: auto; max-height: 25vh; }
+  .fod-toast { padding: var(--fod-space-1) var(--fod-space-1) var(--fod-space-1) var(--fod-space-3); gap: var(--fod-space-2); }
+  .fod-toast:not(:last-child) { display: none; }
+  .fod-toast-text { max-height: calc(25vh - 16px); overflow-y: auto; }
+}
 @media (prefers-reduced-motion: reduce) { .fod-dialog[open], .fod-toast { animation: none; } }
 
 /* Empty-state vignette (DESIGN_SYSTEM.md §8.15 / §10.2): a small painted still life, static, decorative (alt=""), at most

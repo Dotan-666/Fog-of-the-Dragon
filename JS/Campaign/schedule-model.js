@@ -311,9 +311,21 @@
   function rhythmEarly(rh) { rh = effectiveRhythm(rh); return rhythmOn(rh) && rh.early === true; }
   var EARLY_NOTE = 'plans the next session early';
 
+  /** How far a booked session is settled, in words: "Confirmed.", "Waiting for answers." or "Not everyone can make it."
+   *  members: the user ids expected to answer (the roster); without them only the scheduler's own booking counts. */
+  function bookedState(m, schedules, members) {
+    if ((schedules || []).some(function (r) { return r.status === 'confirmed' && r.meetingId && r.meetingId === m.id; })) return 'Confirmed.';
+    if (!Array.isArray(members) || !members.length) return 'Waiting for answers.';
+    var said = {};
+    (m.rsvps || []).forEach(function (r) { said[r.userId] = r.response; });
+    if (members.some(function (id) { return !said[id]; })) return 'Waiting for answers.';
+    return members.every(function (id) { return said[id] === 'yes'; }) ? 'Confirmed.' : 'Not everyone can make it.';
+  }
+
   /**
    * The current state of automatic scheduling, in words (outcomes only: never who can't make a time).
-   * o: { rhythm, schedules (as listSchedules returns them), meetings (listMeetings), meId, isDm, times (my own row), now }
+   * o: { rhythm, schedules (as listSchedules returns them), meetings (listMeetings), meId, isDm, times (my own row), now,
+   *      members (optional: the user ids expected to answer a booked session) }
    * → { kind, text, request?, meeting?, ask?, needsMyConfirmation? }
    * ask: { request, slots, onlyMe, one, last? } (one = one time at a time; last = no other time left to ask about),
    *   or { request, slots: [], one: true, waiting: true, nextAt } between a "no" and the next question.
@@ -341,7 +353,9 @@
       if (!one || slots.length) ask = { request: open, slots: one ? slots.slice(0, 1) : slots, onlyMe: !!mine.only_me, one: one, last: one && !(mine.queue || []).length };
       else if (mine.next_at) ask = { request: open, slots: [], onlyMe: false, one: true, waiting: true, nextAt: mine.next_at };
     }
-    var booked = upcoming ? 'Next session: ' + whenLabel(upcoming.startsAt) + '. Confirmed.' : '';
+    // The card's heading already says "Next session", so the line starts with the time. "Confirmed" only when it truly is:
+    // the scheduler booked it after everyone confirmed (a confirmed request points at it), or every member answered Yes.
+    var booked = upcoming ? whenLabel(upcoming.startsAt) + '. ' + bookedState(upcoming, schedules, o.members) : '';
     var early = rhythmEarly(rh);
     if (upcoming && !(early && open)) {
       // Planning early: the session after the booked one is planned once it is inside the plan-ahead window.
@@ -361,7 +375,7 @@
         var mineDone = open.confirmations.some(function (c) { return c.userId === o.meId && c.version === open.proposal.version; });
         return {
           kind: 'proposed', request: open, ask: ask, needsMyConfirmation: open.required.indexOf(o.meId) >= 0 && !mineDone,
-          text: (upcoming ? booked + ' The session after it: ' : 'Next session: ') + 'proposed for ' + (slot ? whenLabel(slot.start, end) : 'a time') + ', waiting for ' + left + ' confirmation' + (left === 1 ? '' : 's') + '.',
+          text: (upcoming ? booked + ' The session after it: proposed for ' : 'Proposed for ') + (slot ? whenLabel(slot.start, end) : 'a time') + ', waiting for ' + left + ' confirmation' + (left === 1 ? '' : 's') + '.',
         };
       }
       var info = open.rhythmInfo || {};
@@ -534,7 +548,7 @@
     DAYS: DAYS, BLOCKS: BLOCKS, LEVELS: LEVELS, DAY_IDS: DAY_IDS, EVERY_LABEL: EVERY_LABEL, WHERE_LABEL: WHERE_LABEL,
     browserZone: browserZone, dateKey: dateKey, addDaysKey: addDaysKey, zoneParts: zoneParts, zonedTime: zonedTime, cellAt: cellAt,
     personFit: personFit, planCandidates: planCandidates, pickPlan: pickPlan, isBusyOn: isBusyOn,
-    summarizeWeekly: summarizeWeekly, busyLabel: busyLabel, whenLabel: whenLabel, effectiveRhythm: effectiveRhythm, rhythmOn: rhythmOn, rhythmSummary: rhythmSummary,
+    summarizeWeekly: summarizeWeekly, busyLabel: busyLabel, shortDate: shortDate, whenLabel: whenLabel, effectiveRhythm: effectiveRhythm, rhythmOn: rhythmOn, rhythmSummary: rhythmSummary,
     rhythmEarly: rhythmEarly, EARLY_NOTE: EARLY_NOTE, autoState: autoState, parseAvailability: parseAvailability,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

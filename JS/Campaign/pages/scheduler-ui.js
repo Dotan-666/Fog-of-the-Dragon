@@ -31,8 +31,9 @@
     { id: 'weekend-eve', label: 'Weekend evenings', days: WEEKEND, blocks: ['evening'] },
     { id: 'any-evening', label: 'Any evening', days: ALLDAYS, blocks: ['evening'] },
   ];
-  // The answer buttons say what they mean (owner, 2026-12-24): "I can make this time" is the main one.
-  var RSVP = [['yes', 'I can make this time'], ['maybe', 'Maybe'], ['no', 'I can\'t']];
+  // The answer buttons say what they mean (owner, 2026-12-24), in the same words as the meeting cards on Schedule
+  // (meetings.js ANSWERS, 2026-12-25). The stored values stay yes / maybe / no.
+  var RSVP = [['yes', 'I can make it'], ['maybe', 'Maybe'], ['no', 'I can\'t']];
   var LEVEL_SHORT = { free: 'Free', sometimes: 'Some', no: 'No' };
 
   function mountAuto(host, ctx, hooks) {
@@ -75,7 +76,7 @@
         return '<button type="button" class="cw-chip' + (on ? ' is-on' : '') + '" data-sa="preset" data-preset="' + pr.id + '" aria-pressed="' + on + '"' + (archived ? ' disabled' : '') + '>' + esc(pr.label) + '</button>';
       }).join('') + '</div>';
     }
-    /** The next scheduled session and your one-tap answer (Yes / Maybe / No), with the party's count. */
+    /** The next scheduled session and your one-tap answer (I can make it / Maybe / I can't), with the party's count. */
     function nextMeeting() {
       return (st.meetings || []).filter(function (m) { return m.status === 'scheduled' && !D().meetingIsPast(m); })
         .sort(function (a, b) { return new Date(a.startsAt) - new Date(b.startsAt); })[0] || null;
@@ -86,11 +87,18 @@
       var mine = (m.rsvps.find(function (r) { return r.userId === ctx.me.id; }) || {}).response;
       var yes = m.rsvps.filter(function (r) { return r.response === 'yes'; }).length;
       var waiting = Math.max(0, ctx.campaign.roster.length - m.rsvps.length);
-      return '<div class="cw-auto-rsvp" role="group" aria-labelledby="sa-rsvp-h"><p class="cw-auto-rsvp-q"><strong id="sa-rsvp-h">' + (mine ? 'You\'re ' + (mine === 'yes' ? 'coming' : mine === 'maybe' ? 'a maybe' : 'not coming') : 'Coming?') + '</strong> ' +
-        '<span>' + esc(M().whenLabel(m.startsAt)) + ' · ' + yes + ' coming' + (waiting ? ' · ' + waiting + ' to answer' : '') + '</span></p>' +
+      // The question names its day, and each button names the full time for screen readers: the card can also hold the
+      // scheduler's question about another date.
+      var day = M().shortDate(M().dateKey(new Date(m.startsAt)));
+      var when = M().whenLabel(m.startsAt);
+      var q = !mine ? 'Can you come on ' + day + '?' : mine === 'yes' ? 'You\'re coming on ' + day + '.' : mine === 'maybe' ? 'You\'re a maybe for ' + day + '.' : 'You can\'t come on ' + day + '.';
+      var count = !m.rsvps.length ? 'Nobody has answered yet.' : waiting ? yes + ' coming, ' + waiting + ' still to answer.' : 'Everyone has answered: ' + yes + ' coming.';
+      return '<div class="cw-auto-rsvp" role="group" aria-labelledby="sa-rsvp-h"><p class="cw-auto-rsvp-q"><strong id="sa-rsvp-h">' + esc(q) + '</strong> ' +
+        '<span>' + esc(count) + '</span></p>' +
         '<div class="cw-auto-rsvp-opts">' + RSVP.map(function (a) {
-          var cls = mine === a[0] || (!mine && a[0] === 'yes') ? 'btn-primary' : 'btn-secondary';
-          return '<button type="button" class="btn btn-sm ' + cls + (mine === a[0] ? ' is-on' : '') + '" data-sa="rsvp" data-id="' + esc(m.id) + '" data-answer="' + a[0] + '" aria-pressed="' + (mine === a[0]) + '">' + (mine === a[0] ? '&#10003; ' : '') + a[1] + '</button>';
+          // Nothing looks chosen until the person answers; their answer is the filled one, with a check mark.
+          var on = mine === a[0];
+          return '<button type="button" class="btn btn-sm ' + (on ? 'btn-primary is-on' : 'btn-secondary') + '" data-sa="rsvp" data-id="' + esc(m.id) + '" data-answer="' + a[0] + '" aria-pressed="' + on + '" aria-label="' + esc(a[1] + ', ' + when) + '">' + (on ? '&#10003; ' : '') + esc(a[1]) + '</button>';
         }).join('') + '</div></div>';
     }
 
@@ -140,10 +148,12 @@
       if (ask.one) {
         var s1 = ask.slots[0];
         var rid = esc(ask.request.id);
+        // The button names the day it is about (the next session's own answer may be on the same card).
+        var day1 = M().shortDate(M().dateKey(new Date(s1.start)));
         return '<div class="cw-auto-ask is-one" role="group" aria-labelledby="sa-ask-h" aria-describedby="sa-ask-d"><p><strong id="sa-ask-h">Could you make ' + esc(label(s1)) + '?</strong> ' +
           '<span id="sa-ask-d">' + (ask.onlyMe ? 'Everyone else can.' : 'It works for most of the party.') + '</span></p><div class="cw-auto-ask-opts">' +
-          '<button type="button" class="btn btn-primary btn-sm" data-sa="ask" data-one="1" data-id="' + rid + '" data-slot="' + esc(s1.id) + '">I can make this time</button>' +
-          '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask-none" data-one="1"' + (ask.last ? ' data-last="1"' : '') + ' data-id="' + rid + '">I can\'t</button></div></div>';
+          '<button type="button" class="btn btn-primary btn-sm" data-sa="ask" data-one="1" data-id="' + rid + '" data-slot="' + esc(s1.id) + '" aria-label="' + esc('I can make ' + label(s1)) + '">I can make ' + esc(day1) + '</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask-none" data-one="1"' + (ask.last ? ' data-last="1"' : '') + ' data-id="' + rid + '" aria-label="' + esc('I can\'t make ' + label(s1)) + '">I can\'t</button></div></div>';
       }
       return '<div class="cw-auto-ask" role="group" aria-labelledby="sa-ask-h"><p id="sa-ask-h"><strong>Could you make one of these?</strong> ' +
         (ask.onlyMe ? 'Everyone else can.' : 'They work for most of the party.') + '</p><div class="cw-auto-ask-opts">' +
@@ -152,7 +162,7 @@
     }
 
     /** DM: add a time in one row (a date-time and a button). It is a real meeting (FogCampaignData.createMeeting), so the
-     *  party answers it with "I can make this time" right here; the full form stays on Meetings for details. */
+     *  party answers it with "I can make it" right here; the full form stays on Meetings for details. */
     function addTimeHtml() {
       if (!isDm || archived) return '';
       var min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -169,7 +179,8 @@
         return;
       }
       if (st.error) { host.innerHTML = '<section class="cw-card cw-auto"><p>' + esc(st.error) + '</p><button type="button" class="btn btn-secondary btn-sm" data-sa="retry">Try again</button></section>'; return; }
-      var state = M().autoState({ rhythm: st.rhythm, schedules: st.schedules, meetings: st.meetings, meId: ctx.me.id, isDm: isDm, times: st.times });
+      var state = M().autoState({ rhythm: st.rhythm, schedules: st.schedules, meetings: st.meetings, meId: ctx.me.id, isDm: isDm, times: st.times,
+        members: (ctx.campaign.roster || []).map(function (p) { return p.userId; }) });
       var on = M().rhythmOn(st.rhythm);
       var confirm = '';
       if (state.kind === 'proposed' && state.needsMyConfirmation && !archived) {
@@ -179,20 +190,40 @@
       }
       var link = state.meeting ? ' <a class="cv-link-btn" href="#meetings/' + esc(state.meeting.id) + '" data-sa="meeting">Details</a>' : '';
       var settingsHref = ctx.refLink ? ctx.refLink('settings', ['scheduling'], 'Schedule') : '#settings/scheduling';
+      // A redraw (after an answer, or a refresh from the page) keeps the focus on the same control and keeps what was
+      // typed into the date fields.
       var act = document.activeElement;
-      var keepFocus = !!act && host.contains(act) && act.matches('[data-sa-wait], .cw-auto-state');
+      var focusSel = act && host.contains(act) ? focusKey(act) : null;
+      var typed = {};
+      host.querySelectorAll('input[name]').forEach(function (i) { if (i.value) typed[i.name] = i.value; });
       host.innerHTML = '<section class="cw-card cw-auto" aria-labelledby="sa-h"><header class="cw-auto-head"><h3 class="cw-auto-title" id="sa-h">Next session</h3>' +
         '<span class="cw-pill ' + (on ? 'cw-pill-role' : 'cw-pill-none') + '">' + (on ? esc(M().rhythmSummary(st.rhythm)) : 'Automatic scheduling off') + '</span>' +
         (isDm ? '<a class="cv-link-btn cw-auto-settings" href="' + esc(settingsHref) + '" data-sa="settings">Scheduling settings</a>' : '') + '</header>' +
         '<p class="cw-auto-state" data-sa-state="' + esc(state.kind) + '" tabindex="-1">' + esc(state.text) + link + '</p>' + confirm + rsvpHtml() + askHtml(state.ask) + addTimeHtml() +
         '<div class="cw-auto-parts">' + timesHtml() + '</div></section>';
+      Object.keys(typed).forEach(function (n) { var i = host.querySelector('input[name="' + n + '"]'); if (i && !i.value) i.value = typed[n]; });
       // After answering a question the card is redrawn: keep the focus in place (the waiting line, or the state line),
-      // also through later refreshes of the card.
-      if (refocus || keepFocus) {
+      // also through later refreshes of the card. Any other control keeps the focus when it is still there.
+      var same = !refocus && focusSel ? host.querySelector(focusSel) : null;
+      if (same) same.focus({ preventScroll: true });
+      else if (refocus || focusSel) {
         refocus = false;
         var f = host.querySelector('[data-sa-wait]') || host.querySelector('.cw-auto-state');
         if (f) f.focus({ preventScroll: true });
       }
+    }
+    /** A selector that finds the same control again after a redraw (null when there is none to find). */
+    function focusKey(el) {
+      if (el.matches('[data-sa-wait]')) return '[data-sa-wait]';
+      if (el.matches('.cw-auto-state')) return '.cw-auto-state';
+      if (el.id) return '#' + el.id;
+      if (el.name) return '[name="' + el.name + '"]';
+      if (el.matches('[data-sa-add] button')) return '[data-sa-add] button';
+      var a = el.getAttribute('data-sa');
+      if (!a) return null;
+      return '[data-sa="' + a + '"]' + ['data-answer', 'data-preset', 'data-slot', 'data-day', 'data-block', 'data-level'].map(function (k) {
+        var v = el.getAttribute(k); return v ? '[' + k + '="' + v.replace(/"/g, '') + '"]' : '';
+      }).join('');
     }
 
     async function load() {
@@ -251,13 +282,23 @@
       var startsAt = new Date(at.value);
       if (!(startsAt > new Date())) { UI().notice('Pick a time in the future.', 'error'); at.focus(); return; }
       go.disabled = true;
+      // The same minute twice is refused (a fresh list, so a time added on another page or tab counts too).
+      var cur = await D().listMeetings(campaignId);
+      if (!alive) return;
+      var minute = Math.floor(startsAt.getTime() / 60000);
+      var taken = ((cur && cur.ok ? cur.meetings : st.meetings) || []).some(function (m) { return m.status === 'scheduled' && Math.floor(new Date(m.startsAt).getTime() / 60000) === minute; });
+      if (taken) { go.disabled = false; UI().notice('That time is already on the list.', 'error'); at.focus(); return; }
+      if (cur && cur.ok) st.meetings = cur.meetings;
       var res = await D().createMeeting(campaignId, { title: 'Session', startsAt: startsAt.toISOString(), endsAt: null, location: '', description: '' });
       if (!alive) return;
       go.disabled = false;
       if (!res.ok) { UI().notice(res.message, 'error'); return; }
       UI().notice('Added ' + M().whenLabel(res.meeting.startsAt) + '. The party can answer it now.', 'success');
       st.meetings = (st.meetings || []).concat([Object.assign({ rsvps: [] }, res.meeting)]);
+      at.value = '';
       draw();
+      var again = host.querySelector('[data-sa-add] button');
+      if (again) again.focus({ preventScroll: true });
       changed();
     });
 

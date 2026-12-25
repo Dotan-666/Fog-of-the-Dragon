@@ -183,12 +183,18 @@
     var sessionOff = ctx.isDm && global.FogSessionCard ? global.FogSessionCard.mount(sessionHost, ctx) : null;
     // The scheduler card keeps its own state too and is re-attached the same way.
     var schedHost = document.createElement('div');
-    var schedCard = sched ? global.FogCampaignScheduler.mountAuto(schedHost, ctx, { onChanged: function () { load(); } }) : null;
+    // A time added or answered in the card: the whole Overview (and the DM's session card) hears about it at once, the
+    // same way it hears about a change made elsewhere ('meeting' below).
+    var schedCard = sched ? global.FogCampaignScheduler.mountAuto(schedHost, ctx, { onChanged: function () { if (alive) ctx.emit('meeting'); } }) : null;
     var origDraw = draw;
     draw = function () {
+      // The two cards are moved into the redrawn page; whatever had the focus in them keeps it.
+      var act = document.activeElement;
+      var keep = act && act !== document.body && (schedHost.contains(act) || sessionHost.contains(act)) ? act : null;
       origDraw();
       var slot = body.querySelector('#ov-session'); if (slot && sessionOff) slot.appendChild(sessionHost);
       var ss = body.querySelector('#ov-schedule'); if (ss && schedCard) ss.appendChild(schedHost);
+      if (keep && keep.isConnected && document.activeElement !== keep) keep.focus({ preventScroll: true });
     };
     draw();
     await load();

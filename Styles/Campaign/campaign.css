@@ -1798,3 +1798,24 @@ button.cw-pip { cursor: pointer; width: 1.05rem; height: 1.05rem; }
 /* Stage 4: the Overview session card's "Open the adventure" is a full-size tap target */
 .cw-session-card .cw-actions .cv-link-btn { min-height: 2.5rem; display: inline-flex; align-items: center; }
 .cw-ct-inline-edit { display: inline-block; padding-block: 0.6rem; margin-block: -0.6rem; } /* a 40px tap area without moving the sentence */
+
+/* ---------- Scheduler, Schedule and Overview: readable text and 40px taps (Stage 5, 2026-12-25) ----------
+   Scoped to the scheduler card (.cw-auto), the meeting cards (.cw-meeting) and the Overview so other campaign pages keep
+   their sizes. Pills stay small labels (13px). */
+.cw-auto-ask p, .cw-auto-rsvp-q { font-size: 1rem; }
+.cw-auto-part-sum { font-size: 0.95rem; }
+.cw-auto-head .cw-pill, .cw-meeting .cw-pill { font-size: 0.8125rem; }
+.cw-rsvp-sum { margin: 0 0 0.25rem; font-size: 0.95rem; }
+.cw-page.cw-meetings .cw-empty-lg > p { font-size: 1rem; }
+.cw-session-card > p { font-size: 1rem; }
+.cw-ov-facts dt { font-size: 0.8125rem; line-height: 1.25; }
+.campaign-body .cw-auto .btn.btn-sm, .campaign-body .cw-meeting .btn.btn-sm, .campaign-body .cw-page.cw-meetings .btn.btn-sm, .campaign-body .cw-page.cw-overview .btn.btn-sm { min-height: 2.5rem; font-size: 0.9375rem; }
+.cw-auto .cw-chip, .cw-meeting .cw-chip { min-height: 2.5rem; font-size: 0.95rem; }
+.cw-meeting .cw-rsvp-me { flex-wrap: wrap; }
+.cw-meeting .cw-rsvp-me .cw-chip { white-space: nowrap; }
+.cw-auto-head .cw-auto-settings, .cw-auto .cw-fine-toggle, .cw-meeting .cw-actions .cv-link-btn,
+.cw-page.cw-overview .cw-card-head .cw-link, .cw-page.cw-overview .cw-ov-more .cw-link { display: inline-flex; align-items: center; min-height: 2.5rem; }
+.cw-auto .cw-fine-toggle, .cw-auto-head .cw-auto-settings { font-size: 0.95rem; text-align: start; }
+.cw-auto-state .cv-link-btn { display: inline-block; padding-block: 0.6rem; margin-block: -0.6rem; font-size: inherit; }
+.cw-auto-part-title { font-size: 1rem; } /* "Details": a 40px tap area inside the sentence */
+.cw-page.cw-overview .cw-card-title.cw-collapsible { min-height: 2.5rem; }
