@@ -1776,3 +1776,24 @@ button.cw-pip { cursor: pointer; width: 1.05rem; height: 1.05rem; }
 .cw-ov-prep p { margin: 0; }
 .cw-ov-prep .cw-actions { margin: 0; }
 @media (max-width: 480px) { .cw-ov-prep .cw-actions { width: 100%; } .cw-ov-prep .cw-actions .btn { flex: 1; } }
+/* ---------- Adventure (Run mode), Logbook and End session: readable text, 40px taps (Flow-UX stage 4, 2026-12-25) ----------
+   Scoped to those pages so other campaign pages keep their sizes. The mounted reader (Read mode, players) keeps its own styles. */
+.cw-page.cw-content #ct-head .btn, .cw-page.cw-content .cw-section .btn { min-height: 2.5rem; }
+.cw-page.cw-content .cw-modebar .cw-mode { min-height: 2.5rem; font-size: 0.95rem; }
+.cw-page.cw-content .cw-progress, .cw-page.cw-content .cw-content-grid, .cw-page.cw-content #ct-body > .cw-empty { font-size: 0.95rem; }
+.cw-page.cw-content .cw-progress-bar p, .cw-page.cw-content .cw-ol-chapter h4, .cw-page.cw-content .cw-dmnote h4 { font-size: 0.95rem; }
+.cw-page.cw-content .cw-outline .cw-field { font-size: 0.95rem; }
+.cw-page.cw-content .cw-outline .cw-select { min-height: 2.5rem; font-size: 0.95rem; }
+.cw-page.cw-content .cw-ol-item { min-height: 2.5rem; font-size: 0.95rem; }
+.cw-page.cw-content .cw-kind, .cw-page.cw-content .cw-facts dt { font-size: 0.85rem; }
+.cw-page.cw-content .cw-ct-missing { margin-bottom: 0.9rem; }
+.cw-page.cw-memories .cw-memory, .cw-page.cw-memories .lb-waiting, .cw-page.cw-memories #mm-body .cw-empty, .cw-page.cw-memories .lb-tabbar .cw-tab, .cw-page.cw-memories .lb-more-btn { font-size: 0.95rem; }
+.cw-page.cw-memories .lb-recap-meta, .cw-page.cw-memories .lb-battles, .cw-page.cw-memories .cw-mem-more, .cw-page.cw-memories .cw-memory .cv-link-btn { font-size: 0.95rem; }
+.cw-page.cw-memories .lb-moments-title { font-size: 0.8rem; }
+.cw-page.cw-memories .cw-memory .cw-pill { font-size: 0.85rem; }
+.cw-endcap .cw-field { font-size: 0.95rem; }
+.cw-endcap .cw-dialog-actions .btn { min-height: 2.5rem; }
+.cw-page.cw-overview .cw-chip { min-height: 2.5rem; }
+
+/* Stage 4: the Overview session card's "Open the adventure" is a full-size tap target */
+.cw-session-card .cw-actions .cv-link-btn { min-height: 2.5rem; display: inline-flex; align-items: center; }

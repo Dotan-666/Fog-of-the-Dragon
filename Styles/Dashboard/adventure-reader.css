@@ -21,7 +21,7 @@
 
 /* ---------- Toolbar (theme) ---------- */
 .adventure-reader-page .rd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-bottom: 1rem; }
-.adventure-reader-page .rd-back { white-space: nowrap; }
+.adventure-reader-page .rd-back { white-space: nowrap; min-height: 2.5rem; margin-bottom: 0; }
 .adventure-reader-page .rd-back[hidden] { display: none; }
 .adventure-reader-page .rd-bar-titles { flex: 1 1 240px; min-width: 0; }
 .adventure-reader-page .rd-kicker[hidden] { display: none; }
@@ -32,6 +32,7 @@
 .adventure-reader-page .rd-mode, .adventure-reader-page .rd-size { display: inline-flex; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-sm); overflow: hidden; background: var(--bg-dark-surface); }
 .adventure-reader-page .rd-mode-btn, .adventure-reader-page .rd-tool { padding: 0.42rem 0.85rem; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
 .adventure-reader-page .rd-tool { border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-sm); background: var(--bg-dark-surface); }
+.adventure-reader-page .rd-mode-btn, .adventure-reader-page .rd-tool { min-height: 2.5rem; min-width: 2.5rem; } /* 40px targets */
 .adventure-reader-page .rd-size .rd-tool { border: 0; border-radius: 0; }
 .adventure-reader-page .rd-mode-btn[aria-pressed="true"] { background: var(--primary-crimson); color: #fff; }
 .adventure-reader-page .rd-mode-btn:hover:not([aria-pressed="true"]), .adventure-reader-page .rd-tool:hover { color: var(--text-primary); }

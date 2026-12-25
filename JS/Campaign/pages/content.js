@@ -89,12 +89,18 @@
       '</div><div class="cw-head-actions" id="ct-head"></div></header>' +
       '<div id="ct-body"></div></div>';
     var body = host.querySelector('#ct-body');
+    // The editor offers "← Back to <campaign>" (adventure-editor.js campaignReturn): #adventures/<id>?return=<relative
+    // campaign address>&label=<campaign name>. The address is always 'campaign.html?c=<id>#content[/<section>]', the
+    // only shape the editor accepts.
+    function editHref(sectionId) {
+      var back = 'campaign.html?c=' + encodeURIComponent(ctx.id) + '#content' + (sectionId ? '/' + encodeURIComponent(sectionId) : '');
+      return ctx.dashboardUrl('#adventures/' + c.adventureId + '?return=' + encodeURIComponent(back) + '&label=' + encodeURIComponent(c.name || ''));
+    }
     // "Edit adventure" is one click from the first paint, in every mode and on deep links (#content/<section>?from=…):
     // it is drawn before the adventure loads, and it opens the editor on the section shown here (the editor restores its
-    // selection from sessionStorage fog_adv_sel_<id>, adventure-editor.js SEL_KEY).
+    // selection from sessionStorage fog_adv_sel_<id>, adventure-editor.js SEL_KEY). The page's own Read mode is the reader.
     if (c.adventureId) {
-      host.querySelector('#ct-head').innerHTML = '<a class="btn btn-primary btn-sm" data-ct-edit href="' + esc(ctx.dashboardUrl('#adventures/' + c.adventureId)) + '">Edit adventure</a>' +
-        ' <a class="btn btn-secondary btn-sm" href="' + esc(ctx.dashboardUrl('#adventures/' + c.adventureId + '/read')) + '">Open in the Reader</a>';
+      host.querySelector('#ct-head').innerHTML = '<a class="btn btn-primary btn-sm" data-ct-edit href="' + esc(editHref(params.rest[0] || '')) + '">Edit adventure</a>';
     }
 
     if (!c.adventureId) {
@@ -108,6 +114,8 @@
     if (!alive) return null;
     var advRes = results[0];
     if (!advRes.ok) {
+      // Nothing to edit or read: only the message and its way to Campaign Settings.
+      host.querySelector('#ct-head').innerHTML = '';
       body.innerHTML = '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>The adventure could not be opened</h3><p>' + esc(advRes.message) + '</p><a class="btn btn-secondary" href="#settings">Campaign Settings</a></div>';
       return null;
     }
@@ -133,13 +141,20 @@
     var mode = params.rest[0] ? 'running' : 'reading';
     var readerCleanup = null;
     var readerToken = 0;
-    var selected = params.rest[0] || progress.currentSection || (chapters[0] && chapters[0].sections[0] && chapters[0].sections[0].id) || null;
+    var firstSection = (chapters[0] && chapters[0].sections[0] && chapters[0].sections[0].id) || null;
+    var selected = params.rest[0] || progress.currentSection || firstSection;
 
     function findSection(id) {
       for (var i = 0; i < chapters.length; i++) {
         for (var j = 0; j < chapters[i].sections.length; j++) if (chapters[i].sections[j].id === id) return { chapter: chapters[i], section: chapters[i].sections[j] };
       }
       return null;
+    }
+    // A link to a section that was deleted or never existed: one plain sentence above the current section.
+    var missingNote = false;
+    if (params.rest[0] && !findSection(params.rest[0])) {
+      missingNote = true;
+      selected = (progress.currentSection && findSection(progress.currentSection)) ? progress.currentSection : firstSection;
     }
     function totalSections() { return chapters.reduce(function (n, ch) { return n + ch.sections.length; }, 0); }
     function doneCount() { return progress.completed.filter(function (id) { return !!findSection(id); }).length; }
@@ -169,16 +184,17 @@
 
     function detail() {
       var hit = selected && findSection(selected);
-      if (!hit) return '<div class="cw-empty"><p>Choose a section from the outline.</p></div>';
+      var note = missingNote ? '<p class="cw-banner cw-ct-missing" role="status">That section is no longer in the adventure.</p>' : '';
+      if (!hit) return note + '<div class="cw-empty"><p>Choose a section from the outline.</p></div>';
       var s = hit.section;
       var K = AM().KINDS[s.kind] || AM().KINDS.scene;
       var done = progress.completed.indexOf(s.id) >= 0;
       var cur = progress.currentSection === s.id;
       var shared = revealOf(s.id);
       var fields = (K.fields || []).map(function (f) { var v = s.fields && s.fields[f.key]; return v ? '<div><dt>' + esc(f.label) + '</dt><dd>' + esc(v) + '</dd></div>' : ''; }).join('');
-      return '<header class="cw-sec-head"><span class="cw-kind">' + K.icon + ' ' + esc(K.label) + '</span><span class="cw-muted">' + esc(hit.chapter.title) + '</span></header><h3>' + esc(s.title || 'Untitled') + '</h3>' +
+      return note + '<header class="cw-sec-head"><span class="cw-kind">' + K.icon + ' ' + esc(K.label) + '</span><span class="cw-muted">' + esc(hit.chapter.title) + '</span></header><h3>' + esc(s.title || 'Untitled') + '</h3>' +
         (s.kind === 'encounter' ? 
-          (function () { var pe = (adv.content.encounters || []).find(function (x) { return x.sectionId === s.id; }); return pe ? '<button type="button" class="btn btn-primary btn-sm" data-ct="start-combat" data-id="' + esc(pe.id) + '"' + (archived ? ' disabled' : '') + '>⚔ Go to Combat</button>' : '<p class="cw-muted cw-fine">No prepared encounter is linked to this section yet. Add one in <a href="' + esc(ctx.dashboardUrl('#adventures/' + adv.id)) + '">Edit adventure</a> → Encounters and set its section.</p>'; })() : '') +
+          (function () { var pe = (adv.content.encounters || []).find(function (x) { return x.sectionId === s.id; }); return pe ? '<button type="button" class="btn btn-primary btn-sm" data-ct="start-combat" data-id="' + esc(pe.id) + '"' + (archived ? ' disabled' : '') + '>⚔ Go to Combat</button>' : '<p class="cw-muted cw-fine">No prepared encounter is linked to this section yet. Add one in <a data-ct-edit href="' + esc(editHref(s.id)) + '">Edit adventure</a> → Encounters and set its section.</p>'; })() : '') +
         '<h4 class="cv-subheading">For the players</h4>' + (s.playerText ? '<div class="cw-prose">' + paragraphs(s.playerText) + '</div>' : '<p class="cw-muted">No player-facing text.</p>') +
         (s.dmNotes ? '<div class="cw-dmnote"><h4><span aria-hidden="true">🔒</span> DM notes</h4><div class="cw-prose">' + paragraphs(s.dmNotes) + '</div></div>' : '') +
         (fields ? '<dl class="cw-facts cw-facts-wide">' + fields + '</dl>' : '') +
@@ -195,7 +211,7 @@
       if (!alive) return;
       if (readerCleanup) { readerCleanup(); readerCleanup = null; }
       if (mode === 'reading') {
-        if (!chapters.length) { body.innerHTML = modeBar() + '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>This adventure has no chapters yet</h3><p>Write some in the editor.</p><a class="btn btn-primary" href="' + esc(ctx.dashboardUrl('#adventures/' + adv.id)) + '">Edit adventure</a></div>'; return; }
+        if (!chapters.length) { body.innerHTML = modeBar() + '<div class="cw-card cw-empty cw-empty-lg">' + UI().emptyArt('quill') + '<h3>This adventure has no chapters yet</h3><p>Write some in the editor.</p><a class="btn btn-primary" data-ct-edit href="' + esc(editHref('')) + '">Edit adventure</a></div>'; return; }
         body.innerHTML = modeBar() + '<div id="ct-reader"></div>';
         var token = ++readerToken;
         mountReader(body.querySelector('#ct-reader'), { id: adv.id, adventure: adv, onStartCombat: function (encId) {
@@ -235,15 +251,18 @@
     }
 
     host.addEventListener('click', async function (e) {
-      if (e.target.closest('[data-ct-edit]')) {
+      var edit = e.target.closest('[data-ct-edit]');
+      if (edit) {
         var at = selected && findSection(selected);
+        // Back to what is on screen now: the section in Run, the book in Read.
+        edit.setAttribute('href', editHref(mode === 'running' && at ? at.section.id : ''));
         try { global.sessionStorage.setItem('fog_adv_sel_' + adv.id, JSON.stringify(at ? { type: 'section', chapterId: at.chapter.id, id: at.section.id } : { type: 'details' })); } catch (er) { /* the editor opens on Details */ }
         return; // the link itself opens the editor
       }
       var md = e.target.closest('[data-ct-mode]');
       if (md) { mode = md.getAttribute('data-ct-mode'); draw(); return; }
       var pick = e.target.closest('[data-ct-pick]');
-      if (pick) { selected = pick.getAttribute('data-ct-pick'); var qi = location.hash.indexOf('?'); history.replaceState(null, '', '#content/' + encodeURIComponent(selected) + (qi >= 0 ? location.hash.slice(qi) : '')); draw(); host.querySelector('#ct-detail').focus({ preventScroll: true }); return; }
+      if (pick) { selected = pick.getAttribute('data-ct-pick'); missingNote = false; var qi = location.hash.indexOf('?'); history.replaceState(null, '', '#content/' + encodeURIComponent(selected) + (qi >= 0 ? location.hash.slice(qi) : '')); draw(); host.querySelector('#ct-detail').focus({ preventScroll: true }); return; }
       var b = e.target.closest('[data-ct]');
       if (!b) return;
       var a = b.getAttribute('data-ct');

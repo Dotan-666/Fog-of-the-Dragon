@@ -76,7 +76,7 @@
 .adventures-page .adv-fact { white-space: nowrap; }
 /* Actions: Edit and Read, then the "More" menu at the far end */
 .adventures-page .adv-card-actions { display: flex; align-items: center; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--bg-dark-border); }
-@media (max-width: 767.98px) { .adventures-page .adv-card-actions .btn.btn-sm { min-height: 2.5rem; } }
+.adventures-page .adv-card-actions .btn.btn-sm { min-height: 2.5rem; } /* Edit / Read: a 40px target at every size */
 .adventures-page .adv-more { position: relative; margin-left: auto; }
 .adventures-page .adv-more-btn {
   display: inline-grid;
@@ -93,7 +93,7 @@
 }
 .adventures-page .adv-more-btn:hover, .adventures-page .adv-more-btn[aria-expanded="true"] { color: var(--text-primary); border-color: var(--bg-dark-border); background: var(--bg-dark-elevated); }
 .adventures-page .adv-more-btn:focus-visible { outline: 2px solid var(--fod-focus, var(--primary-crimson-hover)); outline-offset: 2px; }
-@media (max-width: 767.98px) { .adventures-page .adv-more-btn { width: 2.5rem; height: 2.5rem; } }
+.adventures-page .adv-more-btn { width: 2.5rem; height: 2.5rem; }
 .adventures-page .adv-menu {
   position: absolute;
   right: 0;
@@ -149,7 +149,7 @@
 }
 .adventures-page .adv-empty-art { display: inline-grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; border: 1px solid var(--primary-crimson-border); color: var(--fod-accent-text); margin-bottom: 0.8rem; }
 .adventures-page .adv-empty h2 { margin: 0 0 0.5rem; }
-.adventures-page .adv-empty p { color: var(--text-secondary); margin: 0 auto 1rem; max-width: 46ch; }
+.adventures-page .adv-empty p { color: var(--text-secondary); margin: 0 auto 1rem; max-width: 46ch; font-size: 1rem; line-height: 1.55; }
 .adventures-page .adv-empty-steps { display: inline-flex; flex-direction: column; gap: 0.35rem; margin: 0 0 1.4rem; padding-left: 1.2rem; text-align: left; color: var(--text-secondary); }
 .adventures-page .adv-empty-steps strong { color: var(--text-primary); }
 
@@ -166,7 +166,8 @@
 
 /* ---------- Editor ---------- */
 .adventure-editor-page .adv-ed-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-bottom: 1rem; }
-.adventure-editor-page .adv-back { white-space: nowrap; }
+.adventure-editor-page .adv-back { white-space: nowrap; min-height: 2.5rem; margin-bottom: 0; }
+.adventure-editor-page .adv-back-campaign { max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 2.5rem; }
 .adventure-editor-page .adv-ed-titles { flex: 1 1 260px; min-width: 0; }
 .adventure-editor-page .adv-ed-kicker { margin: 0; font-size: 0.76rem; letter-spacing: 0; color: var(--fod-accent-text); font-weight: 700; }
 .adventure-editor-page .adv-ed-title { margin: 0.1rem 0 0; overflow-wrap: anywhere; }
@@ -236,7 +237,7 @@
 .adventure-editor-page .adv-field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
 .adventure-editor-page .adv-field-wide { grid-column: 1 / -1; }
 .adventure-editor-page .adv-field .form-control-dark { width: 100%; }
-.adventure-editor-page .adv-label { font-size: 0.8rem; font-weight: 600; color: var(--text-primary); }
+.adventure-editor-page .adv-label { font-size: 0.95rem; font-weight: 600; color: var(--text-primary); }
 .adventure-editor-page .adv-label em { font-style: normal; font-weight: 400; color: var(--text-secondary); }
 .adventure-editor-page .adv-help { margin: 0.25rem 0 0; font-size: 0.8rem; color: var(--text-secondary); }
 .adventure-editor-page textarea.adv-text { resize: vertical; min-height: 5.5rem; line-height: 1.6; font-size: 0.95rem; }
@@ -435,7 +436,11 @@
 
 /* Undo / redo (adventure-editor.js, 2026-12-24) */
 .adventure-editor-page .adv-undo { display: inline-flex; gap: 0.25rem; }
-.adventure-editor-page .adv-undo-btn { min-width: 2.2rem; justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+.adventure-editor-page .adv-undo-btn { min-width: 2.5rem; justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+/* Header tools and "+ Add chapter": 40px targets (the shared small button is 32px) */
+.adventure-editor-page .adv-ed-tools .btn.btn-sm, .adventure-editor-page .adv-ol-add.btn.btn-sm, .adventure-editor-page .adv-next .btn.btn-sm, .adventure-editor-page .adv-pager .btn.btn-sm { min-height: 2.5rem; }
+.adventure-editor-page .adv-ed-status-pick select { min-height: 2.5rem; }
+.adventure-editor-page .adv-ol-item:not(.adv-ol-section) { min-height: 2.5rem; }
 .adventure-editor-page .adv-undo-btn:disabled { opacity: 0.45; }
 .adventure-editor-page .adv-fight-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin: 0.25rem 0 1rem; padding: 0.7rem 0.9rem; border: 1px solid var(--bg-dark-border); border-left: 3px solid var(--primary-crimson, #b41e2d); border-radius: var(--fod-radius-xs); background: var(--bg-dark-surface); }
 .adventure-editor-page .adv-fight-row .btn { margin-left: auto; }

@@ -58,6 +58,14 @@
     var playersOnly = !!(params && params.playersOnly);
     var inCampaign = !!(params && params.inCampaign); // Campaign Adventures: the campaign page shows its own back link
     var onStartCombat = params && params.onStartCombat || null;
+    // The editor's way back to a campaign (?return=campaign.html?c=…&label=…, see adventure-editor.js) rides along to
+    // the editor again, so the Read view doesn't lose it. Same check as the editor: a relative campaign address only.
+    function wayBackQs() {
+      var q = (params && params.query) || {};
+      var ret = typeof q['return'] === 'string' ? q['return'] : '';
+      if (!/^campaign\.html\?c=[0-9a-f-]{36}(#[A-Za-z0-9\/_?=&%.-]*)?$/.test(ret)) return '';
+      return '?return=' + encodeURIComponent(ret) + '&label=' + encodeURIComponent(String(q.label || '').slice(0, 80));
+    }
     var PAGE_KEY = 'fog_reader_page_' + id;
     var doc = null;
     var alive = true;
@@ -385,7 +393,7 @@
       doc = res.adventure;
       $('#rd-title').textContent = doc.title;
       $('#rd-back').textContent = '← Back to the editor';
-      $('#rd-back').setAttribute('href', '#adventures/' + encodeURIComponent(doc.id));
+      $('#rd-back').setAttribute('href', '#adventures/' + encodeURIComponent(doc.id) + (inCampaign ? '' : wayBackQs()));
       if (inCampaign) $('#rd-back').hidden = true;
       if (playersOnly) {
         $('#rd-back').hidden = true;

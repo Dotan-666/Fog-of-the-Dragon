@@ -31,6 +31,32 @@
     return acc ? acc.id : 'local';
   }
 
+  /**
+   * Way back to a campaign (2026-12-25): the Campaign adventure page opens the editor as
+   * #adventures/<id>?return=<campaign.html?c=<uuid>#…>&label=<campaign name>. Only a relative campaign address in
+   * the same folder is accepted (never a URL, protocol or //). Returns { href, label, qs } or null; qs carries the
+   * pair on to the Read view and back so the way back isn't lost.
+   */
+  var RETURN_RE = /^campaign\.html\?c=[0-9a-f-]{36}(#[A-Za-z0-9\/_?=&%.-]*)?$/;
+  function campaignReturn(query) {
+    var q = query;
+    if (!q) {
+      q = {};
+      var raw = String(global.location.hash || ''), i = raw.indexOf('?');
+      if (i >= 0) raw.slice(i + 1).split('&').forEach(function (kv) {
+        var j = kv.indexOf('=');
+        if (j < 0) return;
+        try { q[decodeURIComponent(kv.slice(0, j))] = decodeURIComponent(kv.slice(j + 1).replace(/\+/g, ' ')); } catch (e) { /* malformed: ignored */ }
+      });
+    }
+    var href = typeof q['return'] === 'string' ? q['return'] : '';
+    if (!RETURN_RE.test(href)) return null;
+    var label = String(q.label || '').replace(/\s+/g, ' ').trim();
+    if (label.length > 40) label = label.slice(0, 39).trim() + '…';
+    label = label || 'the campaign';
+    return { href: href, label: label, qs: '?return=' + encodeURIComponent(href) + '&label=' + encodeURIComponent(label) };
+  }
+
   function init(container, params) {
     var root = container.querySelector('#adventure-editor-root');
     var $ = function (s) { return root.querySelector(s); };
@@ -38,6 +64,17 @@
     var id = params && params.id;
     var BACKUP_KEY = 'fog_adv_backup_' + uidOfUser() + '_' + id;
     var SEL_KEY = 'fog_adv_sel_' + id;
+    var wayBack = campaignReturn(params && params.query);
+    var readHash = function () { return '#adventures/' + encodeURIComponent(doc.id) + '/read' + (wayBack ? wayBack.qs : ''); };
+    if (wayBack) {
+      // A fresh link replaces "← Adventures" (the router bound an in-app click handler to that one): a normal page load to the campaign.
+      var oldBack = root.querySelector('.adv-back');
+      var toCampaign = document.createElement('a');
+      toCampaign.className = 'btn-back adv-back adv-back-campaign';
+      toCampaign.setAttribute('href', wayBack.href);
+      toCampaign.textContent = '← Back to ' + wayBack.label;
+      if (oldBack) oldBack.replaceWith(toCampaign);
+    }
 
     var doc = null;
     var campaigns = [];
@@ -1013,8 +1050,8 @@
       $('#adv-ed-status').disabled = false;
       $('#adv-read').hidden = false;
       $('#adv-pdf').hidden = !global.FogAdventurePdf;
-      $('#adv-read').setAttribute('href', '#adventures/' + encodeURIComponent(doc.id) + '/read');
-      $('#adv-read').setAttribute('data-fog-go', '#adventures/' + encodeURIComponent(doc.id) + '/read');
+      $('#adv-read').setAttribute('href', readHash());
+      $('#adv-read').setAttribute('data-fog-go', readHash());
       lastSaved = doc.updatedAt ? new Date(doc.updatedAt) : null;
       resetHistory();
       renderAll(false);
