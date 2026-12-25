@@ -542,9 +542,11 @@
 /* While the bell's panel is open it lists every notification, so the toasts step aside. */
 body:has(.notification-panel.is-active) .fod-toasts { display: none; }
 /* Phones: one compact toast at a time (the newest), just under the header, where the page shows its title rather
-   than its controls (at the bottom it sat on the first screen's buttons); never taller than a quarter of the screen. */
+   than its controls (at the bottom it sat on the first screen's buttons); never taller than a quarter of the screen.
+   A notification toast leaves the buttons beside that title free (a campaign's settings gear): JS/fod-shell.js sets
+   --fod-toast-right to end before them, or --fod-toast-top to sit below them. */
 @media (max-width: 479px) {
-  .fod-toasts { top: calc(var(--header-height, 64px) + 8px); bottom: auto; left: 8px; right: 8px; width: auto; max-height: 25vh; }
+  .fod-toasts { top: var(--fod-toast-top, calc(var(--header-height, 64px) + 8px)); bottom: auto; left: 8px; right: var(--fod-toast-right, 8px); width: auto; max-height: 25vh; }
   .fod-toast { padding: var(--fod-space-1) var(--fod-space-1) var(--fod-space-1) var(--fod-space-3); gap: var(--fod-space-2); }
   .fod-toast:not(:last-child) { display: none; }
   .fod-toast-text { max-height: calc(25vh - 16px); overflow-y: auto; }

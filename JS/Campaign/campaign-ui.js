@@ -23,7 +23,11 @@
       live = document.createElement('div');
       live.className = 'cw-notices';
       live.setAttribute('aria-live', 'polite');
-      document.body.appendChild(live);
+      // Right under the campaign bar, outside the page the router redraws: on phones the messages sit there in the page
+      // flow (campaign.css), so they never cover a control; on wider screens they stay in the bottom corner.
+      var bar = document.getElementById('cw-campaignbar');
+      if (bar && bar.parentNode) bar.insertAdjacentElement('afterend', live);
+      else document.body.appendChild(live);
     }
     return live;
   }

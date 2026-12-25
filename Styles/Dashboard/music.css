@@ -15,12 +15,13 @@
 /* Tabs */
 .music-page .music-tabs {
   display: flex;
+  flex-wrap: wrap; /* every tab stays on screen: on narrow widths the strip wraps instead of hiding tabs past the edge */
   gap: 0.25rem;
   margin: 0.5rem 0 1.25rem;
   border-bottom: 1px solid var(--bg-dark-border);
-  overflow-x: auto;
 }
 .music-page .music-tab {
+  min-height: 2.5rem;
   padding: 0.7rem 1rem;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -306,6 +307,8 @@
   .music-page .music-playlists { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
+  .music-page .music-tabs { gap: 0 0.15rem; }
+  .music-page .music-tab { padding: 0.55rem 0.65rem; }
   .music-page .music-item { grid-template-columns: auto minmax(0, 1fr); }
   .music-page .music-item-actions { grid-column: 1 / -1; justify-content: flex-start; }
   .music-page .music-player { grid-template-columns: 1fr auto; gap: 0.4rem 0.6rem; padding: 0.55rem 0.7rem; bottom: 0.5rem; }

@@ -421,8 +421,7 @@
   .cf-dock-now { min-width: 0; min-height: 2.9rem; display: grid; align-content: center; padding: 0 0.2rem; border: 0; background: none; color: var(--cw-text); font: inherit; text-align: left; cursor: pointer; }
   .cf-dock-r { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cf-dock-now strong { font-family: var(--fod-font-display); font-size: 0.98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* the notices step up above the dock */
-  body:has(.cf-dock) .cw-notices { bottom: calc(16px + 4.6rem); }
+  /* campaign messages sit in the page flow under the campaign bar on phones (campaign.css), never over the dock */
 }
 /* phones: whose turn on a slim line of its own (a tap shows the turn card), then Undo (with what it reverts), Dice and
    Next turn, so none of them squeezes the others */
@@ -437,7 +436,6 @@
   .cf-dock .cf-dock-dice { grid-area: dice; }
   .cf-dock .cf-dock-next { grid-area: next; }
   .cw-page.cw-combat.is-dice-open .cf-rail { bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
-  body:has(.cf-dock) .cw-notices { bottom: calc(16px + 6.6rem); }
 }
 
 /* ---- this turn: action used, feet left, the way to the map --------------------------------------------------------- */

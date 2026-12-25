@@ -129,7 +129,7 @@
       QUICK.map(function (s) { return '<button type="button" class="cw-die-btn" data-dice="d' + s + '" aria-label="Roll a d' + s + '">d' + s + '</button>'; }).join('') + '</div>' +
       '<form class="cw-dice-form" novalidate><label class="cw-visually-hidden" for="cw-dice-expr">Dice to roll</label>' +
       '<input id="cw-dice-expr" class="form-control" name="expr" value="d20" maxlength="14" autocomplete="off" spellcheck="false" placeholder="2d6+3">' +
-      '<button type="submit" class="btn btn-primary btn-sm">Roll</button></form>' +
+      '<button type="submit" class="btn btn-secondary btn-sm">Roll</button></form>' +
       '<p class="cw-dice-result" id="cw-dice-result" role="status" aria-live="polite"></p>' +
       '<ol class="cw-dice-history" id="cw-dice-history" aria-label="Recent rolls"></ol></div>';
     var out = el.querySelector('#cw-dice-result');

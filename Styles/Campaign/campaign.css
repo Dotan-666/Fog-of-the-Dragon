@@ -329,6 +329,13 @@ a.cw-activity-row:hover { background: var(--cw-surface-2); }
 .cw-notices { position: fixed; right: 16px; bottom: 16px; z-index: 200; display: flex; flex-direction: column; gap: 0.5rem; max-width: min(380px, calc(100vw - 32px)); }
 .cw-notice { padding: 0.7rem 1rem; border-radius: 10px; border: 1px solid var(--cw-border); background: var(--cw-surface-2); color: var(--cw-text); box-shadow: var(--fod-shadow); font-size: 0.95rem; }
 .cw-notice.is-error { border-color: var(--cw-accent-text); }
+/* phones: in the page flow under the campaign bar (campaign-ui.js puts them there) on every page, Combat and Music
+   included, so a message never covers a control or the turn dock; scrolled down, it stays in view under the header and
+   taps go through it to the page. */
+@media (max-width: 767px) {
+  .cw-content-area > .cw-notices { position: sticky; top: calc(var(--cw-top) + 4px); max-width: 1180px; margin: 0 auto 1rem; pointer-events: none; }
+  .cw-content-area > .cw-notices:empty { display: none; }
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1000px) {
@@ -1819,3 +1826,18 @@ button.cw-pip { cursor: pointer; width: 1.05rem; height: 1.05rem; }
 .cw-auto-state .cv-link-btn { display: inline-block; padding-block: 0.6rem; margin-block: -0.6rem; font-size: inherit; }
 .cw-auto-part-title { font-size: 1rem; } /* "Details": a 40px tap area inside the sentence */
 .cw-page.cw-overview .cw-card-title.cw-collapsible { min-height: 2.5rem; }
+
+/* ---------- Stage 7 (2026-12-25): every tap at least 40px on Settings and Members, Logbook and Adventure ----------
+   Buttons grow to 2.5rem. Text links and link buttons inside a sentence or an actions row get a 40px tap area from padding
+   offset by a negative margin (the .cw-ct-inline-edit pattern), so the text around them doesn't move. */
+.campaign-body :is(.cw-settings, .cw-memories, .cw-content).cw-page .btn.btn-sm { min-height: 2.5rem; }
+.cw-settings .cv-member-actions .cv-link-btn, .cw-settings .cv-adventure-linked a, .cw-settings .cv-note a {
+  display: inline-block; padding-block: 0.6rem; margin-block: -0.6rem; }
+.cw-page.cw-memories .cw-card-title.cw-collapsible { min-height: 2.5rem; }
+.cw-page.cw-content .rd-contents-item { min-height: 2.5rem; align-items: center; }
+/* the campaign bar's settings icon and live items: 40px on phones (36px / 32px on wider screens, as in the design system) */
+@media (max-width: 767px) {
+  .cw-campaignbar .cw-settings-btn { width: 40px; height: 40px; } /* also on Settings, where create-campaign.css stretches every .btn */
+  .cw-cbar-item { min-height: 40px; }
+  .cw-seg button { min-height: 40px; } /* the scheduler's Usually free / Sometimes / No brush */
+}

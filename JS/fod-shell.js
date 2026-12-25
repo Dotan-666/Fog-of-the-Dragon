@@ -136,6 +136,38 @@ function initNotifications() {
     return !!dash && top(dash[1]) === hereTop;
   }
   let liveToast = null;
+  /** Phones: the toast sits under the site header, over the page's title, and leaves every button there free (in a
+   *  campaign, the settings gear beside its name): it ends before them, or moves below them when that leaves too
+   *  little room. The place is undone when the toast goes. */
+  function placeToast(el) {
+    const stack = el && el.parentElement;
+    if (!stack) return;
+    const reset = () => { stack.style.removeProperty("--fod-toast-top"); stack.style.removeProperty("--fod-toast-right"); };
+    reset();
+    if (!(window.matchMedia && window.matchMedia("(max-width: 479px)").matches)) return;
+    const band = stack.getBoundingClientRect();
+    // The page's own controls under the toast (looked for with the toasts out of the way; hidden menus don't count).
+    stack.style.visibility = "hidden";
+    const under = Array.from(document.querySelectorAll("a[href], button, input, select, textarea, [role='button']")).filter((c) => {
+      const b = c.getBoundingClientRect();
+      if (!b.width || !b.height || b.bottom <= band.top || b.top >= band.bottom || b.right <= band.left || b.left >= band.right) return false;
+      const x = Math.min(Math.max(b.left + b.width / 2, 0), window.innerWidth - 1);
+      const y = Math.min(Math.max(b.top + b.height / 2, 0), window.innerHeight - 1);
+      const hit = document.elementFromPoint(x, y);
+      return !!hit && (hit === c || c.contains(hit));
+    }).map((c) => c.getBoundingClientRect());
+    stack.style.visibility = "";
+    if (!under.length) return;
+    const left = Math.min(...under.map((b) => b.left));
+    if (left - band.left - 8 >= 240) stack.style.setProperty("--fod-toast-right", `${Math.round(window.innerWidth - left) + 8}px`);
+    else stack.style.setProperty("--fod-toast-top", `${Math.round(Math.max(...under.map((b) => b.bottom))) + 8}px`);
+    const watch = new MutationObserver(() => {
+      if (el.isConnected) return;
+      watch.disconnect();
+      if (!liveToast || liveToast.el === el || !liveToast.el || !liveToast.el.isConnected) reset();
+    });
+    watch.observe(stack, { childList: true });
+  }
   function popImportant() {
     if (!window.FodUI || !window.FodUI.toast) return;
     const seen = toasted();
@@ -157,6 +189,7 @@ function initNotifications() {
       actionLabel: n.link ? "Open" : null,
       onAction: () => { store.markRead(n.id); openLink(n.link); },
     });
+    if (liveToast) placeToast(liveToast.el);
     const text = liveToast && liveToast.el && liveToast.el.querySelector(".fod-toast-text");
     if (text) text.title = `${lead}${n.title}${n.message ? ` — ${n.message}` : ""}`;
     // Scrolling the page means working on it: the toast steps aside (the bell keeps the notification), so it never

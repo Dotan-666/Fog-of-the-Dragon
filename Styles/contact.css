@@ -312,6 +312,10 @@
 @media (max-width: 480px) {
   .contact-header { flex-wrap: wrap; gap: 12px; }
   .contact-nav { gap: 14px; }
+  .contact-grid > * { min-width: 0; }
+  .contact-card { padding: 20px; }
+  .info-item > div { min-width: 0; }
+  .info-mail { overflow-wrap: anywhere; }
 }
 /* ==========================================================================
    DESIGN_SYSTEM_VISUAL: Contact is a Form page (Tier 0). Still background, 6px cards, 4px controls,

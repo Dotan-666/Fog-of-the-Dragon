@@ -27,7 +27,17 @@
   var D = function () { return global.FogCampaignData; };
   var UI = function () { return global.FogCampaignUI; };
   function esc(s) { return UI().esc(s); }
-  function when(iso) { try { return new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  /** "Sat 2 Jan, 19:00": the date format the rest of the Campaign uses (FogScheduleModel.whenLabel). */
+  function when(iso) {
+    try {
+      if (global.FogScheduleModel && global.FogScheduleModel.whenLabel) return global.FogScheduleModel.whenLabel(iso);
+      var d = new Date(iso);
+      return d.toLocaleDateString(undefined, { weekday: 'short' }) + ' ' + d.getDate() + ' ' + d.toLocaleDateString(undefined, { month: 'short' }) + ', ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+  /** The scheduler books meetings titled just "Session": that plain word reads as "Session N", like everywhere else. */
+  function isPlainTitle(t) { return !t || String(t).trim().toLowerCase() === 'session'; }
+  function titleOf(s) { return s && !isPlainTitle(s.title) ? s.title : 'Session ' + (s && s.number ? s.number : ''); }
 
   function sectionTitle(adv, id) {
     if (!adv || !id) return null;
@@ -119,9 +129,9 @@
       var archived = ctx.campaign.status === 'archived';
       var coming = attendeesOf(st.next, ctx);
       // With nothing scheduled the line is left out: the "Next session" card on the same page already says so.
-      var sub = (st.next ? 'Scheduled ' + esc(when(st.next.startsAt)) + (st.next.title ? ' · ' + esc(st.next.title) : '') : '') + (l ? (st.next ? ' · ' : '') + 'Previous session: ' + esc(l.title) + ', ' + esc(when(l.endedAt || l.startedAt)) : '');
+      var sub = (st.next ? 'Scheduled ' + esc(when(st.next.startsAt)) + (!isPlainTitle(st.next.title) ? ' · ' + esc(st.next.title) : '') : '') + (l ? (st.next ? ' · ' : '') + 'Previous session: ' + esc(titleOf(l)) + ', ' + esc(when(l.endedAt || l.startedAt)) : '');
       var head = a
-        ? '<h3 class="cw-card-title">' + esc(a.title) + '</h3><p class="cw-muted">Started ' + esc(when(a.startedAt)) + (a.results.length ? ' · ' + a.results.length + ' encounter' + (a.results.length === 1 ? '' : 's') + ' recorded' : '') + '</p>'
+        ? '<h3 class="cw-card-title">' + esc(titleOf(a)) + '</h3><p class="cw-muted">Started ' + esc(when(a.startedAt)) + (a.results.length ? ' · ' + a.results.length + ' encounter' + (a.results.length === 1 ? '' : 's') + ' recorded' : '') + '</p>'
         : '<h3 class="cw-card-title">Session ' + ((l ? l.number : 0) + 1) + '</h3>' + (sub ? '<p class="cw-muted">' + sub + '</p>' : '');
       var place = '<p class="cw-session-where">' + (where ? 'Now at ' + esc(where) + (encName ? ' · encounter "' + esc(encName) + '"' : '') : ctx.campaign.adventureId ? 'The adventure hasn\'t been started yet.' : 'No adventure is linked to this campaign yet.') + '</p>';
       var ready = !a && !archived ? readyHtml(coming) : '';
@@ -173,7 +183,7 @@
       if (act === 'adventure') { openAdventure(); return; }
       if (act === 'start') {
         busy = true; draw();
-        var r = await D().startSession(ctx.id, st.next ? st.next.id : null, st.next && st.next.title ? st.next.title : null);
+        var r = await D().startSession(ctx.id, st.next ? st.next.id : null, st.next && !isPlainTitle(st.next.title) ? st.next.title : null);
         busy = false;
         if (!alive) return;
         if (!r.ok) { st.error = r.message; draw(); return; }
@@ -183,7 +193,7 @@
         var people = attendeesOf(st.next, ctx);
         if (s0 && !existing) await saveAttendees(ctx, s0.id, people);
         if (!alive) return;
-        UI().notice(existing ? s0.title + ' was already running: continuing it.' : (s0 ? s0.title : 'The session') + ' started' + (people.length ? ' with ' + people.map(function (p) { return p.name; }).join(', ') : '') + '.');
+        UI().notice(existing ? titleOf(s0) + ' was already running: continuing it.' : (s0 ? titleOf(s0) : 'The session') + ' started' + (people.length ? ' with ' + people.map(function (p) { return p.name; }).join(', ') : '') + '.');
         openCombat();
         return;
       }
@@ -192,7 +202,7 @@
         if (!a) return;
         // Three quick answers while the table is still fresh; they lead the recap draft (session-recap.js capture).
         var cap = global.FogSessionRecap && global.FogSessionRecap.capture ? await global.FogSessionRecap.capture(a.title)
-          : (await UI().confirm({ title: 'End ' + a.title + '?', confirmLabel: 'End session' })) ? {} : null;
+          : (await UI().confirm({ title: 'End ' + titleOf(a) + '?', confirmLabel: 'End session' })) ? {} : null;
         if (!cap) return;
         busy = true; draw();
         var en = await D().endSession(a.id);
@@ -203,7 +213,7 @@
         var dr = global.FogSessionRecap ? await global.FogSessionRecap.draft(ctx, a, cap) : { made: false };
         if (!alive) return;
         var openRecap = function () { ctx.goBack('logbook', ['recaps'], 'the Overview'); };
-        var said = dr.made ? a.title + ' ended, and your recap draft is ready.' : a.title + ' ended, so write the recap in the Logbook.';
+        var said = dr.made ? titleOf(a) + ' ended, and your recap draft is ready.' : titleOf(a) + ' ended, so write the recap in the Logbook.';
         if (global.FodUI) global.FodUI.toast(said, { kind: 'success', actionLabel: dr.made ? 'Open the recap' : 'Open the Logbook', onAction: openRecap, duration: 12000 });
         else UI().notice(said);
       }
