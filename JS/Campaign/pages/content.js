@@ -155,6 +155,8 @@
     if (params.rest[0] && !findSection(params.rest[0])) {
       missingNote = true;
       selected = (progress.currentSection && findSection(progress.currentSection)) ? progress.currentSection : firstSection;
+      var staleEdit = host.querySelector('#ct-head [data-ct-edit]'); // its way back names the section on screen, not the missing one
+      if (staleEdit) staleEdit.setAttribute('href', editHref(selected || ''));
     }
     function totalSections() { return chapters.reduce(function (n, ch) { return n + ch.sections.length; }, 0); }
     function doneCount() { return progress.completed.filter(function (id) { return !!findSection(id); }).length; }
@@ -194,7 +196,7 @@
       var fields = (K.fields || []).map(function (f) { var v = s.fields && s.fields[f.key]; return v ? '<div><dt>' + esc(f.label) + '</dt><dd>' + esc(v) + '</dd></div>' : ''; }).join('');
       return note + '<header class="cw-sec-head"><span class="cw-kind">' + K.icon + ' ' + esc(K.label) + '</span><span class="cw-muted">' + esc(hit.chapter.title) + '</span></header><h3>' + esc(s.title || 'Untitled') + '</h3>' +
         (s.kind === 'encounter' ? 
-          (function () { var pe = (adv.content.encounters || []).find(function (x) { return x.sectionId === s.id; }); return pe ? '<button type="button" class="btn btn-primary btn-sm" data-ct="start-combat" data-id="' + esc(pe.id) + '"' + (archived ? ' disabled' : '') + '>⚔ Go to Combat</button>' : '<p class="cw-muted cw-fine">No prepared encounter is linked to this section yet. Add one in <a data-ct-edit href="' + esc(editHref(s.id)) + '">Edit adventure</a> → Encounters and set its section.</p>'; })() : '') +
+          (function () { var pe = (adv.content.encounters || []).find(function (x) { return x.sectionId === s.id; }); return pe ? '<button type="button" class="btn btn-primary btn-sm" data-ct="start-combat" data-id="' + esc(pe.id) + '"' + (archived ? ' disabled' : '') + '>⚔ Go to Combat</button>' : '<p class="cw-muted cw-fine">No prepared encounter is linked to this section yet. Add one in <a class="cw-ct-inline-edit" data-ct-edit href="' + esc(editHref(s.id)) + '">Edit adventure</a> → Encounters and set its section.</p>'; })() : '') +
         '<h4 class="cv-subheading">For the players</h4>' + (s.playerText ? '<div class="cw-prose">' + paragraphs(s.playerText) + '</div>' : '<p class="cw-muted">No player-facing text.</p>') +
         (s.dmNotes ? '<div class="cw-dmnote"><h4><span aria-hidden="true">🔒</span> DM notes</h4><div class="cw-prose">' + paragraphs(s.dmNotes) + '</div></div>' : '') +
         (fields ? '<dl class="cw-facts cw-facts-wide">' + fields + '</dl>' : '') +

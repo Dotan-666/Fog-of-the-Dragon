@@ -51,7 +51,7 @@
     }
     var href = typeof q['return'] === 'string' ? q['return'] : '';
     if (!RETURN_RE.test(href)) return null;
-    var label = String(q.label || '').replace(/\s+/g, ' ').trim();
+    var label = String(q.label || '').replace(/[\u202A-\u202E\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim(); // no text-direction tricks
     if (label.length > 40) label = label.slice(0, 39).trim() + '…';
     label = label || 'the campaign';
     return { href: href, label: label, qs: '?return=' + encodeURIComponent(href) + '&label=' + encodeURIComponent(label) };
