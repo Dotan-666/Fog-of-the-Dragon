@@ -6,8 +6,8 @@
  * https:// address is ever used. Contributions never go through this site and never change a plan or an allowance.
  *
  * Supporters (owner, 2026-12-22): Patreon supporters are marked by hand in public.supporters. They get the Supporter
- * badge, run as many campaigns as they like, and two optional extras in Settings → Supporter perks: the "Dragon Attack"
- * look (Styles/supporter.css) and the Mimic Hunt (JS/fod-mimic.js).
+ * badge, run as many campaigns as they like, and one optional extra in Settings → Supporter cosmetics: the "Dragon Attack"
+ * look (JS/fod-perks.js, Styles/supporter.css).
  */
 (function (global) {
   'use strict';

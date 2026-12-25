@@ -1,8 +1,7 @@
 /* ==========================================================================
-   Supporter perks (owner, 2026-12-22): JS/fod-perks.js. Loaded by both shells after theme.css.
-   Light and Dark Mode are NOT changed: everything here applies only while a Supporter has switched a perk on
-   (html[data-fod-dragon] for the Dragon Attack look; .fod-mimic on one button for the Mimic Hunt) and sits on top
-   of the approved theme.
+   Supporter cosmetics (owner, 2026-12-22): JS/fod-perks.js. Loaded by both shells after theme.css.
+   Light and Dark Mode are NOT changed: everything here applies only while a Supporter has switched the look on
+   (html[data-fod-dragon] for the Dragon Attack look) and sits on top of the approved theme.
    ========================================================================== */
 
 /* ---- Dragon Attack: scorched ember accents ---- */
@@ -53,30 +52,6 @@ html[data-fod-dragon] .cw-card-title {
   100% { transform: translate(var(--x, 0), -72vh) scale(0.3); opacity: 0; }
 }
 
-/* ---- Mimic Hunt: one ordinary button is a Mimic. It looks like the others until the pointer rests on it. ---- */
-.fod-mimic:hover,
-.fod-mimic:focus-visible {
-  animation: fod-mimic-breathe 1.7s ease-in-out infinite;
-}
-@keyframes fod-mimic-breathe {
-  0%, 100% { transform: scale(1); }
-  40% { transform: scale(1.035); }
-  46% { transform: scale(1.035) rotate(-1.4deg); }
-  52% { transform: scale(1.035) rotate(1.4deg); }
-  58% { transform: scale(1.035) rotate(0); }
-}
-.fod-mimic.is-biting {
-  animation: fod-mimic-bite 0.42s ease-in-out 2;
-  box-shadow: 0 0 0 2px rgba(255, 110, 30, 0.6);
-}
-@keyframes fod-mimic-bite {
-  0%, 100% { transform: scale(1); }
-  30% { transform: scale(1.14, 0.84); }
-  65% { transform: scale(0.94, 1.1); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .fod-mimic:hover, .fod-mimic:focus-visible { animation: none; outline: 1px dashed rgba(255, 120, 40, 0.7); outline-offset: 3px; }
-  .fod-mimic.is-biting { animation: none; }
   .fod-embers { display: none; }
 }

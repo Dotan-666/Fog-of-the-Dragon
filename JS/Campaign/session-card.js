@@ -201,7 +201,6 @@
         await load();
         var dr = global.FogSessionRecap ? await global.FogSessionRecap.draft(ctx, a, cap) : { made: false };
         if (!alive) return;
-        global.dispatchEvent(new CustomEvent('fod:session-ended')); // Mimic Hunt (fod-perks.js): a session survived
         var openRecap = function () { ctx.goBack('logbook', ['recaps'], 'the Overview'); };
         var said = dr.made ? a.title + ' ended. Your recap draft is ready.' : a.title + ' ended. Write the recap in the Logbook.';
         if (global.FodUI) global.FodUI.toast(said, { kind: 'success', actionLabel: dr.made ? 'Open the recap' : 'Open the Logbook', onAction: openRecap, duration: 12000 });

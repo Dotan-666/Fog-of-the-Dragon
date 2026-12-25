@@ -60,7 +60,7 @@
         const mine = rank === p.rank;
         card.classList.toggle('is-current', mine);
         if (mine) { btn.hidden = true; state.hidden = false; state.textContent = 'Your plan'; return; }
-        if (!plansOn) { btn.hidden = true; state.hidden = false; state.textContent = 'Opening soon'; return; }
+        if (!plansOn) { btn.hidden = true; state.hidden = true; state.textContent = ''; return; }
         btn.hidden = false; state.hidden = true;
         btn.textContent = (rank > 0 ? 'Switch to ' : 'Choose ') + p.name;
       });
@@ -100,7 +100,7 @@
     const balance = $('#fc-pack-balance');
     const onSale = !!(pay && pay.coinPacksEnabled && pay.coinPacksEnabled());
     packButtons.forEach((b) => { b.hidden = !onSale; });
-    packNote.textContent = onSale ? 'One-time packs, spent after a plan\'s monthly allowance. Final price with tax is shown at checkout.' : 'Opening soon';
+    say(packNote, onSale ? 'Pack coins are spent after a plan\'s monthly allowance, and checkout shows the final price with tax.' : '');
     function showBalance() {
       const n = Number(extras().coins) || 0;
       // The same number as the header pill (both read FogAccount.getExtras().coins), zero included.
@@ -129,7 +129,7 @@
     let level = ownLevel() || 'ember'; // start on their own level (until they pick one)
     let levelPicked = false;
     let cadence = 'monthly';
-    const PER = { once: 'one time, kept for good', monthly: 'a month', yearly: 'a year (2 months free)' };
+    const PER = { once: 'one time, kept for good', monthly: 'a month', yearly: 'a year' };
 
     function drawSupporter() {
       if (!C) return;
@@ -149,14 +149,12 @@
       const ex = extras();
       const recurringTaken = !!ex.supporterRecurring && cadence !== 'once';
       const viaPlan = planRank() > 0;
-      const notes = [];
-      if (!supOn) notes.push('Opening soon.');
-      else if (recurringTaken) notes.push('You already have a Supporter subscription. Change it under Manage subscription.');
+      // One note at a time, one sentence (Stage 3): purchases being closed is said once, in the page's status line.
       const title = ex.supporterLevel && account.SUPPORTER_TITLES ? account.SUPPORTER_TITLES[ex.supporterLevel] : '';
-      if (title) notes.push('Your level: ' + title + '. Thank you!');
-      else if (viaPlan) notes.push('Your plan already includes the cosmetics; a Supporter purchase adds your level to your account.');
-      supNote.textContent = notes.join(' ');
-      supNote.hidden = !supNote.textContent;
+      say(supNote, supOn && recurringTaken ? 'You already have a Supporter subscription, which you can change under Manage subscription.'
+        : title ? 'Your level is ' + title + '.'
+        : viaPlan ? 'Your plan includes the cosmetics, and a Supporter purchase adds your level badge.'
+        : '');
       supBuy.hidden = !supOn || recurringTaken;
       supBuy.textContent = 'Support for ' + money(price) + (cadence === 'once' ? '' : cadence === 'monthly' ? ' a month' : ' a year');
     }
@@ -195,11 +193,8 @@
       const paid = !!(plan && plan.rank > 0);
       const supSub = !!extras().supporterRecurring;
       box.hidden = !(paid || supSub);
-      const parts = [];
-      if (paid) parts.push(`You have the ${plan.name} plan.`);
-      if (supSub) parts.push('You have a Supporter subscription.');
-      parts.push('Cancel, change your payment method or see invoices in Paddle\'s customer portal.');
-      text.textContent = parts.join(' ');
+      const what = paid && supSub ? `the ${plan.name} plan and a Supporter subscription` : paid ? `the ${plan.name} plan` : 'a Supporter subscription';
+      text.textContent = `You have ${what}, which you can cancel or change in Paddle's customer portal.`;
     }
     async function manage() {
       const info = account && account.getPlanInfo && account.getPlanInfo();
@@ -210,7 +205,7 @@
       } else if (info && info.portalUrl) {
         global.open(info.portalUrl, '_blank', 'noopener');
       } else {
-        say(status, 'Your subscription can\'t be managed from here right now. Write to support@fogofthedragon.com and we\'ll help.');
+        say(status, 'To manage your subscription, write to support@fogofthedragon.com.');
       }
     }
 
@@ -218,6 +213,9 @@
     // Wiring
     // ---------------------------------------------------------------------------------------------------------------
     function redraw() { if (!levelPicked && ownLevel()) level = ownLevel(); drawPlanButtons(); drawSupporter(); describe(); showBalance(); }
+    // While a part is switched off its buttons stay hidden (above) and the page says so once, here, in one sentence.
+    const closed = [[plansOn, 'Subscriptions'], [onSale, 'Gold Coin packs'], [supOn, 'Supporter']].filter((x) => !x[0]).map((x) => x[1]);
+    say($('#gc-status'), closed.length === 3 ? 'Purchases open soon.' : closed.length ? closed.join(' and ') + (closed.join() === 'Supporter' ? ' opens soon.' : ' open soon.') : '');
     drawPrices();
     redraw();
     global.addEventListener('fog:account', redraw);
@@ -251,7 +249,7 @@
     } catch (e) { /* storage blocked */ }
     // Back from Paddle (?checkout=success): the webhook may take a few seconds; read the account again.
     if (/[?&]checkout=success\b/.test(global.location.search) && account && account.refreshPlan) {
-      say($('#gc-status'), 'Thank you! Your purchase appears here as soon as Paddle confirms the payment.');
+      say($('#gc-status'), 'Your purchase appears here as soon as Paddle confirms the payment.');
       global.setTimeout(() => { account.refreshPlan(); }, 4000);
     }
 

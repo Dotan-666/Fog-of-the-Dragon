@@ -41,8 +41,8 @@ export interface PoolState {
   forgiven?: number;       // settle: units forgiven (a grace call, or an overrun the empty balance couldn't pay)
 }
 
-/** The bounds of task grace: private.task_grace_limits() in 20261225130000_task_grace.sql. Keep the two equal. */
-export const TASK_GRACE = { maxCalls: 10, maxUnits: 300, tasksPerMonth: 3, maxAgeHours: 6 } as const;
+/** The bounds of task grace: private.task_grace_limits(), last set in 20261225140000_task_grace_one_a_month.sql. Keep the two equal. */
+export const TASK_GRACE = { maxCalls: 10, maxUnits: 300, tasksPerMonth: 1, maxAgeHours: 6 } as const;
 
 /** A task id from the browser, or null (8–64 letters, digits, - and _; anything else is ignored, never trusted). */
 export function taskIdOf(v: unknown): string | null {

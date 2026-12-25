@@ -398,23 +398,23 @@
   // Rounded DOWN to a tenth: never shows more than the account holds (149.95 coins reads 149.9, not 150).
   function formatCoins(n) { return (Math.floor((Number(n) || 0) * 10 + 1e-9) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }); }
 
-  /** { credits (meter units), coins, supporter, mimicClaimed, cosmetics, supporterLevel, supporterRecurring }: Gold Coins
-   *  left; supporter = marked by hand by the owner (lifts the campaign limit); cosmetics = the Supporter look and the
-   *  Mimic Hunt are unlocked (a Supporter purchase or any paid plan; migration 20261225120000); supporterLevel = 'ember' |
+  /** { credits (meter units), coins, supporter, cosmetics, supporterLevel, supporterRecurring }: Gold Coins
+   *  left; supporter = marked by hand by the owner (lifts the campaign limit); cosmetics = the Supporter look is
+   *  unlocked (a Supporter purchase or any paid plan; migration 20261225120000); supporterLevel = 'ember' |
    *  'flame' | 'dragon' | null; supporterRecurring = a live monthly / yearly Supporter subscription. */
   function blankExtras() {
-    return { credits: 0, coins: 0, supporter: false, mimicClaimed: false, cosmetics: false, supporterLevel: null, supporterRecurring: false };
+    return { credits: 0, coins: 0, supporter: false, cosmetics: false, supporterLevel: null, supporterRecurring: false };
   }
   function extrasFrom(d, units) {
     var lvl = typeof d.supporterLevel === 'string' && SUPPORTER_TITLES[d.supporterLevel] ? d.supporterLevel : null;
-    return { credits: units, coins: coins(units), supporter: d.supporter === true, mimicClaimed: d.mimicClaimed === true,
+    return { credits: units, coins: coins(units), supporter: d.supporter === true,
       cosmetics: d.cosmetics === true, supporterLevel: lvl, supporterRecurring: d.supporterRecurring === true };
   }
   function getExtras() {
     return state.extras || blankExtras();
   }
 
-  /** The Supporter look and the Mimic Hunt: a Supporter purchase, any paid plan, or a hand-marked Supporter. The plan
+  /** The Supporter look: a Supporter purchase, any paid plan, or a hand-marked Supporter. The plan
    *  check also works before migration 20261225120000 is applied (my_entitlements without 'cosmetics'). */
   function hasCosmetics() {
     var ex = getExtras();

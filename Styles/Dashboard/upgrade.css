@@ -29,7 +29,7 @@
 .gc-section-tag { font-size: 0.95rem; color: var(--fod-text-muted); }
 .gc-copy { margin: 0 0 var(--fod-space-3); line-height: 1.6; max-width: 70ch; }
 .gc-fine { margin: var(--fod-space-3) 0 0; font-size: 0.95rem; line-height: 1.5; color: var(--fod-text-muted); max-width: 75ch; }
-.gc-page .upgrade-status { text-align: left; margin: var(--fod-space-3) 0 0; max-width: 75ch; }
+.gc-page .upgrade-status { text-align: left; margin: var(--fod-space-3) 0 0; max-width: 75ch; font-size: 0.95rem; }
 
 /* ---- segmented control (DESIGN_SYSTEM_VISUAL .segmented) ---- */
 .gc-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--fod-border-control, var(--fod-border)); border-radius: var(--fod-radius-sm); padding: 2px; gap: 2px; }
@@ -63,7 +63,7 @@
 .fc-costs { list-style: none; display: flex; flex-wrap: wrap; gap: var(--fod-space-2); margin: 0 0 var(--fod-space-4); padding: 0; }
 .fc-costs li { display: inline-flex; gap: var(--fod-space-2); align-items: baseline; padding: var(--fod-space-1) var(--fod-space-3); border: 1px solid var(--fod-border); border-radius: var(--fod-radius-sm); font-size: 0.95rem; }
 .fc-costs span { color: var(--fod-text-muted); }
-.fc-pack-balance { margin: 0 0 var(--fod-space-3); padding: var(--fod-space-2) var(--fod-space-3); border: 1px solid var(--fod-gold-line); border-radius: var(--fod-radius-sm); background: var(--fod-gold-soft); display: inline-flex; align-items: center; gap: var(--fod-space-2); }
+.fc-pack-balance { margin: 0 0 var(--fod-space-3); font-size: 0.95rem; padding: var(--fod-space-2) var(--fod-space-3); border: 1px solid var(--fod-gold-line); border-radius: var(--fod-radius-sm); background: var(--fod-gold-soft); display: inline-flex; align-items: center; gap: var(--fod-space-2); }
 .fc-packs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--fod-border); border-radius: var(--fod-radius-md); background: var(--fod-surface); }
 .fc-pack { display: grid; gap: var(--fod-space-1); align-content: start; padding: var(--fod-space-4); border-inline-end: 1px solid var(--fod-border); min-width: 0; }
 .fc-pack:last-child { border-inline-end: 0; }
@@ -90,7 +90,7 @@
 /* ---- your subscription, book ---- */
 .gc-mine { padding: var(--fod-space-5); border: 1px solid var(--fod-border); border-radius: var(--fod-radius-md); background: var(--fod-surface); }
 .gc-mine h2 { margin: 0 0 var(--fod-space-2); font-family: var(--fod-font-display); font-size: 1.2rem; }
-.gc-mine p { margin: 0 0 var(--fod-space-3); line-height: 1.55; }
+.gc-mine p { margin: 0 0 var(--fod-space-3); font-size: 0.95rem; line-height: 1.55; }
 .gc-book { margin-top: var(--fod-space-8); }
 
 /* ---- narrow screens ---- */
@@ -110,6 +110,8 @@
   .gc-section { margin-top: var(--fod-space-8); }
   /* touch targets */
   .gc-seg button { min-height: 40px; }
+  #gc-cadence { display: grid; grid-template-columns: repeat(3, 1fr); } /* the three cadences stay on one row */
+  #gc-cadence button { justify-content: center; flex-direction: column; gap: 0; padding: var(--fod-space-1) var(--fod-space-2); line-height: 1.2; }
   .gc-page .fc-pack .btn.btn-sm { min-height: 40px; height: auto; padding-inline: var(--fod-space-5); }
 }
 @media (max-width: 480px) {
@@ -125,6 +127,7 @@
   .gc-seg button, .gc-levels button { transition: none; }
 }
 
-/* Readable sizes (review 2026-12-24): body-size bullets, lead and toggles; 40px buttons */
+/* Readable sizes (review 2026-12-24; Stage 3 2026-12-25): nothing on this page under 0.95rem, buttons included; 40px buttons */
 .gc-tier-list, .gc-lead, .gc-copy { font-size: 0.95rem; }
+.gc-page .btn, .gc-page .btn.btn-sm { font-size: 0.95rem; }
 #fc-free-manage { min-height: 2.5rem; }
