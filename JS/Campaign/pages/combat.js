@@ -2098,7 +2098,7 @@
       if (!cur || cur.id !== id || cur.kind === 'pc' || autoRun || !X()) return;
       var k = X().turnKey(enc);
       if (enc.turnReport && enc.turnReport.key === k) { draw(); return; } // already played: its report is on screen
-      if (M().wasPlayed(enc, k) && !(await UI().confirm({ title: cur.name + ' already took this turn', message: 'Play it again?', confirmLabel: 'Play again' }))) return;
+      if (M().wasPlayed(enc, k) && idleStop !== k && !(await UI().confirm({ title: cur.name + ' already took this turn', message: 'Play it again?', confirmLabel: 'Play again' }))) return;
       if (!enc || X().turnKey(enc) !== k || autoRun) return; // the fight moved on while the question was open
       var mr = autoRun = { key: k, id: cur.id, stop: false, manual: true, status: 'Playing ' + cur.name + '\'s turn…' };
       draw();

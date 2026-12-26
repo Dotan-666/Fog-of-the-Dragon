@@ -326,6 +326,7 @@ a.cw-activity-row:hover { background: var(--cw-surface-2); }
 .cw-dialog-body { padding: 1.3rem 1.4rem; }
 .cw-dialog-title { font-family: var(--fod-font-display); font-size: 1.2rem; margin-bottom: 0.7rem; }
 .cw-dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+.cw-dialog-actions .btn { min-height: 40px; }
 .cw-notices { position: fixed; right: 16px; bottom: 16px; z-index: 200; display: flex; flex-direction: column; gap: 0.5rem; max-width: min(380px, calc(100vw - 32px)); }
 .cw-notice { padding: 0.7rem 1rem; border-radius: 10px; border: 1px solid var(--cw-border); background: var(--cw-surface-2); color: var(--cw-text); box-shadow: var(--fod-shadow); font-size: 0.95rem; }
 .cw-notice.is-error { border-color: var(--cw-accent-text); }
