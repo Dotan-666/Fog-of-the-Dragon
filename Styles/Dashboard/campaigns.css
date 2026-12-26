@@ -463,8 +463,8 @@
 }
 
 .btn-card-menu-trigger {
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   border-radius: 6px;
   background: var(--fx-bg-28);
   border: 1px solid var(--fx-border-10);
@@ -787,3 +787,7 @@
 /* One primary per region (DESIGN_SYSTEM_VISUAL.html 3): while the empty state offers "Create First Campaign", the header's
    own "Create Campaign" button steps aside so the page does not show two crimson primaries for the same action. */
 .campaigns-page-container:has(#campaigns-empty-state:not([hidden])) #btn-create-campaign-header { display: none; }
+
+/* 40px tap areas: the sort menu and an archived campaign's View Archive */
+.form-select-dark { min-height: 40px; }
+.archived-row .btn.btn-sm { min-height: 40px; }

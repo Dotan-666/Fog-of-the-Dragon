@@ -184,6 +184,14 @@
       archivedList.innerHTML = archived.map(renderArchivedRow).join('');
       archivedSection.hidden = archived.length === 0;
       drawQuota();
+      oneLead();
+    }
+    /** One primary at a time: the first campaign's Open (or the empty page's Create); the header's Create and the other
+     *  cards' Open stay secondary. */
+    function oneLead() {
+      const header = container.querySelector('#btn-create-campaign-header');
+      grid.querySelectorAll('[data-action="open"].btn').forEach((b, i) => { b.classList.toggle('btn-primary', i === 0); b.classList.toggle('btn-secondary', i > 0); });
+      if (header) { header.classList.remove('btn-primary'); header.classList.add('btn-secondary'); }
     }
 
     /** "1 / 1 Active DM Campaign": only for accounts with the free limit (Supporters and older subscriptions have none). */

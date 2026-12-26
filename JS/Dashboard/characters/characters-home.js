@@ -164,6 +164,11 @@
       empty.hidden = list.length > 0;
       section.hidden = list.length === 0;
       grid.innerHTML = list.map(renderCard).join('');
+      // One primary at a time: the first character's Continue or View (or the empty page's Create); the header's Create
+      // and the other cards stay secondary.
+      grid.querySelectorAll('.btn-primary').forEach(function (b, i) { if (i > 0) { b.classList.remove('btn-primary'); b.classList.add('btn-secondary'); } });
+      var head = container.querySelector('#btn-create-character');
+      if (head) { head.classList.remove('btn-primary'); head.classList.add('btn-secondary'); }
       // Attribution for every edition shown (the 2024 rules always; the 2014 rules when a 2014 character is listed).
       var editions = Ed ? Ed.list().map(function (e) { return e.id; }).filter(function (id) {
         return id === Ed.DEFAULT || list.some(function (s) { return s.edition === id; });
