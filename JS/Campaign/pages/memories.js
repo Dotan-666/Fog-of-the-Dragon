@@ -457,6 +457,7 @@
       drawBinding();
       var reader = body.querySelector('#mm-reader');
       guard = B().protect(reader, { name: readerName(), onBlocked: onBlocked });
+      oneLead(); // drawn after the book loads: Export is the step in view
     }
 
     // ---- The digital copy (only for people the server says have one) ---------------------------------------------
