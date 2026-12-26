@@ -795,7 +795,9 @@
     function turnPending(cur) {
       if (!isDm || !cur || cur.kind === 'pc' || playerRuns(cur) || !X() || enc.status !== 'active') return false;
       var info = turnInfo();
-      return !((lastResult && lastResult.key === turnKey()) || (info && (info.acted || info.deathSave)) || M().wasPlayed(enc, X().turnKey(enc)));
+      var k = X().turnKey(enc);
+      // a Full Auto Stop before anything was played marks the turn played, yet the monster still has its turn to take
+      return !((lastResult && lastResult.key === turnKey()) || (info && (info.acted || info.deathSave)) || (M().wasPlayed(enc, k) && idleStop !== k));
     }
     /** The no-AI runner's report is on screen (then its Continue is the only way on: no Next, no End turn beside it). */
     function reportUp() {

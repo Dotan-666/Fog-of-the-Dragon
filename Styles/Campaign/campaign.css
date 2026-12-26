@@ -482,7 +482,7 @@ a.cw-activity-row:hover { background: var(--cw-surface-2); }
 .cs-sch-state { margin: 0 0 0.9rem; font-size: 0.95rem; color: var(--cw-muted); }
 .cs-sch-state strong { color: var(--cw-text); }
 .cs-sch-state.is-on strong { color: var(--cw-ok); }
-.cs-sch-switch { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0 0 0.4rem; cursor: pointer; }
+.cs-sch-switch { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0 0 0.4rem; min-height: 40px; padding: 0.5rem 0; cursor: pointer; }
 .cs-sch-switch input { flex: none; width: 1.1rem; height: 1.1rem; margin: 0.15rem 0 0; accent-color: var(--cw-accent); }
 .cs-sch-switch > span { display: grid; gap: 0.2rem; }
 .cs-sch-switch .cv-note { font-size: 0.95rem; margin-top: 0; }

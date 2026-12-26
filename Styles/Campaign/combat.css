@@ -699,3 +699,6 @@
   .cf-strike-row .cf-strike-btn { flex: 1 1 100%; }
   .cf-dock-undo .cf-undo-what { display: none; }
 }
+
+/* the Undo link in an attack result keeps a full tap area */
+.cf-result .cv-link-btn { min-width: 44px; min-height: 40px; }
