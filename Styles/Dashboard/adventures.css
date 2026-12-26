@@ -66,7 +66,7 @@
 .adventures-page .adv-badge-archived { color: var(--text-secondary); }
 .adventures-page .adv-card-body { display: flex; flex-direction: column; gap: 0.55rem; padding: 1rem 1.1rem 1.1rem; flex: 1; }
 .adventures-page .adv-card-title { margin: 0; font-size: 1.15rem; line-height: 1.3; }
-.adventures-page .adv-card-title a { color: var(--text-primary); text-decoration: none; }
+.adventures-page .adv-card-title a { color: var(--text-primary); text-decoration: none; display: inline-block; padding-block: 0.45rem; margin-block: -0.45rem; } /* 40px tap area */
 .adventures-page .adv-card-title a:hover { color: var(--fod-accent-text); }
 .adventures-page .adv-card-desc { margin: 0; color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* One line of facts (genre · theme · levels · playtime · chapters) and when it was last edited, both at body size */

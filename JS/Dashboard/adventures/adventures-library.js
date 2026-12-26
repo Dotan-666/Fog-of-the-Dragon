@@ -190,6 +190,11 @@
       $('#adv-grid').innerHTML = hasAny
         ? (list.length ? list.map(card).join('') : '<div class="adv-no-results">' + (global.FodPlates ? global.FodPlates.emptyArt('lantern') : '') + 'No adventures match. <button type="button" class="link-btn" data-adv-act="clear-filters">Clear the search and filters</button></div>')
         : '';
+      // One primary at a time: the first adventure's Edit (or the empty page's Create); the header's Create and the other
+      // cards' Edit stay secondary.
+      $('#adv-grid').querySelectorAll('.btn-primary').forEach(function (b, i) { if (i > 0) { b.classList.remove('btn-primary'); b.classList.add('btn-secondary'); } });
+      var head = root.querySelector('.btn-primary[data-adv-act="new"]');
+      if (head && hasAny) { head.classList.remove('btn-primary'); head.classList.add('btn-secondary'); }
     }
 
     async function load() {
