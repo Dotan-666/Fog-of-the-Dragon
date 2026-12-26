@@ -527,11 +527,11 @@
       if (tab === 'archive') drawArchive(); else if (tab === 'sessions') drawSessions(); else if (tab === 'recaps') drawRecaps(); else if (tab === 'history') drawHistory(); else drawBook();
       oneLead();
     }
-    /** One primary at a time: while a draft waits to be published, publishing it is the next step, not a new recap. */
+    /** One primary at a time: when the tab already shows its next step (a draft's Publish, the Book's Export), Write a recap steps back. */
     function oneLead() {
       var add = host.querySelector('[data-mm="recap-new"]');
       if (!add) return;
-      var draft = !!body.querySelector('.is-draft .btn-primary');
+      var draft = !!body.querySelector('.btn-primary'); // a draft's Publish, the Book's Export: the step already in view
       add.classList.toggle('btn-primary', !draft);
       add.classList.toggle('btn-secondary', draft);
     }
