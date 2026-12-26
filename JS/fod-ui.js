@@ -117,6 +117,109 @@
     return stack;
   }
 
+  // A toast never covers a button the page shows: placed where it belongs (phones: under the header; wider screens:
+  // bottom right), it checks for visible, enabled controls underneath and steps aside. Phones: it ends before them,
+  // or moves below them. Wider screens: it moves up above them, or to their left. Checked again when a toast comes or
+  // goes, and after scrolling or resizing stops. With no free place it stays where it belongs.
+  var PLACE_VARS = ['--fod-toast-top', '--fod-toast-right', '--fod-toast-bottom'];
+  var CONTROLS = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="tab"]';
+  function controlsUnder(box) {
+    var area = box.getBoundingClientRect();
+    if (!area.width || !area.height) return [];
+    box.style.visibility = 'hidden'; // so the hit test finds what lies beneath
+    var found = [];
+    var all = document.querySelectorAll(CONTROLS);
+    for (var i = 0; i < all.length; i++) {
+      var c = all[i];
+      if (c.disabled || box.contains(c)) continue;
+      var b = c.getBoundingClientRect();
+      if (!b.width || !b.height || b.bottom <= area.top || b.top >= area.bottom || b.right <= area.left || b.left >= area.right) continue;
+      var x = Math.min(Math.max((Math.max(b.left, area.left) + Math.min(b.right, area.right)) / 2, 0), global.innerWidth - 1);
+      var y = Math.min(Math.max((Math.max(b.top, area.top) + Math.min(b.bottom, area.bottom)) / 2, 0), global.innerHeight - 1);
+      var hit = document.elementFromPoint(x, y);
+      if (hit && (hit === c || c.contains(hit))) found.push(b);
+    }
+    box.style.visibility = '';
+    return found;
+  }
+  function minOf(list, k) { return Math.min.apply(null, list.map(function (b) { return b[k]; })); }
+  function maxOf(list, k) { return Math.max.apply(null, list.map(function (b) { return b[k]; })); }
+  function placeToasts() {
+    var box = stack;
+    if (!box || !box.isConnected) return;
+    var set = function (k, px) { box.style.setProperty(k, Math.round(px) + 'px'); };
+    var clear = function () { PLACE_VARS.forEach(function (k) { box.style.removeProperty(k); }); };
+    var phone = !!(global.matchMedia && global.matchMedia('(max-width: 479px)').matches);
+    // Phones: one row (text, action, close) while the text keeps about 140px; else two rows, the text on its own line
+    // and the buttons under it, so the text stays readable and the buttons keep their size.
+    var fit = function () {
+      Array.prototype.forEach.call(box.children, function (t) {
+        t.classList.remove('is-stacked');
+        var x = phone && t.querySelector('.fod-toast-text');
+        if (x && x.clientWidth < 140) t.classList.add('is-stacked');
+      });
+    };
+    clear();
+    fit();
+    if (!box.children.length) return;
+    var under = controlsUnder(box);
+    if (!under.length) return;
+    var W = global.innerWidth, H = global.innerHeight;
+    var home = box.getBoundingClientRect();
+    var header = document.querySelector('.dashboard-header');
+    var headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+    var i;
+    if (phone) {
+      // End before the buttons beside the title (a campaign's settings gear), when that leaves room.
+      var left = minOf(under, 'left');
+      if (left - home.left - 8 >= 240) {
+        set('--fod-toast-right', W - left + 8);
+        fit();
+        if (!controlsUnder(box).length) return;
+        box.style.removeProperty('--fod-toast-right');
+        fit();
+        under = controlsUnder(box);
+      }
+      // Else further down, below them.
+      for (i = 0; i < 6 && under.length; i++) {
+        var top = maxOf(under, 'bottom') + 8;
+        if (top + box.getBoundingClientRect().height > H - 8) break;
+        set('--fod-toast-top', top);
+        under = controlsUnder(box);
+      }
+      if (!under.length) return;
+    } else {
+      // Up, above them (never under the header).
+      for (i = 0; i < 6 && under.length; i++) {
+        var bottom = H - minOf(under, 'top') + 8;
+        if (H - bottom - box.getBoundingClientRect().height < headerBottom + 8) break;
+        set('--fod-toast-bottom', bottom);
+        under = controlsUnder(box);
+      }
+      if (!under.length) return;
+      // Else to their left, at its own height.
+      box.style.removeProperty('--fod-toast-bottom');
+      under = controlsUnder(box);
+      for (i = 0; i < 6 && under.length; i++) {
+        var right = W - minOf(under, 'left') + 8;
+        if (W - right - home.width < 8) break;
+        set('--fod-toast-right', right);
+        under = controlsUnder(box);
+      }
+      if (!under.length) return;
+    }
+    clear(); // nowhere free: where it belongs
+    fit();
+  }
+  var placeTimer = null;
+  function placeSoon() {
+    if (!stack || !stack.children.length) return;
+    clearTimeout(placeTimer);
+    placeTimer = setTimeout(placeToasts, 150);
+  }
+  global.addEventListener('scroll', placeSoon, { passive: true });
+  global.addEventListener('resize', placeSoon);
+
   var ICONS = {
     success: '<path d="M20 6 9 17l-5-5"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
@@ -135,9 +238,11 @@
     el.innerHTML = '<svg class="fod-toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[kind] + '</svg>' +
       '<span class="fod-toast-text">' + esc(text) + '</span>' + action +
       '<button type="button" class="fod-toast-close" aria-label="Close">×</button>';
+    el.querySelector('.fod-toast-text').title = String(text == null ? '' : text); // phones show one line of it
     var box = toastStack();
     box.appendChild(el);
     while (box.children.length > 3) box.firstElementChild.remove();
+    placeToasts();
     var timer = null;
     var closed = false;
     function close() {
@@ -145,7 +250,7 @@
       closed = true;
       clearTimeout(timer);
       el.classList.add('is-leaving');
-      setTimeout(function () { el.remove(); }, 160);
+      setTimeout(function () { el.remove(); placeToasts(); }, 160);
     }
     var duration = opts.duration != null ? opts.duration : ((kind === 'error' || opts.actionLabel) ? 0 : 5000);
     function arm() { if (duration > 0) timer = setTimeout(close, duration); }

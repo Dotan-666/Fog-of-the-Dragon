@@ -335,6 +335,8 @@ a.cw-activity-row:hover { background: var(--cw-surface-2); }
 @media (max-width: 767px) {
   .cw-content-area > .cw-notices { position: sticky; top: calc(var(--cw-top) + 4px); max-width: 1180px; margin: 0 auto 1rem; pointer-events: none; }
   .cw-content-area > .cw-notices:empty { display: none; }
+  /* one line, at most 40px: the full sentence is in the tooltip and read out; it goes on the first scroll or touch */
+  .cw-content-area > .cw-notices .cw-notice { max-height: 40px; padding: 0.45rem 0.8rem; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
 /* ---------- Responsive ---------- */
@@ -1840,4 +1842,11 @@ button.cw-pip { cursor: pointer; width: 1.05rem; height: 1.05rem; }
   .cw-campaignbar .cw-settings-btn { width: 40px; height: 40px; } /* also on Settings, where create-campaign.css stretches every .btn */
   .cw-cbar-item { min-height: 40px; }
   .cw-seg button { min-height: 40px; } /* the scheduler's Usually free / Sometimes / No brush */
+  .campaign-switch-trigger { min-height: 40px; } /* the campaign switcher in the header */
 }
+/* wider screens: "← Back to …" keeps its line but gets a 40px tap area (phones already have a 40px row above) */
+@media (min-width: 768px) {
+  .cw-return-link, .cw-return .fog-back-link { padding-block: 0.6rem; margin-block: -0.6rem; }
+}
+/* One primary per view (2026-12-26): the answer someone already chose shows as chosen, not as a second crimson button */
+.cw-auto-rsvp-opts .btn.is-on { border-color: var(--cw-accent); background: color-mix(in srgb, var(--cw-accent) 16%, var(--cw-surface-2)); color: var(--cw-text); }

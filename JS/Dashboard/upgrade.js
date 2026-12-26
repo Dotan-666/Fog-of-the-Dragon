@@ -82,7 +82,7 @@
         if (!ok) { lock(false); return; }
       }
       lock(true);
-      say(planStatus, 'Opening the secure checkout…');
+      say(planStatus, 'Opening the checkout…');
       const r = await pay.buy(key, null, global.location.href);
       lock(false);
       if (r.ok && r.changed) {
@@ -112,7 +112,7 @@
     async function buyPack(key) {
       if (!onSale || busy) return;
       lock(true);
-      say(packStatus, 'Opening the secure checkout…');
+      say(packStatus, 'Opening the checkout…');
       const r = await pay.buy(key, null, global.location.href);
       lock(false);
       say(packStatus, r.ok ? '' : r.message);
@@ -163,7 +163,7 @@
       if (!supOn || busy || !C) return;
       if (extras().supporterRecurring && cadence !== 'once') return;
       lock(true);
-      say(supStatus, 'Opening the secure checkout…');
+      say(supStatus, 'Opening the checkout…');
       const r = await pay.buy(pay.supporterKey(level, cadence), null, global.location.href);
       lock(false);
       say(supStatus, r.ok ? '' : r.message);

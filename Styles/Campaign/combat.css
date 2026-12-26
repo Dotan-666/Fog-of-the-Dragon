@@ -228,6 +228,14 @@
 .cf-seg-btn.is-on { background: var(--cw-accent); color: #fff; }
 .cf-seg-btn:focus-visible { outline: 2px solid var(--cw-accent-text); outline-offset: -2px; }
 .cf-seg.is-small .cf-seg-btn { min-height: 2.5rem; padding: 0.2rem 0.7rem; }
+.cf-rmode { flex-wrap: wrap; max-width: 100%; } /* Normal / Advantage / Disadvantage: never wider than the step (a phone wraps it instead of widening the page) */
+.cf-rmode { gap: 1px; background: var(--cw-border); } /* a 1px line between the buttons, also between the rows when it wraps */
+.cf-rmode .cf-seg-btn { flex: 1 1 auto; border-left: 0; }
+.cf-rmode .cf-seg-btn:not(.is-on) { background: var(--cw-surface-2); }
+/* the boxes for the dice rolled at the table are a full finger high (the shared .cw-num is 36px) */
+.cw-page.cw-combat .cf-table .cw-num { min-height: 2.5rem; }
+/* the Bestiary link: inline padding gives it a 40px tap area, the text stays where it is */
+.cf-hint .cf-browse { padding: 0.7rem 0; }
 .cf-condopt { font-size: 0.95rem; }
 .cf-go { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 1.1rem; }
 .cf-go-btn { min-height: 2.9rem; padding-inline: 1.6rem; font-size: 1.02rem; }

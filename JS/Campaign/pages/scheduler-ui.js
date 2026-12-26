@@ -98,7 +98,7 @@
         '<div class="cw-auto-rsvp-opts">' + RSVP.map(function (a) {
           // Nothing looks chosen until the person answers; their answer is the filled one, with a check mark.
           var on = mine === a[0];
-          return '<button type="button" class="btn btn-sm ' + (on ? 'btn-primary is-on' : 'btn-secondary') + '" data-sa="rsvp" data-id="' + esc(m.id) + '" data-answer="' + a[0] + '" aria-pressed="' + on + '" aria-label="' + esc(a[1] + ', ' + when) + '">' + (on ? '&#10003; ' : '') + esc(a[1]) + '</button>';
+          return '<button type="button" class="btn btn-sm ' + 'btn-secondary' + (on ? ' is-on' : '') + '" data-sa="rsvp" data-id="' + esc(m.id) + '" data-answer="' + a[0] + '" aria-pressed="' + on + '" aria-label="' + esc(a[1] + ', ' + when) + '">' + (on ? '&#10003; ' : '') + esc(a[1]) + '</button>';
         }).join('') + '</div></div>';
     }
 
@@ -396,5 +396,38 @@
     };
   }
 
-  global.FogCampaignScheduler = { mountAuto: mountAuto };
+  /**
+   * One primary button per view (2026-12-26). The scheduler card sits on pages that have their own main step (Start
+   * session, Schedule a meeting), so the page names its steps in time order and only the first one present keeps the
+   * crimson fill; every other primary in root shows as secondary. Cards redraw on their own, so this runs again after
+   * each change (a MutationObserver on the page). order() → CSS selectors, most time-relevant first.
+   * Returns a function that stops it.
+   */
+  function onePrimary(root, order) {
+    function apply() {
+      var all = [].slice.call(root.querySelectorAll('.btn-primary, .btn[data-quiet-primary]'));
+      if (!all.length) return;
+      var steps = order() || [];
+      var shown = all.filter(function (el) { return el.getClientRects().length > 0; }); // a copy hidden by CSS doesn't count
+      var pick = null;
+      for (var i = 0; i < steps.length && !pick; i++) {
+        if (!steps[i]) continue;
+        for (var j = 0; j < shown.length && !pick; j++) if (shown[j].matches(steps[i])) pick = shown[j];
+      }
+      pick = pick || shown[0] || null;
+      all.forEach(function (el) {
+        var keep = el === pick;
+        el.classList.toggle('btn-primary', keep);
+        el.classList.toggle('btn-secondary', !keep);
+        if (keep) el.removeAttribute('data-quiet-primary'); else el.setAttribute('data-quiet-primary', '');
+      });
+    }
+    apply();
+    if (typeof global.MutationObserver !== 'function') return function () {};
+    var mo = new global.MutationObserver(apply); // class changes are attributes, not watched: no loop
+    mo.observe(root, { childList: true, subtree: true });
+    return function () { mo.disconnect(); };
+  }
+
+  global.FogCampaignScheduler = { mountAuto: mountAuto, onePrimary: onePrimary };
 })(window);

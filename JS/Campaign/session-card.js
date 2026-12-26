@@ -37,7 +37,7 @@
   }
   /** The scheduler books meetings titled just "Session": that plain word reads as "Session N", like everywhere else. */
   function isPlainTitle(t) { return !t || String(t).trim().toLowerCase() === 'session'; }
-  function titleOf(s) { return s && !isPlainTitle(s.title) ? s.title : 'Session ' + (s && s.number ? s.number : ''); }
+  function titleOf(s) { return s && !isPlainTitle(s.title) ? s.title : (s && s.number ? 'Session ' + s.number : 'Session'); }
 
   function sectionTitle(adv, id) {
     if (!adv || !id) return null;

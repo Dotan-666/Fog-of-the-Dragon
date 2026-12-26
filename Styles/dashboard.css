@@ -88,6 +88,14 @@ button {
   background: var(--bg-dark-elevated);
 }
 
+/* Phones: the header's icon buttons (menu, bell) are full 40px tap targets. */
+@media (max-width: 767px) {
+  .btn-icon {
+    width: 40px;
+    height: 40px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    HEADER & RESTORED USER DROPDOWN
    -------------------------------------------------------------------------- */
@@ -125,6 +133,8 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 40px; /* a full tap target; the mark itself keeps its size and place */
+  min-width: 40px;
 }
 
 .brand-symbol {

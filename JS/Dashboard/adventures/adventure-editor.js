@@ -1039,7 +1039,7 @@
       if (!alive) return;
       if (!res.ok) {
         $('#adv-ed-title').textContent = res.notFound ? 'Adventure not found' : 'Adventure';
-        banner('<p>' + esc(res.message) + '</p><p><a href="#adventures" data-fog-go="#adventures">Back to Adventures</a></p>');
+        banner('<p>' + esc(res.message) + '</p><p><a class="btn btn-secondary" href="#adventures" data-fog-go="#adventures">Back to Adventures</a></p>');
         $('#adv-save').textContent = '';
         return;
       }

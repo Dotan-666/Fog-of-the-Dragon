@@ -32,13 +32,41 @@
     return live;
   }
 
+  var PHONE = '(max-width: 767px)';
+  function onPhone() { return !!(global.matchMedia && global.matchMedia(PHONE).matches); }
+
   function notice(text, kind) {
     var el = document.createElement('div');
     el.className = 'cw-notice' + (kind === 'error' ? ' is-error' : '');
     if (kind === 'error') el.setAttribute('role', 'alert');
-    el.textContent = text;
-    liveRegion().appendChild(el);
-    setTimeout(function () { el.remove(); }, kind === 'error' ? 8000 : 4500);
+    el.textContent = text; // the whole sentence is announced; on phones it shows on one line (campaign.css)
+    var phone = onPhone();
+    var region = liveRegion();
+    // phones show only the newest line (the earlier ones were already shown and read out)
+    if (phone) [].slice.call(region.children).forEach(function (old) { if (old.fodDone) old.fodDone(); else old.remove(); });
+    region.appendChild(el);
+    var timer = setTimeout(done, kind === 'error' ? 8000 : 4500);
+    var shownAt = Date.now();
+    // Phones: one short line that stays out of the way. The full text is in the tooltip, and the first scroll or touch
+    // anywhere (once it has been seen for a second) puts it away, so it never hides the controls for long.
+    function away() { if (Date.now() - shownAt >= 1000) done(); }
+    var opts = { capture: true, passive: true };
+    if (phone) {
+      el.title = text;
+      document.addEventListener('scroll', away, opts);
+      document.addEventListener('pointerdown', away, opts);
+      document.addEventListener('touchstart', away, opts);
+    }
+    function done() {
+      clearTimeout(timer);
+      if (phone) {
+        document.removeEventListener('scroll', away, opts);
+        document.removeEventListener('pointerdown', away, opts);
+        document.removeEventListener('touchstart', away, opts);
+      }
+      el.remove();
+    }
+    el.fodDone = done;
   }
 
   function dialog(html, opts) {

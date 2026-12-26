@@ -392,3 +392,14 @@
 @media (prefers-reduced-motion: reduce) {
   .fc-init li.is-new { animation: none; }
 }
+
+/* Tap targets (Stage 7): every link and control is at least 40px tall; inline links grow with vertical padding so the
+   text does not move */
+.lp .site-header .brand-logo { min-height: 40px; }
+.lp .nav-links a { display: inline-flex; align-items: center; min-height: 40px; }
+.lp .mobile-toggle { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+.lp .btn-sm, .fc-tabs [role="tab"] { min-height: 40px; }
+.lp-link { padding-block: 0.7rem; }
+@media (max-width: 768px) {
+  .lp .nav-links { gap: 0.25rem; }
+}

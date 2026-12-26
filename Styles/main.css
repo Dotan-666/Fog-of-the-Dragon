@@ -519,11 +519,13 @@ h1, h2, h3, h4 {
 .copyright { font-size: 0.85rem; color: var(--text-dim); }
 .footer-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
 .footer-col h4 { font-family: var(--fod-font-ui, 'Plus Jakarta Sans', sans-serif); font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-bright); margin-bottom: 1.25rem; } /* copy-ok: short label */
-.footer-col a { display: block; font-size: 0.95rem; color: var(--text-muted); margin-bottom: 0.75rem; }
+/* Footer links are full 40px tap targets (the rows keep about the same rhythm as before). */
+.footer-col a { display: flex; align-items: center; min-height: 40px; font-size: 0.95rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+.footer-brand .brand-logo { min-height: 40px; }
 .footer-col a:hover { color: var(--text-bright); }
 .footer-bottom { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-subtle); }
 .footer-attribution { font-size: 0.78rem; color: var(--text-dim); line-height: 1.5; }
-.footer-attribution a { color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px; }
+.footer-attribution a { color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px; padding-block: 13px; } /* the padding grows the tap area to 40px; the text stays where it is */
 .footer-attribution a:hover { color: var(--text-bright); }
 .footer-email { color: var(--text-muted); }
 

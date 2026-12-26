@@ -48,6 +48,10 @@
       })
       : null;
     var autoTimer = null;
+    // One primary per view: the DM's own answer to a proposed time first, then scheduling a meeting.
+    var offPrimary = global.FogCampaignScheduler && global.FogCampaignScheduler.onePrimary
+      ? global.FogCampaignScheduler.onePrimary(host, function () { return ['#mt-auto .btn', '[data-mt="new"]']; })
+      : null;
     function refreshAuto() { if (!auto) return; if (autoTimer) clearTimeout(autoTimer); autoTimer = setTimeout(function () { autoTimer = null; if (alive) auto.refresh(); }, 800); }
 
     function split() {
@@ -262,6 +266,7 @@
         if (loadTimer) clearTimeout(loadTimer);
         if (autoTimer) clearTimeout(autoTimer);
         if (auto) auto.cleanup();
+        if (offPrimary) offPrimary();
         offs.forEach(function (off) { off(); });
       };
     });

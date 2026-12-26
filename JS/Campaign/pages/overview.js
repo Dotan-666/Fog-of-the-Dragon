@@ -213,6 +213,14 @@
       else say(text);
     }
     root.addEventListener('click', onClick);
+    // One primary per view: a running session, then starting one (once the campaign has started; while the party is
+    // still gathering, inviting comes first), then the player's own prep within 24 hours, then an answer to a time.
+    var offPrimary = global.FogCampaignScheduler && global.FogCampaignScheduler.onePrimary
+      ? global.FogCampaignScheduler.onePrimary(root, function () {
+        var gathering = ctx.campaign.phase === 'recruiting';
+        return ['[data-ss="continue"]', gathering ? '[data-ov="copy-link"]' : null, '[data-ss="start"]', '.cw-ov-prep .btn', '#ov-schedule .btn', '[data-ov="copy-link"]'];
+      })
+      : null;
     var offs = [ctx.on('meeting', function () { load(); if (schedCard) schedCard.refresh(); }), ctx.on('memory', load), ctx.on('campaign', draw), function () { root.removeEventListener('click', onClick); }];
     return function cleanup() {
       alive = false;
@@ -220,6 +228,7 @@
       offs.forEach(function (off) { off(); });
       if (sessionOff) sessionOff();
       if (schedCard) schedCard.cleanup();
+      if (offPrimary) offPrimary();
     };
   }
 

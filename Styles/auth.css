@@ -669,3 +669,9 @@ a.auth-submit {
 @supports (corner-shape: bevel) {
   .auth-card { corner-shape: scoop; }
 }
+
+/* Tap targets (Stage 7): at least 40px tall; the inline Terms and Privacy links grow with vertical padding so the
+   sentence does not move */
+.auth-checkbox { min-height: 40px; }
+.auth-options .auth-forgot, .auth-footer .auth-link { display: inline-flex; align-items: center; min-height: 40px; }
+.auth-inline-link { padding-block: 0.7rem; }

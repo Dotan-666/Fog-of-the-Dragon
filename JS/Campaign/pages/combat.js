@@ -126,6 +126,8 @@
     var foggyPro = false;      // DM Pro (plan rank 3): Foggy Assist in Combat (the server checks it again)
     var autoRun = null;        // Full Auto: { key, id, stop, status } while Foggy plays a monster's turn
     var assistFor = null;      // Foggy Assist: the turn a suggestion was already asked for
+    var idleStop = null;       // the turn Full Auto was stopped on before anything was played (marked played, yet nothing done)
+    var lead = '';             // DM: the one next step this draw shows as the red button (see dmLead)
     var advCache = null;       // cached adventure for "Load from adventure"
     var advLoading = false;
     var addOpen = false;       // the mid-fight "Add a creature" panel
@@ -655,7 +657,7 @@
     function deathBox(c) {
       if (!isDm || archived || !M().isDying(c)) return '';
       return '<div class="cw-deathbox" role="group" aria-label="Death Saving Throw for ' + esc(c.name) + '"><p><strong>' + esc(c.name) + ' is dying</strong>: at the start of the turn roll a d20, where 10 or higher succeeds, a 1 counts twice and a 20 brings them back with 1 HP.</p>' +
-        '<div class="cw-flow-row"><button type="button" class="btn btn-primary btn-sm" data-cb="death-roll" data-id="' + esc(c.id) + '">Roll death save</button>' +
+        '<div class="cw-flow-row"><button type="button" class="btn ' + (lead === 'death' ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-cb="death-roll" data-id="' + esc(c.id) + '">Roll death save</button>' +
         '<label class="cw-inline">or the d20 rolled at the table <input class="cw-num" type="number" min="1" max="20" inputmode="numeric" data-cb="death-d20" data-id="' + esc(c.id) + '" aria-label="Death save d20 for ' + esc(c.name) + '"></label></div></div>';
     }
     /** Small state tags: concentration, Reaction used, Legendary Action uses. */
@@ -768,7 +770,7 @@
       if (c.kind === 'pc') {
         if (c.userId && global.FogPartyGuide) tools += '<button type="button" class="btn btn-secondary btn-sm" data-cb="guide" data-user="' + esc(c.userId) + '">Guide</button>';
       } else {
-        if (!playerRuns(c) && !enc.paused && X() && !autoRun && !reportUp()) tools += '<button type="button" class="btn btn-primary btn-sm" data-cb="run-turn" data-id="' + esc(c.id) + '" title="Play this turn with the rules engine, with no AI and no Gold Coins">Run turn</button>';
+        if (!playerRuns(c) && !enc.paused && X() && !autoRun && !reportUp()) tools += '<button type="button" class="btn ' + (lead === 'run' ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-cb="run-turn" data-id="' + esc(c.id) + '" title="Play this turn with the rules engine, with no AI and no Gold Coins">Run turn</button>';
         if (entry && global.FogCompendiumRender) tools += '<button type="button" class="btn btn-secondary btn-sm" data-cb="sb-toggle" aria-expanded="' + !sbHidden + '" aria-controls="cf-sb">' + (sbHidden ? 'Show stat block' : 'Hide stat block') + '</button>';
       }
       var sb = c.kind !== 'pc' && entry && global.FogCompendiumRender && !sbHidden ? '<div class="cf-sb compendium-page cw-statblock" id="cf-sb">' + global.FogCompendiumRender.monster(entry) + '</div>' : '';
@@ -788,8 +790,8 @@
       if (!iniNote || !enc || enc.status !== 'active') return '';
       return '<p class="cf-ininote" role="status"><span>' + esc(iniNote) + '</span><button type="button" class="cf-x" data-cb="ini-note-x" aria-label="Dismiss">×</button></p>';
     }
-    /** Manual turn of a monster the DM runs, not played yet (no action used, no Run turn): Next turn stays secondary in the
-     *  bar and the dock until then, like the turn card's End button, so Run turn is the one red button. */
+    /** Manual turn of a monster the DM runs, not played yet (no action used, no Run turn): Run turn is then the one red
+     *  button (dmLead). */
     function turnPending(cur) {
       if (!isDm || !cur || cur.kind === 'pc' || playerRuns(cur) || !X() || enc.status !== 'active') return false;
       var info = turnInfo();
@@ -800,6 +802,35 @@
       var tr = enc && enc.turnReport;
       if (!tr || !X() || enc.status !== 'active' || X().turnKey(enc) !== tr.key) return false;
       return !(tr.running && autoRun && autoRun.key === tr.key);
+    }
+    /**
+     * DM: the single next step, shown as the one red (primary) button; every other button stays secondary (Stage 2: one
+     * primary at a time). 'report' the runner's Continue, 'flow' the action being resolved (Roll & apply, Apply and end
+     * turn), 'req' the first player action waiting, 'death' a death save, 'advice' Foggy's Prepare this action, 'run' Run
+     * turn on a monster's unplayed turn, 'end' Next turn (bar and dock, always in sight) once the turn is played; '' when
+     * nothing is pending.
+     */
+    function dmLead() {
+      if (!enc || enc.status !== 'active' || archived || enc.paused || !X()) return '';
+      if (autoRun && !autoRun.stop) return '';
+      if (reportUp()) return 'report';
+      var cur = M().currentCombatant(enc);
+      if (!cur) return '';
+      var actor = actorId ? M().find(enc, actorId) || cur : cur;
+      var f = flow && flow.attackerId === actor.id && !playerRuns(actor) ? flow : null;
+      if (f && (f.mode === 'manual' || (f.action && f.targets.length))) return 'flow';
+      if (requests.some(function (r) { return r.status === 'pending' && !(r.action && SPECIAL[r.action.kind]); })) return 'req';
+      if (actor.id !== cur.id || playerRuns(cur)) return '';
+      var info = turnInfo();
+      if (M().isDying(cur) && !(info && info.deathSave)) return 'death';
+      if (advice && advice.forId === cur.id && advice.action && !advice.prefilled && !advice.loading && !advice.error) return 'advice';
+      if (cur.kind !== 'pc' && turnPending(cur) && !autoRun) return 'run';
+      var k = X().turnKey(enc);
+      // partway through a Multiattack (or Extra Attack) the next attack is the next step, not Next turn
+      var per = info && info.attacks && !info.acted ? attacksPerAction(cur) : null;
+      var midAttacks = !!(per && per.n != null && info.attacks < per.n);
+      var played = (info && (info.acted || info.deathSave)) || (lastResult && lastResult.key === turnKey() && !midAttacks) || (M().wasPlayed(enc, k) && idleStop !== k);
+      return played ? 'end' : '';
     }
     function turnReportHtml() {
       if (autoRun && autoRun.legend && !autoRun.stop) return '<div class="cw-autorun cf-legend-run" role="status"><span class="cw-spin" aria-hidden="true"></span> <strong>' + esc(autoRun.status) + '</strong> <button type="button" class="btn btn-secondary btn-sm" data-cb="auto-stop">Stop</button></div>';
@@ -1026,7 +1057,7 @@
       var a = f.action, out = '';
       if (a.type === 'attack') {
         var sugg = X() && f.targets.length === 1 ? X().rollModeFor(c, M().find(enc, f.targets[0]), a.attackKind) : null;
-        out += '<div class="cf-seg" role="group" aria-label="Advantage or disadvantage">' + [['normal', 'Normal'], ['advantage', 'Advantage'], ['disadvantage', 'Disadvantage']].map(function (m) {
+        out += '<div class="cf-seg cf-rmode" role="group" aria-label="Advantage or disadvantage">' + [['normal', 'Normal'], ['advantage', 'Advantage'], ['disadvantage', 'Disadvantage']].map(function (m) {
           return '<button type="button" class="cf-seg-btn' + (f.rollMode === m[0] ? ' is-on' : '') + '" data-cb="rmode" data-mode="' + m[0] + '" aria-pressed="' + (f.rollMode === m[0]) + '">' + m[1] + '</button>';
         }).join('') + '</div>' + (sugg && sugg.why.length ? '<p class="cf-hint">' + (sugg.mode === 'normal' ? 'Advantage and disadvantage cancel out' : 'Set to ' + sugg.mode) + ': ' + esc(sugg.why.join('; ')) + '.</p>' : '');
       } else if (a.type === 'save') {
@@ -1044,7 +1075,7 @@
         return out + tableHtml(c, f) + '<div class="cf-go is-quiet"><button type="button" class="btn btn-secondary btn-sm" data-cb="doit"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Rolling…' : isDm ? 'Roll it here instead' : 'Roll here &amp; send') + '</button>' +
           '<button type="button" class="cv-link-btn" data-cb="table" aria-expanded="true">Hide the dice boxes</button></div>';
       }
-      out += '<div class="cf-go"><button type="button" class="btn btn-primary cf-go-btn" data-cb="doit"' + (busy ? ' disabled' : '') + '>' + label + '</button>' +
+      out += '<div class="cf-go"><button type="button" class="btn ' + (!isDm || lead === 'flow' ? 'btn-primary' : 'btn-secondary') + ' cf-go-btn" data-cb="doit"' + (busy ? ' disabled' : '') + '>' + label + '</button>' +
         '<button type="button" class="cv-link-btn" data-cb="table" aria-expanded="false">' + (isDm && c.kind === 'pc' ? 'The player rolled real dice: type the results' : 'Rolled real dice? Type the results') + '</button></div>';
       return out;
     }
@@ -1093,7 +1124,7 @@
       var canApply = rolled && dmgOk && (a.type !== 'attack' || !isDm || f.targets.every(function (id) { return f.hit[id] != null; }));
       // On the creature's own turn, applying usually ends the turn too, so that is offered first (Apply alone stays, for extra attacks).
       var ownTurn = isDm && enc.status === 'active' && !enc.paused && enc.turnId === f.attackerId;
-      out += '<div class="cf-tablerow">' + (isDm ? (ownTurn ? '<button type="button" class="btn btn-primary btn-sm" data-cb="apply-end"' + (canApply ? '' : ' disabled') + '>Apply and end turn</button><button type="button" class="btn btn-secondary btn-sm" data-cb="apply"' + (canApply ? '' : ' disabled') + '>Apply only</button>' : '<button type="button" class="btn btn-primary btn-sm" data-cb="apply"' + (canApply ? '' : ' disabled') + '>Apply</button>') : '<button type="button" class="btn btn-primary btn-sm" data-cb="send"' + (canApply ? '' : ' disabled') + '>Send to the DM</button>') + '</div>';
+      out += '<div class="cf-tablerow">' + (isDm ? (ownTurn ? '<button type="button" class="btn ' + (lead === 'flow' ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-cb="apply-end"' + (canApply ? '' : ' disabled') + '>Apply and end turn</button><button type="button" class="btn btn-secondary btn-sm" data-cb="apply"' + (canApply ? '' : ' disabled') + '>Apply only</button>' : '<button type="button" class="btn ' + (lead === 'flow' ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-cb="apply"' + (canApply ? '' : ' disabled') + '>Apply</button>') : '<button type="button" class="btn btn-primary btn-sm" data-cb="send"' + (canApply ? '' : ' disabled') + '>Send to the DM</button>') + '</div>';
       return '<div class="cf-table">' + out + '</div>';
     }
     function resultHtml() {
@@ -1178,11 +1209,10 @@
       var info = !offTurn ? turnInfo() : null;
       if (isDm && !archived) {
         var cur = M().currentCombatant(enc);
-        var ready = (lastResult && lastResult.key === turnKey()) || (info && (info.acted || info.deathSave)) || (X() && M().wasPlayed(enc, X().turnKey(enc)));
         foot = reportUp() && !offTurn ? '' : offTurn ? '<button type="button" class="btn btn-secondary" data-cb="act-done">Back to ' + esc(cur ? cur.name : 'the current') + '\'s turn</button>'
           // The player plays it; a stalled turn (the player is away or stuck) can still be passed on, after a confirmation.
           : theirs ? '<button type="button" class="btn btn-secondary cf-end" data-cb="skip" title="Pass the turn on without waiting for ' + esc(c.name) + '" aria-haspopup="dialog">Skip ' + esc(c.name) + '\'s turn</button>'
-          : '<button type="button" class="btn ' + (ready ? 'btn-primary' : 'btn-secondary') + ' cf-end" data-cb="next" title="End this turn (N)">End ' + esc(c.name) + '\'s turn →</button>';
+          : '<button type="button" class="btn btn-secondary cf-end" data-cb="next" title="End this turn (N)">End ' + esc(c.name) + '\'s turn →</button>';
       } else if (mine && myTurn && online && !dyingNow) {
         foot = '<button type="button" class="btn btn-secondary cf-end" data-cb="end-my-turn" title="Tell the Dungeon Master you\'re done">End my turn</button>';
       }
@@ -1248,7 +1278,7 @@
       return '<div class="cw-advice" role="status"><p class="cw-advice-h"><strong>Foggy suggests</strong>' + (advice.action ? ': ' + esc(advice.action) + (advice.targetIds.length ? ' → ' + esc(advice.targetIds.map(nameOf).join(', ')) : '') : '') + '</p>' +
         '<p>' + esc(advice.reply) + '</p>' + (advice.reason ? '<p class="cw-muted">' + esc(advice.reason) + '</p>' : '') +
         (advice.invented ? '<p class="cw-muted cw-fine">Foggy named an ability this creature doesn\'t have, so it was ignored.</p>' : '') +
-        '<div class="cw-actions">' + (advice.action && !advice.prefilled ? '<button type="button" class="btn btn-primary btn-sm" data-cb="use-advice" data-id="' + esc(c.id) + '">Prepare this action</button>' : '') +
+        '<div class="cw-actions">' + (advice.action && !advice.prefilled ? '<button type="button" class="btn ' + (lead === 'advice' ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-cb="use-advice" data-id="' + esc(c.id) + '">Prepare this action</button>' : '') +
         '<button type="button" class="cv-link-btn" data-cb="dismiss-advice">Dismiss</button></div><p class="cw-muted cw-fine">' + (advice.prefilled ? 'Foggy picked the action and target below: check them, then press Roll &amp; apply.' : 'A suggestion only: nothing happens until you roll and apply it.') + '</p></div>';
     }
 
@@ -1373,7 +1403,7 @@
         '<fieldset class="cw-flow-step"><legend>Result</legend><div class="cw-flow-row"><label class="cw-inline">Damage to each target <input class="cw-num" type="number" min="0" data-cb="man-amount" value="' + esc(m.amount) + '"></label>' +
         (isDm ? '<select class="cw-select" data-cb="man-cond" aria-label="Condition to apply"><option value="">No condition</option>' + free.map(function (n) { return '<option' + (m.condition === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
         '<input class="form-control" data-cb="man-note" maxlength="160" placeholder="Note for the log" value="' + esc(m.note) + '" aria-label="Note"></fieldset>' +
-        '<div class="cw-actions">' + (isDm ? (enc.status === 'active' && enc.turnId === c.id ? '<button type="button" class="btn btn-primary btn-sm" data-cb="man-apply-end">Apply and end turn</button><button type="button" class="btn btn-secondary btn-sm" data-cb="man-apply">Apply only</button>' : '<button type="button" class="btn btn-primary btn-sm" data-cb="man-apply">Apply</button>') : '<button type="button" class="btn btn-primary btn-sm" data-cb="man-send">Send to the DM</button>') +
+        '<div class="cw-actions">' + (isDm ? (enc.status === 'active' && enc.turnId === c.id ? '<button type="button" class="btn ' + (lead === 'flow' ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-cb="man-apply-end">Apply and end turn</button><button type="button" class="btn btn-secondary btn-sm" data-cb="man-apply">Apply only</button>' : '<button type="button" class="btn ' + (lead === 'flow' ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-cb="man-apply">Apply</button>') : '<button type="button" class="btn btn-primary btn-sm" data-cb="man-send">Send to the DM</button>') +
         '<button type="button" class="btn btn-secondary btn-sm" data-cb="flow-cancel">Cancel</button></div>';
     }
 
@@ -1394,7 +1424,7 @@
             return '<div class="cw-flow-row"><span>' + esc(t ? t.name : 'Gone') + (t && t.ac != null ? ' (AC ' + t.ac + ')' : '') + '</span><select class="cw-select" data-req-hit="' + esc(id) + '"><option value="1"' + (hit ? ' selected' : '') + '>Hit</option><option value="0"' + (hit ? '' : ' selected') + '>Miss</option></select>' +
               '<input class="cw-num" type="number" min="0" data-req-dmg="' + esc(id) + '" value="' + (a.damage != null ? (hit ? a.damage : 0) : 0) + '" aria-label="Damage to ' + esc(t ? t.name : id) + '"></div>';
           }).join('') +
-          '<div class="cw-actions"><button type="button" class="btn btn-primary btn-sm" data-cb="req-apply" data-req="' + esc(r.id) + '">Apply</button><button type="button" class="btn btn-secondary btn-sm" data-cb="req-reject" data-req="' + esc(r.id) + '">Reject</button></div></li>';
+          '<div class="cw-actions"><button type="button" class="btn ' + (lead === 'req' && r === pending[0] ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-cb="req-apply" data-req="' + esc(r.id) + '">Apply</button><button type="button" class="btn btn-secondary btn-sm" data-cb="req-reject" data-req="' + esc(r.id) + '">Reject</button></div></li>';
       }).join('') + '</ul></section>';
     }
 
@@ -1545,7 +1575,7 @@
       if (!ro) {
         mons += '<div class="cf-addmon"><label class="cw-field"><span class="cf-subhead">Add monsters</span><input class="form-control cf-search" type="search" id="cb-search" value="' + esc(pickerQuery) + '" placeholder="Search ' + monsters.length + ' monsters: goblin, wolf, dragon…" autocomplete="off"></label>' +
           '<div id="cb-picker">' + pickerResults() + '</div>' + customForm() +
-          '<p class="cf-hint"><a href="#bestiary">Browse the full Bestiary</a> and use "Add to encounter" to send a monster here.</p></div>';
+          '<p class="cf-hint"><a class="cf-browse" href="#bestiary">Browse the full Bestiary</a> and use "Add to encounter" to send a monster here.</p></div>';
       }
       var foeText = groups.length ? plural(foes.length - npcs, 'monster') + (npcs ? ' and ' + plural(npcs, 'NPC') : '') : 'none yet';
       var s2 = setupStep(2, 'Monsters', foes.length ? 'done' : 'todo', foeText, mons);
@@ -1619,11 +1649,12 @@
         mapBtn() +
         '<button type="button" class="btn btn-danger btn-sm cf-ibtn" data-cb="end" title="End the fight and review the result">' + ICON_END + 'End combat</button>' +
         // Online, on a player's turn, the player ends it ("End my turn"); the DM can only skip it, after a confirmation.
-        // While the runner's report is up, its Continue is the only way on (no Next beside it).
+        // While the runner's report is up, its Continue is the only way on (no Next beside it). Next turn is red only once
+        // the turn is played and nothing else waits (dmLead 'end'); the turn card's End button beside it stays secondary.
         // Full Auto counting down or playing: Stop is in the bar, always in sight, in place of Next turn.
         (autoRun && !autoRun.stop && !enc.paused ? '<button type="button" class="btn btn-secondary cw-nextbtn cf-bar-stop" data-cb="auto-stop">Stop Full Auto</button>' :
         enc.paused || reportUp() ? '' : cur && playerRuns(cur) ? '<button type="button" class="btn btn-secondary cw-nextbtn" data-cb="skip" title="Pass the turn on without waiting for ' + esc(cur.name) + ', after you confirm (N)" aria-label="Skip ' + esc(cur.name) + '\'s turn" aria-keyshortcuts="N" aria-haspopup="dialog">Skip turn</button>'
-          : '<button type="button" class="btn ' + (turnPending(cur) ? 'btn-secondary' : 'btn-primary') + ' cw-nextbtn" data-cb="next" title="End this turn and move to the next creature (N)" aria-keyshortcuts="N">Next turn →</button>') + '</div>';
+          : '<button type="button" class="btn ' + (lead === 'end' ? 'btn-primary' : 'btn-secondary') + ' cw-nextbtn" data-cb="next" title="End this turn and move to the next creature (N)" aria-keyshortcuts="N">Next turn →</button>') + '</div>';
       return '<section class="cf-bar' + (enc.paused ? ' is-paused' : '') + '" role="status" aria-label="Current turn">' +
         '<div class="cf-round"><span>Round</span><strong>' + enc.round + '</strong></div>' +
         '<div class="cf-now"><span class="cf-eyebrow">' + esc(enc.name) + (enc.paused ? ' · <span class="cw-warn-text">Paused</span>' : '') + '</span>' +
@@ -1652,7 +1683,7 @@
           : reportUp() ? '<button type="button" class="btn btn-secondary cf-dock-next" disabled title="Continue the report above first">Next turn →</button>'
           : enc.paused ? '<button type="button" class="btn btn-secondary cf-dock-next" data-cb="resume">Resume</button>'
           : cur && playerRuns(cur) ? '<button type="button" class="btn btn-secondary cf-dock-next" data-cb="skip" aria-haspopup="dialog">Skip turn</button>'
-          : '<button type="button" class="btn ' + (turnPending(cur) ? 'btn-secondary' : 'btn-primary') + ' cf-dock-next" data-cb="next">Next turn →</button>') + '</div>';
+          : '<button type="button" class="btn ' + (lead === 'end' ? 'btn-primary' : 'btn-secondary') + ' cf-dock-next" data-cb="next">Next turn →</button>') + '</div>';
     }
     function dmView() {
       if (!enc) {
@@ -1727,7 +1758,7 @@
       var focus = document.activeElement && document.activeElement.id;
       var scrollY = global.scrollY;
       if (loadError) body.innerHTML = '<div class="cw-card cw-empty"><p>' + esc(loadError) + '</p><button type="button" class="btn btn-secondary btn-sm" data-cb="reload">Try again</button></div>';
-      else body.innerHTML = isDm ? dmView() : playerView();
+      else { lead = isDm ? dmLead() : ''; body.innerHTML = isDm ? dmView() : playerView(); }
       drawSave();
       drawMap();
       if (focus && focus !== 'cb-search' && !/^cf-tok-/.test(focus)) { var el = host.querySelector('#' + cssEsc(focus)); if (el) el.focus(); }
@@ -1810,7 +1841,7 @@
       }).join('') + '</select>' : '<strong>' + esc(m.title) + '</strong>';
       var shown = maps.shownId === m.id;
       var dmRow = isDm ? '<div class="cf-mapshow">' + (shown ? '<span class="cf-cstate is-done">Shown to players</span>' : '<span class="cf-cstate is-todo">Not shown to players</span>' +
-          (archived ? '' : '<button type="button" class="btn btn-primary btn-sm" data-cb="map-show">Show to players</button>')) +
+          (archived ? '' : '<button type="button" class="btn btn-secondary btn-sm" data-cb="map-show">Show to players</button>')) +
         (missing && !archived ? '<button type="button" class="btn btn-secondary btn-sm" data-cb="map-sync">Add tokens (' + missing + ')</button>' : '') + '</div>' : '';
       return '<aside class="cf-mapdock" id="cf-mapdock" aria-label="Battle map">' +
         '<header class="cf-mapdock-head"><div class="cf-mapdock-title"><span class="cf-eyebrow">Map</span>' + pick + '</div>' +
@@ -1954,6 +1985,7 @@
       if (run.stop || !enc || X().turnKey(enc) !== run.key || enc.status !== 'active' || enc.paused || (!run.manual && effectiveMode() !== 'auto')) {
         // Stopped during the countdown: the DM plays this turn, so Full Auto doesn't start it again.
         if (run.stop && !run.legend && enc && X().turnKey(enc) === run.key) { M().markPlayed(enc, run.key); persist(); }
+        if (run.stop && !run.legend) idleStop = run.key; // nothing was played: no red Next turn until the DM acts
         autoRun = null; draw(); return;
       }
       if (run.legend) { await runLegendary(run); return; }
@@ -1976,6 +2008,7 @@
         M().log(enc, '🤖 Stopped by the Dungeon Master before ' + cur.name + ' acted.');
         if (enc.turnReport && enc.turnReport.running && enc.turnReport.key === run.key) delete enc.turnReport;
         if (X().turnKey(enc) === run.key) enc.turnReport = stoppedReport(run.key, cur.name, []);
+        idleStop = run.key;
         autoRun = null; draw(); persist(); return;
       }
       var entry = monsterEntry(cur);
@@ -2011,6 +2044,7 @@
       if (X().turnKey(enc) === run.key) {
         if (res.stopped) enc.turnReport = stoppedReport(run.key, cur.name, res.summary || []);
         else enc.turnReport = { key: X().turnKey(enc), name: cur.name, lines: res.summary || [], kinds: (res.summary && res.summary.kinds) || [] };
+        if (res.stopped && /^Stopped before /.test(enc.turnReport.head || '')) idleStop = run.key; // stopped before its first step: nothing was played
       }
       autoRun = null;
       actorId = null;
@@ -2580,6 +2614,7 @@
           // Stopped during the countdown: nothing was played; the turn is the DM's and Full Auto won't start it again.
           var sc = M().find(enc, autoRun.id);
           M().markPlayed(enc, autoRun.key);
+          idleStop = autoRun.key;
           M().log(enc, '🤖 Stopped by the Dungeon Master before ' + (sc ? sc.name : 'the creature') + ' acted.');
           autoRun = null;
           draw(); persist();
