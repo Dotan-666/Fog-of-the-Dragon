@@ -170,6 +170,7 @@
   background: var(--fx-bg-36);
   border: 1px solid var(--fx-border-10);
   color: var(--fx-text-24);
+  min-height: 40px;
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 0.95rem;
@@ -189,7 +190,10 @@
   accent-color: #e63946;
   cursor: pointer;
   width: 140px;
+  height: 40px; /* the whole row height is the tap area; the track looks the same */
 }
+
+.settings-page .slider-group .btn.btn-sm { min-height: 40px; }
 
 .settings-page .slider-value {
   font-size: 0.95rem;

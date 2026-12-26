@@ -1807,6 +1807,7 @@ button.cw-pip { cursor: pointer; width: 1.05rem; height: 1.05rem; }
 
 /* Stage 4: the Overview session card's "Open the adventure" is a full-size tap target */
 .cw-session-card .cw-actions .cv-link-btn { min-height: 2.5rem; display: inline-flex; align-items: center; }
+.cv-cover-actions .cv-link-btn { min-height: 40px; }
 .cw-ct-inline-edit { display: inline-block; padding-block: 0.6rem; margin-block: -0.6rem; } /* a 40px tap area without moving the sentence */
 
 /* ---------- Scheduler, Schedule and Overview: readable text and 40px taps (Stage 5, 2026-12-25) ----------

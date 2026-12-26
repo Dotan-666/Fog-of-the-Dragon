@@ -40,7 +40,7 @@
 .fh-resume.is-first .fh-campaign { margin-bottom: 1.4rem; font-size: 2rem; }
 .fh-when { margin: 0 0 1rem; font-size: 1rem; color: var(--text-primary, inherit); line-height: 1.5; }
 .fh-when-none { color: var(--text-muted, var(--fx-text-17)); }
-.fh-when a, .fh-party-text a { color: var(--primary-crimson-light, #f04a5b); font-weight: 600; text-underline-offset: 3px; }
+.fh-when a, .fh-party-text a { color: var(--primary-crimson-light, #f04a5b); font-weight: 600; text-underline-offset: 3px; padding-block: 0.7rem; } /* 40px tap area, the text stays put */
 .fh-sep { color: var(--text-muted, var(--fx-text-17)); }
 .fh-dot { display: inline-block; width: 8px; height: 8px; margin-right: 0.45rem; border-radius: 50%; background: var(--primary-crimson-light, #f04a5b); vertical-align: 0.1em; }
 .fh-dot.is-live { background: #3fbf6a; box-shadow: 0 0 0 3px rgba(63, 191, 106, 0.2); }

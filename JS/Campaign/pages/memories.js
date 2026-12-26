@@ -518,12 +518,22 @@
       drawMoreTabs();
       var act = host.querySelector('#mm-actions');
       if (act) act.innerHTML = canWrite() ? '<button type="button" class="btn btn-primary btn-sm" data-mm="recap-new">Write a recap</button>' : '';
+      oneLead();
       drawLock();
       drawBindingNote();
       if (tab !== 'book') { dropGuard(); chooserOpen = false; }
       if (loadError) { body.innerHTML = '<div class="cw-card cw-empty"><p>' + esc(loadError) + '</p><button type="button" class="btn btn-secondary btn-sm" data-mm="reload">Try again</button></div>'; return; }
       if (tab !== 'sessions' && sessionsView) { sessionsView.cleanup(); sessionsView = null; }
       if (tab === 'archive') drawArchive(); else if (tab === 'sessions') drawSessions(); else if (tab === 'recaps') drawRecaps(); else if (tab === 'history') drawHistory(); else drawBook();
+      oneLead();
+    }
+    /** One primary at a time: while a draft waits to be published, publishing it is the next step, not a new recap. */
+    function oneLead() {
+      var add = host.querySelector('[data-mm="recap-new"]');
+      if (!add) return;
+      var draft = !!body.querySelector('.is-draft .btn-primary');
+      add.classList.toggle('btn-primary', !draft);
+      add.classList.toggle('btn-secondary', draft);
     }
     function drawMoreTabs() {
       var box = host.querySelector('#mm-more-tabs'), btn = host.querySelector('[data-mm-more]');
