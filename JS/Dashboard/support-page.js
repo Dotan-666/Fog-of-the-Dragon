@@ -7,8 +7,11 @@
  * A level amount is bought through FogPayments.buy(FogPayments.supporterKey(level, cadence)) while
  * FogPayments.supporterEnabled(); Paddle's signed webhook records it, never this page. Any other amount cannot be a Paddle
  * price today (the server only sells the prices in PADDLE_PRICES), so it opens the contribution platform configured as
- * FOG_SUPPORT_URL (FogSupport.config(), JS/support.js), where the visitor types the amount; while none is configured the
- * page says that other amounts open soon. A second Supporter subscription is refused by the server.
+ * FOG_SUPPORT_URL (FogSupport.config(), JS/support.js), where the visitor types the amount. Which path each choice takes:
+ *   URL set, Supporter checkout on    the three amounts through Paddle, Any amount on the contribution page
+ *   URL set, Supporter checkout off   every choice continues on the contribution page (the amount is a suggestion there)
+ *   no URL                            no Any amount choice; the three amounts through Paddle, or "Support opens soon."
+ * A second Supporter subscription is refused by the server.
  */
 (function (global) {
   'use strict';
@@ -49,8 +52,13 @@
       amounts.innerHTML = levels().map((l) =>
         '<button type="button" role="radio" data-pick="' + l.id + '"><span class="gc-level-name">' + l.name + '</span>' +
         '<span class="gc-level-price">' + money2(pay.priceOf(l, cadence)) + '</span></button>'
-      ).join('') + '<button type="button" role="radio" data-pick="other"><span class="gc-level-name">Any amount</span><span class="gc-level-price">You choose</span></button>';
+      ).join('') + (external() ? '<button type="button" role="radio" data-pick="other"><span class="gc-level-name">Any amount</span><span class="gc-level-price">You choose</span></button>' : '');
     }
+
+    /** True when this choice goes to the external contribution page instead of the Paddle checkout. */
+    function viaExternal(lv) { return !!external() && (!lv || !supOn); }
+    function openExternal() { const ext = external(); if (ext) global.open(ext.url, '_blank', 'noopener'); }
+    function continueLabel() { const ext = external(); return 'Continue on ' + ((ext && ext.platform) || 'the contribution page'); }
 
     function draw() {
       $$('#su-cadence [data-cadence]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-cadence') === cadence)));
@@ -67,7 +75,13 @@
       let label = 'Support';
       let enabled = false;
       let msg = '';
-      if (lv) {
+      if (lv && viaExternal(lv)) {
+        $('#su-total').textContent = money2(pay.priceOf(lv, cadence));
+        $('#su-per').textContent = per;
+        label = continueLabel();
+        enabled = true;
+        msg = 'The contribution page opens in a new tab, where you confirm the amount.';
+      } else if (lv) {
         const price = pay.priceOf(lv, cadence);
         $('#su-total').textContent = money2(price);
         $('#su-per').textContent = per;
@@ -79,14 +93,9 @@
         const v = otherAmount();
         $('#su-total').textContent = v ? money(v) : '$ —';
         $('#su-per').textContent = per;
-        const ext = external();
-        if (ext) {
-          label = 'Continue on ' + (ext.platform || 'the contribution page');
-          enabled = !!v;
-          msg = v ? 'The contribution page opens in a new tab, where you confirm the amount.' : 'Type an amount from $1 to $1,000.';
-        } else {
-          msg = 'Any amount opens soon, and the three amounts above use the regular checkout.';
-        }
+        label = continueLabel();
+        enabled = !!v;
+        msg = v ? 'The contribution page opens in a new tab, where you confirm the amount.' : 'Type an amount from $1 to $1,000.';
       }
       give.textContent = label;
       give.disabled = !enabled || busy;
@@ -96,9 +105,8 @@
     async function support() {
       if (busy) return;
       const lv = levels().find((l) => l.id === pick);
-      if (!lv) {
-        const ext = external();
-        if (ext && otherAmount()) global.open(ext.url, '_blank', 'noopener');
+      if (viaExternal(lv)) {
+        if (lv || otherAmount()) openExternal();
         return;
       }
       if (!supOn) return;
