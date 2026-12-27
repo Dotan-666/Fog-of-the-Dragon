@@ -81,6 +81,13 @@
   }
   /** The product key the server sells for a Supporter level and cadence. */
   function supporterKey(level, cadence) { return 'supporter_' + level + '_' + cadence; }
+  /** Support, any amount ('once' | 'monthly'): the smallest whole-dollar amount (Ember's price, rounded up) and the badge an
+   *  amount reaches. Display only: the server decides both from Paddle's prices. */
+  function supporterMinimum(cadence) { return Math.ceil(priceOf(CATALOG.supporter.levels[0], cadence)); }
+  function supporterLevelFor(dollars, cadence) {
+    var lv = CATALOG.supporter.levels.slice().reverse().find(function (l) { return dollars >= priceOf(l, cadence); });
+    return lv || null;
+  }
 
   async function invoke(name, body, fallback) {
     var res = await global.FogSupabase.client.functions.invoke(name, { body: body || {} });
@@ -122,13 +129,17 @@
   /**
    * product: plan_starter_* | plan_print_* | plan_pro_* (monthly / yearly; an account that already pays gets its
    * subscription changed instead of a second one) | supporter_<level>_<cadence> | credits_pouch | credits_chest |
-   * credits_hoard | credits_vault (one-time Gold Coin packs) | campaign_book (with campaignId; the server picks the price).
+   * credits_hoard | credits_vault (one-time Gold Coin packs) | campaign_book (with campaignId; the server picks the price)
+   * | supporter_custom (Support, the buyer's own amount: extra = { amount: whole US dollars, cadence: 'once' | 'monthly' };
+   * the server reads the level prices from Paddle, picks the badge the amount reaches and refuses less than Ember).
    * The older plan_adventurer_* / plan_dm_* / plan_guild_* keys still work for people who subscribed on them.
    * Resolves { ok:true, transactionId }, { ok:true, changed:true } (the existing subscription was changed), or { ok:false, message }.
    */
-  async function checkout(product, campaignId) {
+  async function checkout(product, campaignId, extra) {
     if (!enabled()) return { ok: false, message: 'Payments are not set up yet.' };
-    var r = await invoke('payments-checkout', { product: product, campaignId: campaignId || null }, 'The checkout could not be started, so try again in a moment.');
+    var body = { product: product, campaignId: campaignId || null };
+    if (product === 'supporter_custom' && extra) { body.amount = extra.amount; body.cadence = extra.cadence; }
+    var r = await invoke('payments-checkout', body, 'The checkout could not be started, so try again in a moment.');
     if (!r.ok) return r;
     if (r.data.changed) return { ok: true, changed: true };
     var txn = r.data.transactionId;
@@ -147,8 +158,8 @@
    * (successUrl, or this page) and waits for the webhook. Resolves { ok:false, message } when nothing could be opened,
    * { ok:true, changed:true } for a plan change on an existing subscription, { ok:true, opened:true } otherwise.
    */
-  async function buy(product, campaignId, successUrl) {
-    var res = await checkout(product, campaignId);
+  async function buy(product, campaignId, successUrl, extra) {
+    var res = await checkout(product, campaignId, extra);
     if (!res.ok || res.changed) return res;
     var P = await loadPaddle();
     if (!P) return { ok: false, message: 'The checkout could not be loaded, so check your connection or ad blocker and try again.' };
@@ -175,5 +186,6 @@
   global.FogPayments = {
     enabled: enabled, coinPacksEnabled: coinPacksEnabled, plansEnabled: plansEnabled, supporterEnabled: supporterEnabled,
     checkout: checkout, buy: buy, manage: manage, CATALOG: CATALOG, priceOf: priceOf, supporterKey: supporterKey,
+    supporterMinimum: supporterMinimum, supporterLevelFor: supporterLevelFor,
   };
 })(window);

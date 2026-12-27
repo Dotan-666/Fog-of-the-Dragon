@@ -6,13 +6,20 @@
  * Request: POST { "product": "credits_pouch" | "credits_chest" | "credits_hoard" | "credits_vault" | "campaign_book"
  *                            | "plan_starter_monthly" | "plan_print_yearly" | "plan_pro_monthly" | … (the 2026-12-24 tiers)
  *                            | "plan_adventurer_monthly" | … (the older plan prices: kept for existing subscribers)
- *                            | "supporter_ember_once" | "supporter_flame_monthly" | … (Supporter cosmetics),
- *                 "campaignId": "<uuid>"   (book only) }
+ *                            | "supporter_ember_once" | "supporter_flame_monthly" | … (Supporter cosmetics)
+ *                            | "supporter_custom" (Supporter, the buyer's own amount: with "amount" and "cadence"),
+ *                 "campaignId": "<uuid>"   (book only),
+ *                 "amount": 25, "cadence": "once" | "monthly"   (supporter_custom only: whole US dollars, 1 to 1,000) }
  * Reply:   { "transactionId": "txn_…" }   the browser opens it with Paddle.Checkout.open({ transactionId })
  *          { "changed": true }            a plan change on the existing subscription (prorated; confirmed by the webhook)
  *
  * A Supporter subscription is its own Paddle subscription: it never changes the plan subscription, and a second
  * monthly / yearly Supporter subscription is refused (change the level under Manage subscription instead).
+ *
+ * Supporter, any amount (2026-12-27): the three level prices for the cadence are read from Paddle; the badge is the highest
+ * level the amount reaches (below Ember's price is refused with the smallest amount), the checkout is recorded under that
+ * level's product key (so the database grants it like the fixed level), and the transaction carries a non-catalog price of
+ * exactly that amount under the level's Supporter product (_shared/paddle.ts customSupporterBody).
  *
  * The price is chosen here, never by the browser: plans by product key, the campaign book by the campaign owner's plan
  * (Free $24.99, Starter / older Adventurer $19.99, Print & Prep / older Dungeon Master $14.99, DM Pro / Guildmaster included).
@@ -27,7 +34,7 @@
  * SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by the Edge runtime.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
-import { UUID, apiBase, isCreditKey, isPlanKey, isRecurringSupporterKey, isSupporterKey, parsePrices, planChangeBody, transactionBody, type ProductKey } from '../_shared/paddle.ts';
+import { UUID, apiBase, customAmountCents, customMinimumDollars, customSupporterBody, isCreditKey, isCustomCadence, isPlanKey, isRecurringSupporterKey, isSupporterKey, parsePrices, planChangeBody, supporterLevelForAmount, transactionBody, type ProductKey, type SupporterKey, type SupporterLevel } from '../_shared/paddle.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -45,6 +52,24 @@ function allow(user: string): boolean { // 5 checkouts per user per minute (per 
 }
 function reply(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+}
+
+// A Supporter level's catalog price as Paddle holds it (amount in cents, its product), cached for 10 minutes per instance.
+const priceCache = new Map<string, { at: number; cents: number; productId: string }>();
+async function catalogPrice(base: string, headers: Record<string, string>, priceId: string): Promise<{ cents: number; productId: string } | null> {
+  const hit = priceCache.get(priceId);
+  if (hit && Date.now() - hit.at < 600_000) return hit;
+  const res = await fetch(`${base}/prices/${encodeURIComponent(priceId)}`, { headers });
+  const json = await res.json().catch(() => null);
+  const d = json?.data;
+  const cents = Number(d?.unit_price?.amount);
+  if (!res.ok || !Number.isInteger(cents) || cents <= 0 || d?.unit_price?.currency_code !== 'USD' || typeof d?.product_id !== 'string' || !/^pro_[a-z0-9]{10,60}$/.test(d.product_id)) {
+    console.error('Paddle price read failed', priceId, res.status, JSON.stringify(json?.error || null));
+    return null;
+  }
+  const v = { at: Date.now(), cents, productId: d.product_id };
+  priceCache.set(priceId, v);
+  return v;
 }
 
 Deno.serve(async (req) => {
@@ -66,12 +91,19 @@ Deno.serve(async (req) => {
   if (!allow(u.user.id)) return reply(429, { error: 'Too many attempts. Try again in a minute.' });
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, service, { auth: { persistSession: false } });
 
-  let body: { product?: unknown; campaignId?: unknown };
+  let body: { product?: unknown; campaignId?: unknown; amount?: unknown; cadence?: unknown };
   try { body = await req.json(); } catch { return reply(400, { error: 'Invalid JSON.' }); }
 
   let product: ProductKey;
   let campaignId: string | null = null;
-  if (body.product === 'campaign_book') {
+  let custom: { cents: number; cadence: 'once' | 'monthly' } | null = null;
+  if (body.product === 'supporter_custom') {
+    const cents = customAmountCents(body.amount);
+    if (!cents) return reply(400, { error: 'Choose a whole amount from $1 to $1,000.' });
+    if (!isCustomCadence(body.cadence)) return reply(400, { error: 'Choose one-time or monthly.' });
+    custom = { cents, cadence: body.cadence };
+    product = `supporter_ember_${body.cadence}` as SupporterKey;   // replaced by the level the amount reaches, below
+  } else if (body.product === 'campaign_book') {
     campaignId = typeof body.campaignId === 'string' && UUID.test(body.campaignId) ? body.campaignId : null;
     if (!campaignId) return reply(400, { error: 'Choose a campaign.' });
     // Row level security through this user's token decides whether they are in the campaign; the server picks the price.
@@ -85,7 +117,23 @@ Deno.serve(async (req) => {
   } else {
     return reply(400, { error: 'Unknown product.' });
   }
-  const priceId = parsed.prices[product];
+  let priceId = parsed.prices[product];
+  let customProductId: string | null = null;
+  if (custom) {
+    const h = { Authorization: `Bearer ${apiKey}` };
+    const levels: SupporterLevel[] = ['ember', 'flame', 'dragon'];
+    const ids = levels.map((l) => parsed.prices[`supporter_${l}_${custom!.cadence}` as SupporterKey]);
+    if (ids.some((x) => !x)) return reply(503, { error: 'Supporter cosmetics are not on sale yet.' });
+    let read: ({ cents: number; productId: string } | null)[];
+    try { read = await Promise.all(ids.map((id) => catalogPrice(base, h, id!))); } catch (e) { console.error('Paddle unreachable', (e as Error).message); return reply(502, { error: 'The payment provider could not be reached. Try again in a moment.' }); }
+    if (read.some((x) => !x)) return reply(502, { error: 'The payment provider could not start the checkout. Try again in a moment.' });
+    const byLevel = Object.fromEntries(levels.map((l, i) => [l, read[i]!.cents])) as Record<SupporterLevel, number>;
+    const level = supporterLevelForAmount(custom.cents, byLevel);
+    if (!level) return reply(400, { error: `The smallest ${custom.cadence === 'monthly' ? 'monthly ' : ''}amount is $${customMinimumDollars(byLevel)}.` });
+    product = `supporter_${level}_${custom.cadence}` as SupporterKey;
+    priceId = parsed.prices[product];
+    customProductId = read[levels.indexOf(level)]!.productId;
+  }
   if (!priceId) return reply(503, { error: isCreditKey(product) ? 'Gold Coin packs are not on sale yet.' : isSupporterKey(product) ? 'Supporter cosmetics are not on sale yet.' : 'That product is not set up yet.' });
   const headers = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
 
@@ -112,7 +160,10 @@ Deno.serve(async (req) => {
 
     const ref = await admin.rpc('payment_checkout_open', { p_user: u.user.id, p_product: product, p_campaign: campaignId });
     if (ref.error || typeof ref.data !== 'string') { console.error('payment_checkout_open failed', ref.error?.message); return reply(500, { error: 'The checkout could not be started. Try again in a moment.' }); }
-    const res = await fetch(`${base}/transactions`, { method: 'POST', headers, body: JSON.stringify(transactionBody({ priceId, ref: ref.data, product, campaignId })) });
+    const txBody = custom && customProductId
+      ? customSupporterBody({ cents: custom.cents, cadence: custom.cadence, productId: customProductId, ref: ref.data, product: product as SupporterKey })
+      : transactionBody({ priceId, ref: ref.data, product, campaignId });
+    const res = await fetch(`${base}/transactions`, { method: 'POST', headers, body: JSON.stringify(txBody) });
     const json = await res.json().catch(() => null);
     const txn = json?.data?.id;
     if (!res.ok || typeof txn !== 'string' || !/^txn_[a-z0-9]{10,60}$/.test(txn)) {

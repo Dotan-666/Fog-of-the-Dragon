@@ -6,6 +6,7 @@
  *                      notification destination's secret. Any h1 may match (secret rotation). Old timestamps are refused.
  *   parsePrices        PADDLE_PRICES secret: {"plan_dm_monthly":"pri_…", …} → our product for each Paddle price id
  *   transactionBody    POST /transactions for one catalog price; custom_data carries our checkout reference
+ *   customSupporterBody  POST /transactions for a Supporter contribution of the buyer's own amount (a non-catalog price)
  *   interpretEvent     a webhook event → what to do in our database ('plan' | 'book' | 'credits' | 'supporter' | 'adjustment' | 'ignore')
  *
  * Docs (read 2026-12-11): developer.paddle.com/webhooks/signature-verification, /api-reference/transactions/create-transaction,
@@ -182,6 +183,78 @@ export function transactionBody(i: { priceId: string; ref: string; product: Prod
   return { items: [{ price_id: i.priceId, quantity: 1 }], custom_data: custom, collection_mode: 'automatic' };
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Supporter: any amount (2026-12-27)
+// ---------------------------------------------------------------------------------------------------------------
+// Paddle sells fixed catalog prices, so a contribution of the buyer's own amount is a NON-CATALOG price created in the
+// transaction itself (developer.paddle.com/build/transactions/bill-create-custom-items-prices-products, read 2026-12-27):
+// it belongs to the Supporter product of the level it reaches, so tax and reporting follow that product. Only this
+// server can create one (it needs the API key); the price carries our marker in its own custom_data, which is how the
+// webhook recognises it (its pri_… id is new every time, so it is not in PADDLE_PRICES).
+//
+// The amount buys the same cosmetics as the fixed levels: the badge is the highest level whose catalog price the amount
+// reaches, and the smallest amount is the Ember price for that cadence (a smaller contribution would have no level, and
+// public.supporter_purchases has no row without one). Yearly is not offered for a custom amount.
+export type CustomCadence = 'once' | 'monthly';
+export const CUSTOM_MAX_CENTS = 100_000;   // $1,000
+const LEVEL_ORDER: SupporterLevel[] = ['dragon', 'flame', 'ember'];
+
+export function isCustomCadence(x: unknown): x is CustomCadence { return x === 'once' || x === 'monthly'; }
+
+/** Whole US dollars from the request → cents, or null when it is not a whole number from 1 to 1,000. */
+export function customAmountCents(x: unknown): number | null {
+  const n = typeof x === 'number' ? x : typeof x === 'string' && /^\d{1,4}$/.test(x) ? Number(x) : NaN;
+  if (!Number.isInteger(n) || n < 1 || n * 100 > CUSTOM_MAX_CENTS) return null;
+  return n * 100;
+}
+
+/** The level an amount reaches, given each level's catalog price in cents for that cadence; null below Ember. */
+export function supporterLevelForAmount(cents: number, levelCents: Partial<Record<SupporterLevel, number>>): SupporterLevel | null {
+  for (const l of LEVEL_ORDER) {
+    const c = levelCents[l];
+    if (typeof c === 'number' && Number.isFinite(c) && c > 0 && cents >= c) return l;
+  }
+  return null;
+}
+
+/** The smallest whole-dollar amount that reaches Ember (what the Support page asks for at least). */
+export function customMinimumDollars(levelCents: Partial<Record<SupporterLevel, number>>): number | null {
+  const c = levelCents.ember;
+  return typeof c === 'number' && c > 0 ? Math.ceil(c / 100) : null;
+}
+
+/** POST /transactions for a custom Supporter amount: one non-catalog price under the level's Supporter product. */
+export function customSupporterBody(i: { cents: number; cadence: CustomCadence; productId: string; ref: string; product: SupporterKey }) {
+  const marker = { fod_custom: '1', fod_product: i.product };
+  return {
+    items: [{
+      quantity: 1,
+      price: {
+        description: i.cadence === 'monthly' ? 'Supporter contribution, monthly' : 'Supporter contribution',
+        name: 'Supporter contribution',
+        product_id: i.productId,
+        unit_price: { amount: String(i.cents), currency_code: 'USD' },
+        billing_cycle: i.cadence === 'monthly' ? { interval: 'month', frequency: 1 } : null,
+        tax_mode: 'account_setting',
+        quantity: { minimum: 1, maximum: 1 },
+        custom_data: marker,
+      },
+    }],
+    custom_data: { fod_ref: i.ref, ...marker },
+    collection_mode: 'automatic',
+  };
+}
+
+/** The Supporter product of a custom-amount price among a webhook's items (the marker this server put on the price), or null. */
+export function customSupporterProduct(items: unknown): SupporterKey | null {
+  if (!Array.isArray(items)) return null;
+  for (const it of items) {
+    const cd = it?.price?.custom_data;
+    if (cd && cd.fod_custom === '1' && isSupporterKey(cd.fod_product) && (PRODUCTS[cd.fod_product] as { cadence: SupporterCadence }).cadence !== 'yearly') return cd.fod_product;
+  }
+  return null;
+}
+
 /** A plan change on an existing subscription (no second subscription): complete item list, prorated now. */
 export function planChangeBody(priceId: string) {
   return { items: [{ price_id: priceId, quantity: 1 }], proration_billing_mode: 'prorated_immediately', on_payment_failure: 'prevent_change' };
@@ -242,7 +315,8 @@ export function interpretEvent(ev: PaddleEvent, prices: Partial<Record<ProductKe
     const products = priceIds(d.items).map((p) => productForPrice(p, prices)).filter((p): p is ProductKey => !!p);
     // A plan wins over anything else on the same subscription (we never sell mixed subscriptions; this is only a tie-break).
     const plan = products.find((p) => PRODUCTS[p].kind === 'plan') || null;
-    const supporter = plan ? null : (products.find((p) => isRecurringSupporterKey(p)) as SupporterKey | undefined) || null;
+    const custom = customSupporterProduct(d.items);
+    const supporter = plan ? null : (products.find((p) => isRecurringSupporterKey(p)) as SupporterKey | undefined) || (custom && isRecurringSupporterKey(custom) ? custom : null);
     if (!plan && !supporter) return { type: 'ignore', reason: 'subscription for a price we do not sell as a plan' };
     const st = subscriptionStatus(d, ev);
     if (!st) return { type: 'ignore', reason: `unknown subscription status ${String(d.status || '')}` };
@@ -254,7 +328,7 @@ export function interpretEvent(ev: PaddleEvent, prices: Partial<Record<ProductKe
   if (name === 'transaction.completed') {
     const txn = idOr(d.id, 'txn');
     if (!txn) return { type: 'ignore', reason: 'transaction without an id' };
-    const product = priceIds(d.items).map((p) => productForPrice(p, prices)).find(Boolean) || null;
+    const product = priceIds(d.items).map((p) => productForPrice(p, prices)).find(Boolean) || customSupporterProduct(d.items);
     if (!product) return { type: 'ignore', reason: 'transaction for a price we do not sell' };
     if (PRODUCTS[product].kind === 'credits') return { type: 'credits', transactionId: txn, ref: refOf(d.custom_data), product: product as CreditKey };
     if (PRODUCTS[product].kind === 'supporter') {

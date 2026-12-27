@@ -1,9 +1,9 @@
 <!-- The Support page (#support), 2026-12-27: its own page, apart from Gold Coins and plans (#upgrade). A contribution is
      voluntary and cosmetic only: the Supporter badge for its level and the ember look (JS/fod-perks.js); it never changes a
      plan or an allowance. One-time or monthly, no yearly offer. The three level amounts are Paddle prices
-     (FogPayments.CATALOG.supporter, bought with FogPayments.buy like every other purchase); any other amount goes to the
-     contribution platform configured as FOG_SUPPORT_URL (JS/support.js); without that address the Any amount choice is
-     not shown.
+     (FogPayments.CATALOG.supporter, bought with FogPayments.buy like every other purchase), and so is any other amount
+     (a Paddle price of that amount, from Ember's price up). Only while Paddle's Supporter checkout is off does it fall back
+     to the contribution platform configured as FOG_SUPPORT_URL (JS/support.js).
      JS/Dashboard/support-page.js fills it in. Copy rule: every line is at most one plain sentence. -->
 <div class="upgrade-page-container gc-page su-page">
   <header class="gc-head">
@@ -25,7 +25,7 @@
 
     <div class="su-other" id="su-other-wrap" hidden>
       <label for="su-other">Amount in US dollars</label>
-      <input type="number" id="su-other" class="su-other-input" min="1" max="1000" step="1" inputmode="numeric" placeholder="10">
+      <input type="number" id="su-other" class="su-other-input" min="1" max="1000" step="1" inputmode="numeric" placeholder="20">
     </div>
 
     <div class="gc-sup-row su-row">
