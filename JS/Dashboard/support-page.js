@@ -1,0 +1,155 @@
+/**
+ * The #support page (Pages/Dashboard/support.html), 2026-12-27: Support has its own page, apart from Gold Coins and plans.
+ *
+ *   Amount   the three Supporter levels at their Paddle prices (FogPayments.CATALOG.supporter), or any other amount
+ *   How often  one-time or monthly (no yearly offer here)
+ *
+ * A level amount is bought through FogPayments.buy(FogPayments.supporterKey(level, cadence)) while
+ * FogPayments.supporterEnabled(); Paddle's signed webhook records it, never this page. Any other amount cannot be a Paddle
+ * price today (the server only sells the prices in PADDLE_PRICES), so it opens the contribution platform configured as
+ * FOG_SUPPORT_URL (FogSupport.config(), JS/support.js), where the visitor types the amount; while none is configured the
+ * page says that other amounts open soon. A second Supporter subscription is refused by the server.
+ */
+(function (global) {
+  'use strict';
+
+  function money(n) { return '$' + Number(n).toFixed(2).replace(/\.00$/, ''); }
+  function money2(n) { return '$' + Number(n).toFixed(2); }
+
+  function init(container) {
+    const account = global.FogAccount;
+    const pay = global.FogPayments;
+    const C = pay && pay.CATALOG;
+    const $ = (s) => container.querySelector(s);
+    const $$ = (s) => Array.from(container.querySelectorAll(s));
+    const say = (el, t) => { if (el) { el.textContent = t; el.hidden = !t; } };
+    const extras = () => (account && account.getExtras ? account.getExtras() : {}) || {};
+    const external = () => (global.FogSupport && global.FogSupport.config ? global.FogSupport.config() : null);
+    const supOn = !!(pay && pay.supporterEnabled && pay.supporterEnabled());
+
+    let cadence = 'once';
+    let pick = 'ember';      // a level id, or 'other'
+    let busy = false;
+    const PER = { once: 'one time', monthly: 'a month' };
+
+    const amounts = $('#su-amounts');
+    const otherWrap = $('#su-other-wrap');
+    const other = $('#su-other');
+    const give = $('#su-give');
+    const note = $('#su-note');
+    const status = $('#su-status');
+
+    function levels() { return C ? C.supporter.levels : []; }
+    function otherAmount() {
+      const v = Math.round(Number(other.value));
+      return Number.isFinite(v) && v >= 1 && v <= 1000 ? v : 0;
+    }
+
+    function drawAmounts() {
+      amounts.innerHTML = levels().map((l) =>
+        '<button type="button" role="radio" data-pick="' + l.id + '"><span class="gc-level-name">' + l.name + '</span>' +
+        '<span class="gc-level-price">' + money2(pay.priceOf(l, cadence)) + '</span></button>'
+      ).join('') + '<button type="button" role="radio" data-pick="other"><span class="gc-level-name">Any amount</span><span class="gc-level-price">You choose</span></button>';
+    }
+
+    function draw() {
+      $$('#su-cadence [data-cadence]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-cadence') === cadence)));
+      $$('#su-amounts [data-pick]').forEach((b) => {
+        const on = b.getAttribute('data-pick') === pick;
+        b.setAttribute('aria-checked', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+      otherWrap.hidden = pick !== 'other';
+
+      const ex = extras();
+      const per = PER[cadence];
+      const lv = levels().find((l) => l.id === pick);
+      let label = 'Support';
+      let enabled = false;
+      let msg = '';
+      if (lv) {
+        const price = pay.priceOf(lv, cadence);
+        $('#su-total').textContent = money2(price);
+        $('#su-per').textContent = per;
+        label = 'Support with ' + money2(price) + (cadence === 'monthly' ? ' a month' : '');
+        if (!supOn) msg = 'Support opens soon.';
+        else if (cadence === 'monthly' && ex.supporterRecurring) msg = 'You already support monthly, and you can change it under Billing.';
+        else enabled = true;
+      } else {
+        const v = otherAmount();
+        $('#su-total').textContent = v ? money(v) : '$ —';
+        $('#su-per').textContent = per;
+        const ext = external();
+        if (ext) {
+          label = 'Continue on ' + (ext.platform || 'the contribution page');
+          enabled = !!v;
+          msg = v ? 'The contribution page opens in a new tab, where you confirm the amount.' : 'Type an amount from $1 to $1,000.';
+        } else {
+          msg = 'Any amount opens soon, and the three amounts above use the regular checkout.';
+        }
+      }
+      give.textContent = label;
+      give.disabled = !enabled || busy;
+      say(note, msg);
+    }
+
+    async function support() {
+      if (busy) return;
+      const lv = levels().find((l) => l.id === pick);
+      if (!lv) {
+        const ext = external();
+        if (ext && otherAmount()) global.open(ext.url, '_blank', 'noopener');
+        return;
+      }
+      if (!supOn) return;
+      busy = true; draw();
+      say(status, 'Opening the checkout…');
+      const r = await pay.buy(pay.supporterKey(lv.id, cadence), null, global.location.href);
+      busy = false; draw();
+      say(status, r.ok ? '' : r.message);
+    }
+
+    function onClick(e) {
+      const t = e.target.closest ? e.target : null;
+      if (!t) return;
+      const cad = t.closest('#su-cadence [data-cadence]');
+      if (cad) { cadence = cad.getAttribute('data-cadence'); drawAmounts(); draw(); return; }
+      const p = t.closest('#su-amounts [data-pick]');
+      if (p) { pick = p.getAttribute('data-pick'); draw(); if (pick === 'other') other.focus(); return; }
+      if (t.closest('#su-give')) support();
+    }
+    function onKey(e) {
+      const b = e.target.closest && e.target.closest('#su-amounts [data-pick]');
+      if (!b || !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+      e.preventDefault();
+      const all = $$('#su-amounts [data-pick]');
+      const next = all[(all.indexOf(b) + (/Right|Down/.test(e.key) ? 1 : all.length - 1)) % all.length];
+      pick = next.getAttribute('data-pick');
+      draw();
+      next.focus();
+    }
+
+    if (!C) { say(status, 'Support could not load, so please reload the page.'); return function () {}; }
+    const own = extras().supporterLevel;
+    if (levels().some((l) => l.id === own)) pick = own;
+    drawAmounts();
+    draw();
+    if (/[?&]checkout=success\b/.test(global.location.search) && account && account.refreshPlan) {
+      say(status, 'Thank you, and your Supporter badge appears as soon as Paddle confirms the payment.');
+      global.setTimeout(() => { account.refreshPlan(); }, 4000);
+    }
+    container.addEventListener('click', onClick);
+    container.addEventListener('keydown', onKey);
+    other.addEventListener('input', draw);
+    global.addEventListener('fog:account', draw);
+    return function cleanup() {
+      container.removeEventListener('click', onClick);
+      container.removeEventListener('keydown', onKey);
+      other.removeEventListener('input', draw);
+      global.removeEventListener('fog:account', draw);
+    };
+  }
+
+  global.FogPageInits = global.FogPageInits || {};
+  global.FogPageInits.support = init;
+})(window);

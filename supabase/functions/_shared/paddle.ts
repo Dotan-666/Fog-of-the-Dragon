@@ -23,7 +23,7 @@ export type BookKey = 'book_free_owner' | 'book_adventurer_owner' | 'book_dm_own
 // One-time Gold Coin packs (free core, 2026-12-22; four packs in phase 2). How many credits each adds is decided in the database
 // (private.credit_pack_credits; re-sized in 20261225120000_tiers_supporter_cosmetics.sql); the price is set in Paddle.
 export type CreditKey = 'credits_pouch' | 'credits_chest' | 'credits_hoard' | 'credits_vault';
-// Supporter cosmetics (2026-12-24): a cosmetic product (the Supporter look, the Mimic Hunt game and a level badge), never a
+// Supporter cosmetics (2026-12-24): a cosmetic product (the Supporter look and a level badge), never a
 // donation (Paddle does not allow donations). Three levels x three cadences. "once" is a one-time purchase that keeps the
 // cosmetics for good; "monthly" / "yearly" are subscriptions of their own, separate from any plan subscription.
 export type SupporterLevel = 'ember' | 'flame' | 'dragon';

@@ -12,6 +12,10 @@
  * (inside a field the browser's own undo works on the text). Deleting a chapter or a section happens at once and the
  * toast offers Undo, instead of asking first. Pictures whose files were already deleted from storage are left out of
  * an undone version (they can't come back).
+ *
+ * Header (simplified 2026-12-27): the save state, Undo / Redo, Read, a "More" menu (Status, Edit with Foggie, Export PDF,
+ * Download adventure file) and Save, the page's one primary button ("Saved" and disabled while nothing is waiting). The
+ * panels' own next steps are secondary buttons, so there is never a second primary on screen.
  */
 (function (global) {
   'use strict';
@@ -29,6 +33,20 @@
   function uidOfUser() {
     var acc = global.FogAccount && global.FogAccount.getAccount && global.FogAccount.getAccount();
     return acc ? acc.id : 'local';
+  }
+  /** "Download adventure file": the adventure as a .fod-adventure.json file (FogAdventureModel.toFile), which Import on
+   *  the Adventures page reads back as a new draft. */
+  function downloadFile(a) {
+    var blob = new Blob([JSON.stringify(M().toFile(a), null, 2)], { type: 'application/json' });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = M().fileName(a);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 4000);
+    // Pictures stay in your account (see FogAdventureModel.toFile), so say so when there were some.
+    if (M().imagePaths(a).length && global.FodUI && global.FodUI.toast) global.FodUI.toast('The file holds the whole adventure except its pictures.', { kind: 'info' });
   }
 
   /**
@@ -131,6 +149,12 @@
       else if (state === 'saved') el.innerHTML = '<span class="adv-dot"></span>' + (lastSaved ? 'All changes saved · ' + esc(clock(lastSaved)) : 'Saved');
       else el.innerHTML = '<span class="adv-dot"></span>Not saved: ' + esc(saveError || 'unknown error') +
         (conflict ? ' <button type="button" class="link-btn" data-ed-act="reload">Reload</button>' : ' <button type="button" class="link-btn" data-ed-act="retry">Retry</button>');
+      // Save: the one primary. Waiting changes (or a failed save) can be saved now; otherwise it says they are saved.
+      var btn = $('#adv-save-now');
+      if (btn && doc) {
+        btn.textContent = state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved' : 'Save';
+        btn.disabled = state === 'saving' || state === 'saved' || conflict;
+      }
       renderUndo();
     }
 
@@ -349,6 +373,11 @@
         '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="add-section"' + (full ? ' disabled' : '') + '>+ Add section</button></div>';
     }
     function chapterLabel(c) { return 'Chapter ' + (doc.content.chapters.indexOf(c) + 1) + ': ' + c.title; }
+    /** Move earlier / Move later / Delete of the open chapter, section or asset, folded behind one small "Options" control. */
+    function orderTools(label, buttons) {
+      return '<details class="adv-panel-tools adv-order-tools"><summary aria-label="' + esc(label) + '">Options</summary>' +
+        '<div class="adv-order-menu" role="group" aria-label="' + esc(label) + '">' + buttons + '</div></details>';
+    }
 
     function detailsPanel() {
       var genres = M().GENRES.slice();
@@ -377,8 +406,8 @@
           ? '<ul>' + campaigns.map(function (c) { return '<li><a href="#campaigns/' + esc(c.id) + '" data-fog-go="#campaigns/' + esc(c.id) + '">' + esc(c.name) + '</a>' + (c.status === 'archived' ? ' <span class="adv-muted">· archived</span>' : '') + '</li>'; }).join('') + '</ul>'
           : '<p class="adv-help">None yet: choose it in a campaign\'s Settings to run it.</p>') + '</section>' +
         '<nav class="adv-pager" aria-label="Chapters"><span></span>' + (doc.content.chapters.length
-          ? '<button type="button" class="btn btn-primary btn-sm" data-ed-sel="chapter" data-cid="' + esc(doc.content.chapters[0].id) + '">' + esc(chapterLabel(doc.content.chapters[0])) + ' →</button>'
-          : '<button type="button" class="btn btn-primary btn-sm" data-ed-act="add-chapter">+ Add the first chapter</button>') + '</nav></section>';
+          ? '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="chapter" data-cid="' + esc(doc.content.chapters[0].id) + '">' + esc(chapterLabel(doc.content.chapters[0])) + ' →</button>'
+          : '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="add-chapter">+ Add the first chapter</button>') + '</nav></section>';
     }
 
     function chapterPanel(c) {
@@ -390,10 +419,10 @@
           : '<span class="adv-crumb-nav is-off" aria-hidden="true">' + (dir < 0 ? '‹' : '›') + '</span>';
       };
       return '<section class="adv-panel"><header class="adv-panel-head"><div><p class="adv-crumb adv-crumb-chapters">' + navBtn(prev, -1) + '<span>Chapter ' + (ci + 1) + ' of ' + n + '</span>' + navBtn(next, 1) + '</p><h2>' + esc(c.title) + '</h2></div>' +
-        '<div class="adv-panel-tools adv-order-tools" role="group" aria-label="Order and delete">' +
-        '<button type="button" class="link-btn" data-ed-act="chapter-up"' + (ci === 0 ? ' disabled' : '') + '>Move earlier</button>' +
-        '<button type="button" class="link-btn" data-ed-act="chapter-down"' + (ci === n - 1 ? ' disabled' : '') + '>Move later</button>' +
-        '<button type="button" class="link-btn adv-danger-link" data-ed-act="chapter-delete">Delete chapter</button></div></header>' +
+        orderTools('Chapter options',
+          '<button type="button" class="link-btn" data-ed-act="chapter-up"' + (ci === 0 ? ' disabled' : '') + '>Move earlier</button>' +
+          '<button type="button" class="link-btn" data-ed-act="chapter-down"' + (ci === n - 1 ? ' disabled' : '') + '>Move later</button>' +
+          '<button type="button" class="link-btn adv-danger-link" data-ed-act="chapter-delete">Delete chapter</button>') + '</header>' +
         '<div class="adv-fields">' +
         input('chapter.title', c.title, 'Chapter title', { max: 100, wide: true }) +
         area('chapter.summary', c.summary, 'Overview', { rows: 4, hint: 'what happens in this chapter', placeholder: 'The situation, the goal, how it starts and how it can end.' }) +
@@ -416,7 +445,7 @@
         '<nav class="adv-pager" aria-label="Chapters">' +
         (prev ? '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="chapter" data-cid="' + esc(prev.id) + '">← ' + esc(chapterLabel(prev)) + '</button>' : '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="details">← Adventure details</button>') +
         (next ? '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="chapter" data-cid="' + esc(next.id) + '">' + esc(chapterLabel(next)) + ' →</button>'
-          : '<button type="button" class="btn btn-primary btn-sm" data-ed-act="add-chapter"' + (n >= M().LIMITS.chapters ? ' disabled' : '') + '>+ Add chapter</button>') +
+          : '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="add-chapter"' + (n >= M().LIMITS.chapters ? ' disabled' : '') + '>+ Add chapter</button>') +
         '</nav></section>';
     }
 
@@ -498,10 +527,10 @@
       return '<section class="adv-panel"><header class="adv-panel-head"><div>' +
         '<p class="adv-crumb"><button type="button" class="link-btn" data-ed-sel="assets">Assets</button> › ' + esc(T.label) + (x.origin === 'foggy' ? ' · <span class="adv-from-foggy">saved from Foggy</span>' : '') + '</p>' +
         '<h2><span aria-hidden="true">' + esc(T.icon) + '</span> ' + esc(x.title) + '</h2></div>' +
-        '<div class="adv-panel-tools">' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="asset-up"' + (idx === 0 ? ' disabled' : '') + ' aria-label="Move asset up">▲</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="asset-down"' + (idx === doc.content.assets.length - 1 ? ' disabled' : '') + ' aria-label="Move asset down">▼</button>' +
-        '<button type="button" class="btn btn-outline-crimson btn-sm" data-ed-act="asset-delete">Delete</button></div></header>' +
+        orderTools('Asset options',
+          '<button type="button" class="link-btn" data-ed-act="asset-up"' + (idx === 0 ? ' disabled' : '') + '>Move earlier</button>' +
+          '<button type="button" class="link-btn" data-ed-act="asset-down"' + (idx === doc.content.assets.length - 1 ? ' disabled' : '') + '>Move later</button>' +
+          '<button type="button" class="link-btn adv-danger-link" data-ed-act="asset-delete">Delete asset</button>') + '</header>' +
         '<div class="adv-fields">' +
         select('asset.type', x.type, 'Type', M().ASSET_ORDER.map(function (k) { return [k, M().ASSET_TYPES[k].label]; })) +
         input('asset.title', x.title, 'Name', { max: 120 }) +
@@ -540,10 +569,10 @@
       return '<section class="adv-panel"><header class="adv-panel-head"><div>' +
         '<p class="adv-crumb"><button type="button" class="link-btn" data-ed-sel="chapter" data-cid="' + esc(c.id) + '">' + esc(c.title) + '</button> › ' + esc(kind.label) + ' ' + (ref.index + 1) + ' of ' + c.sections.length + '</p>' +
         '<h2><span class="adv-kind adv-kind-' + esc(s.kind) + '" aria-hidden="true">' + esc(kind.icon) + '</span> ' + esc(s.title) + '</h2></div>' +
-        '<div class="adv-panel-tools">' +
-        '<button type="button" class="link-btn" data-ed-act="section-up" data-sid="' + esc(s.id) + '"' + (ref.index === 0 ? ' disabled' : '') + '>Move earlier</button>' +
-        '<button type="button" class="link-btn" data-ed-act="section-down" data-sid="' + esc(s.id) + '"' + (ref.index === c.sections.length - 1 ? ' disabled' : '') + '>Move later</button>' +
-        '<button type="button" class="link-btn adv-danger-link" data-ed-act="section-delete" data-sid="' + esc(s.id) + '">Delete</button></div></header>' +
+        orderTools('Section options',
+          '<button type="button" class="link-btn" data-ed-act="section-up" data-sid="' + esc(s.id) + '"' + (ref.index === 0 ? ' disabled' : '') + '>Move earlier</button>' +
+          '<button type="button" class="link-btn" data-ed-act="section-down" data-sid="' + esc(s.id) + '"' + (ref.index === c.sections.length - 1 ? ' disabled' : '') + '>Move later</button>' +
+          '<button type="button" class="link-btn adv-danger-link" data-ed-act="section-delete" data-sid="' + esc(s.id) + '">Delete section</button>') + '</header>' +
         '<div class="adv-fields">' +
         select('section.kind', s.kind, 'Type', M().KIND_ORDER.map(function (k) { return [k, M().KINDS[k].label]; })) +
         input('section.title', s.title, 'Title', { max: 120 }) +
@@ -717,10 +746,16 @@
     function renderAll(focusFirst) {
       $('#adv-ed-title').textContent = doc.title;
       $('#adv-ed-status').value = doc.status;
+      renderKicker();
       renderOutline();
       renderMain(focusFirst);
       renderSave();
       renderFoggieBtn();
+    }
+    /** "Adventure · Draft": the status stays in view now that its picker is under "More". */
+    function renderKicker() {
+      var k = $('.adv-ed-kicker');
+      if (k && doc) k.textContent = 'Adventure · ' + (M().STATUS_LABEL[doc.status] || doc.status);
     }
     function select_(s, focusFirst) {
       sel = s;
@@ -954,6 +989,7 @@
       var t = e.target;
       if (t.id === 'adv-ed-status' && doc) {
         doc.status = t.value;
+        renderKicker();
         changed();
         return;
       }
@@ -1041,6 +1077,8 @@
         $('#adv-ed-title').textContent = res.notFound ? 'Adventure not found' : 'Adventure';
         banner('<p>' + esc(res.message) + '</p><p><a class="btn btn-secondary" href="#adventures" data-fog-go="#adventures">Back to Adventures</a></p>');
         $('#adv-save').textContent = '';
+        $('#adv-save-now').hidden = true; // nothing to save or change here: only the way back
+        $('#adv-ed-menu').hidden = true;
         return;
       }
       doc = res.adventure;
@@ -1050,6 +1088,7 @@
       $('#adv-ed-status').disabled = false;
       $('#adv-read').hidden = false;
       $('#adv-pdf').hidden = !global.FogAdventurePdf;
+      $('#adv-file').hidden = false;
       $('#adv-read').setAttribute('href', readHash());
       $('#adv-read').setAttribute('data-fog-go', readHash());
       lastSaved = doc.updatedAt ? new Date(doc.updatedAt) : null;
@@ -1060,7 +1099,7 @@
         var newer = b.baseVersion !== doc.version;
         banner('<p><strong>Unsaved changes were found</strong> from ' + esc(new Date(b.at).toLocaleString()) + ' in this browser' +
           (newer ? ', and restoring them replaces a newer version saved from another tab or device.' : ', and they were never saved to your account.') + '</p>' +
-          '<p><button type="button" class="btn btn-primary btn-sm" data-ed-act="restore-backup">Restore my unsaved changes</button> ' +
+          '<p><button type="button" class="btn btn-secondary btn-sm" data-ed-act="restore-backup">Restore my unsaved changes</button> ' +
           '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="discard-backup">Discard them</button></p>');
       } else if (b) {
         clearBackup();
@@ -1205,7 +1244,7 @@
           focus: function () { return sel.type === 'chapter' ? sel.id : sel.type === 'section' ? sel.chapterId : ''; },
         });
       }
-      foggie.open(btn);
+      foggie.open($('#adv-ed-menu summary') || btn); // the button itself sits in the closed "More" menu
     }
     $('#adv-foggie').addEventListener('click', openFoggie);
     root.addEventListener('dragover', onDragOver);
@@ -1218,11 +1257,32 @@
     root.addEventListener('click', onClick);
     $('#adv-undo').addEventListener('click', function () { undo(); });
     $('#adv-redo').addEventListener('click', function () { redo(); });
+    $('#adv-save-now').addEventListener('click', function () { if (doc && (dirty || saveError) && !conflict) saveNow(); });
+    $('#adv-file').addEventListener('click', function () { if (doc) { closeEdMenu(false); downloadFile(doc); } });
+    // "More": one open at a time; a choice, a click elsewhere or Escape closes it.
+    function closeEdMenu(focusSummary) {
+      var m = $('#adv-ed-menu');
+      if (!m || !m.open) return;
+      m.open = false;
+      if (focusSummary) m.querySelector('summary').focus();
+    }
+    function onDocClickMenu(e) {
+      root.querySelectorAll('details.adv-ed-menu[open], details.adv-order-tools[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+    }
+    function onMenuKey(e) {
+      if (e.key !== 'Escape') return;
+      var open = root.querySelector('details.adv-ed-menu[open], details.adv-order-tools[open]');
+      if (open && open.contains(document.activeElement)) { e.preventDefault(); open.open = false; open.querySelector('summary').focus(); }
+    }
+    document.addEventListener('click', onDocClickMenu);
+    root.addEventListener('keydown', onMenuKey);
+    $('#adv-foggie').addEventListener('click', function () { closeEdMenu(false); });
     $('#adv-pdf').addEventListener('click', function () {
+      closeEdMenu(false);
       if (!doc || !global.FogAdventurePdf) return;
       var cid = sel.type === 'chapter' ? sel.id : sel.type === 'section' ? sel.chapterId : null;
       var ci = cid ? doc.content.chapters.indexOf(chapterById(cid)) : -1;
-      global.FogAdventurePdf.openDialog(doc, { chapter: ci >= 0 ? ci : null, opener: $('#adv-pdf') });
+      global.FogAdventurePdf.openDialog(doc, { chapter: ci >= 0 ? ci : null, opener: $('#adv-ed-menu summary') });
     });
     // "Pictures and assets" stays open once the DM opened it (the panels redraw after changes).
     root.addEventListener('toggle', function (e) { if (e.target && e.target.classList && e.target.classList.contains('adv-extras')) extrasOpen = e.target.open; }, true);
@@ -1235,6 +1295,7 @@
       if (foggie) foggie.destroy();
       if (foggieStyle) foggieStyle.remove();
       document.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', onDocClickMenu);
       document.removeEventListener('paste', onPaste);
       global.removeEventListener('beforeunload', onBeforeUnload);
       clearTimeout(outlineTimer);

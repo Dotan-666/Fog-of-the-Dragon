@@ -195,3 +195,7 @@
 .homebrew-editor-page .hb-preview-wrap .cmp-portrait { margin: 0 0 1rem; text-align: center; }
 .homebrew-editor-page .hb-preview-wrap .cmp-portrait img { max-width: 100%; max-height: 320px; border-radius: 10px; border: 1px solid var(--bg-dark-border); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
 @media (prefers-reduced-motion: reduce) { .homebrew-editor-page .hb-picture-spinner { animation: none; } }
+
+/* Homebrew is back (2026-12-27): 40px targets on its two pages (the shared small button is 32px). */
+.homebrew-page .btn.btn-sm, .homebrew-editor-page .btn.btn-sm, .homebrew-page .hb-kind-tab { min-height: 2.5rem; }
+.homebrew-editor-page .hb-back { min-height: 2.5rem; margin-bottom: 0; }

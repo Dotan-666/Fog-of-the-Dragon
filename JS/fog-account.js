@@ -79,6 +79,23 @@
     } catch (e) { /* storage unavailable */ }
   }
 
+  /**
+   * "Remember me" off: the sign-in lasts for this browser session. The flag lives in sessionStorage (this tab) and in a
+   * cookie without an expiry (every tab, gone when the browser closes), so a page opened in a new tab, such as a footer
+   * link, keeps the sign-in instead of ending it for every tab.
+   */
+  function setSessionFlag(on) {
+    storageSet('sessionStorage', SESSION_FLAG, on ? '1' : null);
+    try {
+      document.cookie = SESSION_FLAG + '=' + (on ? '1' : '') + '; path=/; SameSite=Lax' + (on ? '' : '; max-age=0') + (global.location.protocol === 'https:' ? '; Secure' : '');
+    } catch (e) { /* cookies unavailable */ }
+  }
+
+  function hasSessionFlag() {
+    if (storageGet('sessionStorage', SESSION_FLAG) === '1') return true;
+    try { return new RegExp('(?:^|;\\s*)' + SESSION_FLAG + '=1').test(document.cookie || ''); } catch (e) { return false; }
+  }
+
   function uid(prefix) {
     return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
@@ -239,9 +256,11 @@
       listen();
 
       // "Remember me" was off and this is a new browser session: end it.
-      if (storageGet('localStorage', EPHEMERAL_KEY) === '1' && storageGet('sessionStorage', SESSION_FLAG) !== '1') {
+      if (storageGet('localStorage', EPHEMERAL_KEY) === '1' && !hasSessionFlag()) {
         await client.auth.signOut({ scope: 'local' });
         storageSet('localStorage', EPHEMERAL_KEY, null);
+      } else if (hasSessionFlag()) {
+        setSessionFlag(true); // a tab opened from another one: both share the browser session
       }
 
       var got = await client.auth.getSession(); // refreshes an expired access token when possible
@@ -462,7 +481,7 @@
       return { ok: false, message: friendlyAuthError({ code: 'user_already_exists' }) };
     }
     if (res.data.session) {
-      storageSet('sessionStorage', SESSION_FLAG, '1');
+      setSessionFlag(true);
       return { ok: true, signedIn: true };
     }
     return { ok: true, needsConfirmation: true };
@@ -475,7 +494,7 @@
     if (res.error) {
       return { ok: false, message: friendlyAuthError(res.error), unconfirmed: res.error.code === 'email_not_confirmed' || /Email not confirmed/i.test(res.error.message || '') };
     }
-    storageSet('sessionStorage', SESSION_FLAG, '1');
+    setSessionFlag(true);
     storageSet('localStorage', EPHEMERAL_KEY, remember === false ? '1' : null);
     return { ok: true };
   }
@@ -514,7 +533,7 @@
       return { ok: false, disabled: true, message: 'Google sign-in isn\'t switched on for this site yet, so use your email address for now.' };
     }
     var back = 'Pages/Auth/login.html' + (/^#[a-z0-9_\/-]+$/i.test(next || '') ? '?next=' + encodeURIComponent(next) : '');
-    storageSet('sessionStorage', SESSION_FLAG, '1'); // this tab comes back signed in
+    setSessionFlag(true); // this tab comes back signed in
     storageSet('localStorage', EPHEMERAL_KEY, remember === false ? '1' : null);
     storageSet('sessionStorage', OAUTH_PENDING, 'google');
     var res = await client.auth.signInWithOAuth({
@@ -565,7 +584,7 @@
   async function signOut() {
     setAsideLocalData();
     storageSet('localStorage', EPHEMERAL_KEY, null);
-    storageSet('sessionStorage', SESSION_FLAG, null);
+    setSessionFlag(false);
     var client = sb();
     if (client) await client.auth.signOut({ scope: 'local' });
     state.session = null;

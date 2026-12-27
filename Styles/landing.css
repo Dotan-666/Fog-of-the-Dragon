@@ -356,6 +356,12 @@
 
 /* ---- pricing ---- */
 .fc-pricing { background: linear-gradient(180deg, var(--lp-char), var(--lp-ink)); }
+/* Pricing = the in-app Gold Coins page's plans and packs (JS/landing.js initPricing, Styles/Dashboard/upgrade.css). */
+.fc-pricing-app .fc-gc { max-width: 1040px; }
+.fc-pricing-app .fc-gc .gc-section { margin-top: 2.5rem; }
+.fc-gc .gc-section-head h3 { margin: 0; font-family: var(--fod-font-display); font-size: 1.4rem; font-weight: 700; display: flex; align-items: center; gap: var(--fod-space-2); color: var(--fod-text-strong, var(--fod-text)); }
+.fc-pricing-cta { margin: 2rem 0 0; }
+.fc-prices[hidden], .fc-pricing-cta[hidden] { display: none; }
 .fc-prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; max-width: 60rem; }
 .fc-price { display: flex; flex-direction: column; padding: clamp(1.5rem, 3vw, 2.2rem); border: 1px solid var(--lp-oxblood); border-radius: 12px; background: var(--lp-char); }
 .fc-price-main { border-color: rgba(232, 90, 106, 0.45); background: linear-gradient(180deg, rgba(139, 21, 35, 0.2), var(--lp-char) 50%); }

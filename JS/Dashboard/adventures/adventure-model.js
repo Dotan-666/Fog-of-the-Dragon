@@ -461,7 +461,80 @@
     return 'Level ' + (a.levelMin != null ? a.levelMin + '+' : 'up to ' + a.levelMax);
   }
 
+  // ---------------------------------------------------------------------------------------------------------------
+  // Adventure file (2026-12-27): "Download adventure file" in the editor and the library writes one, Import on the
+  // library reads one back as a new draft. JSON:
+  //   { format: 'fog-of-the-dragon/adventure', version: 1, exportedAt, adventure: { title, description, coverImage, genre,
+  //     theme, levelMin, levelMax, playtime, notes, content } }
+  // Pictures stay out of the file: their paths point into the author's private storage folder, which another adventure
+  // (or another account) must never reference, so an imported draft starts without them. The cover is a small data URL
+  // inside the adventure, so it travels.
+  // ---------------------------------------------------------------------------------------------------------------
+  var FILE_FORMAT = 'fog-of-the-dragon/adventure';
+  var FILE_MAX_CHARS = 2500000;
+
+  function stripImages(content) {
+    (content.chapters || []).forEach(function (c) {
+      c.images = [];
+      (c.sections || []).forEach(function (s) { s.images = []; });
+    });
+    (content.assets || []).forEach(function (x) { x.images = []; });
+  }
+
+  /** The adventure as a file object (JSON.stringify it to save). */
+  function toFile(a) {
+    var n = JSON.parse(JSON.stringify(normalize(a)));
+    delete n.content.foggie; // Foggie's plan points at a conversation of the author's
+    stripImages(n.content);
+    return {
+      format: FILE_FORMAT, version: 1, exportedAt: new Date().toISOString(),
+      adventure: { title: n.title, description: n.description, coverImage: n.coverImage, genre: n.genre, theme: n.theme, levelMin: n.levelMin, levelMax: n.levelMax, playtime: n.playtime, notes: n.notes, content: n.content },
+    };
+  }
+
+  /** "the-sunken-bell.fod-adventure.json" */
+  function fileName(a) {
+    var base = String(a && a.title || 'adventure').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+    return (base || 'adventure') + '.fod-adventure.json';
+  }
+
+  /**
+   * Reads an adventure file (its text) into a new draft: { ok, adventure, droppedImages } or { ok: false, message }.
+   * Only files written by toFile() are accepted; the result is normalized and validated like any save.
+   */
+  function fromFile(textOrObject) {
+    var BAD = 'This file isn\'t a Fog of the Dragon adventure file.';
+    var data = textOrObject;
+    if (typeof data === 'string') {
+      if (data.length > FILE_MAX_CHARS) return { ok: false, message: 'This file is too large to be an adventure.' };
+      try { data = JSON.parse(data); } catch (e) { return { ok: false, message: BAD }; }
+    }
+    if (!data || typeof data !== 'object' || data.format !== FILE_FORMAT || !data.adventure || typeof data.adventure !== 'object') return { ok: false, message: BAD };
+    if (Number(data.version) !== 1) return { ok: false, message: 'This adventure file comes from a newer version of Fog of the Dragon.' };
+    var src = data.adventure;
+    if (!src.content || typeof src.content !== 'object' || !Array.isArray(src.content.chapters)) return { ok: false, message: BAD };
+    // Over the limits: refused here, because cleaning the file would quietly cut chapters, sections or assets off.
+    if (src.content.chapters.length > LIMITS.chapters) return { ok: false, message: 'An adventure can have at most ' + LIMITS.chapters + ' chapters.' };
+    var crowded = src.content.chapters.filter(function (c) { return c && Array.isArray(c.sections) && c.sections.length > LIMITS.sections; })[0];
+    if (crowded) return { ok: false, message: '"' + line(crowded.title, LIMITS.chapterTitle) + '" has more than ' + LIMITS.sections + ' sections.' };
+    if (Array.isArray(src.content.assets) && src.content.assets.length > LIMITS.assets) return { ok: false, message: 'An adventure can have at most ' + LIMITS.assets + ' assets.' };
+    var dropped = imagePaths(normalize(src)).length;
+    var a = normalize({
+      title: src.title, description: src.description, coverImage: src.coverImage, genre: src.genre, theme: src.theme,
+      levelMin: src.levelMin, levelMax: src.levelMax, playtime: src.playtime, notes: src.notes, status: 'draft', content: src.content,
+    });
+    delete a.content.foggie;
+    stripImages(a.content);
+    var errs = validate(a);
+    if (errs.length) return { ok: false, message: errs[0] };
+    return { ok: true, adventure: a, droppedImages: dropped };
+  }
+
   global.FogAdventureModel = {
+    toFile: toFile,
+    fromFile: fromFile,
+    fileName: fileName,
+    FILE_FORMAT: FILE_FORMAT,
     LIMITS: LIMITS,
     STATUSES: STATUSES,
     STATUS_LABEL: STATUS_LABEL,

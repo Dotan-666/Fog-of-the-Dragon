@@ -472,3 +472,60 @@
 .adventure-editor-page .link-btn { padding: 0.2rem 0; border: 0; background: none; color: var(--fod-accent-text); font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
 .adventure-editor-page .link-btn:hover:not(:disabled), .adventure-editor-page .link-btn:focus-visible { text-decoration: underline; }
 .adventure-editor-page .link-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* Simpler header (2026-12-27): save state, Undo / Redo, Read, "More" (Status, Foggie, Export PDF, Download adventure file)
+   and Save, the one primary. The order tools of a chapter, section or asset sit behind a small "Options" control. */
+/* The panel below repeats the title in full, so the sticky header keeps it smaller and leaves room for the tools. */
+.adventure-editor-page .adv-ed-titles { flex-basis: 320px; }
+.adventure-editor-page .adv-ed-title { font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.75rem); line-height: 1.2; }
+.adventure-editor-page .adv-ed-menu { position: relative; }
+.adventure-editor-page .adv-ed-menu > summary { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.5rem; list-style: none; cursor: pointer; }
+.adventure-editor-page .adv-ed-menu > summary::-webkit-details-marker { display: none; }
+.adventure-editor-page .adv-ed-menu > summary svg { transition: transform var(--fod-dur-fast, 0.15s); }
+.adventure-editor-page .adv-ed-menu[open] > summary svg { transform: rotate(180deg); }
+.adventure-editor-page .adv-ed-menu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 17rem;
+  padding: 0.5rem;
+  border: 1px solid var(--bg-dark-border);
+  border-radius: var(--fod-radius-md);
+  background: var(--bg-dark-surface);
+  box-shadow: var(--fod-shadow);
+}
+.adventure-editor-page .adv-ed-menu .adv-ed-status-pick { justify-content: space-between; padding: 0.15rem 0.35rem 0.4rem; border-bottom: 1px solid var(--bg-dark-border); margin-bottom: 0.15rem; }
+.adventure-editor-page .adv-ed-menu-item { display: flex; align-items: center; gap: 0.55rem; width: 100%; min-height: 2.5rem; padding: 0.4rem 0.6rem; border: 0; border-radius: var(--fod-radius-sm); background: none; color: var(--text-primary); font: inherit; font-size: 0.95rem; font-weight: 600; text-align: left; cursor: pointer; }
+.adventure-editor-page .adv-ed-menu-item[hidden] { display: none; }
+.adventure-editor-page .adv-ed-menu-item svg { flex: none; color: var(--fod-accent-text); }
+.adventure-editor-page .adv-ed-menu-item:hover, .adventure-editor-page .adv-ed-menu-item:focus-visible { background: var(--bg-dark-elevated); }
+.adventure-editor-page .adv-ed-menu-item:focus-visible { outline: 2px solid var(--primary-crimson-hover); outline-offset: -2px; }
+.adventure-editor-page .adv-ed-menu-item:disabled { opacity: 0.5; cursor: default; }
+.adventure-editor-page .adv-save-btn { min-width: 5.5rem; justify-content: center; }
+.adventure-editor-page .adv-save-btn[hidden], .adventure-editor-page .adv-ed-menu[hidden] { display: none; }
+.adventure-editor-page .adv-save { border: 0; background: none; padding-left: 0; padding-right: 0.25rem; }
+
+.adventure-editor-page details.adv-order-tools { position: relative; display: block; }
+.adventure-editor-page details.adv-order-tools > summary { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.5rem; padding: 0 0.7rem; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-sm); color: var(--text-secondary); font-size: 0.95rem; font-weight: 600; list-style: none; cursor: pointer; }
+.adventure-editor-page details.adv-order-tools > summary::-webkit-details-marker { display: none; }
+.adventure-editor-page details.adv-order-tools > summary::after { content: '▾'; color: var(--fod-accent-text); }
+.adventure-editor-page details.adv-order-tools > summary:hover, .adventure-editor-page details.adv-order-tools[open] > summary { color: var(--text-primary); background: var(--bg-dark-elevated); }
+.adventure-editor-page details.adv-order-tools > summary:focus-visible { outline: 2px solid var(--primary-crimson-hover); outline-offset: 2px; }
+.adventure-editor-page .adv-order-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; display: flex; flex-direction: column; min-width: 11rem; padding: 0.35rem; border: 1px solid var(--bg-dark-border); border-radius: var(--fod-radius-md); background: var(--bg-dark-surface); box-shadow: var(--fod-shadow); }
+.adventure-editor-page .adv-order-menu .link-btn { min-height: 2.5rem; padding: 0.35rem 0.6rem; text-align: left; border-radius: var(--fod-radius-sm); }
+.adventure-editor-page .adv-order-menu .link-btn:hover:not(:disabled), .adventure-editor-page .adv-order-menu .link-btn:focus-visible { background: var(--bg-dark-elevated); text-decoration: none; }
+@media (max-width: 600px) {
+  /* One row on a phone: Undo, Redo, Read (its icon), More, then Save at the end; the save state on the line above. */
+  .adventure-editor-page .adv-ed-tools { width: 100%; gap: 0.4rem; }
+  .adventure-editor-page .adv-ed-tools .adv-save { order: -1; width: 100%; min-height: 0; }
+  .adventure-editor-page .adv-read-btn { min-width: 2.75rem; justify-content: center; }
+  .adventure-editor-page .adv-read-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .adventure-editor-page .adv-save-btn { margin-left: auto; }
+  .adventure-editor-page .adv-ed-menu-panel { right: auto; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 2rem); }
+  .adventure-editor-page .adv-crumb-nav { width: 2.5rem; height: 2.5rem; } /* 40px targets */
+}
+@media (prefers-reduced-motion: reduce) { .adventure-editor-page .adv-ed-menu > summary svg { transition: none; } }

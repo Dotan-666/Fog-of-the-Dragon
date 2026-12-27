@@ -770,7 +770,7 @@
   function plan(o) {
     var enc = o.enc, c = o.actor;
     if (!c) return { ok: false, reason: 'Nobody is acting.' };
-    if (c.kind === 'pc') return { ok: false, reason: 'Full Auto never plays player characters.' };
+    if (c.kind === 'pc') return { ok: false, reason: 'Auto never plays player characters.' };
     if (c.removed || (c.hpMax > 0 && c.hp <= 0)) return { ok: false, reason: c.name + ' is out of the fight.', skip: true };
     var blocked = (c.conditions || []).filter(function (x) { return NO_ACTIONS.indexOf(x) >= 0; });
     if (blocked.length) return { ok: false, reason: c.name + ' is ' + blocked.join(' and ') + ' and can\'t take actions this turn.', skip: true };
@@ -792,7 +792,7 @@
     var mainOpts = acts.filter(function (a) { return a.group === 'action' && (a.type === 'attack' || a.type === 'save' || a.type === 'heal') && available(enc, c, a) && (a.type === 'heal' || riders(a, c.name).parts.some(function (p) { return p.ok; }) || riders(a, c.name).conds.some(function (x) { return x.ok; })); });
     if (!mainOpts.length) {
       if (!(o.actions || []).length && !spells.length) return { ok: false, reason: 'Run this turn yourself: ' + c.name + ' has no stat block linked, so there is nothing to play from.' };
-      return { ok: false, reason: 'Run this turn yourself: ' + c.name + ' has no attack or saving-throw action Full Auto can resolve.' };
+      return { ok: false, reason: 'Run this turn yourself: ' + c.name + ' has no attack or saving-throw action Auto can resolve.' };
     }
     var best = mainOpts.filter(function (a) { return a.type !== 'heal'; }).reduce(function (m, a) { return Math.max(m, avg(a)); }, 0) || 5;
     var notes = [];
@@ -1053,7 +1053,7 @@
     function say(t) { lines.push(t); M.log(enc, '🤖 ' + t); if (o.onStep) o.onStep(t); }
     function rep(k, t) { summary.push(t); kinds.push(k); }
     var legend = o.plan.legendary;
-    say((o.plan.byFoggy ? 'Foggy plays ' : legend ? 'Full Auto: ' : 'Full Auto plays ') + (legend ? '' : c.name + '\'s turn: ') + o.plan.why);
+    say((o.plan.byFoggy ? 'Foggy plays ' : legend ? 'Auto: ' : 'Auto plays ') + (legend ? '' : c.name + '\'s turn: ') + o.plan.why);
     if (legend) {
       if (c.legendary && M.useLegendary) {
         var lu = M.useLegendary(enc, c.id, o.plan.cost || 1);

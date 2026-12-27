@@ -1,0 +1,5 @@
+# Cloudflare redirects. The signed-in home page is the site root (index.html sends a signed-in visitor to the Dashboard).
+/dashboard / 301
+/dashboard.html / 301
+/app / 301
+/home / 301

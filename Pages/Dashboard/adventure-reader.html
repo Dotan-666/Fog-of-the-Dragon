@@ -1,5 +1,6 @@
 <div class="dashboard-fragment adventure-reader-page" id="adventure-reader-root">
   <header class="rd-bar">
+    <!-- Back goes straight to the Adventures library (or to the campaign the editor was opened from); Edit opens the editor. -->
     <a class="btn-back rd-back" id="rd-back" href="#adventures">← Adventures</a>
     <div class="rd-bar-titles">
       <p class="rd-kicker" hidden></p>
@@ -15,7 +16,9 @@
         <button type="button" class="rd-tool" data-rd-act="larger" aria-label="Larger text">A+</button>
       </div>
       <button type="button" class="rd-tool" data-rd-act="fullscreen" aria-label="Full screen" title="Full screen">⛶</button>
-      <button type="button" class="rd-tool" data-rd-act="print" title="Print every page">Print</button>
+      <a class="rd-tool rd-edit" id="rd-edit" href="#adventures" hidden>Edit</a>
+      <!-- Print is for subscribers (any paid plan); others get a one-sentence note with the way to the plans (adventure-reader.js). -->
+      <button type="button" class="rd-tool rd-print-btn" id="rd-print-btn" data-rd-act="print" title="Print every page">Print</button>
       <button type="button" class="rd-tool rd-tool-primary" data-rd-act="pdf" title="Download a DM or player PDF">Export PDF</button>
     </div>
   </header>

@@ -11,6 +11,9 @@
  * default (migration 20261205120000_schedule_rhythm_default_on.sql) and #settings/scheduling opens it. Each person's
  * usual times stay on the Schedule page.
  *
+ * Monster turns (Manual / Auto / Foggy, owner 2026-12-27) is one row of the DM's form: the same choice as Combat's control,
+ * kept with Combat by FogCombatSession (combat-session.js), not in the campaign row, and saved with "Save settings".
+ *
  * Changes go through FogCampaignStore (the same code the Dashboard's campaign list uses); the database enforces who
  * may change what, so hiding a button here is a convenience and never the protection.
  */
@@ -43,7 +46,17 @@
       '</dl>' + (c.description ? '<h3 class="cv-subheading">Description</h3><p class="cv-description">' + esc(c.description) + '</p>' : ''));
   }
 
-  function settingsCard(c, plan) {
+  // Monster turns (owner, 2026-12-27): the same choice as Combat's Manual / Auto / Foggy control, read and written through
+  // FogCombatSession.monsterMode / saveMonsterMode (combat-session.js, loaded when this page needs it). null = not read yet.
+  var MONSTER_MODES = [['manual', 'Manual'], ['auto', 'Auto'], ['assist', 'Foggy']];
+  var COMBAT_SCRIPTS = ['Campaign/combat-model.js', 'Campaign/combat-session.js'];
+  function monsterRow(mode, dis) {
+    return '<div class="form-group col-half"><label for="cs-monster-mode" class="form-label">Monster turns</label><select id="cs-monster-mode" class="form-control" aria-describedby="cs-monster-note"' + (mode ? dis : ' disabled') + '>' +
+      MONSTER_MODES.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === mode ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') +
+      '</select><span class="cv-note" id="cs-monster-note">Auto plays them from their stat blocks for free, and Foggy suggests them for Gold Coins with DM Pro.</span></div>';
+  }
+
+  function settingsCard(c, plan, monsterMode) {
     var ro = c.status === 'archived';
     var dis = ro ? ' disabled' : '';
     var locked = c.phase === 'started';
@@ -69,7 +82,7 @@
       '</div></div>' +
       '<div class="form-row"><div class="form-group col-half"><label for="cs-edition" class="form-label">Rules edition</label><select id="cs-edition" class="form-control" aria-describedby="cs-edition-note"' + disEd + '>' +
       editions.filter(function (e) { return e.available || e.id === c.rulesEdition; }).map(function (e) { return '<option value="' + esc(e.id) + '"' + (e.id === c.rulesEdition ? ' selected' : '') + '>' + esc(e.label) + '</option>'; }).join('') +
-      '</select><span class="cv-note" id="cs-edition-note">' + edNote + '</span></div></div>' +
+      '</select><span class="cv-note" id="cs-edition-note">' + edNote + '</span></div>' + monsterRow(monsterMode, dis) + '</div>' +
       '<div class="form-group"><span class="form-label" id="cs-source-l">Content source</span><div class="access-options-grid" role="radiogroup" aria-labelledby="cs-source-l">' +
       source('homebrew', 'Homebrew campaign') +
       source('existing', 'Published adventure') + '</div>' +
@@ -263,19 +276,36 @@
       membersOff = global.FogCampaignPages.members.mountSection(membersHost, ctx);
     }
     var sched = mountScheduling(ctx);
+    var monsterMode = null; // DM: the campaign's monster turns, once read (see fillMonsterMode)
     function say(t) { message.textContent = t; message.hidden = !t; }
 
     function draw() {
       if (!alive) return;
       var c = ctx.campaign;
       var plan = S().plan();
-      body.innerHTML = lockCard(c, ctx.isDm) + infoCard(c, ctx.isDm) + '<div id="cs-members-slot"></div>' + (ctx.isDm ? settingsCard(c, plan) : '') + '<div id="cs-scheduling-slot"></div>' + (ctx.isDm ? adventureCard() : '') /* the "Plan & features" card left on 2026-12-22: no plans to explain */ + actionsCard(c, ctx.isDm);
+      body.innerHTML = lockCard(c, ctx.isDm) + infoCard(c, ctx.isDm) + '<div id="cs-members-slot"></div>' + (ctx.isDm ? settingsCard(c, plan, monsterMode) : '') + '<div id="cs-scheduling-slot"></div>' + (ctx.isDm ? adventureCard() : '') /* the "Plan & features" card left on 2026-12-22: no plans to explain */ + actionsCard(c, ctx.isDm);
       var slot = body.querySelector('#cs-members-slot');
       if (slot && membersHost) slot.appendChild(membersHost);
       var sslot = body.querySelector('#cs-scheduling-slot');
       if (sslot) sslot.replaceWith(sched.el);
       pendingCover = undefined;
-      if (ctx.isDm) fillAdventure(c);
+      if (ctx.isDm) { fillAdventure(c); if (!monsterMode) fillMonsterMode(); }
+    }
+
+    /** Reads the campaign's monster turns (the encounter's, else the one saved in this browser) and enables the row. */
+    var monsterLoading = false;
+    async function fillMonsterMode() {
+      if (monsterLoading) return;
+      monsterLoading = true;
+      try { await global.FogCampaignRouter.loadScripts(COMBAT_SCRIPTS); } catch (e) { monsterLoading = false; return; } // the row stays disabled
+      var cur = await global.FogCombatSession.load(ctx);
+      monsterLoading = false;
+      if (!alive) return;
+      monsterMode = global.FogCombatSession.monsterMode(ctx.id, cur.ok ? cur.encounter : null);
+      var sel = host.querySelector('#cs-monster-mode');
+      if (!sel) return;
+      sel.value = monsterMode;
+      sel.disabled = ctx.campaign.status === 'archived';
     }
 
     async function fillAdventure(c) {
@@ -393,7 +423,16 @@
       var ed = f.querySelector('#cs-edition');
       if (ed && !ed.disabled) patch.rulesEdition = ed.value;
       if (pendingCover !== undefined) patch.coverDataUrl = pendingCover;
-      run(function () { return S().update(ctx.id, patch); }, 'Settings saved.');
+      // Monster turns are kept with Combat (combat-session.js), not in the campaign row: saved after it, when changed.
+      var mm = f.querySelector('#cs-monster-mode');
+      var newMode = mm && !mm.disabled && monsterMode && mm.value !== monsterMode ? mm.value : null;
+      run(async function () {
+        var r = await S().update(ctx.id, patch);
+        if (!r.ok || !newMode) return r;
+        var m = await global.FogCombatSession.saveMonsterMode(ctx, newMode);
+        if (m.ok) monsterMode = newMode;
+        return m;
+      }, 'Settings saved.');
     });
 
     draw();

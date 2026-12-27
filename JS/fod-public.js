@@ -39,7 +39,8 @@
     try {
       var token = Object.keys(ls).some(function (k) { return /^sb-.+-auth-token$/.test(k); });
       if (!token) return false;
-      var ephemeralGone = ls.getItem('fog_session_ephemeral') === '1' && (!ss || ss.getItem('fog_session_active') !== '1');
+      var browserSession = (ss && ss.getItem('fog_session_active') === '1') || /(?:^|;\s*)fog_session_active=1/.test(document.cookie);
+      var ephemeralGone = ls.getItem('fog_session_ephemeral') === '1' && !browserSession;
       return !ephemeralGone;
     } catch (e) {
       return false;

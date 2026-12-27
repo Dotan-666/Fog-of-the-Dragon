@@ -3,6 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- The Dashboard is the signed-in home page: it shows at the site root (/, /#campaigns ...), while its files stay in
+       Pages/. index.html sends a signed-in visitor here; this script puts the address back to the root and keeps every
+       relative link working (<base>), so reloads and shared links go through index.html and land here again. -->
+  <script>
+    (function () {
+      var here = location.pathname;
+      window.FOD_SHELL = 'dashboard';
+      var base = document.createElement('base');
+      base.href = here;
+      document.head.insertBefore(base, document.head.firstChild);
+      var root = here.replace(/Pages\/dashboard(\.html)?$/i, '');
+      var push = history.pushState, rep = history.replaceState;
+      function fix(u) { return typeof u === 'string' && u.charAt(0) === '#' ? location.pathname + location.search + u : u; }
+      history.pushState = function (s, t, u) { return push.call(history, s, t, fix(u)); };
+      history.replaceState = function (s, t, u) { return rep.call(history, s, t, fix(u)); };
+      if (root !== here) rep.call(history, history.state, '', root + location.search + location.hash);
+      // A "#route" link would resolve against <base> (Pages/dashboard): keep it on the root address instead.
+      window.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var a = e.target.closest && e.target.closest('a[href^="#"]');
+        if (!a || a.target || a.hasAttribute('download')) return;
+        var h = a.getAttribute('href');
+        e.preventDefault();
+        if (h.length > 1) location.hash = h;
+      });
+    })();
+  </script>
   <meta name="robots" content="noindex">
   <title>Fog of the Dragon — Dashboard</title>
 
@@ -224,6 +251,8 @@
         -->
       </div>
     </nav>
+    <!-- With five links the sidebar has room: the Fog of the Dragon art as a quiet centred crest under them (2026-12-27). -->
+    <div class="sidebar-crest" aria-hidden="true"><img src="../Assets/Pictures/FOD.jpg" alt="" width="1200" height="800" loading="lazy" decoding="async"></div>
   </div>
 
   <div class="sidebar-footer-ornament">

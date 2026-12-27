@@ -1,9 +1,10 @@
 /**
- * The #upgrade page (Gold Coins and plans), 2026-12-24. Three things are sold here, each with its own switch:
+ * The #upgrade page (Gold Coins and plans), 2026-12-24. Two things are sold here, each with its own switch:
  *
  *   Subscriptions  Starter / Print & Prep / DM Pro, monthly or yearly (10 x monthly)   FogPayments.plansEnabled()
  *   Coin packs     four one-time Gold Coin packs                                        FogPayments.coinPacksEnabled()
- *   Supporter      cosmetics only: level x (one-time | monthly | yearly)                FogPayments.supporterEnabled()
+ *
+ * Supporter (cosmetics only) has its own page since 2026-12-27: #support, JS/Dashboard/support-page.js.
  *
  * Prices come from FogPayments.CATALOG (the server never reads them: Paddle holds the real prices and the database
  * decides what a purchase grants). Nothing is granted by this page: plans, packs and Supporter purchases are recorded only
@@ -25,7 +26,7 @@
     const extras = () => (account && account.getExtras ? account.getExtras() : {}) || {};
     const planRank = () => { const p = account && account.getPlan ? account.getPlan() : null; return p && p.rank ? p.rank : 0; };
     let busy = false;   // one checkout at a time, whichever section started it (no double charges from double clicks)
-    const allBuy = () => $$('[data-plan], [data-pack], #gc-sup-buy');
+    const allBuy = () => $$('[data-plan], [data-pack]');
     function lock(on) { busy = on; allBuy().forEach((b) => { b.disabled = on; }); }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -119,70 +120,6 @@
     }
 
     // ---------------------------------------------------------------------------------------------------------------
-    // 3. Supporter (cosmetics only)
-    // ---------------------------------------------------------------------------------------------------------------
-    const supOn = !!(pay && pay.supporterEnabled && pay.supporterEnabled());
-    const supBuy = $('#gc-sup-buy');
-    const supNote = $('#gc-sup-note');
-    const supStatus = $('#gc-sup-status');
-    const ownLevel = () => (['ember', 'flame', 'dragon'].indexOf(extras().supporterLevel) >= 0 ? extras().supporterLevel : null);
-    let level = ownLevel() || 'ember'; // start on their own level (until they pick one)
-    let levelPicked = false;
-    let cadence = 'monthly';
-    const PER = { once: 'one time, kept for good', monthly: 'a month', yearly: 'a year' };
-
-    function drawSupporter() {
-      if (!C) return;
-      const lv = C.supporter.levels.find((x) => x.id === level) || C.supporter.levels[0];
-      $$('#gc-levels [data-level]').forEach((b) => {
-        const l = C.supporter.levels.find((x) => x.id === b.getAttribute('data-level'));
-        const on = b.getAttribute('data-level') === level;
-        b.setAttribute('aria-checked', String(on));
-        b.tabIndex = on ? 0 : -1;
-        if (l) b.querySelector('[data-level-price]').textContent = money(pay.priceOf(l, cadence));
-      });
-      $$('#gc-cadence [data-cadence]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-cadence') === cadence)));
-      const price = pay.priceOf(lv, cadence);
-      $('#gc-sup-price').textContent = money(price);
-      $('#gc-sup-per').textContent = PER[cadence];
-
-      const ex = extras();
-      const recurringTaken = !!ex.supporterRecurring && cadence !== 'once';
-      const viaPlan = planRank() > 0;
-      // One note at a time, one sentence (Stage 3): purchases being closed is said once, in the page's status line.
-      const title = ex.supporterLevel && account.SUPPORTER_TITLES ? account.SUPPORTER_TITLES[ex.supporterLevel] : '';
-      say(supNote, supOn && recurringTaken ? 'You already have a Supporter subscription, which you can change under Manage subscription.'
-        : title ? 'Your level is ' + title + '.'
-        : viaPlan ? 'Your plan includes the cosmetics, and a Supporter purchase adds your level badge.'
-        : '');
-      supBuy.hidden = !supOn || recurringTaken;
-      supBuy.textContent = 'Support for ' + money(price) + (cadence === 'once' ? '' : cadence === 'monthly' ? ' a month' : ' a year');
-    }
-
-    async function buySupporter() {
-      if (!supOn || busy || !C) return;
-      if (extras().supporterRecurring && cadence !== 'once') return;
-      lock(true);
-      say(supStatus, 'Opening the checkout…');
-      const r = await pay.buy(pay.supporterKey(level, cadence), null, global.location.href);
-      lock(false);
-      say(supStatus, r.ok ? '' : r.message);
-    }
-
-    // Arrow keys move between the three levels (radio group).
-    function onLevelKey(e) {
-      const b = e.target.closest && e.target.closest('#gc-levels [data-level]');
-      if (!b || !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
-      e.preventDefault();
-      const all = $$('#gc-levels [data-level]');
-      const i = all.indexOf(b);
-      const next = all[(i + (/Right|Down/.test(e.key) ? 1 : all.length - 1)) % all.length];
-      level = next.getAttribute('data-level'); levelPicked = true;
-      drawSupporter();
-      next.focus();
-    }
-
-    // ---------------------------------------------------------------------------------------------------------------
     // Your subscription (a plan, or a Supporter subscription): Paddle's portal
     // ---------------------------------------------------------------------------------------------------------------
     const box = $('#fc-free-sub');
@@ -212,10 +149,10 @@
     // ---------------------------------------------------------------------------------------------------------------
     // Wiring
     // ---------------------------------------------------------------------------------------------------------------
-    function redraw() { if (!levelPicked && ownLevel()) level = ownLevel(); drawPlanButtons(); drawSupporter(); describe(); showBalance(); }
+    function redraw() { drawPlanButtons(); describe(); showBalance(); }
     // While a part is switched off its buttons stay hidden (above) and the page says so once, here, in one sentence.
-    const closed = [[plansOn, 'Subscriptions'], [onSale, 'Gold Coin packs'], [supOn, 'Supporter']].filter((x) => !x[0]).map((x) => x[1]);
-    say($('#gc-status'), closed.length === 3 ? 'Purchases open soon.' : closed.length ? closed.join(' and ') + (closed.join() === 'Supporter' ? ' opens soon.' : ' open soon.') : '');
+    const closed = [[plansOn, 'Subscriptions'], [onSale, 'Gold Coin packs']].filter((x) => !x[0]).map((x) => x[1]);
+    say($('#gc-status'), closed.length === 2 ? 'Purchases open soon.' : closed.length ? closed[0] + ' open soon.' : '');
     drawPrices();
     redraw();
     global.addEventListener('fog:account', redraw);
@@ -229,15 +166,9 @@
       if (plan) { choosePlan(plan.getAttribute('data-plan')); return; }
       const pack = t.closest('[data-pack]');
       if (pack) { buyPack(pack.getAttribute('data-pack')); return; }
-      const lv = t.closest('#gc-levels [data-level]');
-      if (lv) { level = lv.getAttribute('data-level'); levelPicked = true; drawSupporter(); return; }
-      const cad = t.closest('#gc-cadence [data-cadence]');
-      if (cad) { cadence = cad.getAttribute('data-cadence'); drawSupporter(); return; }
-      if (t.closest('#gc-sup-buy')) { buySupporter(); return; }
       if (t.closest('#fc-free-manage')) manage();
     };
     container.addEventListener('click', onClick);
-    container.addEventListener('keydown', onLevelKey);
 
     // The header's "+" (JS/fod-coin-pill.js) lands here on the packs.
     try {
@@ -256,7 +187,6 @@
     return function cleanup() {
       global.removeEventListener('fog:account', redraw);
       container.removeEventListener('click', onClick);
-      container.removeEventListener('keydown', onLevelKey);
     };
   }
 

@@ -1,0 +1,38 @@
+<!-- The Support page (#support), 2026-12-27: its own page, apart from Gold Coins and plans (#upgrade). A contribution is
+     voluntary and cosmetic only: the Supporter badge for its level and the ember look (JS/fod-perks.js); it never changes a
+     plan or an allowance. One-time or monthly, no yearly offer. The three level amounts are Paddle prices
+     (FogPayments.CATALOG.supporter, bought with FogPayments.buy like every other purchase); any other amount goes to the
+     contribution platform configured as FOG_SUPPORT_URL (JS/support.js), and waits until one is set.
+     JS/Dashboard/support-page.js fills it in. Copy rule: every line is at most one plain sentence. -->
+<div class="upgrade-page-container gc-page su-page">
+  <header class="gc-head">
+    <h1 class="gc-title">Support Fog of the Dragon</h1>
+    <p class="gc-lead">A contribution helps a small team keep the table running and adds a Supporter badge and the ember look to your account.</p>
+    <p class="upgrade-status gc-status" id="su-status" role="status" hidden></p>
+  </header>
+
+  <section class="gc-section su-box" aria-labelledby="su-h">
+    <div class="gc-section-head">
+      <h2 id="su-h">Your contribution</h2>
+      <div class="gc-seg" role="group" aria-label="How often" id="su-cadence">
+        <button type="button" data-cadence="once" aria-pressed="true">One-time</button>
+        <button type="button" data-cadence="monthly" aria-pressed="false">Monthly</button>
+      </div>
+    </div>
+
+    <div class="gc-levels su-amounts" role="radiogroup" aria-label="Amount" id="su-amounts"></div>
+
+    <div class="su-other" id="su-other-wrap" hidden>
+      <label for="su-other">Amount in US dollars</label>
+      <input type="number" id="su-other" class="su-other-input" min="1" max="1000" step="1" inputmode="numeric" placeholder="10">
+    </div>
+
+    <div class="gc-sup-row su-row">
+      <p class="gc-sup-total"><strong id="su-total">$14.99</strong> <span id="su-per">one time</span></p>
+      <button type="button" class="btn btn-primary" id="su-give" disabled>Support</button>
+    </div>
+    <p class="gc-fine" id="su-note" hidden></p>
+  </section>
+
+  <p class="gc-fine">Support is cosmetic only and never changes your plan or what you can do on the site.</p>
+</div>

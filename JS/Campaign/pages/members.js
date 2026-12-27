@@ -43,7 +43,7 @@
 
     function startCard(c) {
       if (c.status !== 'active') return '';
-      if (c.phase === 'started') return '<p class="cv-banner is-ok">The campaign started ' + esc(P().fmtDateTime(c.startedAt)) + ', and the party is set and locked.</p>';
+      if (c.phase === 'started') return ''; // the Settings page's "Locked since the start" card already says it (2026-12-27)
       var issues = P().readiness(c);
       if (ctx.isDm) {
         return issues.length
@@ -75,6 +75,7 @@
 
     function inviteCard(c) {
       if (c.status !== 'active') return '';
+      if (c.phase === 'started') return ''; // locked: the "Locked since the start" card says so once
       if (c.phase !== 'recruiting') return card('Invite code', 'The party is locked: nobody else can join.', '');
       if (!ctx.isDm) return card('Invite players', 'Only the Dungeon Master can invite people.', '<p class="cv-note">Ask the Dungeon Master for the invite code to bring someone in.</p>');
       return card('Invite players', 'Players enter this code under Dashboard → Campaigns → Join Campaign while seats are open.',

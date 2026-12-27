@@ -58,17 +58,22 @@ document.addEventListener('DOMContentLoaded', () => {
   initHeroTracker();
   initSchedulePreview();
   initBestiary();
+  initPricing();
 
-  // Visitors with a stored Supabase session get a direct way back to the dashboard instead of "Log In".
-  // (The dashboard itself verifies the session; this only picks the link.)
-  const loginLink = document.querySelector('.nav-actions a[href="Pages/Auth/login.html"]');
+  // Visitors with a stored Supabase session get a direct way back to the dashboard instead of "Log In", here and on the
+  // public pages that load this file (About, Support Us). The dashboard itself verifies the session; this only picks the link.
+  const loginLink = document.querySelector('.nav-actions a[href$="Auth/login.html"]');
   let hasSession = false;
   try {
-    hasSession = Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k));
+    hasSession = Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)) &&
+      !(localStorage.getItem('fog_session_ephemeral') === '1' && sessionStorage.getItem('fog_session_active') !== '1' && !/(?:^|;\s*)fog_session_active=1/.test(document.cookie));
   } catch (e) { /* storage unavailable */ }
   if (loginLink && hasSession) {
     loginLink.textContent = 'Dashboard';
-    loginLink.setAttribute('href', 'Pages/dashboard.html#campaigns');
+    loginLink.setAttribute('href', loginLink.getAttribute('href').replace(/Auth\/login\.html$/, 'dashboard.html#home'));
+    const join = document.querySelector('.nav-actions a[href$="Auth/register.html"]');
+    if (join) join.hidden = true;
+    loginLink.classList.replace('btn-secondary', 'btn-primary');
   }
   if (hasSession) initResume();
 });
@@ -139,6 +144,72 @@ function initToolTabs() {
       if (next) { e.preventDefault(); select(next, true); }
     });
   });
+}
+
+// ---------------------------------------------------------------------------
+// Pricing: the same plans, prices and packs as the in-app Gold Coins page. The free strip, Subscriptions and Gold Coin
+// packs are read from that page's own markup (Pages/Dashboard/upgrade.html) and its prices from FogPayments.CATALOG
+// (JS/fog-payments.js), so the two can't drift apart. A visitor here is signed out: every way to buy becomes a link to
+// Create account. If the page can't be read, the short static summary in index.html stays.
+// ---------------------------------------------------------------------------
+async function initPricing() {
+  const host = document.getElementById('fc-pricing-app');
+  const pay = window.FogPayments;
+  if (!host || !pay || !pay.CATALOG || !window.fetch || !window.DOMParser) return;
+  let doc;
+  try {
+    const res = await fetch('Pages/Dashboard/upgrade.html', { credentials: 'same-origin' });
+    if (!res.ok) return;
+    doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+  } catch (e) { return; }
+  const parts = ['.gc-free', '#gc-plans', '#gc-coins'].map((s) => doc.querySelector(s)).filter(Boolean);
+  if (parts.length !== 3) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'gc-page fc-gc';
+  parts.forEach((el) => wrap.appendChild(document.importNode(el, true)));
+  // in-page ids stay unique: the landing copy gets its own
+  wrap.querySelectorAll('[id]').forEach((el) => { el.id = 'lp-' + el.id; });
+  wrap.querySelectorAll('[aria-labelledby]').forEach((el) => el.setAttribute('aria-labelledby', 'lp-' + el.getAttribute('aria-labelledby')));
+  wrap.querySelectorAll('h2').forEach((h) => { const h3 = document.createElement('h3'); h3.innerHTML = h.innerHTML; h3.id = h.id; h3.className = h.className; h.replaceWith(h3); });
+  // signed out: no checkout here, so each plan's button becomes a link to Create account; packs show without Buy
+  wrap.querySelectorAll('[data-plan]').forEach((b) => {
+    const a = document.createElement('a');
+    a.className = 'btn btn-secondary';
+    a.href = 'Pages/Auth/register.html';
+    a.textContent = b.textContent;
+    b.replaceWith(a);
+  });
+  wrap.querySelectorAll('[data-pack], [data-state], [role="status"], #lp-fc-pack-balance, #lp-fc-pack-note').forEach((el) => el.remove());
+  const freeH = wrap.querySelector('.gc-free-h');
+  if (freeH) freeH.textContent = 'Included free'; // the section title above already says "Free forever."
+  const money = (n) => '$' + Number(n).toFixed(2);
+  let period = 'monthly';
+  function draw() {
+    wrap.querySelectorAll('[data-period]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-period') === period)));
+    pay.CATALOG.plans.forEach((p) => {
+      const card = wrap.querySelector('[data-tier="' + p.id + '"]');
+      if (!card) return;
+      const price = pay.priceOf(p, period);
+      card.querySelector('[data-price]').textContent = money(price);
+      card.querySelector('[data-per]').textContent = period === 'yearly' ? '/ year' : '/ month';
+      card.querySelector('[data-sub]').textContent = period === 'yearly' ? money(Math.round((price / 12) * 100) / 100) + ' a month, billed yearly' : 'Billed monthly';
+    });
+    pay.CATALOG.packs.forEach((k) => {
+      const row = wrap.querySelectorAll('.fc-pack')[pay.CATALOG.packs.indexOf(k)];
+      if (row) row.querySelector('.fc-pack-price').textContent = money(k.price);
+    });
+  }
+  wrap.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-period]');
+    if (b) { period = b.getAttribute('data-period'); draw(); }
+  });
+  draw();
+  host.replaceChildren(wrap);
+  host.hidden = false;
+  const summary = document.getElementById('fc-pricing-summary');
+  if (summary) summary.hidden = true;
+  const cta = document.getElementById('fc-pricing-cta');
+  if (cta) cta.hidden = false;
 }
 
 // ---------------------------------------------------------------------------

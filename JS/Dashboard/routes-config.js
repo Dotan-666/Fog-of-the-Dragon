@@ -52,19 +52,20 @@
   // Script sets the Campaign workspace (Pages/campaign.html) reuses, so the lists exist once.
   global.FogScriptSets = { CHARACTER: CHARACTER_SCRIPTS, MUSIC: MUSIC_SCRIPTS };
 
-  // Homebrew creation (#grimoire, #grimoire/<id>) is switched off for launch (owner, 2026-12-24). Set this to true to bring
-  // the Homebrew library and editor back exactly as they were: nothing else needs to change. While it is false, both
-  // routes open your homebrew read-only in Monsters & Spells (#bestiary-spells/homebrew).
-  var FOD_HOMEBREW_EDITOR = false;
+  // Homebrew creation (#grimoire, #grimoire/<id>): switched off for launch on 2026-12-24 and back on at the owner's request
+  // (2026-12-27); Home links it. Setting this to false again sends both routes to your homebrew, read-only, in
+  // Monsters & Spells (#bestiary-spells/homebrew), and Home drops its Homebrew row.
+  var FOD_HOMEBREW_EDITOR = true;
   var HOMEBREW_OFF = FOD_HOMEBREW_EDITOR ? null : { to: '#bestiary-spells/homebrew', note: 'Creating homebrew is switched off for now, but your homebrew is shown here.' };
   global.FOD_HOMEBREW_EDITOR = FOD_HOMEBREW_EDITOR;
 
   global.FogDashboardRoutes = {
-    // Home (2026-12-24): where signing in lands (#start). Resume Campaign, three shortcuts, the four places.
+    // Home (2026-12-24): where signing in lands (#start). Resume Campaign, three shortcuts, your other campaigns, and
+    // (2026-12-27) "Continue writing" your latest adventure draft (adventure store) and the way into Homebrew.
     home: {
       fragment: 'home.html',
       styles: ['home.css'],
-      scripts: ['Dashboard/campaign-store.js', 'Dashboard/home.js'],
+      scripts: ['Dashboard/campaign-store.js', 'Dashboard/adventures/adventure-model.js', 'Dashboard/adventures/adventure-store.js', 'Dashboard/home.js'],
       initName: 'home',
       alwaysReload: true,
     },
@@ -133,6 +134,16 @@
       initName: 'profile',
       alwaysReload: true,
     },
+    // Support (2026-12-27): its own page, apart from Gold Coins and plans; one-time or monthly, the three Supporter
+    // amounts through Paddle or any amount on the contribution page (FOG_SUPPORT_URL).
+    support: {
+      fragment: 'support.html',
+      styles: ['upgrade.css'],
+      scripts: ['fog-payments.js', 'support.js', 'Dashboard/support-page.js'],
+      initName: 'support',
+      nav: 'upgrade',
+      alwaysReload: true,
+    },
     upgrade: {
       fragment: 'upgrade.html',
       styles: ['upgrade.css'],
@@ -190,8 +201,8 @@
       initName: 'compendium',
       alwaysReload: true,
     },
-    // Adventures are back on (owner, 2026-12-24); Homebrew creation stays off behind FOD_HOMEBREW_EDITOR (above). A route
-    // with `disabled: { to, note }` sends the visitor on instead of opening its page (router.js).
+    // Adventures are back on (owner, 2026-12-24); Homebrew creation follows FOD_HOMEBREW_EDITOR (above). A route with
+    // `disabled: { to, note }` sends the visitor on instead of opening its page (router.js).
     adventures: {
       fragment: 'adventures.html',
       styles: ['adventures.css', 'foggy.css'],

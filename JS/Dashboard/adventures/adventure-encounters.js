@@ -123,7 +123,7 @@
     function draw() {
       var L = list();
       host.innerHTML = '<header class="adv-panel-head"><div><p class="adv-crumb">Adventure</p><h2>Encounters</h2></div>' +
-        '<div class="adv-panel-tools"><button type="button" class="btn btn-primary btn-sm" data-enc-act="add">+ Add encounter</button></div></header>' +
+        '<div class="adv-panel-tools"><button type="button" class="btn btn-secondary btn-sm" data-enc-act="add">+ Add encounter</button></div></header>' // the editor's Save is the page's one primary +
         '<p class="adv-help">Fights in play order, and in a campaign <strong>Start encounter</strong> sets up Combat with all of it.</p>' +
         (L.length ? '<ol class="enc-list">' + L.map(function (e, i) {
           var open = openId === e.id;

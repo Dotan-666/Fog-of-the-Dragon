@@ -1,9 +1,9 @@
 /**
- * Support Us: the link to the external contribution page.
- *
- * The address comes from the site configuration (FOG_SUPPORT_URL, see .env.example and tools/write-supabase-config.mjs).
- * While it is empty, no "Support Us" link is shown anywhere and the Support Us page says it is not open yet. Only a plain
- * https:// address is ever used. Contributions never go through this site and never change a plan or an allowance.
+ * Support Us. Since 2026-12-27 Support has its own page in the Dashboard (#support, JS/Dashboard/support-page.js): the
+ * three Supporter levels through Paddle, or any amount on the external contribution page. That address comes from the
+ * site configuration (FOG_SUPPORT_URL, see .env.example and tools/write-supabase-config.mjs); only a plain https://
+ * address is ever used. The public page (Pages/support.html) sends signed-in visitors to #support and the others to Log
+ * in first. Links marked data-support-link still show only while an external contribution page is configured.
  *
  * Supporters (owner, 2026-12-22): Patreon supporters are marked by hand in public.supporters. They get the Supporter
  * badge, run as many campaigns as they like, and one optional extra in Settings → Supporter cosmetics: the "Dragon Attack"
@@ -37,14 +37,18 @@
     var cfg = config();
     reveal();
     var give = document.getElementById('su-give');
-    if (!give) return; // not the Support Us page
-    var closed = document.getElementById('su-closed'), note = document.getElementById('su-note');
-    if (!cfg) { give.hidden = true; if (note) note.hidden = true; if (closed) closed.hidden = false; return; }
-    give.href = cfg.url;
-    give.textContent = cfg.platform ? 'Contribute on ' + cfg.platform : 'Contribute';
-    give.hidden = false;
-    if (note) note.hidden = false;
-    if (closed) closed.hidden = true;
+    if (!give || !give.hasAttribute('data-su-app')) return; // not the public Support Us page
+    // A browser that keeps a sign-in goes straight to the Support page (the Dashboard still checks the session itself).
+    var signedIn = false;
+    try {
+      var ls = global.localStorage;
+      signedIn = Object.keys(ls).some(function (k) { return /^sb-.+-auth-token$/.test(k); }) &&
+        !(ls.getItem('fog_session_ephemeral') === '1' && global.sessionStorage.getItem('fog_session_active') !== '1' && !/(?:^|;\s*)fog_session_active=1/.test(document.cookie));
+    } catch (e) { /* storage blocked */ }
+    if (!signedIn) return;
+    give.href = 'dashboard.html#support';
+    var closed = document.getElementById('su-closed');
+    if (closed) closed.textContent = 'Choose your amount on the Support page.';
   }
 
   global.FogSupport = { config: config, reveal: reveal };

@@ -35,7 +35,7 @@
 .cf-now-name { font-family: var(--fod-font-display); font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.15; color: var(--cw-text); overflow-wrap: break-word; }
 .cf-next { font-size: 0.95rem; color: var(--cw-muted); }
 .cf-bar-tools { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
-.cf-bar-tools .cw-nextbtn { min-height: 2.5rem; padding-inline: 1.2rem; font-size: 0.98rem; }
+.cf-bar-tools .cf-bar-stop { min-height: 2.5rem; padding-inline: 1.2rem; font-size: 0.98rem; }
 .cf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 1rem; margin-top: 0.15rem; font-size: 0.8rem; }
 .cf-meta-link { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--cw-accent-text); font-size: 0.8rem; }
 @media (max-width: 760px) { .cf-meta-link { min-height: 2.5rem; } } /* a full-size tap area on touch screens */
@@ -46,7 +46,7 @@
 .cf-ibtn { display: inline-flex; align-items: center; gap: 0.4rem; }
 .cf-ibtn[aria-pressed="true"] { border-color: var(--cw-accent); color: var(--cw-accent-text); background: var(--fod-accent-soft, color-mix(in srgb, var(--cw-accent) 14%, transparent)); }
 
-/* the encounter's settings during the fight (folded): where the party plays, who plays the monsters */
+/* who plays the monsters' turns (Manual, Auto, Foggy): one compact control in the setup and during the fight */
 .cf-setting { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
 .cf-setting-l { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cw-muted); }
 .cf-settings .cf-seg-btn { min-height: 2.5rem; padding: 0.2rem 0.75rem; font-size: 0.95rem; }
@@ -382,8 +382,9 @@
   /* every small button is a full finger high on a phone (the shared .btn-sm is 32px) */
   .cw-page.cw-combat .btn.btn-sm, .cw-page.cw-combat .cw-mini-btn, .cw-page.cw-combat .cv-link-btn { min-height: 2.5rem; }
   .cw-page.cw-combat .cf-seg-btn, .cw-page.cw-combat .cw-custom .cw-num, .cw-page.cw-combat .cw-custom .cw-select, .cw-page.cw-combat .cw-custom .form-control, .cw-page.cw-combat .cw-dice-card button { min-height: 2.5rem; }
-  /* Undo and Next turn are in the dock at the bottom of the screen */
-  .cf-bar .cw-undo, .cf-bar .cw-nextbtn { display: none; }
+  /* Undo, Next turn and Stop are in the dock at the bottom of the screen; the dock's Next turn is the lower turn control
+     here, so the turn card's own End …'s turn isn't shown twice (one red button at a time) */
+  .cf-bar .cw-undo, .cf-bar .cf-bar-stop, .cf-card-turn .cf-end-next { display: none; }
   .cf-bar-tools > .btn { min-height: 2.5rem; }
   .cf-setting { width: 100%; }
   .cf-setting > .cf-seg, .cf-setting > .cf-modes { flex: 1 1 100%; }

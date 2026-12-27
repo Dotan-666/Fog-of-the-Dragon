@@ -13,6 +13,13 @@
  * The Campaign workspace shows this same reader (Adventures → Reading mode). It passes params.adventure to show a
  * given adventure instead of loading one by id; with params.playersOnly the reader stays in Player view and hides the
  * DM/Player switch (players never get the adventure itself, only what the DM shared, so there is nothing else to show).
+ *
+ * Ways out (2026-12-27): "← Adventures" goes straight back to the Adventures library (or, when the editor was opened from a
+ * campaign, "← Back to <campaign>"), and Edit opens the editor. In a campaign both stay hidden: the campaign's Adventure
+ * page around the reader has its own Read / Run switch and "Edit adventure".
+ * Print (2026-12-27) is for subscribers, meaning an account on a paid plan (FogAccount.getPlan().rank > 0: Starter, Print &
+ * Prep, DM Pro). For everyone else Print shows a lock and, when pressed, one sentence with the way to the Gold Coins page
+ * (#upgrade), and the browser's own print command gets no print copy. Export PDF is unchanged.
  */
 (function (global) {
   'use strict';
@@ -65,6 +72,35 @@
       var ret = typeof q['return'] === 'string' ? q['return'] : '';
       if (!/^campaign\.html\?c=[0-9a-f-]{36}(#[A-Za-z0-9\/_?=&%.-]*)?$/.test(ret)) return '';
       return '?return=' + encodeURIComponent(ret) + '&label=' + encodeURIComponent(String(q.label || '').slice(0, 80));
+    }
+    /** The campaign to go back to ({ href, label }), when the editor was opened from one; else null. */
+    function campaignBack() {
+      if (!wayBackQs()) return null;
+      var q = params.query;
+      var label = String(q.label || '').replace(/[\u202A-\u202E\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim(); // no text-direction tricks
+      if (label.length > 40) label = label.slice(0, 39).trim() + '…';
+      return { href: q['return'], label: label || 'the campaign' };
+    }
+    // Print: subscribers only (see the header comment). The Gold Coins page is a Dashboard page, also from a campaign.
+    var upgradeHref = inCampaign ? 'dashboard.html#upgrade' : '#upgrade';
+    function canPrint() {
+      var A = global.FogAccount;
+      var plan = A && A.getPlan ? A.getPlan() : null;
+      return !!(plan && plan.rank > 0);
+    }
+    var printNoteShown = false;
+    function renderPrintGate() {
+      var b = $('#rd-print-btn');
+      if (!b) return;
+      var ok = canPrint();
+      b.classList.toggle('is-locked', !ok);
+      b.setAttribute('aria-disabled', ok ? 'false' : 'true');
+      b.title = ok ? 'Print every page' : 'Printing comes with any paid plan';
+      if (ok && printNoteShown) { printNoteShown = false; banner(''); }
+    }
+    function printNote() {
+      printNoteShown = true;
+      banner('Printing comes with any paid plan, which you can pick on the <a href="' + upgradeHref + '">Gold Coins page</a>.');
     }
     var PAGE_KEY = 'fog_reader_page_' + id;
     var doc = null;
@@ -364,6 +400,7 @@
         if (global.FogAdventurePdf) global.FogAdventurePdf.openDialog(doc, { playersOnly: playersOnly, view: mode, chapter: page > 0 && page <= doc.content.chapters.length ? page - 1 : null, opener: a });
         else if (global.FodUI) global.FodUI.alert('The PDF export couldn\'t be loaded: reload the page and try again.');
       } else if (act === 'print') {
+        if (!canPrint()) { printNote(); return; }
         printAll().then(function () { global.print(); });
       }
     }
@@ -379,7 +416,7 @@
     function onJump(e) {
       if (e.target.id === 'rd-jump') go(Number(e.target.value), false);
     }
-    function onBeforePrint() { if (doc && !$('#rd-print').innerHTML) printAll(); }
+    function onBeforePrint() { if (doc && canPrint() && !$('#rd-print').innerHTML) printAll(); }
     function onAfterPrint() { $('#rd-print').innerHTML = ''; }
 
     async function load() {
@@ -392,8 +429,15 @@
       }
       doc = res.adventure;
       $('#rd-title').textContent = doc.title;
-      $('#rd-back').textContent = '← Back to the editor';
-      $('#rd-back').setAttribute('href', '#adventures/' + encodeURIComponent(doc.id) + (inCampaign ? '' : wayBackQs()));
+      // Back: straight to the library, or to the campaign the editor came from; Edit: the editor (keeping that way back).
+      var toCampaign = inCampaign ? null : campaignBack();
+      if (toCampaign) {
+        $('#rd-back').setAttribute('href', toCampaign.href);
+        $('#rd-back').textContent = '← Back to ' + toCampaign.label;
+      }
+      var edit = $('#rd-edit');
+      edit.setAttribute('href', '#adventures/' + encodeURIComponent(doc.id) + wayBackQs());
+      edit.hidden = inCampaign || playersOnly || !!injected;
       if (inCampaign) $('#rd-back').hidden = true;
       if (playersOnly) {
         $('#rd-back').hidden = true;
@@ -413,11 +457,17 @@
     document.addEventListener('keydown', onKey);
     global.addEventListener('beforeprint', onBeforePrint);
     global.addEventListener('afterprint', onAfterPrint);
-    // The back link points to the editor once the adventure is loaded.
-    $('#rd-back').addEventListener('click', function (e) {
+    // In-app links (#…) go through the router; the way back to a campaign is a normal page load.
+    function viaRouter(e) {
+      var href = e.currentTarget.getAttribute('href') || '';
+      if (href.charAt(0) !== '#' || !global.FogDashboardRouter) return;
       e.preventDefault();
-      global.FogDashboardRouter.navigateTo($('#rd-back').getAttribute('href'));
-    });
+      global.FogDashboardRouter.navigateTo(href);
+    }
+    $('#rd-back').addEventListener('click', viaRouter);
+    $('#rd-edit').addEventListener('click', viaRouter);
+    global.addEventListener('fog:account', renderPrintGate); // the plan arrives after the page may have drawn
+    renderPrintGate();
     load();
 
     return function cleanup() {
@@ -425,6 +475,7 @@
       document.removeEventListener('keydown', onKey);
       global.removeEventListener('beforeprint', onBeforePrint);
       global.removeEventListener('afterprint', onAfterPrint);
+      global.removeEventListener('fog:account', renderPrintGate);
       if (document.fullscreenElement && root.contains(document.fullscreenElement)) document.exitFullscreen();
     };
   }

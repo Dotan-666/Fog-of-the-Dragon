@@ -1,6 +1,8 @@
 /**
  * Adventures library (#adventures): the DM's written adventures with search, filters, sorting and actions.
  * Data comes from FogAdventureStore; the editor is #adventures/<id>.
+ * Import (2026-12-27): an adventure file (FogAdventureModel.toFile, from "Download adventure file" here or in the editor)
+ * becomes a new draft in your adventures; the model checks the file and the store saves it like any new adventure.
  */
 (function (global) {
   'use strict';
@@ -23,6 +25,19 @@
   }
   function writePrefs(p) {
     try { global.sessionStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) { /* preference only */ }
+  }
+  /** Saves the adventure as a .fod-adventure.json file on this device. */
+  function downloadFile(a) {
+    var blob = new Blob([JSON.stringify(M().toFile(a), null, 2)], { type: 'application/json' });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = M().fileName(a);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 4000);
+    // Pictures stay in your account (see FogAdventureModel.toFile), so say so when there were some.
+    if (M().imagePaths(a).length && global.FodUI && global.FodUI.toast) global.FodUI.toast('The file holds the whole adventure except its pictures.', { kind: 'info' });
   }
 
   function init(container) {
@@ -121,6 +136,7 @@
         (foggieOn && fp ? menuItem('foggie-resume', a.id, 'Continue Foggie’s plan', { icon: SPARK, dialog: true }) : '') +
         (foggieOn ? menuItem('foggie', a.id, 'Edit with Foggie', { icon: SPARK, dialog: true }) : '') +
         menuItem('duplicate', a.id, 'Duplicate') +
+        menuItem('download', a.id, 'Download adventure file') +
         menuItem(a.status === 'archived' ? 'restore' : 'archive', a.id, a.status === 'archived' ? 'Restore' : 'Archive') +
         '<div class="adv-menu-divider" role="separator"></div>' +
         menuItem('delete', a.id, 'Delete…', { cls: 'is-danger', dialog: true }) +
@@ -193,8 +209,9 @@
       // One primary at a time: the first adventure's Edit (or the empty page's Create); the header's Create and the other
       // cards' Edit stay secondary.
       $('#adv-grid').querySelectorAll('.btn-primary').forEach(function (b, i) { if (i > 0) { b.classList.remove('btn-primary'); b.classList.add('btn-secondary'); } });
+      // Once loaded, the header's Create is secondary too: the first card's Edit, or the empty page's Create, is the primary.
       var head = root.querySelector('.btn-primary[data-adv-act="new"]');
-      if (head && hasAny) { head.classList.remove('btn-primary'); head.classList.add('btn-secondary'); }
+      if (head && loaded) { head.classList.remove('btn-primary'); head.classList.add('btn-secondary'); }
     }
 
     async function load() {
@@ -281,6 +298,12 @@
         router.navigateTo('#adventures/' + id);
       } else if ((act === 'foggie' || act === 'foggie-resume') && foggieOn) {
         openFoggieEdit(id, fromMenu || t, act === 'foggie-resume');
+      } else if (act === 'import') {
+        $('#adv-import-file').value = '';
+        $('#adv-import-file').click();
+      } else if (act === 'download') {
+        var got = await run(function () { return Store().get(id); });
+        if (got && got.ok) downloadFile(got.adventure);
       } else if (act === 'duplicate') {
         var d = await run(function () { return Store().duplicate(id); });
         if (d && d.ok) { adventures.unshift(d.adventure); render(); }
@@ -366,12 +389,34 @@
       if (e.key === 'Escape' && root.querySelector('.adv-modal:not(.hidden)')) closeModals();
     }
 
+    /** Import: the chosen file → a checked draft → saved as a new adventure, then listed first. */
+    async function onImportFile(e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file || busy) return;
+      var toast = function (msg, kind) { if (global.FodUI && global.FodUI.toast) global.FodUI.toast(msg, { kind: kind || 'info' }); };
+      var text;
+      try { text = await file.text(); } catch (err) { showStatus('This file couldn\'t be read.'); return; }
+      var parsed = M().fromFile(text);
+      if (!parsed.ok) { showStatus(parsed.message); return; }
+      var r = await run(function () { return Store().create(parsed.adventure); });
+      if (!alive || !r || !r.ok) return;
+      showStatus('');
+      prefs.status = prefs.status === 'ready' || prefs.status === 'archived' ? 'active' : prefs.status;
+      $('#adv-filter-status').value = prefs.status;
+      writePrefs(prefs);
+      await load();
+      toast(parsed.droppedImages ? 'Imported “' + r.adventure.title + '” as a draft without its pictures.' : 'Imported “' + r.adventure.title + '” as a draft.', 'success');
+      var card = root.querySelector('.adv-card[data-id="' + (global.CSS && CSS.escape ? CSS.escape(r.adventure.id) : r.adventure.id) + '"] [data-adv-act="edit"]');
+      if (card) card.focus();
+    }
+
     root.addEventListener('keydown', onMenuKey);
     document.addEventListener('click', onDocClick);
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
     root.addEventListener('change', onInput);
     $('#adv-create-form').addEventListener('submit', onCreate);
+    $('#adv-import-file').addEventListener('change', onImportFile);
     document.addEventListener('keydown', onKey);
     $('#adv-grid').innerHTML = '<p class="adv-loading">Loading your adventures…</p>';
     load();

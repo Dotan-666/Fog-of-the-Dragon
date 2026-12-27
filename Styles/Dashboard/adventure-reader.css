@@ -318,3 +318,9 @@
   .adventure-reader-page .rd-print .rd-zoom-hint { display: none; }
   .adventure-reader-page .rd-print .rd-chapter-body .rd-asset.is-wide { column-span: all; }
 }
+
+/* Edit link and the subscriber-only Print (2026-12-27, adventure-reader.js) */
+.adventure-reader-page .rd-edit { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.adventure-reader-page .rd-edit[hidden] { display: none; }
+.adventure-reader-page .rd-print-btn.is-locked { color: var(--text-muted, var(--text-secondary)); }
+.adventure-reader-page .rd-print-btn.is-locked::before { content: '🔒'; margin-right: 0.35rem; }

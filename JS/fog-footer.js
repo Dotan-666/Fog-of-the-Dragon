@@ -5,18 +5,17 @@
 (function (global) {
   'use strict';
 
-  var PREFIX = '';
-  if (location.pathname.indexOf('/Pages/') !== -1) PREFIX = '../';
+  // Links are relative to the page's base: the Dashboard shows at the site root but its <base> is Pages/dashboard.
+  var basePath = location.pathname;
+  try { basePath = new URL(document.baseURI).pathname; } catch (e) { /* old browser: the address */ }
+  var PREFIX = basePath.indexOf('/Pages/') !== -1 ? '../' : '';
 
-  var isSPA = /\/(dashboard|campaign)(\.html)?$/.test(location.pathname); // clean addresses on the live host too
+  var inDashboard = global.FOD_SHELL === 'dashboard';
+  var isSPA = inDashboard || /\/campaign(\.html)?$/.test(location.pathname); // clean addresses on the live host too
+  var coinsHref = inDashboard ? '#upgrade' : isSPA ? 'dashboard.html#upgrade' : PREFIX + 'index.html#pricing';
+  var supportHref = inDashboard ? '#support' : isSPA ? 'dashboard.html#support' : PREFIX + 'Pages/support.html';
   var termsHref = isSPA ? '#terms' : PREFIX + 'Pages/Terms&Privacy/terms.html';
   var privacyHref = isSPA ? '#privacy' : PREFIX + 'Pages/Terms&Privacy/privacy.html';
-
-  // Support Us: shown only when the site is configured with a contribution page (FOG_SUPPORT_URL); see JS/support.js.
-  function supportLink() {
-    var c = global.FOG_SUPABASE_CONFIG || {};
-    return typeof c.supportUrl === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(c.supportUrl.trim()) ? '<a href="' + PREFIX + 'Pages/support.html">Support Us</a>' : '';
-  }
 
   function footerHTML() {
     return '<footer class="site-footer">' + // copy-ok: legal footer: copyright, licence and DMCA lines (joined into this footer string)
@@ -38,6 +37,7 @@
             '<h4>Product</h4>' +
             '<a href="' + PREFIX + 'index.html#features">Features</a>' +
             '<a href="' + PREFIX + 'index.html#pricing">Pricing</a>' +
+            '<a href="' + coinsHref + '">Gold Coins</a>' +
             '<a href="' + PREFIX + 'Pages/library.html">Monsters &amp; Spells</a>' +
           '</div>' +
           '<div class="footer-col">' +
@@ -46,7 +46,7 @@
             '<a href="' + privacyHref + '">Privacy Policy</a>' +
             '<a href="' + PREFIX + 'Pages/contact.html">Contact &amp; Support</a>' +
             '<a href="' + PREFIX + 'Pages/about.html">About Us</a>' +
-            supportLink() +
+            '<a href="' + supportHref + '">Support Us</a>' +
             '<a href="https://discord.gg/8gJwdv6S7" target="_blank" rel="noopener noreferrer">Discord</a>' +
             '<a href="https://www.youtube.com/channel/UCeiLoY5WbbPVeS5C5DJLhNA" target="_blank" rel="noopener noreferrer">YouTube</a>' +
           '</div>' +

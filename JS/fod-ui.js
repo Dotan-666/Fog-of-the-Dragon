@@ -8,6 +8,9 @@
  * FodUI.choose({ title, message, choices: [{ value, label, primary, href }], cancelLabel }) → Promise<value | null>
  *     A few named ways forward (for example the campaign limit: Supporter / archive / not now). A choice with href is a
  *     link; it resolves its value too.
+ * FodUI.dialog(html, label) → Promise<value | false>
+ *     A dialog with the caller's own markup (".fod-dialog-body" / ".fod-dialog-actions"); [data-fod-value] answers its
+ *     value, [data-fod-cancel] or the backdrop false. Used by the Gold Coins top-up (JS/fod-coin-pill.js).
  * FodUI.toast(text, { kind: 'success' | 'info' | 'error', actionLabel, onAction, href, duration }) → { close() }
  *     success and info close after 5 seconds (paused on hover and focus); errors and toasts with an action stay
  *     until closed (an action toast with an explicit duration, such as Undo, closes after it).
@@ -264,5 +267,13 @@
     return { close: close, el: el };
   }
 
-  global.FodUI = { confirm: confirm, alert: alert, choose: choose, toast: toast };
+  function dialog(html, label) {
+    return new Promise(function (resolve) {
+      var el = openDialog(html, label, resolve);
+      var first = el.querySelector('[data-fod-value]:not([disabled]), [data-fod-cancel]');
+      if (first) first.focus();
+    });
+  }
+
+  global.FodUI = { confirm: confirm, alert: alert, choose: choose, dialog: dialog, toast: toast };
 })(window);

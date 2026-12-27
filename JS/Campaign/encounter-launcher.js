@@ -34,7 +34,9 @@
     var enc = M().newEncounter(e.name);
     enc.key = 'cb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     enc.source = { adventureId: adv.id, adventureTitle: adv.title, encounterId: e.id, chapterId: e.chapterId || null, sectionId: e.sectionId || null };
-    enc.autoMode = e.autoMode || 'manual';
+    // An encounter the adventure leaves on Manual (the editor's default) follows the campaign's Monster turns setting.
+    var CS = global.FogCombatSession;
+    enc.autoMode = e.autoMode && e.autoMode !== 'manual' ? e.autoMode : (CS && CS.monsterMode ? CS.monsterMode(ctx.id, null) : 'manual');
     enc.music = e.musicRef || null;
     enc.mapAssetId = e.mapAssetId || null;
     ctx.campaign.roster.filter(function (m) { return m.role === 'player' && m.character; }).forEach(function (m) { M().addCombatant(enc, S().pcCombatant(m, ctx.campaign)); });

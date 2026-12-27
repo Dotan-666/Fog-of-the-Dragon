@@ -6,23 +6,22 @@
  *   Empty       an emblem, "No encounter yet", one line and "Set up an encounter" (players: "No fight right now").
  *   Set up      one column, a numbered checklist, each step with its state in words (Done / Needs attention / Optional):
  *               1 Party (a toggle per character), 2 Monsters (grouped with counts, − / +, the bestiary search always in
- *               sight with one tap to add, a custom creature and the full Bestiary), 3 Initiative
- *               (roll for everyone missing, or type what the players rolled; who is missing), 4 Map (with a map: place the
- *               tokens). "How you play" (at the table / online, who plays the monsters) is folded under them: the defaults
- *               suit a table. Then a summary line and the one Start (monsters without initiative roll it as it starts).
- *   Map button  the DM whenever the campaign has a map (the one shown to players, else the newest, with "Show to players"),
- *               a player when a map is shown; in setup and during the fight (bar and turn card), never on the result.
- *   The bar     round, whose turn, the adventure and the encounter music, then Undo, Map, End combat and NEXT TURN (no
- *               Previous or Pause since 2026-12-04). On a phone Undo and Next turn sit in a bar stuck to the bottom of the
- *               screen, under the thumb.
+ *               sight with one tap to add, a custom creature and the full Bestiary), 3 Initiative (roll for everyone
+ *               missing, or type what the players rolled; who is missing), then who plays the monsters (one compact
+ *               Manual / Auto / Foggy control), a summary line and the one Start (monsters without initiative roll it).
+ *   The bar     round, whose turn, the adventure and the encounter music, then Undo and End combat, the core way out
+ *               (owner, 2026-12-27: no Next turn at the top, no Run turn, no Map, no At the table / Online switch).
+ *               Turns move on from the lower control: the turn card's "End …'s turn" and, on a phone, the dock stuck to
+ *               the bottom of the screen (Undo, Dice, whose turn, Next turn), under the thumb.
  *   The order   one card per creature in initiative order (DM): the initiative, the name, hit points with − / + (type an
  *               amount, or tap for 1), AC and the condition chips (+ Condition). Everything used less often (temporary hit
  *               points, concentration, Reaction, Legendary Actions, a monster's death save, initiative, act out of turn,
- *               hide, remove, stat block) is under that card's "More". The list ends in "+ Add creature". Players see the
- *               same order, read-only, as one line per creature. The encounter's settings are folded under the order.
- *   The map     a floating panel (a side panel from 1280px) with Combat's map: in setup the DM places the tokens freely; in
- *               the fight the creature whose turn it is moves up to its Speed (the feet left reset every turn; Dash doubles
- *               them). The DM moves any token; a player only their own, on their turn, when the map allows it.
+ *               hide, remove) is under that card's "More". The active monster's stat block starts closed ("Show stat
+ *               block" opens it for that creature until the page is reloaded). The list ends in "+ Add creature". Players
+ *               see the same order, read-only, as one line per creature.
+ *   No map      Combat shows no map (owner, 2026-12-27). The campaign's Map page and its data are unchanged; the floating
+ *               map code below stays switched off by MAP_IN_COMBAT, so Combat doesn't read the maps and movement isn't
+ *               tracked here.
  *   Turns end by themselves: when the creature has used its action (all the attacks of its Multiattack / Extra Attack) and
  *   has no movement left (or chose "Done moving"; without a map movement isn't tracked), the turn passes, with "Back to …'s
  *   turn" to undo it. Creatures that can't act (Incapacitated, Paralyzed, Petrified, Stunned, Unconscious) are skipped with
@@ -30,22 +29,23 @@
  *   The end    when every foe is defeated (victory) or every character is down (defeat) the fight ends by itself and the
  *              result panel shows the XP (from the stat blocks' Challenge Ratings) and the loot written in the adventure's
  *              encounter, which the DM edits and saves ("Not over yet" puts the fight back). Players see it read-only.
- *   Two ways to play (per encounter): At the table (the DM types the real dice; players' screens follow) or Online (players
- *   act from their own screens on their turn and send it; their death saves, Dash and "End my turn" apply by themselves).
+ *   The party plays at the table (owner, 2026-12-27: the At the table / Online switch is gone): the DM types the real dice
+ *   and the players' screens follow. See playMode() for encounters saved as Online.
  *   The turn    one card, three steps: 1. choose an action (its real attacks and saves, from the stat block or the character
  *               sheet) → 2. choose a target → 3. Roll & apply. The tracker rolls, checks AC / the save DC, applies damage,
  *               resistances and conditions and writes the log; the result shows on the card with Undo. Real dice: "type the
  *               results" opens the boxes for the d20, the saves and the damage. "Something else" plays any effect by hand.
  *   The log     folded to its newest line.
  *
- * Players run the same three steps for their own character on their turn and SEND the result to the Dungeon Master, who
- * applies or rejects it (players never change the encounter). Foggy only suggests: in Foggy Assist its suggestion is picked
- * in the steps and nothing happens until the DM rolls.
+ * Online play (dormant since 2026-12-27, see playMode()): players ran the same three steps for their own character and
+ * SENT the result to the Dungeon Master, who applied or rejected it. Foggy only suggests: in the Foggy mode its suggestion
+ * is picked in the steps and nothing happens until the DM rolls.
  *
- * Free core (owner, 2026-12-22): the whole tracker is free for every Dungeon Master, with no plans. Monster turns are played
- * Manually or by Full Auto (the local rules engine in combat-auto.js: no AI, no credits). Foggy Assist asks Foggy (AI, paid
- * with Gold Coins) and is offered only when Foggy's own access check says it is available; otherwise it isn't shown,
- * and an encounter saved with it plays manually.
+ * Monster turns (owner, 2026-12-27: "Manual, Auto, and Foggy", also in Campaign Settings): Manual, the DM plays them;
+ * Auto, the local rules engine in combat-auto.js plays them (the former Full Auto: no AI, no Gold Coins); Foggy asks
+ * Foggy (AI, DM Pro, paid with Gold Coins, the former Foggy Assist) and works only when Foggy's own access check allows
+ * it, otherwise an encounter set to it plays manually and says so. The keys stay enc.autoMode 'manual' | 'auto' |
+ * 'assist'; the campaign's choice is kept by FogCombatSession.monsterMode (combat-session.js).
  *
  * At the table: quick damage / heal on every card (temporary HP under "More"), Undo (U) for the last change, N for the
  * next turn, death saving throws, concentration checks, condition durations, Reactions, Legendary Action uses, recharges.
@@ -67,9 +67,12 @@
   var SPECIAL = { 'end-turn': 1, 'death-save': 1, dash: 1 };
   var KIND_LABEL = { pc: 'Player character', monster: 'Monster', npc: 'NPC' };
   var HEALTH_LABEL = { unhurt: 'Unhurt', bloodied: 'Bloodied', defeated: 'Defeated' };
-  var MODE_NAME = { manual: 'Manual', assist: 'Foggy Assist', auto: 'Full Auto' };
+  var MODE_NAME = { manual: 'Manual', assist: 'Foggy', auto: 'Auto' }; // the same names as FogCombatSession.MONSTER_MODE_NAME
   var MODE_HINT = { manual: 'You play every monster turn.', assist: 'DM Pro: Foggy AI suggests each monster\'s action for Gold Coins, and you roll and apply it.', auto: 'The tracker plays monster turns from their stat blocks for free, and you can stop it at any time.' };
-  var DM_PRO_RANK = 3; // Foggy Assist in Combat is part of DM Pro (plan rank 3); Manual and Full Auto are free
+  var DM_PRO_RANK = 3; // the Foggy mode in Combat is part of DM Pro (plan rank 3); Manual and Auto are free
+  // Combat shows no map (owner, 2026-12-27): no Map button, map panel, map setup or "not on the map". The campaign's Map
+  // page and its data are untouched; true would bring the floating map back (the code below is kept, switched off).
+  var MAP_IN_COMBAT = false;
   var UPGRADE_URL = 'dashboard.html#upgrade';
   var DURATIONS = [[0, 'Until removed'], [1, '1 round'], [2, '2 rounds'], [3, '3 rounds'], [10, '10 rounds, 1 minute']];
   var GROUP_LABEL = { action: 'Actions', bonus: 'Bonus actions', reaction: 'Reactions', legendary: 'Legendary actions', spell: 'Spells' };
@@ -133,7 +136,7 @@
     var addOpen = false;       // the mid-fight "Add a creature" panel
     var maps = { loaded: false, list: [], shownId: null, hidden: {}, urls: {}, viewId: null }; // the campaign's shared maps (see combatMap)
     var mapOpen = false;       // the floating map panel
-    try { mapOpen = global.localStorage.getItem('fog_combat_map_open') === '1'; } catch (e) { /* preference only */ }
+    try { mapOpen = MAP_IN_COMBAT && global.localStorage.getItem('fog_combat_map_open') === '1'; } catch (e) { /* preference only */ }
     var mapDrag = null;        // a token being dragged on the floating map
     var mapHtml = '';          // what the map panel shows now (redrawn only when it changes)
     var autoPassed = null;     // { name, depth, key }: the turn that just ended by itself (offers "Back to …'s turn")
@@ -145,9 +148,9 @@
     function hasAdventure() { return !!ctx.campaign.adventureId; }
     var undoStack = [];        // DM: snapshots before each change { enc, label }
     var moreOpen = {};         // DM: the creature cards whose "More" is open (kept across redraws)
-    var setupOptsOpen = false; // DM: "How you play" in the setup (folded: the defaults suit a table)
-    var sbHidden = false;      // DM: the current monster's inline stat block folded away ("Hide stat block")
-    try { sbHidden = global.localStorage.getItem('fog_combat_sb_hidden') === '1'; } catch (e) { /* preference only */ }
+    // DM: the monsters whose inline stat block was opened ("Show stat block"). Stat blocks start closed (owner,
+    // 2026-12-27); an opened one stays open for that creature until the page is reloaded.
+    var sbOpen = {};
     // the strike row survives redraws (player requests, events): the amount, the Damage target (tgt), the Heal target (healTgt)
     var strikeKeep = { forId: null, amt: '', tgt: null };
     var lastHit = {};          // DM: the creature each one last damaged from its strike row (the Damage target starts there)
@@ -164,18 +167,20 @@
     var SETTLE_FREE = { 'auto-stop': 1, undo: 1, 'report-go': 1, 'report-stay': 1 };
     // DM: what the no-AI runner just did, saved in the fight as enc.turnReport { key, name, lines } until Continue, so a
     // reload or a second DM device still shows it and the monster is not played twice (publicView never copies it).
-    /** Who can play the monsters: Manual and Full Auto (no AI) for everyone; Foggy Assist with DM Pro while Foggy is on. */
+    /** Who can play the monsters: Manual and Auto (no AI) for everyone; Foggy with DM Pro while Foggy is on. */
     function modeAllowed(m) { return m === 'manual' || m === 'auto' || (m === 'assist' && foggyOk && foggyPro); }
-    /** Foggy Assist is always listed for the DM: without DM Pro (or while Foggy is off) it explains instead of switching. */
+    /** Foggy is always listed for the DM: without DM Pro (or while Foggy is off) it explains instead of switching. */
     function modeList() { return ['manual', 'auto', 'assist']; }
-    /** Why Foggy Assist can't be switched on here (null when it can). */
+    /** Why the Foggy mode can't be switched on here (null when it can). */
     function assistBlock() {
-      if (!foggyPro) return { title: 'Foggy Assist is part of DM Pro', message: 'With DM Pro, Foggy suggests each monster\'s action and target for you to roll and apply, and Manual and Full Auto stay free.', link: true };
-      if (!foggyOk) return { title: 'Foggy isn\'t available right now', message: 'Foggy is off or can\'t be reached, so use Manual or Full Auto.', link: false };
+      if (!foggyPro) return { title: 'Foggy monster turns are part of DM Pro', message: 'With DM Pro, Foggy suggests each monster\'s action and target for you to roll and apply, and Manual and Auto stay free.', link: true };
+      if (!foggyOk) return { title: 'Foggy isn\'t available right now', message: 'Foggy is off or can\'t be reached, so use Manual or Auto.', link: false };
       return null;
     }
-    /** The mode that actually runs: Foggy Assist without Foggy plays as Manual. */
-    function effectiveMode() { var m = enc && enc.autoMode || 'manual'; return MODE_NAME[m] && modeAllowed(m) ? m : 'manual'; }
+    /** The campaign's choice (the encounter's, else the one Campaign Settings or Combat last saved here), see combat-session.js. */
+    function chosenMode() { return Sess().monsterMode(ctx.id, enc); }
+    /** The mode that actually runs: Foggy without Foggy (or without DM Pro) plays as Manual. */
+    function effectiveMode() { var m = chosenMode(); return MODE_NAME[m] && modeAllowed(m) ? m : 'manual'; }
 
     host.innerHTML = '<div class="cw-page cw-combat"><header class="cw-page-head"><div><h2 class="cw-page-title">Combat</h2>' +
       '<nav class="cf-links" aria-label="Combat tools"><a href="#bestiary">Bestiary</a></nav></div>' +
@@ -243,12 +248,12 @@
     function undo() {
       if (!isDm || archived || !undoStack.length) return;
       // Not while Full Auto is playing or still stopping: its last step would land on the restored fight.
-      if (autoRun) { UI().notice(autoRun.stop ? 'Full Auto is stopping: undo in a moment.' : 'Stop Full Auto\'s turn before undoing.', 'error'); return; }
+      if (autoRun) { UI().notice(autoRun.stop ? 'Auto is stopping: undo in a moment.' : 'Stop Auto\'s turn before undoing.', 'error'); return; }
       var u = undoStack.pop();
       var was = enc;
       enc = u.enc;
       // Every turn Full Auto already played stays played (all of them, not only the newest): an undone Full Auto turn is
-      // not played again by itself; the DM plays it ("Run turn" asks first).
+      // not played again by itself; the DM plays it by hand.
       M().mergePlayed(enc, was);
       delete enc.legendDue;          // nor are undone Legendary Actions
       flow = null;
@@ -258,11 +263,15 @@
       UI().notice('Undone: ' + u.label);
     }
 
-    // ---- where the party plays: at the table or online -------------------------------------------------------------
-    var PLAY_NAME = { table: 'At the table', online: 'Online' };
-    var PLAY_HINT = { table: 'Everyone is in the room: you type the results of the real dice, and the players\' screens follow.', online: 'Players act from their own screens on their turn with digital dice; their actions come to you.' };
-    function defaultPlayMode() { return 'table'; }
-    function playMode() { return enc && enc.playMode || (isDm ? defaultPlayMode() : 'online'); }
+    // ---- where the party plays: at the table ---------------------------------------------------------------------------
+    /**
+     * Always 'table' (owner, 2026-12-27: the At the table / Online switch is removed from Combat). At the table was
+     * already the default for every new fight, it suits each monster mode (the DM types the real dice, Auto and Foggy
+     * play only monsters), and it can't stall: nobody waits for a player's own screen. Encounters saved with
+     * enc.playMode = 'online' still load; the field is kept as it is and read as 'table', for the DM and the players
+     * alike, so both screens agree. The online code paths below (playerRuns, myTurnNow, player requests) stay, dormant.
+     */
+    function playMode() { return 'table'; }
     /**
      * Online, a player's character is played from that player's own screen (owner, 2026-12-06: "don't let DM/players play
      * other's turns"). The DM rules on what they send (Player actions waiting), adjusts hit points and conditions, and can
@@ -271,12 +280,6 @@
     function playerRuns(c) { return !!(isDm && c && c.kind === 'pc' && c.userId && playMode() === 'online'); }
     /** A player: their own character, on its turn, in a running online fight (the only time they act from here). */
     function myTurnNow(c) { return !!(!isDm && c && enc && enc.status === 'active' && !enc.paused && enc.turnId === c.id && c.userId === ctx.me.id && playMode() === 'online'); }
-    function playSeg() {
-      var pm = playMode();
-      return '<div class="cf-seg cf-playseg" role="group" aria-label="Where is the party?">' + ['table', 'online'].map(function (k) {
-        return '<button type="button" class="cf-seg-btn' + (pm === k ? ' is-on' : '') + '" data-cb="playmode" data-mode="' + k + '" aria-pressed="' + (pm === k) + '" title="' + esc(PLAY_HINT[k]) + '"' + (archived ? ' disabled' : '') + '>' + PLAY_NAME[k] + '</button>';
-      }).join('') + '</div>';
-    }
 
     // ---- this turn: what the creature already used (action, attacks, movement) ----------------------------------------
     /** DM: the current creature's turn record, started fresh when the turn changes (it is saved with the encounter). */
@@ -367,7 +370,7 @@
       return v || s || newestMap();
     }
     /** The Map button: the DM whenever the campaign has a map, a player when one is shown; in setup and during the fight. */
-    function hasMap() { return !!(enc && (enc.status === 'setup' || enc.status === 'active') && combatMap()); }
+    function hasMap() { return !!(MAP_IN_COMBAT && enc && (enc.status === 'setup' || enc.status === 'active') && combatMap()); }
     function mapTokens(m) { return m ? m.tokens.map(function (t) { return Object.assign({ hidden: false }, t); }).concat(isDm ? (maps.hidden[m.id] || []).map(function (t) { return Object.assign({}, t, { hidden: true }); }) : []) : []; }
     function tokenOf(c, m) {
       m = m || combatMap();
@@ -402,7 +405,7 @@
       checkAutoPass();
     }
     async function loadMaps() {
-      if (!D().getMaps) return;
+      if (!MAP_IN_COMBAT || !D().getMaps) return; // no map in Combat: the maps aren't read, so tokens never count movement here
       var r = await D().getMaps(ctx.id, isDm);
       if (!alive || !r || !r.ok) return;
       var prevShown = maps.shownId;
@@ -746,8 +749,8 @@
     }
     /**
      * The creature whose turn it is (first in the list, in red): one amount, then Damage (aimed at an opponent first) and
-     * Heal (aimed at itself), each with its own target, a monster's stat block inline (Hide folds it away and is remembered), a character's Guide, the no-AI turn
-     * runner, then the turn's steps. Owner, 2026-12-24: faster than paper, nothing to open.
+     * Heal (aimed at itself), each with its own target, a monster's stat block inline (closed until "Show stat block",
+     * owner 2026-12-27), a character's Guide, then the turn's steps. Owner, 2026-12-24: faster than paper.
      */
     function activeHtml(c) {
       if (!isDm || archived) return '';
@@ -770,10 +773,11 @@
       if (c.kind === 'pc') {
         if (c.userId && global.FogPartyGuide) tools += '<button type="button" class="btn btn-secondary btn-sm" data-cb="guide" data-user="' + esc(c.userId) + '">Guide</button>';
       } else {
-        if (!playerRuns(c) && !enc.paused && X() && !autoRun && !reportUp()) tools += '<button type="button" class="btn ' + (lead === 'run' ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-cb="run-turn" data-id="' + esc(c.id) + '" title="Play this turn with the rules engine, with no AI and no Gold Coins">Run turn</button>';
-        if (entry && global.FogCompendiumRender) tools += '<button type="button" class="btn btn-secondary btn-sm" data-cb="sb-toggle" aria-expanded="' + !sbHidden + '" aria-controls="cf-sb">' + (sbHidden ? 'Show stat block' : 'Hide stat block') + '</button>';
+        // No "Run turn" (owner, 2026-12-27): monster turns are Manual, Auto or Foggy (the compact control at the top).
+        // The stat block starts closed; Show opens it for this creature.
+        if (entry && global.FogCompendiumRender) tools += '<button type="button" class="btn btn-secondary btn-sm" data-cb="sb-toggle" data-id="' + esc(c.id) + '" aria-expanded="' + !!sbOpen[c.id] + '" aria-controls="cf-sb">' + (sbOpen[c.id] ? 'Hide stat block' : 'Show stat block') + '</button>';
       }
-      var sb = c.kind !== 'pc' && entry && global.FogCompendiumRender && !sbHidden ? '<div class="cf-sb compendium-page cw-statblock" id="cf-sb">' + global.FogCompendiumRender.monster(entry) + '</div>' : '';
+      var sb = c.kind !== 'pc' && entry && global.FogCompendiumRender && sbOpen[c.id] ? '<div class="cf-sb compendium-page cw-statblock" id="cf-sb">' + global.FogCompendiumRender.monster(entry) + '</div>' : '';
       var tags = statusTags(c, !archived && !M().isDefeated(c));
       var turn = actorId && actorId !== c.id ? '' : '<div class="cf-card-turn">' + turnCard(c) + '</div>';
       return '<div class="cf-active">' + strike + (tools ? '<div class="cf-active-tools">' + tools + '</div>' : '') + tags + sb + turn + '</div>';
@@ -790,15 +794,6 @@
       if (!iniNote || !enc || enc.status !== 'active') return '';
       return '<p class="cf-ininote" role="status"><span>' + esc(iniNote) + '</span><button type="button" class="cf-x" data-cb="ini-note-x" aria-label="Dismiss">×</button></p>';
     }
-    /** Manual turn of a monster the DM runs, not played yet (no action used, no Run turn): Run turn is then the one red
-     *  button (dmLead). */
-    function turnPending(cur) {
-      if (!isDm || !cur || cur.kind === 'pc' || playerRuns(cur) || !X() || enc.status !== 'active') return false;
-      var info = turnInfo();
-      var k = X().turnKey(enc);
-      // a Full Auto Stop before anything was played marks the turn played, yet the monster still has its turn to take
-      return !((lastResult && lastResult.key === turnKey()) || (info && (info.acted || info.deathSave)) || (M().wasPlayed(enc, k) && idleStop !== k));
-    }
     /** The no-AI runner's report is on screen (then its Continue is the only way on: no Next, no End turn beside it). */
     function reportUp() {
       var tr = enc && enc.turnReport;
@@ -808,16 +803,17 @@
     /**
      * DM: the single next step, shown as the one red (primary) button; every other button stays secondary (Stage 2: one
      * primary at a time). 'report' the runner's Continue, 'flow' the action being resolved (Roll & apply, Apply and end
-     * turn), 'req' the first player action waiting, 'death' a death save, 'advice' Foggy's Prepare this action, 'run' Run
-     * turn on a monster's unplayed turn, 'end' Next turn (bar and dock, always in sight) once the turn is played; '' when
-     * nothing is pending.
+     * turn), 'req' the first player action waiting, 'death' a death save, 'advice' Foggy's Prepare this action, 'end' the
+     * lower turn control (the turn card's End …'s turn, and the dock's Next turn on a phone) once the turn is played,
+     * 'finish' End combat when nobody is left in the order; '' when nothing is pending. (No 'run' since Run turn left on
+     * 2026-12-27: an unplayed Manual monster turn has no red button until an action and a target are picked.)
      */
     function dmLead() {
       if (!enc || enc.status !== 'active' || archived || enc.paused || !X()) return '';
       if (autoRun && !autoRun.stop) return '';
       if (reportUp()) return 'report';
       var cur = M().currentCombatant(enc);
-      if (!cur) return '';
+      if (!cur) return 'finish';
       var actor = actorId ? M().find(enc, actorId) || cur : cur;
       var f = flow && flow.attackerId === actor.id && !playerRuns(actor) ? flow : null;
       if (f && (f.mode === 'manual' || (f.action && f.targets.length))) return 'flow';
@@ -826,7 +822,6 @@
       var info = turnInfo();
       if (M().isDying(cur) && !(info && info.deathSave)) return 'death';
       if (advice && advice.forId === cur.id && advice.action && !advice.prefilled && !advice.loading && !advice.error) return 'advice';
-      if (cur.kind !== 'pc' && turnPending(cur) && !autoRun) return 'run';
       var k = X().turnKey(enc);
       // partway through a Multiattack (or Extra Attack) the next attack is the next step, not Next turn
       var per = info && info.attacks && !info.acted ? attacksPerAction(cur) : null;
@@ -848,7 +843,7 @@
       var li = function (x) { var tag = REPORT_KIND[x.k]; return '<li class="cf-rl' + (x.k ? ' is-' + esc(x.k) : '') + '">' + (tag ? '<span class="cf-rk">' + tag + '</span>' : '') + '<span class="cf-rt">' + esc(x.t) + '</span></li>'; };
       var title = turnReport.legendary ? 'Legendary Actions' : esc(turnReport.name) + '\'s turn';
       var stopped = !!turnReport.stopped;
-      var sub = interrupted ? '<p class="cf-report-sub" role="alert">The page closed while Full Auto was playing this turn, so the rest of the turn is yours.</p>'
+      var sub = interrupted ? '<p class="cf-report-sub" role="alert">The page closed while Auto was playing this turn, so the rest of the turn is yours.</p>'
         : stopped ? '<p class="cf-report-sub" role="status">' + esc(String(turnReport.head || 'Stopped').replace(/\.$/, '')) + ', so the rest of the turn is yours.</p>' : '';
       var body = main.length ? '<ul class="cf-report-list">' + main.map(li).join('') + '</ul>' : (interrupted || stopped ? '' : '<p class="cf-report-sub">No target in reach.</p>');
       var more = notes.length ? '<details class="cf-report-notes"' + (main.length ? '' : ' open') + '><summary>For the DM (' + notes.length + ')</summary><ul>' + notes.map(function (n) { return '<li>' + esc(n.t) + '</li>'; }).join('') + '</ul></details>' : '';
@@ -1134,7 +1129,7 @@
       return '<div class="cf-result" role="status"><ul>' + lastResult.lines.map(function (l) { return '<li>' + esc(String(l).replace(/^🤖 /, '')) + '</li>'; }).join('') + '</ul>' +
         (isDm && undoStack.length && !archived ? '<button type="button" class="cv-link-btn" data-cb="undo">Undo</button>' : '') + '</div>';
     }
-    /** This turn at a glance: the Action (and attacks) used, the feet left, and the way to the map. */
+    /** This turn at a glance: the Action (and attacks) used and the creature's Speed (the feet left only with a map). */
     function turnTracker(c) {
       if (!enc || enc.status !== 'active' || enc.turnId !== c.id || enc.paused) return '';
       var info = turnInfo();
@@ -1146,9 +1141,9 @@
       var sp = speedNow(c, info);
       var left = feetLeft(c);
       if (left != null) parts.push('<li class="' + (left === 0 || (isDm && info.moveDone) ? 'is-used' : 'is-ready') + '"><span class="cf-num">' + left + '</span>&nbsp;of ' + sp.ft + ' ft left' + (sp.modes.length > 1 ? ' (' + esc(sp.mode.toLowerCase()) + ')' : '') + (info.dash ? ' · Dash' : '') + (sp.why ? ' · ' + esc(sp.why) : '') + '</li>');
-      else if (sp) parts.push('<li>Speed <span class="cf-num">' + sp.ft + '</span> ft' + (sp.why ? ' · ' + esc(sp.why) : '') + (hasMap() ? ' · <span class="cw-muted">not on the map</span>' : '') + '</li>');
+      else if (sp) parts.push('<li>Speed <span class="cf-num">' + sp.ft + '</span> ft' + (sp.why ? ' · ' + esc(sp.why) : '') + '</li>');
       var tools = '';
-      if (isDm || mine) tools += mapBtn();
+      if (MAP_IN_COMBAT && (isDm || mine)) tools += mapBtn();
       if (isDm && !archived && !playerRuns(c) && left != null && left > 0 && !info.moveDone) tools += '<button type="button" class="btn btn-secondary btn-sm" data-cb="move-done" title="No more movement this turn">Done moving</button>';
       return '<div class="cf-tracker"><ul class="cf-tracker-list" aria-label="This turn">' + parts.join('') + '</ul>' + (tools ? '<div class="cf-tracker-tools">' + tools + '</div>' : '') + '</div>';
     }
@@ -1214,7 +1209,9 @@
         foot = reportUp() && !offTurn ? '' : offTurn ? '<button type="button" class="btn btn-secondary" data-cb="act-done">Back to ' + esc(cur ? cur.name : 'the current') + '\'s turn</button>'
           // The player plays it; a stalled turn (the player is away or stuck) can still be passed on, after a confirmation.
           : theirs ? '<button type="button" class="btn btn-secondary cf-end" data-cb="skip" title="Pass the turn on without waiting for ' + esc(c.name) + '" aria-haspopup="dialog">Skip ' + esc(c.name) + '\'s turn</button>'
-          : '<button type="button" class="btn btn-secondary cf-end" data-cb="next" title="End this turn (N)">End ' + esc(c.name) + '\'s turn →</button>';
+          // The lower turn control (no Next turn at the top since 2026-12-27): red once the turn is played (dmLead 'end').
+          // On a phone the dock's Next turn takes its place (combat.css), so only one of them shows.
+          : '<button type="button" class="btn ' + (lead === 'end' ? 'btn-primary' : 'btn-secondary') + ' cf-end cf-end-next" data-cb="next" title="End this turn (N)" aria-keyshortcuts="N">End ' + esc(c.name) + '\'s turn →</button>';
       } else if (mine && myTurn && online && !dyingNow) {
         foot = '<button type="button" class="btn btn-secondary cf-end" data-cb="end-my-turn" title="Tell the Dungeon Master you\'re done">End my turn</button>';
       }
@@ -1489,7 +1486,7 @@
         '<select class="cw-select" name="kind" aria-label="Kind"><option value="monster">Monster</option><option value="npc">NPC</option></select><button type="submit" class="btn btn-secondary btn-sm">Add</button></form></details>';
     }
     var MODE_SUB = { manual: 'You play them', assist: 'Foggy AI suggests, you confirm', auto: 'The tracker plays them' };
-    /** Who plays the monsters: Manual, Full Auto (rules engine, no AI), and Foggy Assist only while Foggy is available. */
+    /** Who plays the monsters: Manual, Auto (rules engine, no AI), and Foggy (AI, DM Pro) only while Foggy is available. */
     function modeSeg(compact) {
       var mode = effectiveMode();
       return '<div class="cw-turnmodes cf-modes' + (compact ? ' is-compact' : '') + '" role="group" aria-label="Who plays the monsters\' turns">' + modeList().map(function (k) {
@@ -1500,10 +1497,10 @@
           (compact ? '' : '<span class="cf-mode-sub">' + (locked && !foggyPro ? 'DM Pro: Foggy AI suggests' : MODE_SUB[k]) + '</span>') + '</button>';
       }).join('') + '</div>';
     }
-    /** An encounter saved with Foggy Assist while Foggy isn't available plays manually: said once, quietly. */
+    /** Foggy chosen (here or in Campaign Settings) while Foggy isn't available plays manually: said once, quietly. */
     function modeNote() {
-      var chosen = enc.autoMode || 'manual';
-      return chosen !== effectiveMode() ? '<p class="cf-hint cf-modenote">This encounter was set to <strong>' + esc(MODE_NAME[chosen] || chosen) + '</strong>, but ' + (foggyPro ? 'Foggy isn\'t available right now' : 'Foggy Assist is part of DM Pro') + ', so monster turns are played manually.' + (foggyPro ? '' : ' <a href="' + UPGRADE_URL + '">See DM Pro</a>') + '</p>' : '';
+      var chosen = chosenMode();
+      return chosen !== effectiveMode() ? '<p class="cf-hint cf-modenote">Monster turns are set to <strong>' + esc(MODE_NAME[chosen] || chosen) + '</strong>, but ' + (foggyPro ? 'Foggy isn\'t available right now' : 'Foggy monster turns are part of DM Pro') + ', so they are played manually.' + (foggyPro ? '' : ' <a href="' + UPGRADE_URL + '">See DM Pro</a>') + '</p>' : '';
     }
     function setupRow(c) {
       var miss = c.initiative == null;
@@ -1533,7 +1530,7 @@
       });
       return groups;
     }
-    /** Set up, as a checklist: 1 Party, 2 Monsters, 3 How you play, 4 Initiative, 5 Map (with a map), then one Start. */
+    /** Set up: Party, Monsters, Initiative (folded), who plays the monsters, then one Start. */
     function setupView() {
       var list = M().turnOrder(enc).concat(enc.combatants.filter(function (c) { return !c.removed && c.initiative == null; }));
       var seen = {};
@@ -1582,11 +1579,8 @@
       var foeText = groups.length ? plural(foes.length - npcs, 'monster') + (npcs ? ' and ' + plural(npcs, 'NPC') : '') : 'none yet';
       var s2 = setupStep(2, 'Monsters', foes.length ? 'done' : 'todo', foeText, mons);
 
-      // How you play (folded under the steps: the defaults suit a table): where the party is, who plays the monsters
-      var pm = playMode();
-      var how = '<details class="cf-opts" data-opts="setup"' + (setupOptsOpen ? ' open' : '') + '><summary><span class="cf-opts-t">How you play</span><span class="cf-opts-v">' + PLAY_NAME[pm] + ' · monsters: ' + MODE_NAME[effectiveMode()] + '</span></summary>' +
-        '<div class="cf-opts-body"><div class="cf-howrow"><span class="cf-howl">The party plays</span>' + playSeg() + '</div>' +
-        '<div class="cf-howrow"><span class="cf-howl">The monsters are played by</span>' + modeSeg() + '</div>' + modeNote() + '</div></details>';
+      // Who plays the monsters: the same one compact control as during the fight (no At the table / Online since 2026-12-27)
+      var how = topSettings();
 
       // Initiative (2026-12-24): rolled automatically for everyone still missing when you press Start. The rows stay,
       // folded, for typing what a player rolled at the table; during the fight a creature's More changes it too.
@@ -1594,9 +1588,9 @@
         (missing.length ? 'auto-rolls at start' + (missing.length < list.length ? ' · ' + (list.length - missing.length) + ' typed' : '') : 'all set') + '</span></summary>' +
         '<div class="cf-opts-body"><ol class="cf-srows">' + list.map(setupRow).join('') + '</ol></div></details>' : '';
 
-      // 4. Map (only when the campaign has one): open it to place the tokens
+      // 4. Map (only with MAP_IN_COMBAT, off since 2026-12-27, and a campaign map): open it to place the tokens
       var s4 = '';
-      var cm = combatMap();
+      var cm = MAP_IN_COMBAT ? combatMap() : null;
       if (cm) {
         var noTok = tokenless(cm);
         var shown = maps.shownId === cm.id;
@@ -1607,7 +1601,7 @@
 
       // the summary and the one Start
       var canStart = list.length >= 2;
-      var sum = plural(pcs.length, 'character') + ' vs ' + plural(foes.length - npcs, 'monster') + (npcs ? ' and ' + plural(npcs, 'NPC') : '') + ' · ' + PLAY_NAME[pm] + ' · ' +
+      var sum = plural(pcs.length, 'character') + ' vs ' + plural(foes.length - npcs, 'monster') + (npcs ? ' and ' + plural(npcs, 'NPC') : '') + ' · ' +
         (!list.length ? 'nobody added yet' : missing.length ? 'initiative rolls at start' : 'initiative set');
       var why = !canStart ? 'Add at least two creatures.' : '';
       return '<section class="cf-setup" aria-label="Set up the encounter">' +
@@ -1636,7 +1630,7 @@
     }
     /** What Undo reverts, short enough for its button ("Goblin Warrior's turn", "Brienne takes 4 damage"). */
     function undoWhat(label) {
-      var t = String(label || '').replace(/^Full Auto: /, '').replace(/^the /, '').replace(/^🤖\s*/, '').replace(/[.:]\s*$/, '');
+      var t = String(label || '').replace(/^(Full )?Auto: /, '').replace(/^the /, '').replace(/^🤖\s*/, '').replace(/[.:]\s*$/, '');
       return t.length > 40 ? t.slice(0, 39) + '…' : t;
     }
     /** The fight's one bar: round, whose turn, and every control in sight (no menu). */
@@ -1648,26 +1642,23 @@
         // No Previous or Pause (owner, 2026-12-04: "there is no need"); Undo covers a wrong Next turn. A fight saved as paused
         // before this change still gets Resume, so it can't stay frozen.
         (enc.paused ? '<button type="button" class="btn btn-secondary btn-sm cf-ibtn" data-cb="resume">' + ICON_PLAY + 'Resume</button>' : '') +
-        mapBtn() +
-        '<button type="button" class="btn btn-danger btn-sm cf-ibtn" data-cb="end" title="End the fight and review the result">' + ICON_END + 'End combat</button>' +
-        // Online, on a player's turn, the player ends it ("End my turn"); the DM can only skip it, after a confirmation.
-        // While the runner's report is up, its Continue is the only way on (no Next beside it). Next turn is red only once
-        // the turn is played and nothing else waits (dmLead 'end'); the turn card's End button beside it stays secondary.
-        // Full Auto counting down or playing: Stop is in the bar, always in sight, in place of Next turn.
-        (autoRun && !autoRun.stop && !enc.paused ? '<button type="button" class="btn btn-secondary cw-nextbtn cf-bar-stop" data-cb="auto-stop">Stop Full Auto</button>' :
-        enc.paused || reportUp() ? '' : cur && playerRuns(cur) ? '<button type="button" class="btn btn-secondary cw-nextbtn" data-cb="skip" title="Pass the turn on without waiting for ' + esc(cur.name) + ', after you confirm (N)" aria-label="Skip ' + esc(cur.name) + '\'s turn" aria-keyshortcuts="N" aria-haspopup="dialog">Skip turn</button>'
-          : '<button type="button" class="btn ' + (lead === 'end' ? 'btn-primary' : 'btn-secondary') + ' cw-nextbtn" data-cb="next" title="End this turn and move to the next creature (N)" aria-keyshortcuts="N">Next turn →</button>') + '</div>';
+        (MAP_IN_COMBAT ? mapBtn() : '') +
+        // End combat is the core way out of the fight; it is the red button when nobody is left in the order (dmLead
+        // 'finish'). No Next turn here (owner, 2026-12-27): the turn moves on from the turn card below and, on a phone,
+        // from the dock.
+        '<button type="button" class="btn ' + (lead === 'finish' ? 'btn-primary' : 'btn-danger') + ' btn-sm cf-ibtn cf-bar-end" data-cb="end" title="End the fight and review the result">' + ICON_END + 'End combat</button>' +
+        // Auto counting down or playing: Stop stays in the bar, always in sight (the dock has its own on a phone).
+        (autoRun && !autoRun.stop && !enc.paused ? '<button type="button" class="btn btn-secondary cf-bar-stop" data-cb="auto-stop">Stop Auto</button>' : '') + '</div>';
       return '<section class="cf-bar' + (enc.paused ? ' is-paused' : '') + '" role="status" aria-label="Current turn">' +
         '<div class="cf-round"><span>Round</span><strong>' + enc.round + '</strong></div>' +
         '<div class="cf-now"><span class="cf-eyebrow">' + esc(enc.name) + (enc.paused ? ' · <span class="cw-warn-text">Paused</span>' : '') + '</span>' +
         '<strong class="cf-now-name"' + (cur ? ' title="' + esc(cur.name) + '"' : '') + '>' + (cur ? esc(cur.name) : 'Nobody left in the order') + '</strong>' + (up && cur && up.id !== cur.id ? '<span class="cf-next" title="then ' + esc(up.name) + '">then ' + esc(up.name) + '</span>' : '') + barMeta() + '</div>' +
         tools + '</section>';
     }
-    /** Who plays the monsters (Manual, Full Auto, Foggy) and where the party is, in sight at the top of the fight. */
+    /** Who plays the monsters' turns (Manual, Auto, Foggy): one compact control, in the setup and at the top of the fight. */
     function topSettings() {
       if (archived) return '';
-      return '<div class="cf-top"><div class="cf-setting"><span class="cf-setting-l">Monsters</span>' + modeSeg(true) + '</div>' +
-        '<div class="cf-setting"><span class="cf-setting-l">Party</span>' + playSeg() + '</div></div>';
+      return '<div class="cf-top"><div class="cf-setting"><span class="cf-setting-l">Monster turns</span>' + modeSeg(true) + '</div>' + modeNote() + '</div>';
     }
     /** Phones: Undo, whose turn (a tap jumps to the turn card) and Next turn, stuck to the bottom of the screen. */
     function dock() {
@@ -1680,7 +1671,8 @@
         '<button type="button" class="btn btn-secondary cf-dock-dice" data-cb="dice-toggle" aria-expanded="' + diceOpen + '" aria-controls="cb-rail">Dice</button>' +
         // whose turn (the round is in the bar above): a tap goes to the turn card
         '<button type="button" class="cf-dock-now" data-cb="goto-turn" title="Round ' + enc.round + ': show the turn card"><strong>' + (cur ? esc(cur.name) : '—') + '</strong></button>' +
-        // Full Auto counting down or playing: Stop sits under the thumb in place of Next turn
+        // Next turn here is the phone's lower turn control (the turn card's End …'s turn is hidden on phones, combat.css),
+        // red once the turn is played (dmLead 'end'). Auto counting down or playing: Stop sits under the thumb instead.
         (autoRun && !autoRun.stop ? '<button type="button" class="btn btn-secondary cf-dock-next cf-dock-stop" data-cb="auto-stop">Stop</button>'
           : reportUp() ? '<button type="button" class="btn btn-secondary cf-dock-next" disabled title="Continue the report above first">Next turn →</button>'
           : enc.paused ? '<button type="button" class="btn btn-secondary cf-dock-next" data-cb="resume">Resume</button>'
@@ -1972,7 +1964,7 @@
         return;
       }
       if (mode !== 'auto' || autoRun || M().wasPlayed(enc, k) || (enc.turnReport && enc.turnReport.key === k)) return;
-      var ar = autoRun = { key: k, id: cur.id, stop: false, status: 'Full Auto will play ' + cur.name + '\'s turn…' };
+      var ar = autoRun = { key: k, id: cur.id, stop: false, status: 'Auto will play ' + cur.name + '\'s turn…' };
       setTimeout(function () { runAuto(ar); }, 1200); // a moment to press Stop before anything happens
       setTimeout(draw, 0);
     }
@@ -1995,7 +1987,7 @@
       if (!cur || cur.removed) { autoRun = null; draw(); return; }
       run.started = true;
       // One Undo reverts exactly this turn (and says so); the turn stays played, so it isn't played again by itself.
-      undoStack.push({ enc: M().clone(enc), label: 'Full Auto: ' + cur.name + '\'s turn' });
+      undoStack.push({ enc: M().clone(enc), label: 'Auto: ' + cur.name + '\'s turn' });
       if (undoStack.length > 25) undoStack.shift();
       M().markPlayed(enc, run.key); // claimed before anything happens: this turn is never played twice (also after a reload)
       // Saved while it plays: after a reload (or on another DM device) it shows what was done before the page closed.
@@ -2018,13 +2010,13 @@
       var sp = speedNow(cur, null);
       var p;
       try { p = X().plan({ enc: enc, actor: cur, actions: acts, entry: entry, advice: null, saveBonus: saveBonus, defensesOf: defensesOf, positions: pos, speedFt: sp ? sp.ft : null }); }
-      catch (err) { p = { ok: false, reason: 'Full Auto couldn\'t read ' + cur.name + '\'s stat block.' }; }
+      catch (err) { p = { ok: false, reason: 'Auto couldn\'t read ' + cur.name + '\'s stat block.' }; }
       if (!p.ok) {
         M().log(enc, '🤖 ' + p.reason + ' Over to you.');
         UI().notice(p.reason + ' Over to you.', 'error');
         endRun(); return;
       }
-      run.status = 'Full Auto is playing ' + cur.name + '\'s turn…'; draw();
+      run.status = 'Auto is playing ' + cur.name + '\'s turn…'; draw();
       // It stops between steps when the DM presses Stop or Next, pauses the fight, or the page closes.
       var encAt = enc; // the fight this turn is played on: an Undo or a reload replaces it, and nothing is written there
       var here = function () { return alive && enc === encAt && X().turnKey(enc) === run.key && enc.status === 'active' && !enc.paused; };
@@ -2035,8 +2027,8 @@
           onStep: function (t) { var tr = enc && enc.turnReport; if (tr && tr.running && tr.key === run.key) tr.steps.push(String(t).slice(0, 300)); draw(); persist(); }, delayMs: 900 });
       } catch (err) {
         res = { ok: false, stopped: true, summary: [] };
-        M().log(enc, '🤖 Full Auto stopped on ' + cur.name + '\'s turn at an ability it couldn\'t read, so the rest of the turn is yours.');
-        UI().notice('Full Auto stopped on ' + cur.name + '\'s turn, so the rest of the turn is yours.', 'error');
+        M().log(enc, '🤖 Auto stopped on ' + cur.name + '\'s turn at an ability it couldn\'t read, so the rest of the turn is yours.');
+        UI().notice('Auto stopped on ' + cur.name + '\'s turn, so the rest of the turn is yours.', 'error');
       }
       if (!alive) return;
       if (enc !== encAt) { if (autoRun === run) autoRun = null; draw(); return; } // replaced while it played: no report on it
@@ -2092,7 +2084,11 @@
       draw(); persist();
       checkOutcome();
     }
-    /** "Run turn" on a monster's card (any mode): the rules engine plays this one turn, then the report card. No AI. */
+    /**
+     * The rules engine plays this one monster turn, then the report card (no AI). Its "Run turn" button was removed on
+     * 2026-12-27 (owner: Manual, Auto and Foggy instead), so nothing on the page calls it now; it is kept, with its
+     * press guard (ONCE / SETTLES 'run-turn') and the "already took this turn" check, for a later one-turn control.
+     */
     async function runTurn(id) {
       var cur = M().currentCombatant(enc);
       if (!cur || cur.id !== id || cur.kind === 'pc' || autoRun || !X()) return;
@@ -2572,7 +2568,7 @@
         if (ip && ip.scrollIntoView) ip.scrollIntoView({ block: 'center', behavior: 'smooth' });
         return;
       }
-      if (a === 'sb-toggle') { sbHidden = !sbHidden; try { global.localStorage.setItem('fog_combat_sb_hidden', sbHidden ? '1' : '0'); } catch (e2) { /* preference only */ } draw(); return; }
+      if (a === 'sb-toggle') { if (id) sbOpen[id] = !sbOpen[id]; draw(); return; }
       if (a === 'strike' && isDm) {
         var heal = b.getAttribute('data-kind') === 'heal';
         var amtEl = host.querySelector('#cf-amt'), tgtEl = host.querySelector(heal ? '#cf-tgt-heal' : '#cf-tgt-dmg');
@@ -2693,11 +2689,6 @@
       else if (a === 'man-apply-end' && flow) applyManual(true);
       else if (a === 'req-apply') applyRequest(b.getAttribute('data-req'));
       else if (a === 'undo') undo();
-      else if (a === 'playmode') {
-        var pm = b.getAttribute('data-mode');
-        if (!enc || !PLAY_NAME[pm] || enc.playMode === pm) { if (enc && !enc.playMode) mutate(function () { enc.playMode = pm; return { ok: true }; }, 'where the party plays'); return; }
-        mutate(function () { enc.playMode = pm; if (enc.status === 'active') M().log(enc, 'The party plays ' + (pm === 'online' ? 'online' : 'at the table') + '.'); return { ok: true }; }, 'where the party plays');
-      }
       else if (a === 'move-done') { if (enc && enc.status === 'active' && !playerRuns(M().currentCombatant(enc))) { turnState().moveDone = true; persist(); draw(); checkAutoPass(); } }
       else if (a === 'dash') {
         var dc = M().currentCombatant(enc);
@@ -2716,7 +2707,8 @@
           return;
         }
         if (!enc || !MODE_NAME[mk2] || !modeAllowed(mk2)) return;
-        if ((enc.autoMode || 'manual') === mk2) { draw(); return; }
+        Sess().rememberMonsterMode(ctx.id, mk2); // the campaign's choice: Campaign Settings shows it, the next fight starts with it
+        if (enc.autoMode === mk2) { draw(); return; }
         mutate(function () { enc.autoMode = mk2; M().log(enc, 'Monster turns: ' + MODE_NAME[mk2] + '.'); return { ok: true }; });
       }
       else if (a === 'qdmg' || a === 'qheal' || a === 'qtemp') {
@@ -2766,7 +2758,12 @@
         var ref4 = enc.log[enc.log.length - 1];
         if (c4 && act4) mutate(function () { var r = act4.group === 'legendary' ? spendLegendary(c4, act4) : M().log(enc, c4.name + ' uses ' + act4.name + '.'); if (r.ok) { lastResult = { key: turnKey(), actionId: act4.id, lines: linesSince(ref4) }; markAction(c4, act4); } return r; }, null, { pass: true });
       }
-      else if (a === 'new') { enc = M().newEncounter('Encounter'); version = null; mutate(function () { return { ok: true }; }); }
+      else if (a === 'new') {
+        var keepMode = enc && enc.autoMode; // the last fight's monster turns carry on (else the campaign's choice, see chosenMode)
+        enc = M().newEncounter('Encounter'); version = null;
+        if (keepMode) enc.autoMode = keepMode;
+        mutate(function () { return { ok: true }; });
+      }
       else if (a === 'save-to-adv') {
         if (!hasAdventure() || !enc) return;
         var scripts2 = ['Dashboard/adventures/adventure-model.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js'];
@@ -2893,7 +2890,8 @@
         mutate(function () {
           M().missingInitiative(enc).forEach(function (c) { roll(c); });
           var st = M().start(enc);
-          if (st.ok) { if (!enc.playMode) { enc.playMode = defaultPlayMode(); M().log(enc, 'The party plays ' + (enc.playMode === 'online' ? 'online' : 'at the table') + '.'); } M().skipUnable(enc); }
+          // enc.playMode isn't written any more (always at the table, see playMode()); an older fight keeps its value.
+          if (st.ok) M().skipUnable(enc);
           return st;
         }, 'the start of combat');
         if (enc && enc.status === 'active' && autoRolled.length) {
@@ -3038,7 +3036,7 @@
     loadTable();
     if (isDm) offs.push(ctx.on('session', loadTable));
     // The log keeps its open state across redraws.
-    var onToggle = function (e) { var cl = e.target.classList; if (cl && cl.contains('cf-log')) logOpen = e.target.open; if (cl && cl.contains('cf-opts')) { if (e.target.getAttribute('data-opts') === 'setup') setupOptsOpen = e.target.open; } };
+    var onToggle = function (e) { var cl = e.target.classList; if (cl && cl.contains('cf-log')) logOpen = e.target.open; };
     host.addEventListener('toggle', onToggle, true);
     // Desktop shortcuts for the DM: N next turn, P previous turn, U undo (not while typing or in a dialog).
     var onKey = function (e) {

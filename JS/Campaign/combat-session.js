@@ -97,5 +97,44 @@
     return { ok: true, count: n, started: enc.status === 'active' };
   }
 
-  global.FogCombatSession = { conditionNames: conditionNames, conditionText: conditionText, monsterCombatant: monsterCombatant, legendaryUses: legendaryUses, pcCombatant: pcCombatant, load: load, addMonsters: addMonsters };
+  /**
+   * Monster turns (owner, 2026-12-27): Manual (the DM plays them), Auto (the rules engine in combat-auto.js: no AI, no
+   * Gold Coins) or Foggy (Foggy suggests each monster's action: DM Pro, Gold Coins, checked by Combat and the server).
+   * The keys are the encounter's existing enc.autoMode values ('assist' is Foggy), so saved fights load unchanged.
+   * Where it is kept, with no database change (campaigns have no settings column): the current encounter's autoMode
+   * (saved with the fight, so every DM device sees it) and, for the next new fight, this browser's copy for the campaign
+   * (localStorage 'fog_monster_mode:<campaign id>'). Combat's control and Campaign Settings read and write both.
+   */
+  var MONSTER_MODES = ['manual', 'auto', 'assist'];
+  var MONSTER_MODE_NAME = { manual: 'Manual', auto: 'Auto', assist: 'Foggy' };
+  function validMode(m) { return MONSTER_MODES.indexOf(m) >= 0 ? m : null; }
+  function storedMonsterMode(campaignId) {
+    try { return validMode(global.localStorage.getItem('fog_monster_mode:' + campaignId)); } catch (e) { return null; }
+  }
+  function rememberMonsterMode(campaignId, mode) {
+    if (!validMode(mode)) return;
+    try { global.localStorage.setItem('fog_monster_mode:' + campaignId, mode); } catch (e) { /* preference only */ }
+  }
+  /** The campaign's monster-turn mode: the encounter's own when it has one, else this browser's copy, else Manual. */
+  function monsterMode(campaignId, enc) {
+    return (enc && validMode(enc.autoMode)) || storedMonsterMode(campaignId) || 'manual';
+  }
+  /**
+   * Campaign Settings: sets the mode for the campaign and, when the campaign has an encounter, for that encounter too
+   * (logged during a fight, as Combat's own control does). Needs FogCombatModel (for the players' view it saves).
+   */
+  async function saveMonsterMode(ctx, mode) {
+    if (!ctx.isDm || !validMode(mode)) return { ok: false, message: 'Only the Dungeon Master chooses who plays the monsters.' };
+    rememberMonsterMode(ctx.id, mode);
+    var cur = await load(ctx);
+    if (!cur.ok) return cur;
+    var enc = cur.encounter;
+    if (!enc || enc.autoMode === mode) return { ok: true };
+    enc.autoMode = mode;
+    if (enc.status === 'active') M().log(enc, 'Monster turns: ' + MONSTER_MODE_NAME[mode] + '.');
+    return D().saveCombat(ctx.id, enc, cur.version);
+  }
+
+  global.FogCombatSession = { conditionNames: conditionNames, conditionText: conditionText, monsterCombatant: monsterCombatant, legendaryUses: legendaryUses, pcCombatant: pcCombatant, load: load, addMonsters: addMonsters,
+    MONSTER_MODES: MONSTER_MODES, MONSTER_MODE_NAME: MONSTER_MODE_NAME, monsterMode: monsterMode, rememberMonsterMode: rememberMonsterMode, saveMonsterMode: saveMonsterMode };
 })(window);

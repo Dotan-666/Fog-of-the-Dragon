@@ -1,10 +1,10 @@
-<!-- The Gold Coins page (#upgrade). 2026-12-24: one page for everything that is sold, in three clearly separate parts:
+<!-- The Gold Coins page (#upgrade). 2026-12-24, Supporter moved to its own page 2026-12-27 (#support):
        1. Subscriptions: Starter, Print & Prep, DM Pro (monthly, or yearly = 10 x monthly, two months free)
        2. One-time Gold Coin packs (never expire)
-       3. Supporter: cosmetics only, one-time / monthly / yearly at three levels
+       Supporter (cosmetics only) is on the Support page, Pages/Dashboard/support.html.
      Every bullet below exists in the code (private.plan_limits, the Campaign Book prices in 20261212150000_paddle_payments.sql,
      JS/fod-perks.js). Prices: FogPayments.CATALOG (JS/fog-payments.js); docs/planning/pricing-matrix-2026-12-24.md has the costs.
-     Nothing can be bought until the owner switches each part on (config: payments + plans / coinPacks / supporter) after
+     Nothing can be bought until the owner switches each part on (config: payments + plans / coinPacks) after
      the Paddle prices exist; until then its buttons stay hidden and one status line under the title (#gc-status) says
      purchases open soon. JS/Dashboard/upgrade.js fills in the account's state. Copy rule (Stage 3, 2026-12-25): every card
      and row is at most one plain sentence. -->
@@ -94,9 +94,8 @@
   <section class="gc-section" id="gc-coins" aria-labelledby="fc-foggie-h">
     <div class="gc-section-head">
       <h2 id="fc-foggie-h"><span class="fod-coin" aria-hidden="true"></span> Gold Coin packs</h2>
-      <span class="gc-section-tag">One-time, no subscription</span>
     </div>
-    <p class="gc-copy">Gold Coins pay for Foggie and never expire, and you get <strong>150 free</strong> with every account.</p>
+    <p class="gc-copy">One-time packs of Gold Coins pay for Foggie, never expire, and come on top of the <strong>150 free</strong> with every account.</p>
     <ul class="fc-costs" aria-label="What things cost">
       <li><span>Short answer</span><strong>≈ 0.1</strong></li>
       <li><span>Logbook chapter</span><strong>≈ 1</strong></li>
@@ -113,32 +112,8 @@
     <p class="upgrade-status" id="fc-pack-status" role="status" hidden></p>
   </section>
 
-  <!-- 3. Supporter: cosmetics only -->
-  <section class="gc-section" id="gc-supporter" aria-labelledby="fc-support-h">
-    <div class="gc-section-head">
-      <h2 id="fc-support-h">Supporter</h2>
-      <span class="gc-section-tag">Cosmetic only</span>
-    </div>
-    <p class="gc-copy">Supporter unlocks an ember-scorched look and a level badge on your account.</p>
-    <div class="gc-sup">
-      <div class="gc-levels" role="radiogroup" aria-label="Supporter level" id="gc-levels">
-        <button type="button" role="radio" aria-checked="true" data-level="ember"><span class="gc-level-name">Ember</span><span class="gc-level-price" data-level-price>$2.99</span></button>
-        <button type="button" role="radio" aria-checked="false" data-level="flame"><span class="gc-level-name">Flame</span><span class="gc-level-price" data-level-price>$5.99</span></button>
-        <button type="button" role="radio" aria-checked="false" data-level="dragon"><span class="gc-level-name">Dragonfire</span><span class="gc-level-price" data-level-price>$11.99</span></button>
-      </div>
-      <div class="gc-sup-row">
-        <div class="gc-seg" role="group" aria-label="How often" id="gc-cadence">
-          <button type="button" data-cadence="once" aria-pressed="false">One-time</button>
-          <button type="button" data-cadence="monthly" aria-pressed="true">Monthly</button>
-          <button type="button" data-cadence="yearly" aria-pressed="false">Yearly <span class="gc-seg-save">2 months free</span></button>
-        </div>
-        <p class="gc-sup-total"><strong id="gc-sup-price">$2.99</strong> <span id="gc-sup-per">a month</span></p>
-        <button type="button" class="btn btn-primary" id="gc-sup-buy" hidden>Support</button>
-      </div>
-      <p class="gc-fine" id="gc-sup-note" hidden></p>
-      <p class="upgrade-status" id="gc-sup-status" role="status" hidden></p>
-    </div>
-  </section>
+  <!-- 3. Supporter has its own page since 2026-12-27 (#support, Pages/Dashboard/support.html). -->
+  <p class="gc-fine gc-support-link">To support the team with any amount, open the <a href="#support">Support page</a>.</p>
 
   <section class="gc-section gc-mine" id="fc-free-sub" aria-labelledby="fc-sub-h" hidden>
     <h2 id="fc-sub-h">Your subscription</h2>

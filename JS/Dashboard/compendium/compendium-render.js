@@ -35,7 +35,8 @@
     var d = e.dataset || HOMEBREW_SET;
     return '<p class="cmp-entry-source"><span class="cmp-badge">' + esc(ORIGIN_LABEL[d.origin] || d.origin) + '</span> ' + esc(d.name || d.source || '') +
       ' · ' + esc(d.edition) + (d.license ? ' · ' + (d.licenseUrl ? '<a href="' + esc(d.licenseUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(d.license) + '</a>' : esc(d.license)) : '') +
-      '</p>'; // (the "Edit in Homebrew" link is gone: Homebrew creation is switched off, 2026-12-22)
+      // "Edit in Homebrew" while Homebrew creation is on (FOD_HOMEBREW_EDITOR, back on 2026-12-27)
+      (e.hbId && global.FOD_HOMEBREW_EDITOR ? ' · <a href="#grimoire/' + esc(e.hbId) + '" data-fog-nav="#grimoire/' + esc(e.hbId) + '">Edit in Homebrew</a>' : '') + '</p>';
   }
 
   function monsterBody(m) {

@@ -96,6 +96,12 @@
 .fh-row-role { flex: none; font-size: 0.95rem; color: var(--text-muted, var(--fx-text-17)); }
 .fh-row svg { width: 18px; height: 18px; flex: none; color: var(--primary-crimson-light, #f04a5b); }
 
+/* Keep creating (2026-12-27): your latest adventure draft and Homebrew, in the same quiet rows */
+.fh-make { margin-top: 2rem; }
+.fh-make-icon { background: transparent; border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12)); }
+.fh-make-title { color: var(--text-parchment, var(--fx-text-13)); font-family: var(--font-heading, 'Cinzel', Georgia, serif); }
+@media (max-width: 520px) { .fh-make-row .fh-row-role { display: none; } }
+
 @media (max-width: 760px) {
   .fh-title { font-size: 1.7rem; }
   .fh-resume { min-height: 0; }

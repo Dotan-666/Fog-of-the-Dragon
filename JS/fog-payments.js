@@ -24,7 +24,7 @@
    *  four Paddle prices and the webhook secret are set on the server). The Campaign Book needs only enabled(). */
   function coinPacksEnabled() { return enabled() && cfg().coinPacks === true; }
   /** The three subscription tiers are on sale: payments on AND config.plans === true (after the six tier prices are in
-   *  PADDLE_PRICES). Until then the page shows the tiers with "Opening soon" and no Choose button. */
+   *  PADDLE_PRICES). Until then the page shows the tiers without a Choose button and says once that purchases open soon. */
   function plansEnabled() { return enabled() && cfg().plans === true; }
   /** Supporter cosmetics are on sale: payments on AND config.supporter === true (after the nine Supporter prices). */
   function supporterEnabled() { return enabled() && cfg().supporter === true; }

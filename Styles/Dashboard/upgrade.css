@@ -87,6 +87,17 @@
 .gc-sup-total span { color: var(--fod-text-muted); font-size: 0.95rem; }
 .gc-sup .gc-fine { margin: 0; }
 
+/* ---- Support page (#support, JS/Dashboard/support-page.js): the Supporter controls on their own page ---- */
+.su-box { display: grid; gap: var(--fod-space-4); }
+.su-box .gc-section-head { margin-bottom: 0; }
+.su-amounts { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 760px; }
+.su-other { display: grid; gap: var(--fod-space-1); max-width: 240px; }
+.su-other label { font-size: 0.95rem; color: var(--fod-text-muted); }
+.su-other-input { min-height: 44px; padding: 0 var(--fod-space-3); border: 1px solid var(--fod-border-control, var(--fod-border)); border-radius: var(--fod-radius-sm); background: var(--fod-surface); color: var(--fod-text); font: inherit; font-size: 1rem; }
+.su-other-input:focus-visible { outline: 2px solid var(--fod-focus, var(--fod-accent-text)); outline-offset: 2px; }
+.su-box .gc-fine { margin: 0; }
+.gc-support-link { margin-top: var(--fod-space-8); }
+
 /* ---- your subscription, book ---- */
 .gc-mine { padding: var(--fod-space-5); border: 1px solid var(--fod-border); border-radius: var(--fod-radius-md); background: var(--fod-surface); }
 .gc-mine h2 { margin: 0 0 var(--fod-space-2); font-family: var(--fod-font-display); font-size: 1.2rem; }
@@ -113,6 +124,11 @@
   #gc-cadence { display: grid; grid-template-columns: repeat(3, 1fr); } /* the three cadences stay on one row */
   #gc-cadence button { justify-content: center; flex-direction: column; gap: 0; padding: var(--fod-space-1) var(--fod-space-2); line-height: 1.2; }
   .gc-page .fc-pack .btn.btn-sm { min-height: 40px; height: auto; padding-inline: var(--fod-space-5); }
+}
+@media (max-width: 700px) {
+  .su-amounts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .su-amounts button:nth-child(2) { border-inline-end: 0; }
+  .su-amounts button:nth-child(-n+2) { border-bottom: 1px solid var(--fod-border); }
 }
 @media (max-width: 480px) {
   .fc-packs { grid-template-columns: 1fr; }

@@ -172,7 +172,7 @@
       running = res.error ? [] : res.data;
     }
     var one = running.length === 1 ? running[0] : null;
-    var inDashboard = /\/dashboard(\.html)?$/i.test(global.location.pathname); // clean address on the live host too
+    var inDashboard = global.FOD_SHELL === 'dashboard'; // the Dashboard shows at the site root (Pages/dashboard.html)
     var v = await UI.choose({
       title: one ? 'You already run “' + one.name + '”' : 'You already run ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's'),
       message: 'A free account runs ' + p.activeCampaigns + ' active campaign' + (p.activeCampaigns === 1 ? '' : 's') + ' as Dungeon Master, so choose a plan or archive ' +

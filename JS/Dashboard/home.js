@@ -9,6 +9,9 @@
  *    third shortcut says where it goes: Characters (the party's characters).
  *    With no campaign at all: the landing page's promise, "Start a free campaign" and "Join with a code".
  * 2. Your other active campaigns (up to three), each one click from its Overview.
+ * 3. What you are making (2026-12-27): "Continue writing <title>", the adventure draft you edited last (FogAdventureStore.list
+ *    is newest first; the first with status 'draft'), which opens the editor on it; nothing when you have no draft or the
+ *    adventures can't be loaded. And Homebrew (#grimoire) while FOD_HOMEBREW_EDITOR is on. Quiet rows, not a second primary.
  * The sidebar lists the Dashboard's places and the header shows the Gold Coins, so Home repeats neither.
  * Everything comes from the database; a failed load says so and keeps the links working.
  */
@@ -41,6 +44,8 @@
     recap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>',
     guide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>',
     arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    quill: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 4c-6 1-11 5-13 12l-1 4 4-1c7-2 11-7 12-13z"/><path d="M6 18 14 10"/></svg>',
+    flask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7 15h10"/></svg>',
   };
 
   function init(container) {
@@ -49,6 +54,7 @@
     var alive = true;
     var resume = container.querySelector('#fh-resume');
     var others = container.querySelector('#fh-others');
+    var make = container.querySelector('#fh-make');
     var nameEl = container.querySelector('#fh-name');
     var greetEl = container.querySelector('#fh-greet');
     var timer = null;
@@ -159,8 +165,33 @@
       others.hidden = false;
     }
 
+    /** What you are making: your latest adventure draft to continue, and Homebrew. Quiet rows like the campaign list. */
+    function makeRow(href, icon, name, note) {
+      return '<li><a class="fh-row fh-make-row" href="' + esc(href) + '"><span class="fh-row-art fh-make-icon" aria-hidden="true">' + icon + '</span>' +
+        '<span class="fh-row-name">' + name + '</span>' + (note ? '<span class="fh-row-role">' + esc(note) + '</span>' : '') + ICON.arrow + '</a></li>';
+    }
+    async function loadMaking() {
+      var rows = [];
+      var S = global.FogAdventureStore;
+      if (S && S.list && global.FogAdventureModel) {
+        var res;
+        try { res = await S.list(); } catch (e) { res = null; }
+        if (!alive) return;
+        var draft = res && res.ok ? res.adventures.filter(function (a) { return a.status === 'draft'; }).sort(function (a, b) { return String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')); })[0] : null;
+        if (draft) {
+          var edited = draft.updatedAt && A && A.relativeTime ? 'Edited ' + A.relativeTime(draft.updatedAt) : '';
+          rows.push(makeRow('#adventures/' + encodeURIComponent(draft.id), ICON.quill, 'Continue writing <span class="fh-make-title">' + esc(draft.title) + '</span>', edited));
+        }
+      }
+      if (global.FOD_HOMEBREW_EDITOR) rows.push(makeRow('#grimoire', ICON.flask, 'Homebrew', 'Monsters, spells and items'));
+      if (!rows.length) { make.hidden = true; return; }
+      make.innerHTML = '<h2 class="fh-others-h" id="fh-make-h">Keep creating</h2><ul class="fh-list">' + rows.join('') + '</ul>';
+      make.hidden = false;
+    }
+
     async function load() {
       drawName();
+      loadMaking();
       if (!store) { resume.innerHTML = '<p class="fh-when">Your campaigns couldn\'t be loaded, so <a href="#campaigns">open Campaigns</a>.</p>'; return; }
       var res = await store.list();
       if (!alive) return;
