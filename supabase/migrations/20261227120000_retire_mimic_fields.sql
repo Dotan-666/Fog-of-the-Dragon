@@ -1,7 +1,7 @@
 -- =====================================================================================================================
 -- Retire the last Mimic Hunt fields (2026-12-27)
 --
--- WRITTEN, NOT APPLIED: the owner applies it (supabase db push) after saying yes. It runs after
+-- Applied to production 2026-12-27 after the owner said yes. It runs after
 -- 20261225120000_tiers_supporter_cosmetics.sql and keeps that file's my_entitlements() answer, minus one field.
 --
 -- The Mimic Hunt game was removed from the site (no page, script or Edge Function reads these; checked 2026-12-27 with a
