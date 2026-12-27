@@ -46,6 +46,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap; /* the sort control drops below the title on a phone instead of widening the page (2026-12-27) */
   gap: 1rem;
   margin-bottom: 1.5rem;
 }
@@ -100,6 +101,7 @@
 .campaign-sort-control {
   display: flex;
   align-items: center;
+  min-width: 0;
   gap: 0.65rem;
   font-size: 0.95rem;
   color: var(--text-muted, var(--fx-text-14));

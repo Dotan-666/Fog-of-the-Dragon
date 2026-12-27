@@ -47,6 +47,10 @@
 .billing-page .bl-allow-row { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0.25rem 0.8rem; }
 .billing-page .bl-allow-l { font-weight: 600; }
 .billing-page .bl-allow-v { font-variant-numeric: tabular-nums; color: var(--fod-text-muted); font-size: 0.95rem; white-space: nowrap; }
+@media (max-width: 480px) { /* a long value ("None: Foggie is paid with your Gold Coins") goes under its label on a phone (2026-12-27) */
+  .billing-page .bl-allow-row { grid-template-columns: minmax(0, 1fr); }
+  .billing-page .bl-allow-v { white-space: normal; }
+}
 .billing-page .bl-allow-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--fod-surface-2); border: 1px solid var(--fod-border); overflow: hidden; }
 .billing-page .bl-allow-bar span { display: block; height: 100%; background: var(--fod-accent); }
 .billing-page .bl-allow-row.is-near .bl-allow-bar span { background: var(--bl-warn); }
