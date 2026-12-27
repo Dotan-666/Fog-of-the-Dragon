@@ -194,6 +194,11 @@
 }
 
 .settings-page .slider-group .btn.btn-sm { min-height: 40px; }
+@media (max-width: 480px) { /* volume rows: the slider, its value and Preview/Test go under the label on a phone (2026-12-27) */
+  .settings-page .setting-row { flex-wrap: wrap; gap: 8px; }
+  .settings-page .slider-group { width: 100%; }
+  .settings-page .setting-range { flex: 1; width: auto; min-width: 0; }
+}
 
 .settings-page .slider-value {
   font-size: 0.95rem;
