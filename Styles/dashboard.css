@@ -333,7 +333,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
+  padding: 2px 12px; /* the 40px actions supply the height */
 }
 
 .notification-panel-header {
@@ -356,7 +356,8 @@ button {
 .notification-panel-action {
   background: none;
   border: none;
-  padding: 0;
+  padding: 0 4px;
+  min-height: 40px; /* a full tap target, like the panel's other controls (2026-12-27) */
   font: inherit;
   font-size: 0.95rem;
   color: var(--text-secondary);
