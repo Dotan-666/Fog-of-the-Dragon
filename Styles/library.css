@@ -4,7 +4,8 @@
    ========================================================================== */
 .fod-library { max-width: var(--fod-w-wide); margin: 0 auto; padding-left: var(--fod-space-6); padding-right: var(--fod-space-6); padding-bottom: var(--fod-space-12); }
 .fod-loc { padding: var(--fod-space-4) 0 0; font-size: var(--fod-type-small); font-weight: 500; }
-.fod-loc a { color: var(--fod-accent-text) !important; }
+.fod-loc a { display: inline-flex; align-items: center; min-height: 40px; color: var(--fod-accent-text) !important; }
+.dashboard-body.fod-public .btn.btn-sm { min-height: 40px; } /* Log in and Create a free account: full tap targets (2026-12-27) */
 .fod-loc a:hover { text-decoration: underline; }
 
 /* section switch: tabs (8.5) */

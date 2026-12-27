@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
     loginLink.setAttribute('href', loginLink.getAttribute('href').replace(/Auth\/login\.html$/, 'dashboard.html#home'));
     const join = document.querySelector('.nav-actions a[href$="Auth/register.html"]');
     if (join) join.hidden = true;
-    loginLink.classList.replace('btn-secondary', 'btn-primary');
+    // stays secondary: the sticky header is on every screen, and each screen keeps its own one primary (2026-12-27)
   }
   if (hasSession) initResume();
 });
