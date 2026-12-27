@@ -401,6 +401,7 @@
         else if (global.FodUI) global.FodUI.alert('The PDF export couldn\'t be loaded: reload the page and try again.');
       } else if (act === 'print') {
         if (!canPrint()) { printNote(); return; }
+        if (!doc) return; // nothing loaded (missing or not yours): nothing to print
         printAll().then(function () { global.print(); });
       }
     }

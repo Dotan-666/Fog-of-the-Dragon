@@ -85,6 +85,7 @@
 .gc-sup-total { margin: 0; display: flex; align-items: baseline; gap: var(--fod-space-2); }
 .gc-sup-total strong { font-family: var(--fod-font-display); font-size: 1.5rem; color: var(--fod-text-strong, var(--fod-text)); }
 .gc-sup-total span { color: var(--fod-text-muted); font-size: 0.95rem; }
+.gc-tiers-all { margin: var(--fod-space-3) 0 var(--fod-space-4); } /* the perks every plan shares, said once above the tiers */
 .gc-sup .gc-fine { margin: 0; }
 
 /* ---- Support page (#support, JS/Dashboard/support-page.js): the Supporter controls on their own page ---- */

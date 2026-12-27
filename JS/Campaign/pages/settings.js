@@ -77,7 +77,7 @@
       '<form class="cv-settings-form" id="cs-form" novalidate><fieldset' + dis + ' class="cv-fieldset">' +
       '<div class="form-group"><label for="cs-name" class="form-label">Campaign name <span class="required-star">*</span></label><input type="text" id="cs-name" class="form-control" value="' + esc(c.name) + '" maxlength="80" required></div>' +
       '<div class="form-group"><label for="cs-description" class="form-label">Short description</label><textarea id="cs-description" class="form-control form-textarea" rows="3" maxlength="2000">' + esc(c.description) + '</textarea></div>' +
-      '<div class="form-row"><div class="form-group col-half"><label for="cs-level" class="form-label">Starting level</label><input type="number" id="cs-level" class="form-control" min="1" max="20" value="' + c.startingLevel + '" required' + disLock + '>' + (locked ? '<span class="cv-note">Locked since the start.</span>' : '') + '</div>' +
+      '<div class="form-row"><div class="form-group col-half"><label for="cs-level" class="form-label">Starting level</label><input type="number" id="cs-level" class="form-control" min="1" max="20" value="' + c.startingLevel + '" required' + disLock + '></div>' + // the "Locked since the start" card names what is locked, once (2026-12-27)
       '<div class="form-group col-half"><label for="cs-players" class="form-label">People needed to start, DM included' + (Number.isFinite(plan.maxPeople) ? ', up to ' + plan.maxPeople : '') + '</label><input type="number" id="cs-players" class="form-control" min="' + Math.max(1, c.roster.length) + '"' + maxPeople + ' value="' + c.requiredPlayers + '" required' + disLock + '>' +
       '</div></div>' +
       '<div class="form-row"><div class="form-group col-half"><label for="cs-edition" class="form-label">Rules edition</label><select id="cs-edition" class="form-control" aria-describedby="cs-edition-note"' + disEd + '>' +
@@ -85,8 +85,7 @@
       '</select><span class="cv-note" id="cs-edition-note">' + edNote + '</span></div>' + monsterRow(monsterMode, dis) + '</div>' +
       '<div class="form-group"><span class="form-label" id="cs-source-l">Content source</span><div class="access-options-grid" role="radiogroup" aria-labelledby="cs-source-l">' +
       source('homebrew', 'Homebrew campaign') +
-      source('existing', 'Published adventure') + '</div>' +
-      (locked ? '<span class="cv-note">Locked since the start.</span>' : '') + '</div>' +
+      source('existing', 'Published adventure') + '</div></div>' +
       '<div class="form-group"><span class="form-label">Cover image</span><div class="cv-cover" id="cs-cover">' + cover + '</div><div class="cv-cover-actions"><label class="btn btn-secondary btn-sm">Change cover<input type="file" id="cs-cover-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden' + dis + '></label>' +
       (c.coverUrl ? '<button type="button" class="cv-link-btn" data-cs="remove-cover"' + dis + '>Remove cover</button>' : '') + '</div></div></fieldset>' +
       (ro ? '' : '<div class="form-actions-footer"><button type="submit" class="btn btn-primary">Save settings</button></div>') + '</form>');
@@ -317,7 +316,7 @@
       var choices = res.adventures.filter(function (a) { return a.status !== 'archived' || a.id === c.adventureId; });
       var ro = c.status === 'archived';
       if (c.phase === 'started') {
-        el.innerHTML = (linked ? '<p class="cv-adventure-linked"><strong>' + esc(linked.title) + '</strong> <span class="cv-note">' + linked.chapterCount + ' chapters · ' + linked.sectionCount + ' sections · locked since the start</span> <a href="#content">Open Adventures</a></p>' : '<p class="cv-banner">The adventure this campaign used no longer exists.</p>') +
+        el.innerHTML = (linked ? '<p class="cv-adventure-linked"><strong>' + esc(linked.title) + '</strong> <span class="cv-note">' + linked.chapterCount + ' chapters · ' + linked.sectionCount + ' sections</span> <a href="#content">Open Adventures</a></p>' : '<p class="cv-banner">The adventure this campaign used no longer exists.</p>') +
           (ro ? '' : '<button type="button" class="btn btn-secondary btn-sm cs-correct" data-cs="override-adventure">Correct a mistake…</button>');
         return;
       }
