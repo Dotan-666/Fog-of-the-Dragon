@@ -60,16 +60,15 @@
     var info = global.FogAccount.getPlanInfo ? global.FogAccount.getPlanInfo() : null;
     var payments = !!(global.FogPayments && global.FogPayments.enabled && global.FogPayments.enabled());
     var coinsLeft = global.FogAccount.getExtras ? Number(global.FogAccount.getExtras().coins) || 0 : 0;
-    var rows = '<dl class="bl-facts"><div><dt>Account</dt><dd><strong id="bl-real-plan">' + esc(global.FogAccount.accountLabel ? global.FogAccount.accountLabel() : 'Free account') + '</strong></dd></div>' +
-      '<div><dt>Gold Coins</dt><dd><span class="fod-coin" aria-hidden="true"></span> ' + esc(fmtCoins(coinsLeft)) + (coinsLeft > 0 ? ' · they never expire' : '') + '</dd></div>' +
-      (info ? '<div><dt>Status</dt><dd>' + esc(info.status) + '</dd></div><div><dt>' + (info.status === 'active' ? 'Renews or ends' : 'Paid until') + '</dt><dd>' + day(info.periodEnd) + '</dd></div>' : '') +
-      '<div><dt>Payments</dt><dd>' + (payments ? 'Switched on with Paddle' : 'Not set up yet') + '</dd></div></dl>';
+    var exact = global.FogAccount.exactCoins ? global.FogAccount.exactCoins(coinsLeft) : fmtCoins(coinsLeft);
+    var rows = '<dl class="bl-facts"><div><dt>Plan</dt><dd><strong id="bl-real-plan">' + esc(global.FogAccount.accountLabel ? global.FogAccount.accountLabel() : 'Free account') + '</strong></dd></div>' +
+      '<div><dt>Gold Coins</dt><dd title="' + esc(exact) + ' Gold Coins"><span class="fod-coin" aria-hidden="true"></span> ' + esc(fmtCoins(coinsLeft)) + '</dd></div>' +
+      (info ? '<div><dt>' + (info.status === 'active' ? 'Renews or ends' : 'Paid until') + '</dt><dd>' + day(info.periodEnd) + (info.status === 'active' ? '' : ' · ' + esc(info.status)) + '</dd></div>' : '') + '</dl>';
     var paid = !!(info && plan && plan.id !== 'free' && !(t && t.planProvider === 'demo'));
     var actions = '<div class="bl-actions">' + (paid && payments ? '<button type="button" class="btn btn-secondary btn-sm" data-bl-manage>Manage subscription</button>'
         : paid && info.portalUrl ? '<a class="btn btn-secondary btn-sm" href="' + esc(info.portalUrl) + '" target="_blank" rel="noopener">Manage subscription</a>' : '') +
-      '<button type="button" class="btn btn-primary btn-sm" data-bl-go="#upgrade">Gold Coins</button></div>';
-    return '<section class="bl-card bl-real" aria-labelledby="bl-real-h"><h2 class="bl-h" id="bl-real-h">Your account</h2>' +
-      '<p class="bl-muted">Campaign purchases, such as a book, show in that campaign\'s Logbook.</p>' + rows + actions +
+      '<button type="button" class="btn btn-primary btn-sm" data-bl-go="#upgrade">Plans and Gold Coins</button></div>';
+    return '<section class="bl-card bl-real" aria-labelledby="bl-real-h"><h2 class="bl-h" id="bl-real-h">Your plan</h2>' + rows + actions +
       '<p class="bl-sim-note" id="bl-manage-note" role="status" aria-live="polite"></p></section>';
   }
 
@@ -77,7 +76,7 @@
   function num(n) { return Number(n || 0).toLocaleString('en-US'); }
   // Gold Coins: the server counts meter units, 20 to a coin (FogAccount.coins).
   function coinsOf(u) { return global.FogAccount.coins ? global.FogAccount.coins(u) : Math.round((Number(u) || 0) / 2) / 10; }
-  function fmtCoins(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 1 }); }
+  function fmtCoins(n) { return global.FogAccount.formatCoins ? global.FogAccount.formatCoins(n) : Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 1 }); }
   function bytes(b) { var mb = (b || 0) / 1048576; return mb >= 1024 ? (mb / 1024).toFixed(mb >= 10240 ? 0 : 1) + ' GB' : Math.round(mb) + ' MB'; }
   function meter(label, used, allowed, fmt, note) {
     if (!allowed) return '<div class="bl-allow-row is-none"><span class="bl-allow-l">' + esc(label) + '</span><span class="bl-allow-v">' + esc(note || 'Not included') + '</span></div>';
@@ -92,11 +91,9 @@
     var lim = a && a.ent && a.ent.limits;
     // Campaigns you run: the account's own limit (1 for a free account; none for Supporters and older subscriptions).
     var run = plan ? plan.activeCampaigns : lim && lim.campaignsRun, party = lim ? lim.partySize : plan && plan.maxPeople;
-    var joined = lim ? lim.campaignsJoined : plan && plan.campaignsJoined, chars = lim ? lim.characters : plan && plan.characters;
     // Free core (2026-12-22): 1000 on the server means no practical limit.
     var cap = function (n) { return n == null || n === Infinity || Number(n) >= 1000 ? 'unlimited' : 'up to ' + n; };
-    var facts = '<dl class="bl-facts"><div><dt>Active campaigns you run</dt><dd>' + esc(cap(run)) + '</dd></div><div><dt>People per campaign</dt><dd>up to ' + esc(party) + ' (incl. you)</dd></div>' +
-      '<div><dt>Campaigns you can join</dt><dd>' + esc(cap(joined)) + '</dd></div><div><dt>Characters</dt><dd>up to ' + esc(chars) + '</dd></div></dl>';
+    var facts = '<dl class="bl-facts"><div><dt>Campaigns you run</dt><dd>' + esc(cap(run)) + '</dd></div><div><dt>People per campaign</dt><dd>up to ' + esc(party) + '</dd></div></dl>';
     var body;
     if (!a) body = '<p class="bl-muted">Checking this month\'s use…</p>';
     else if (!a.ent) body = '<p class="bl-muted">This month\'s use will appear here once the server has been updated.</p>';
@@ -104,15 +101,15 @@
       var p = a.ent.pools || {}, t = p.text || {}, im = p.image || {}, li = p.listen || {};
       var st = a.storage;
       body = '<div class="bl-allow">' +
-        meter('Monthly Foggie allowance in Gold Coins', coinsOf(t.monthlyUsed), coinsOf(t.monthly), fmtCoins, t.monthly ? (t.daily ? 'Today: ' + fmtCoins(coinsOf(t.dailyUsed)) + ' of ' + fmtCoins(coinsOf(t.daily)) : '') : 'None: Foggie is paid with your Gold Coins') +
-        meter('Foggie pictures', im.monthlyUsed, im.monthly, num, im.monthly ? '' : 'Paid with Gold Coins, 3.5 a picture') +
-        (li.monthly ? meter('Foggie listening', li.monthlyUsed, li.monthly, num, 'Credits: about ' + (li.monthly / 667).toFixed(1) + ' h of listening a month') : '') +
-        (st ? meter('Picture storage', st.used, st.allowed, bytes, 'Logbook pictures, maps and covers of the campaigns you run.') : '') +
+        meter('Plan coins', coinsOf(t.monthlyUsed), coinsOf(t.monthly), fmtCoins, t.monthly ? (t.daily ? 'Today: ' + fmtCoins(coinsOf(t.dailyUsed)) + ' of ' + fmtCoins(coinsOf(t.daily)) : '') : 'None: Foggie uses your Gold Coins') +
+        meter('Foggie pictures', im.monthlyUsed, im.monthly, num, im.monthly ? '' : '3.5 Gold Coins each') +
+        (li.monthly ? meter('Foggie listening', li.monthlyUsed, li.monthly, num, 'About ' + (li.monthly / 667).toFixed(1) + ' hours') : '') +
+        (st ? meter('Picture storage', st.used, st.allowed, bytes, '') : '') +
         '</div>';
     }
     var resets = a && a.ent && a.ent.resetsOn;
-    return '<section class="bl-card" aria-labelledby="bl-al-h"><h2 class="bl-h" id="bl-al-h">Your allowances</h2>' +
-      '<p class="bl-muted">' + (resets ? 'Monthly allowances reset on ' + esc(day(resets)) : 'Monthly allowances reset on the 1st') + ', and players in your campaigns use your picture storage.</p>' +
+    return '<section class="bl-card" aria-labelledby="bl-al-h"><h2 class="bl-h" id="bl-al-h">This month</h2>' +
+      '<p class="bl-muted">Resets on ' + (resets ? esc(day(resets)) : 'the 1st') + '.</p>' +
       facts + body + '</section>';
   }
 
@@ -210,9 +207,10 @@
         body.innerHTML = revenueView(FogBillingProviders.getDemo());
         return;
       }
-      head.textContent = 'Your account and payments.';
+      head.textContent = 'Your plan, your Gold Coins and what is left this month.';
+      var paysOn = !!(global.FogPayments && global.FogPayments.enabled && global.FogPayments.enabled());
       body.innerHTML = realAccount(tierInfo) + allowances(allow) + (demoOn ? demoCustomerView(FogBillingProviders.getDemo())
-        : '<section class="bl-card"><h2 class="bl-h">Payment history</h2><p class="bl-muted">Your invoices and receipts will appear here once payments are connected.</p></section>');
+        : paysOn ? '<section class="bl-card"><h2 class="bl-h">Receipts</h2><p class="bl-muted">Paddle emails a receipt for every payment, and Manage subscription shows your invoices.</p></section>' : '');
     }
 
     var tierInfo = null;

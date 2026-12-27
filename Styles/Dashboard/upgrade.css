@@ -52,6 +52,16 @@
 .gc-tier-sub { margin: 0; font-size: 0.95rem; color: var(--fod-text-muted); min-height: 1.3em; }
 .gc-tier-list { list-style: none; margin: var(--fod-space-3) 0 0; padding: var(--fod-space-3) 0 0; border-top: 1px solid var(--fod-border); display: grid; gap: var(--fod-space-2); font-size: 0.95rem; line-height: 1.45; }
 .gc-tier-list li { position: relative; padding-left: 1.2rem; }
+/* Plan quotas (2026-12-27): coins, pictures and storage as three labelled rows, apart from the feature list */
+.gc-tier-quota { margin: var(--fod-space-3) 0 0; padding: var(--fod-space-3) 0 0; border-top: 1px solid var(--fod-border); display: grid; gap: 6px; font-size: 0.95rem; }
+.gc-tier-quota div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--fod-space-3); }
+.gc-tier-quota dt { color: var(--fod-text-muted); }
+.gc-tier-quota dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.gc-tier-quota dd strong { color: var(--fod-gold); }
+.gc-tier-quota + .gc-tier-list { margin-top: var(--fod-space-3); }
+/* Subscriptions | Gold Coin packs: one at a time */
+.gc-tabs { margin-top: var(--fod-space-4); }
+.gc-tabs button[aria-selected="true"] { background: var(--fod-surface-2); color: var(--fod-text-strong, var(--fod-text)); box-shadow: var(--fod-elev-1); }
 .gc-tier-act { margin-top: auto; padding-top: var(--fod-space-4); display: flex; align-items: center; min-height: 2.5rem; }
 .gc-tier-act .btn { width: 100%; justify-content: center; }
 .gc-tier-state { font-size: 0.95rem; font-weight: 600; color: var(--fod-text-muted); }
@@ -148,3 +158,6 @@
 .gc-tier-list, .gc-lead, .gc-copy { font-size: 0.95rem; }
 .gc-page .btn, .gc-page .btn.btn-sm { font-size: 0.95rem; }
 #fc-free-manage { min-height: 2.5rem; }
+
+/* Price per coin on each pack (the coin floor, FogPayments.COIN_FLOOR) */
+.fc-pack-rate { display: block; font-size: 0.95rem; font-weight: 400; color: var(--fod-text-muted); }

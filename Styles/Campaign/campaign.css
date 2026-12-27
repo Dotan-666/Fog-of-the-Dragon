@@ -253,6 +253,16 @@ a.cw-activity-row:hover { background: var(--cw-surface-2); }
 .cw-row-conds { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
 .cw-cond { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.1rem 0.5rem; border-radius: var(--fod-radius-xs); border: 1px solid color-mix(in srgb, var(--cw-warn) 55%, var(--cw-border)); color: var(--cw-warn); font-size: 0.8rem; font-weight: 600; } /* copy-ok: short label */
 .cw-cond-x { background: none; border: 0; color: inherit; cursor: pointer; padding: 0 0.1rem; font-size: 0.95rem; line-height: 1; }
+/* Condition "?" and its tooltip (pages/combat.js conditionChips): on hover or keyboard focus of the chip */
+.cw-cond { position: relative; }
+.cw-cond-q { display: inline-flex; align-items: center; justify-content: center; width: 1.05em; height: 1.05em; margin-left: 0.3em; border: 1px solid currentColor; border-radius: 50%; font-size: 0.72em; font-weight: 700; line-height: 1; opacity: 0.85; } /* copy-ok: a "?" icon inside a short label, not text */
+.cw-cond-tip { position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: min(300px, 80vw); padding: 0.45rem 0.6rem; border: 1px solid var(--cw-border); border-radius: var(--fod-radius-xs);
+  background: var(--fod-surface-3, #1a1412); color: var(--fod-text); font-size: 0.95rem; font-weight: 400; line-height: 1.4; box-shadow: var(--fod-elev-3, 0 8px 20px rgba(0, 0, 0, 0.4));
+  opacity: 0; visibility: hidden; transform: translateY(-2px); transition: opacity 120ms ease, transform 120ms ease, visibility 0s linear 120ms; pointer-events: none; }
+.cw-cond-line { display: block; }
+.cw-cond-line + .cw-cond-line { margin-top: 0.3em; }
+.cw-cond:hover .cw-cond-tip, .cw-cond:focus-within .cw-cond-tip { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+@media (prefers-reduced-motion: reduce) { .cw-cond-tip { transition: none; } }
 .cw-row-tools { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-end; }
 .cw-hpform, .cw-row-more { display: flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .cw-log summary { cursor: pointer; font-weight: 600; }

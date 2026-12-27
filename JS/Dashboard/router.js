@@ -432,6 +432,8 @@
   }
 
   function bindSidebarNav() {
+    // Homebrew in the sidebar only while creating homebrew is on (FOD_HOMEBREW_EDITOR); otherwise #grimoire is redirected.
+    document.querySelectorAll('[data-fod-homebrew]').forEach(function (el) { el.hidden = !global.FOD_HOMEBREW_EDITOR; });
     document.querySelectorAll('.fod-dragon-nav[data-page]').forEach(function (item) {
       item.addEventListener('click', function (e) {
         e.preventDefault();

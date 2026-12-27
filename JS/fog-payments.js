@@ -73,6 +73,11 @@
       cadences: ['once', 'monthly', 'yearly'],
     },
   };
+  /** Coin floor (owner, 2026-12-27): 1 Gold Coin is US$0.01 of AI, so no pack may sell a coin for less than 3 cents
+   *  (tools/economy-sim.mjs checks every price against it). A pack under the floor is never offered: packOnSale(p). */
+  var COIN_FLOOR = 0.03;
+  function perCoin(p) { return p && p.coins > 0 ? p.price / p.coins : 0; }
+  function packOnSale(p) { return perCoin(p) >= COIN_FLOOR; }
   /** The price of a plan or Supporter level for a cadence ('monthly' | 'yearly' | 'once'). Yearly = 10 x monthly. */
   function priceOf(item, cadence) {
     if (cadence === 'yearly') return cents(item.monthly * YEARLY_MONTHS);
@@ -186,6 +191,6 @@
   global.FogPayments = {
     enabled: enabled, coinPacksEnabled: coinPacksEnabled, plansEnabled: plansEnabled, supporterEnabled: supporterEnabled,
     checkout: checkout, buy: buy, manage: manage, CATALOG: CATALOG, priceOf: priceOf, supporterKey: supporterKey,
-    supporterMinimum: supporterMinimum, supporterLevelFor: supporterLevelFor,
+    supporterMinimum: supporterMinimum, supporterLevelFor: supporterLevelFor, COIN_FLOOR: COIN_FLOOR, perCoin: perCoin, packOnSale: packOnSale,
   };
 })(window);

@@ -100,8 +100,17 @@
     const packStatus = $('#fc-pack-status');
     const balance = $('#fc-pack-balance');
     const onSale = !!(pay && pay.coinPacksEnabled && pay.coinPacksEnabled());
-    packButtons.forEach((b) => { b.hidden = !onSale; });
-    say(packNote, onSale ? 'Pack coins are spent after a plan\'s monthly allowance, and checkout shows the final price with tax.' : '');
+    // The coin floor (FogPayments.COIN_FLOOR): a pack that would sell a coin for less is never offered, and each row
+    // shows its price per coin from the catalog.
+    const packOf = (key) => (pay && pay.CATALOG ? pay.CATALOG.packs.find((p) => p.key === key) : null);
+    const floorOk = (key) => { const p = packOf(key); return !!p && (!pay.packOnSale || pay.packOnSale(p)); };
+    packButtons.forEach((b) => {
+      const key = b.getAttribute('data-pack');
+      b.hidden = !onSale || !floorOk(key);
+      const p = packOf(key), rate = b.closest('.fc-pack') && b.closest('.fc-pack').querySelector('[data-rate]');
+      if (p && rate && pay.perCoin) rate.textContent = (Math.round(pay.perCoin(p) * 1000) / 10).toLocaleString('en-US') + '¢ a coin';
+    });
+    say(packNote, onSale ? 'Checkout shows the final price with tax.' : '');
     function showBalance() {
       const n = Number(extras().coins) || 0;
       // The same number as the header pill (both read FogAccount.getExtras().coins), zero included.
@@ -111,7 +120,7 @@
     }
 
     async function buyPack(key) {
-      if (!onSale || busy) return;
+      if (!onSale || busy || !floorOk(key)) return;
       lock(true);
       say(packStatus, 'Opening the checkout…');
       const r = await pay.buy(key, null, global.location.href);
@@ -160,6 +169,8 @@
     const onClick = (e) => {
       const t = e.target.closest ? e.target : null;
       if (!t) return;
+      const tab = t.closest('[data-gc-tab]');
+      if (tab) { showTab(tab.getAttribute('data-gc-tab'), true); return; }
       const per = t.closest('#gc-period [data-period]');
       if (per) { period = per.getAttribute('data-period'); drawPrices(); return; }
       const plan = t.closest('[data-plan]');
@@ -170,14 +181,34 @@
     };
     container.addEventListener('click', onClick);
 
-    // The header's "+" (JS/fod-coin-pill.js) lands here on the packs.
+    // Subscriptions | Gold Coin packs (2026-12-27): one tab at a time, arrow keys move between them; the choice is kept for
+    // this visit (sessionStorage 'fod_gc_tab'), and 'fod_coin_packs' (an older "+" link) opens the packs.
+    function showTab(name, focus) {
+      const coins = name === 'coins';
+      $$('[data-gc-tab]').forEach((b) => {
+        const on = b.getAttribute('data-gc-tab') === name;
+        b.setAttribute('aria-selected', String(on));
+        b.tabIndex = on ? 0 : -1;
+        if (on && focus) b.focus();
+      });
+      const plans = $('#gc-panel-plans'), packs = $('#gc-coins');
+      if (plans) plans.hidden = coins;
+      if (packs) packs.hidden = !coins;
+      try { global.sessionStorage.setItem('fod_gc_tab', name); } catch (e) { /* storage blocked */ }
+    }
+    const tabs = $('#gc-tabs');
+    if (tabs) tabs.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const cur = tabs.querySelector('[aria-selected="true"]');
+      showTab(cur && cur.getAttribute('data-gc-tab') === 'coins' ? 'plans' : 'coins', true);
+    });
+    let startTab = 'plans';
     try {
-      if (global.sessionStorage.getItem('fod_coin_packs') === '1') {
-        global.sessionStorage.removeItem('fod_coin_packs');
-        const packsEl = $('#fc-packs');
-        if (packsEl) global.requestAnimationFrame(() => packsEl.scrollIntoView({ block: 'center', behavior: 'smooth' }));
-      }
+      if (global.sessionStorage.getItem('fod_coin_packs') === '1') { global.sessionStorage.removeItem('fod_coin_packs'); startTab = 'coins'; }
+      else if (global.sessionStorage.getItem('fod_gc_tab') === 'coins') startTab = 'coins';
     } catch (e) { /* storage blocked */ }
+    showTab(startTab, false);
     // Back from Paddle (?checkout=success): the webhook may take a few seconds; read the account again.
     if (/[?&]checkout=success\b/.test(global.location.search) && account && account.refreshPlan) {
       say($('#gc-status'), 'Your purchase appears here as soon as Paddle confirms the payment.');

@@ -396,7 +396,8 @@
       var toast = function (msg, kind) { if (global.FodUI && global.FodUI.toast) global.FodUI.toast(msg, { kind: kind || 'info' }); };
       var text;
       try { text = await file.text(); } catch (err) { showStatus('This file couldn\'t be read.'); return; }
-      var parsed = M().fromFile(text);
+      // An adventure file (.json) or an adventure written elsewhere in Markdown or plain text (FogAdventureModel.fromText).
+      var parsed = /\.(md|markdown|txt)$/i.test(file.name || '') ? M().fromText(text, file.name) : M().fromFile(text);
       if (!parsed.ok) { showStatus(parsed.message); return; }
       var r = await run(function () { return Store().create(parsed.adventure); });
       if (!alive || !r || !r.ok) return;

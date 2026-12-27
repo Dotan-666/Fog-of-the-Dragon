@@ -169,6 +169,14 @@
     }
 
 
+    /** The section after this one, across chapters (Run mode's "Next scene"). */
+    function nextOf(id) {
+      var all = [];
+      chapters.forEach(function (ch) { ch.sections.forEach(function (s) { all.push(s); }); });
+      var i = all.findIndex(function (s) { return s.id === id; });
+      return i >= 0 ? all[i + 1] || null : null;
+    }
+
     function outline() {
       if (!chapters.length) return '<p class="cw-muted">This adventure has no chapters yet, so write some in the editor.</p>';
       return chapters.map(function (ch, i) {
@@ -203,6 +211,7 @@
         '<div class="cw-actions">' +
         '<button type="button" class="btn ' + (cur ? 'btn-secondary' : 'btn-primary') + ' btn-sm" data-ct="current" data-id="' + esc(s.id) + '"' + (archived ? ' disabled' : '') + '>' + (cur ? 'This is the current section' : 'Set as current section') + '</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-ct="done" data-id="' + esc(s.id) + '"' + (archived ? ' disabled' : '') + '>' + (done ? 'Mark as not done' : 'Mark as done') + '</button>' +
+        (nextOf(s.id) ? '<button type="button" class="btn btn-secondary btn-sm" data-ct="next" data-id="' + esc(s.id) + '"' + (archived ? ' disabled' : '') + ' title="Marks this one done and makes the next one current">Next scene →</button>' : '') +
         (shared
           ? '<button type="button" class="btn btn-secondary btn-sm" data-ct="unshare" data-id="' + esc(shared.id) + '"' + (archived ? ' disabled' : '') + '>Hide from players</button>'
           : '<button type="button" class="btn btn-secondary btn-sm" data-ct="share" data-id="' + esc(s.id) + '"' + (archived || !s.playerText ? ' disabled' : '') + (s.playerText ? '' : ' title="Add player-facing text in the editor first"') + '>Share with players</button>') + '</div>' +
@@ -270,6 +279,16 @@
       var a = b.getAttribute('data-ct');
       var id = b.getAttribute('data-id');
       if (a === 'current') { progress.currentSection = id; draw(); saveProgress(); }
+      else if (a === 'next') {
+        // Next scene (2026-12-27): this section is done, the next one in the adventure becomes current and opens.
+        var nx = nextOf(id);
+        if (!nx) return;
+        if (progress.completed.indexOf(id) < 0) progress.completed.push(id);
+        progress.currentSection = nx.id;
+        selected = nx.id;
+        draw(); saveProgress();
+        var det = host.querySelector('#ct-detail'); if (det) det.focus({ preventScroll: false });
+      }
       else if (a === 'done') {
         var i = progress.completed.indexOf(id);
         if (i >= 0) progress.completed.splice(i, 1); else progress.completed.push(id);

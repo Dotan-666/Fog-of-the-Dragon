@@ -213,7 +213,7 @@
     'adventure-edit': {
       fragment: 'adventure-editor.html',
       styles: ['adventures.css'],
-      scripts: ['Dashboard/adventures/adventure-model.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js', 'Dashboard/compendium/compendium-store.js', 'Dashboard/music/audio-catalog.js', 'Dashboard/adventures/adventure-encounters.js', 'Dashboard/adventures/adventure-pdf.js', 'Dashboard/adventures/adventure-editor.js'],
+      scripts: ['Dashboard/adventures/adventure-model.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js', 'Dashboard/compendium/compendium-store.js', 'Dashboard/music/audio-catalog.js', 'Dashboard/adventures/adventure-encounters.js', 'Dashboard/adventures/adventure-pdf.js', 'Dashboard/adventures/adventure-maps.js', 'Dashboard/adventures/adventure-editor.js'],
       initName: 'adventureEditor',
       nav: 'adventures',
       alwaysReload: true,

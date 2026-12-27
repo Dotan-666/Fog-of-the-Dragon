@@ -224,8 +224,14 @@
      * opts.noOutcome: don't end the fight by itself after this change. After any change the fight ends by itself when it is
      * won or lost.
      */
+    // Moments other scripts can react to (the Supporter battle effects in fod-perks.js); sent after the screen is drawn.
+    function announce(name) { global.setTimeout(function () { global.dispatchEvent(new CustomEvent(name)); }, 0); }
+    function standingFoes() {
+      return enc && enc.status === 'active' ? enc.combatants.filter(function (c) { return c.kind !== 'pc' && !c.removed && c.hp > 0; }).map(function (c) { return c.id; }) : [];
+    }
     function mutate(fn, label, opts) {
       opts = opts || {};
+      var standing = standingFoes();
       var snap = isDm && enc ? M().clone(enc) : null;
       var logLen = enc && enc.log ? enc.log.length : 0;
       var beforeTurn = enc && enc.status === 'active' ? curKey() : null;
@@ -240,6 +246,8 @@
       }
       draw();
       persist();
+      // a foe brought to 0 hit points, however it happened (an attack, the Damage box, a spell)
+      if (standing.length && enc && standing.some(function (id) { var c = M().find(enc, id); return c && !c.removed && !(c.hp > 0); })) announce('fod:combat-foe-down');
       if (!opts.noOutcome) checkOutcome();
       if (opts.pass) checkAutoPass();
       return res;
@@ -630,13 +638,33 @@
     }
 
     // ---- shared pieces ------------------------------------------------------------------------------------------
-    /** Condition chips: the name opens its rules text (and, for the DM, its duration); × removes it. */
+    /** Condition chips: the name opens its rules text (and, for the DM, its duration); × removes it. A "?" mark on every
+     *  chip (2026-12-27) shows the condition's first sentence as a tooltip on hover and on keyboard focus; a tap opens the
+     *  full text (cond-info), so it works on touch screens too. */
+    /** The tooltip: each effect of the condition as "Heading: first sentence", skipping the rules' lead-in line, up to
+     *  about 300 characters (the full text opens on a click). Returns the lines, or [] when the rules have no text. */
+    function condTip(n) {
+      var t = String(Sess().conditionText(n) || '');
+      var lines = [];
+      t.split(/\n\s*\n/).forEach(function (para) {
+        var m = /^_([^_]+?)\.?_\s*(.*)$/.exec(para.trim());
+        if (!m) return;
+        var dot = m[2].search(/\.(\s|$)/);
+        lines.push(m[1] + ': ' + (dot > 0 ? m[2].slice(0, dot + 1) : m[2]));
+      });
+      if (!lines.length && t) { var d = t.search(/\.\s/); lines.push(d > 0 ? t.slice(0, d + 1) : t); }
+      var out = [], len = 0;
+      lines.forEach(function (l) { if (!out.length || len + l.length <= 300) { out.push(l); len += l.length; } });
+      return out;
+    }
     function conditionChips(c, editable) {
       return c.conditions.map(function (n) {
-        var tip = Sess().conditionText(n);
+        var tip = condTip(n).map(function (l) { return '<span class="cw-cond-line">' + esc(l) + '</span>'; }).join('');
         var left = c.condTimers && c.condTimers[n];
-        return '<span class="cw-cond' + (left ? ' has-timer' : '') + '"><button type="button" class="cw-cond-name" data-cb="cond-info" data-id="' + esc(c.id) + '" data-name="' + esc(n) + '" title="' + esc(tip.slice(0, 220)) + '" aria-label="' + esc(n) + (left ? ', ' + left + ' round' + (left === 1 ? '' : 's') + ' left' : '') + ': what it does' + (editable ? ' and how long it lasts' : '') + '">' + esc(n) +
-          (left ? '<span class="cw-cond-t" aria-hidden="true">' + left + '</span>' : '') + '</button>' +
+        var tipId = 'cw-ct-' + String(c.id).replace(/[^\w-]/g, '') + '-' + String(n).replace(/[^\w-]/g, '');
+        return '<span class="cw-cond' + (left ? ' has-timer' : '') + '"><button type="button" class="cw-cond-name" data-cb="cond-info" data-id="' + esc(c.id) + '" data-name="' + esc(n) + '"' + (tip ? ' aria-describedby="' + esc(tipId) + '"' : '') + ' aria-label="' + esc(n) + (left ? ', ' + left + ' round' + (left === 1 ? '' : 's') + ' left' : '') + ': what it does' + (editable ? ' and how long it lasts' : '') + '">' + esc(n) +
+          (left ? '<span class="cw-cond-t" aria-hidden="true">' + left + '</span>' : '') + (tip ? '<span class="cw-cond-q" aria-hidden="true">?</span>' : '') + '</button>' +
+          (tip ? '<span class="cw-cond-tip" role="tooltip" id="' + esc(tipId) + '">' + tip + '</span>' : '') +
           (editable ? '<button type="button" class="cw-cond-x" data-cb="cond" data-id="' + esc(c.id) + '" data-name="' + esc(n) + '" aria-label="Remove ' + esc(n) + ' from ' + esc(c.name) + '">×</button>' : '') + '</span>';
       }).join('');
     }
@@ -2250,6 +2278,7 @@
           if (dn && amount !== rawAmountFor(id)) part = part.replace(/\.$/, '') + ' (' + dn + ').';
           M().log(enc, part);
           if (amount > 0) M().damage(enc, id, amount, { crit: crit });
+          if (crit) announce('fod:combat-crit'); // Supporter battle effects (fod-perks.js)
           if (f.applyCond && affected(id)) {
             var def = defensesOf(t);
             flowConditions().forEach(function (cn) {
@@ -2374,6 +2403,7 @@
           if (react.used) p.hit = false;
           M().log(enc, nameOf(r.attackerId) + ' → ' + t.name + ' with ' + (a.name || 'an attack') + (a.attackTotal != null ? ': ' + a.attackTotal + (t.ac != null ? ' vs AC ' + acNow(t) : '') : '') + ' — ' + (p.hit ? (a.crit ? 'critical hit' : 'hit') : 'miss') + (p.hit && p.dmg ? ', ' + p.dmg + (a.damageType ? ' ' + a.damageType : '') + ' damage' : '') + ', sent by the player.' + (react.used ? ' ' + react.text : ''));
           if (p.hit && p.dmg > 0) M().damage(enc, p.id, p.dmg, { crit: !!a.crit });
+          if (p.hit && a.crit) announce('fod:combat-crit');
         });
         var who = M().find(enc, r.attackerId);
         if (who) markAction(who, actionsOf(who).find(function (x) { return x.name === a.name; }) || null);
@@ -2894,6 +2924,7 @@
           if (st.ok) M().skipUnable(enc);
           return st;
         }, 'the start of combat');
+        if (enc && enc.status === 'active') announce('fod:combat-start'); // Supporter battle effects (fod-perks.js)
         if (enc && enc.status === 'active' && autoRolled.length) {
           var rolledPcs = enc.combatants.filter(function (c) { return c.kind === 'pc' && autoRolled.indexOf(c.id) >= 0; });
           // a quiet line above the order (a toast would cover the active card on a phone)

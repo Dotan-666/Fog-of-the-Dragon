@@ -488,12 +488,24 @@
   .dashboard-body .btn, .dashboard-body :is(.form-control, .form-control-dark, .form-select-dark, .cw-select) { transition: none; }
 }
 
+/* Edge fog (Settings → Tabletop & Fog Options, JS/fog-account.js applyEdgeFog): two soft layers of fog at the edges of
+   the screen, the middle clear, never in the way of clicks; the outer layer drifts slowly, and holds still for reduced
+   motion. Off (no element) by default. */
+.fod-edge-fog { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: var(--fod-edge-fog, 0.3); overflow: hidden; }
+.fod-edge-fog::before, .fod-edge-fog::after { content: ''; position: absolute; inset: -8%; }
+.fod-edge-fog::before { background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(140, 130, 128, 0.55) 82%, rgba(170, 160, 158, 0.9) 100%); }
+.fod-edge-fog::after { background: radial-gradient(ellipse 60% 55% at 30% 40%, transparent 60%, rgba(150, 140, 138, 0.35) 100%),
+  radial-gradient(ellipse 60% 55% at 70% 60%, transparent 60%, rgba(150, 140, 138, 0.35) 100%); animation: fod-edge-drift 38s ease-in-out infinite alternate; }
+[data-theme="light"] .fod-edge-fog::before { background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(255, 255, 255, 0.6) 82%, rgba(255, 255, 255, 0.92) 100%); }
+@keyframes fod-edge-drift { from { transform: translate3d(-2%, -1%, 0) scale(1); } to { transform: translate3d(2%, 1.5%, 0) scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .fod-edge-fog::after { animation: none; } }
+
 /* Footer inside the dashboard / campaign layout */
 .dashboard-content ~ .site-footer { margin-left: var(--sidebar-width, 0); padding: 48px 2rem 32px; transition: margin-left var(--transition-normal); }
 .dashboard-content ~ .site-footer .footer-container { max-width: 1200px; margin: 0 auto; }
 @media (max-width: 768px) {
   .dashboard-content ~ .site-footer { margin-left: 0; padding: 36px 1rem 24px; }
-  .dashboard-content ~ .site-footer .footer-nav { grid-template-columns: 1fr; gap: 1.5rem; }
+  .dashboard-content ~ .site-footer .footer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; }
 }
 
 /* ==========================================================================
@@ -528,6 +540,16 @@
 .fod-topup-coins { font-variant-numeric: tabular-nums; color: var(--fod-gold, #e0b34a); font-weight: 600; white-space: nowrap; }
 .fod-topup-price { font-variant-numeric: tabular-nums; color: var(--fod-text-muted); white-space: nowrap; }
 .fod-topup-note { margin-top: var(--fod-space-3); }
+/* Coin "+" popover (JS/fod-coin-pill.js, 2026-12-27): small, under the pill, four packs and a link to the plans */
+.fod-coinpop { position: fixed; z-index: 1200; padding: var(--fod-space-3); border: 1px solid rgba(224, 179, 74, 0.45); border-radius: var(--fod-radius-md);
+  background: var(--fod-surface-3); color: var(--fod-text); box-shadow: var(--fod-elev-4); }
+.fod-coinpop .fod-topup { margin: var(--fod-space-2) 0 0; gap: 6px; }
+.fod-coinpop .fod-topup-pack { grid-template-columns: 1fr auto; min-height: 40px; padding-block: 6px; }
+.fod-coinpop-have { margin: 0; font-size: 0.95rem; color: var(--fod-text-muted); display: flex; align-items: center; gap: 6px; }
+.fod-coinpop-have strong { color: var(--fod-text-strong); font-variant-numeric: tabular-nums; }
+.fod-coinpop-foot { margin: var(--fod-space-2) 0 0; font-size: 0.95rem; color: var(--fod-text-muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.fod-coinpop-foot a { display: inline-flex; align-items: center; min-height: 40px; color: var(--fod-gold, #e0b34a); font-weight: 600; }
+.fod-coinpop-status { margin: var(--fod-space-2) 0 0; font-size: 0.95rem; color: var(--fod-text-muted); }
 
 /* JS/fod-ui.js moves the stack (--fod-toast-*) when it would cover a button the page shows. */
 .fod-toasts { position: fixed; right: var(--fod-toast-right, 16px); bottom: var(--fod-toast-bottom, 16px); z-index: var(--fod-z-toast); display: flex; flex-direction: column; gap: var(--fod-space-2); width: min(400px, calc(100vw - 32px)); pointer-events: none; }

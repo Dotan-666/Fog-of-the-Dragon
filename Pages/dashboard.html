@@ -39,6 +39,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Existing Favicon -->
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'><style>path{stroke:%231a1a1a}path.red{stroke:%23d62839}@media(prefers-color-scheme:dark){path:not(.red){stroke:%23ffffff}}</style><path d='M16 3L4 9L16 15L28 9L16 3Z' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path d='M4 17L16 23L28 17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><path class='red' d='M4 23L16 29L28 23' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 
 
@@ -172,8 +173,9 @@
 
   <div class="sidebar-scroll-container">
     <nav class="sidebar-nav">
-      <!-- Free core (owner, 2026-12-22): one short list. Profile, Settings, Gold Coins and Billing are in the account
-           menu (top right). Home (2026-12-24) links Adventures and Homebrew; Music opens from the campaign. -->
+      <!-- Free core (owner, 2026-12-22): one short list. Profile, Settings and Billing are in the account menu (top right);
+           Music opens from the campaign. Homebrew and Gold Coins joined the list on 2026-12-27 (owner); Homebrew hides
+           itself while creating homebrew is switched off (FOD_HOMEBREW_EDITOR, router.js). -->
       <div class="nav-group">
         <a href="#" class="fod-nav-item fod-dragon-nav nav-item-active" data-page="home">
           <div class="fod-dragon-layer">
@@ -235,6 +237,30 @@
           <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M12 6l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z"/></svg>
           <span class="fod-nav-label">Monsters &amp; Spells</span>
         </a>
+        <a href="#" class="fod-nav-item fod-dragon-nav" data-page="grimoire" data-fod-homebrew>
+          <div class="fod-dragon-layer">
+            <img src="../Assets/Pictures/fog-dragon-frames/start.png" class="fod-dragon-frame fod-dragon-idle" alt="" />
+            <video class="fod-dragon-video" muted playsinline preload="auto">
+              <source src="../Assets/Videos/dragonV.mp4" type="video/mp4">
+            </video>
+            <img src="../Assets/Pictures/fog-dragon-frames/end.png" class="fod-dragon-frame fod-dragon-final" alt="" />
+            <div class="fod-dragon-mask"></div>
+          </div>
+          <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6"/><path d="M10 3v6L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 14h9"/></svg>
+          <span class="fod-nav-label">Homebrew</span>
+        </a>
+        <a href="#" class="fod-nav-item fod-dragon-nav" data-page="upgrade">
+          <div class="fod-dragon-layer">
+            <img src="../Assets/Pictures/fog-dragon-frames/start.png" class="fod-dragon-frame fod-dragon-idle" alt="" />
+            <video class="fod-dragon-video" muted playsinline preload="auto">
+              <source src="../Assets/Videos/dragonV.mp4" type="video/mp4">
+            </video>
+            <img src="../Assets/Pictures/fog-dragon-frames/end.png" class="fod-dragon-frame fod-dragon-final" alt="" />
+            <div class="fod-dragon-mask"></div>
+          </div>
+          <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><path d="M12 9.5v5M10 12h4"/></svg>
+          <span class="fod-nav-label">Gold Coins</span>
+        </a>
         <!-- Dungeon Master Academy: hidden from the navigation for now; the #academy route still exists in code.
         <a href="#" class="fod-nav-item fod-dragon-nav" data-page="academy">
           <div class="fod-dragon-layer">
@@ -251,7 +277,7 @@
         -->
       </div>
     </nav>
-    <!-- With five links the sidebar has room: the Fog of the Dragon art as a quiet centred crest under them (2026-12-27). -->
+    <!-- Under the links: the Fog of the Dragon art as a quiet centred crest under them (2026-12-27). -->
     <div class="sidebar-crest" aria-hidden="true"><img src="../Assets/Pictures/FOD.jpg" alt="" width="1200" height="800" loading="lazy" decoding="async"></div>
   </div>
 

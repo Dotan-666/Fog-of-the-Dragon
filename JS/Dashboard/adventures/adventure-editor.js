@@ -16,6 +16,11 @@
  * Header (simplified 2026-12-27): the save state, Undo / Redo, Read, a "More" menu (Status, Edit with Foggie, Export PDF,
  * Download adventure file) and Save, the page's one primary button ("Saved" and disabled while nothing is waiting). The
  * panels' own next steps are secondary buttons, so there is never a second primary on screen.
+ *
+ * Chapter rail (2026-12-27, owner): the chapter actions live in the outline, not in an Options menu: a trash icon on
+ * hover (always shown on touch screens), drag a chapter to reorder it, or Alt+Up / Alt+Down on a focused chapter.
+ * Chapter flow: "New scene" (the next moment of the story; Read and Run go through scenes in order) and "Add event" (a
+ * fight, map, NPC, location, clue, treasure… inside the chapter), with a two-line guide, instead of an "Add section" picker.
  */
 (function (global) {
   'use strict';
@@ -309,9 +314,11 @@
       if (!doc.content.chapters.length) html += '<p class="adv-ol-empty">No chapters yet.</p>';
       html += '<ol class="adv-ol-chapters">' + doc.content.chapters.map(function (c, ci) {
         var open = (cur.type === 'chapter' && cur.id === c.id) || (cur.type === 'section' && cur.chapterId === c.id);
-        return '<li class="adv-ol-chapter' + (open ? ' is-open' : '') + '">' +
-          '<button type="button" class="adv-ol-item' + (cur.type === 'chapter' && cur.id === c.id ? ' is-current' : '') + '" data-ed-sel="chapter" data-cid="' + esc(c.id) + '"' + (cur.type === 'chapter' && cur.id === c.id ? ' aria-current="true"' : '') + '>' +
-          '<span class="adv-ol-num">' + (ci + 1) + '</span><span class="adv-ol-text">' + esc(c.title) + '</span><span class="adv-ol-count">' + c.sections.length + '</span></button>' +
+        return '<li class="adv-ol-chapter' + (open ? ' is-open' : '') + '" draggable="true" data-ol-cid="' + esc(c.id) + '">' +
+          '<div class="adv-ol-row"><button type="button" class="adv-ol-item' + (cur.type === 'chapter' && cur.id === c.id ? ' is-current' : '') + '" data-ed-sel="chapter" data-cid="' + esc(c.id) + '" title="Drag to reorder, or Alt+Up / Alt+Down"' + (cur.type === 'chapter' && cur.id === c.id ? ' aria-current="true"' : '') + '>' +
+          '<span class="adv-ol-grip" aria-hidden="true">⋮⋮</span><span class="adv-ol-num">' + (ci + 1) + '</span><span class="adv-ol-text">' + esc(c.title) + '</span><span class="adv-ol-count">' + c.sections.length + '</span></button>' +
+          '<button type="button" class="adv-ol-trash" data-ed-act="chapter-delete" data-cid="' + esc(c.id) + '" aria-label="Delete chapter ' + (ci + 1) + ': ' + esc(c.title) + '" title="Delete chapter">' +
+          '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></button></div>' +
           (c.sections.length ? '<ol class="adv-ol-sections">' + c.sections.map(function (s) {
             var on = cur.type === 'section' && cur.id === s.id;
             return '<li><button type="button" class="adv-ol-item adv-ol-section' + (on ? ' is-current' : '') + '" data-ed-sel="section" data-cid="' + esc(c.id) + '" data-sid="' + esc(s.id) + '"' + (on ? ' aria-current="true"' : '') + '>' +
@@ -365,12 +372,23 @@
       return '<details class="adv-extras"' + (nImg || nAs || extrasOpen ? ' open' : '') + '><summary><span class="adv-extras-title">Pictures and assets</span> <span class="adv-muted">' + count(nImg, 'picture') + ' · ' + count(nAs, 'asset') + '</span></summary>' +
         imagesBlock(host) + linkedAssetsBlock(chapterId, sectionId) + '</details>';
     }
-    /** One "Add section" control (a type and a button) instead of a button per type. */
-    function addSection(c, label) {
+    /** New scene + Add event (2026-12-27) and a two-line guide: what each one adds to the chapter. From a scene or event
+     *  they add right after it; from the chapter, at its end. A map is an asset placed in this chapter. */
+    function flowTools(c) {
       var full = c.sections.length >= M().LIMITS.sections;
-      return '<div class="adv-add-row"><label class="adv-add-pick"><span class="adv-label">' + esc(label) + '</span><select class="form-control-dark" data-ed-newkind aria-label="Type of the new section">' +
-        M().KIND_ORDER.map(function (k) { return '<option value="' + k + '" title="' + esc(M().KINDS[k].hint) + '">' + esc(M().KINDS[k].icon + '  ' + M().KINDS[k].label) + '</option>'; }).join('') + '</select></label>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="add-section"' + (full ? ' disabled' : '') + '>+ Add section</button></div>';
+      var assetsFull = doc.content.assets.length >= M().LIMITS.assets;
+      var kinds = M().KIND_ORDER.filter(function (k) { return k !== 'scene'; });
+      return '<div class="adv-flow"><div class="adv-flow-row" role="group" aria-label="Add to this chapter">' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="add-section" data-kind="scene"' + (full ? ' disabled' : '') + '>+ New scene</button>' +
+        '<details class="adv-event-menu"><summary class="btn btn-secondary btn-sm"' + (full ? ' aria-disabled="true"' : '') + '>+ Add event</summary><div class="adv-event-list" role="group" aria-label="Kinds of event">' +
+        kinds.map(function (k) {
+          var K = M().KINDS[k];
+          return '<button type="button" class="adv-event-item" data-ed-act="add-section" data-kind="' + k + '"' + (full ? ' disabled' : '') + '><span class="adv-event-icon" aria-hidden="true">' + esc(K.icon) + '</span><span><strong>' + esc(K.label) + '</strong><span class="adv-muted">' + esc(K.hint) + '</span></span></button>';
+        }).join('') +
+        '<button type="button" class="adv-event-item" data-ed-act="add-asset" data-type="map" data-link-cid="' + esc(c.id) + '"' + (assetsFull ? ' disabled' : '') + '><span class="adv-event-icon" aria-hidden="true">' + esc(M().ASSET_TYPES.map.icon) + '</span><span><strong>Map</strong><span class="adv-muted">Upload, draw or make one with Foggie.</span></span></button>' +
+        '</div></details></div>' +
+        '<ul class="adv-flow-guide"><li><strong>New scene</strong> is the next moment of the story: Read and Run go through the scenes in order.</li>' +
+        '<li><strong>Add event</strong> puts a fight, map, NPC, clue or treasure into this chapter.</li></ul></div>';
     }
     function chapterLabel(c) { return 'Chapter ' + (doc.content.chapters.indexOf(c) + 1) + ': ' + c.title; }
     /** Move earlier / Move later / Delete of the open chapter, section or asset, folded behind one small "Options" control. */
@@ -418,17 +436,13 @@
         return ch ? '<button type="button" class="adv-crumb-nav" data-ed-sel="chapter" data-cid="' + esc(ch.id) + '" aria-label="' + (dir < 0 ? 'Previous' : 'Next') + ' chapter: ' + esc(ch.title) + '" title="' + esc(chapterLabel(ch)) + '">' + (dir < 0 ? '‹' : '›') + '</button>'
           : '<span class="adv-crumb-nav is-off" aria-hidden="true">' + (dir < 0 ? '‹' : '›') + '</span>';
       };
-      return '<section class="adv-panel"><header class="adv-panel-head"><div><p class="adv-crumb adv-crumb-chapters">' + navBtn(prev, -1) + '<span>Chapter ' + (ci + 1) + ' of ' + n + '</span>' + navBtn(next, 1) + '</p><h2>' + esc(c.title) + '</h2></div>' +
-        orderTools('Chapter options',
-          '<button type="button" class="link-btn" data-ed-act="chapter-up"' + (ci === 0 ? ' disabled' : '') + '>Move earlier</button>' +
-          '<button type="button" class="link-btn" data-ed-act="chapter-down"' + (ci === n - 1 ? ' disabled' : '') + '>Move later</button>' +
-          '<button type="button" class="link-btn adv-danger-link" data-ed-act="chapter-delete">Delete chapter</button>') + '</header>' +
+      return '<section class="adv-panel"><header class="adv-panel-head"><div><p class="adv-crumb adv-crumb-chapters">' + navBtn(prev, -1) + '<span>Chapter ' + (ci + 1) + ' of ' + n + '</span>' + navBtn(next, 1) + '</p><h2>' + esc(c.title) + '</h2></div></header>' +
         '<div class="adv-fields">' +
         input('chapter.title', c.title, 'Chapter title', { max: 100, wide: true }) +
         area('chapter.summary', c.summary, 'Overview', { rows: 4, hint: 'what happens in this chapter', placeholder: 'The situation, the goal, how it starts and how it can end.' }) +
         area('chapter.dmNotes', c.dmNotes, 'DM notes', { rows: 4, cls: 'adv-dm', icon: '🔒', hint: 'only you see these', placeholder: 'Pacing, branches, what to prepare…' }) +
         '</div>' +
-        '<section class="adv-sections"><div class="adv-sections-head"><h3>Sections <span class="adv-muted">(' + c.sections.length + ')</span></h3></div>' +
+        '<section class="adv-sections"><div class="adv-sections-head"><h3>Scenes and events <span class="adv-muted">(' + c.sections.length + ')</span></h3></div>' +
         (c.sections.length ? '<ol class="adv-section-list">' + c.sections.map(function (s, si) {
           var fieldText = Object.keys(s.fields).map(function (k) { return s.fields[k]; }).join(' · ');
           var preview = (s.playerText || s.dmNotes || fieldText || '').replace(/\s+/g, ' ').slice(0, 160);
@@ -439,8 +453,8 @@
             '<button type="button" class="adv-icon-btn" data-ed-act="section-up" data-sid="' + esc(s.id) + '"' + (si === 0 ? ' disabled' : '') + ' aria-label="Move ' + esc(s.title) + ' up">▲</button>' +
             '<button type="button" class="adv-icon-btn" data-ed-act="section-down" data-sid="' + esc(s.id) + '"' + (si === c.sections.length - 1 ? ' disabled' : '') + ' aria-label="Move ' + esc(s.title) + ' down">▼</button>' +
             '<button type="button" class="adv-icon-btn" data-ed-act="section-delete" data-sid="' + esc(s.id) + '" aria-label="Delete ' + esc(s.title) + '">✕</button></span></li>';
-        }).join('') + '</ol>' : '<p class="adv-help">No sections yet.</p>') +
-        addSection(c, 'New section') + '</section>' +
+        }).join('') + '</ol>' : '<p class="adv-help">No scenes or events yet.</p>') +
+        flowTools(c) + '</section>' +
         extras(c, c.id) +
         '<nav class="adv-pager" aria-label="Chapters">' +
         (prev ? '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="chapter" data-cid="' + esc(prev.id) + '">← ' + esc(chapterLabel(prev)) + '</button>' : '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="details">← Adventure details</button>') +
@@ -540,7 +554,17 @@
         area('asset.dmNotes', x.dmNotes, 'DM only', { rows: 5, cls: 'adv-dm', icon: '🔒', hint: 'never shown to players', placeholder: 'Secrets, stats, how to use it at the table…' }) +
         '<label class="adv-check"><input type="checkbox" data-bind="asset.printable"' + (x.printable ? ' checked' : '') + '> In the appendix of the printable book</label>' +
         '<label class="adv-check"><input type="checkbox" data-bind="asset.playerVisible"' + (x.playerVisible ? ' checked' : '') + '> Players may see the description and pictures</label>' +
-        '</div>' + imagesBlock(x) + '</section>';
+        '</div>' + mapTools(x) + imagesBlock(x) + '</section>';
+    }
+    /** A Map asset: draw one or let Foggie make it (JS/Dashboard/adventures/adventure-maps.js); uploading is the picture
+     *  drop zone under it. Both add a picture to this asset. */
+    function mapTools(x) {
+      if (x.type !== 'map' || !global.FogAdventureMaps) return '';
+      var full = (x.images || []).length >= M().LIMITS.assetImages;
+      return '<section class="adv-map-tools" aria-label="Make the map"><span class="adv-label">Make the map</span>' +
+        '<div class="adv-flow-row"><button type="button" class="btn btn-secondary btn-sm" data-ed-act="map-draw"' + (full ? ' disabled' : '') + '>Draw a map</button>' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="map-foggie"' + (full ? ' disabled' : '') + '>' + ((x.images || []).length ? 'Remake with Foggie' : 'Make with Foggie') + '</button></div>' +
+        '<p class="adv-help">' + (full ? 'This map has the most pictures it can hold.' : 'Or drop a picture of your map below.') + '</p></section>';
     }
 
     /** An Encounter section: one tap to its fight in Encounters (made here, placed in this section, if it has none). */
@@ -580,11 +604,11 @@
         area('section.playerText', s.playerText, 'For the players', { rows: 8, cls: 'adv-player', icon: '📜', hint: 'read aloud or share', placeholder: s.kind === 'npc' ? 'What the NPC says or what the players see…' : 'Boxed text: what the players see, hear and feel.' }) +
         area('section.dmNotes', s.dmNotes, 'DM only', { rows: 8, cls: 'adv-dm', icon: '🔒', hint: 'secrets, clues, tactics — never shown to players', placeholder: 'What is really going on, checks and DCs, what happens next…' }) +
         '</div>' + fightRow(c, s) + extras(s, c.id, s.id) +
-        addSection(c, 'New section after this one') +
+        flowTools(c) +
         '<nav class="adv-pager" aria-label="Sections">' +
         (prev ? '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="section" data-cid="' + esc(prev.cid) + '" data-sid="' + esc(prev.sid) + '">← ' + esc(prev.title) + '</button>' : '<span></span>') +
         '<span class="adv-muted">' + M().words(s.playerText + ' ' + s.dmNotes).toLocaleString() + ' words</span>' +
-        (next ? '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="section" data-cid="' + esc(next.cid) + '" data-sid="' + esc(next.sid) + '">' + esc(next.title) + ' →</button>' : '<button type="button" class="btn btn-secondary btn-sm" data-ed-act="add-section" data-kind="scene">+ Add a scene</button>') +
+        (next ? '<button type="button" class="btn btn-secondary btn-sm" data-ed-sel="section" data-cid="' + esc(next.cid) + '" data-sid="' + esc(next.sid) + '">' + esc(next.title) + ' →</button>' : '<span></span>') +
         '</nav></section>';
     }
 
@@ -605,7 +629,7 @@
       var busy = uploads.filter(function (u) { return u.hostId === host.id; });
       return '<section class="adv-images" aria-label="Images">' +
         '<div class="adv-images-head"><span class="adv-label">Images <em>(' + list.length + ' of ' + max + ')</em></span>' +
-        '<span class="adv-help">Maps, portraits, scenes and handouts: tick "Player handout" for pictures you may show the players.</span></div>' +
+        '</div>' +
         (list.length || busy.length ? '<ul class="adv-image-grid">' + list.map(function (im, i) {
           return '<li class="adv-image' + (im.handout ? ' is-handout' : '') + '" data-img-id="' + esc(im.id) + '">' +
             '<button type="button" class="adv-image-frame" data-ed-act="img-view" data-img-id="' + esc(im.id) + '" aria-label="View image larger"><img data-img-path="' + esc(im.path) + '" alt="' + esc(im.caption || 'Adventure image') + '"><span class="adv-image-loading" aria-hidden="true"></span>' +
@@ -889,25 +913,28 @@
         changed();
         select_({ type: 'chapter', id: ch.id }, true);
       } else if (act === 'chapter-up' || act === 'chapter-down') {
-        var i = chapters.indexOf(chapterById(sel.id));
+        var i = chapters.indexOf(chapterById(a.getAttribute('data-cid') || sel.id));
         M().move(chapters, i, act === 'chapter-up' ? -1 : 1);
         changed();
         renderOutline();
         renderMain(false);
       } else if (act === 'chapter-delete') {
-        var cd = chapterById(sel.id);
+        var cd = chapterById(a.getAttribute('data-cid') || sel.id);
+        if (!cd) return;
+        var wasOpen = (sel.type === 'chapter' && sel.id === cd.id) || (sel.type === 'section' && sel.chapterId === cd.id);
         var idx = chapters.indexOf(cd);
         chapters.splice(idx, 1);
         doc.content.assets.forEach(function (x) { if (x.link && x.link.chapterId === cd.id) x.link = null; }); // the assets stay, unplaced
         changed();
         var after = chapters[idx] || chapters[idx - 1];
-        select_(after ? { type: 'chapter', id: after.id } : { type: 'details' }, false);
+        if (wasOpen) select_(after ? { type: 'chapter', id: after.id } : { type: 'details' }, false);
+        else { renderOutline(); renderMain(false); }
         undoToast('Chapter "' + cd.title + '" deleted.');
       } else if (act === 'add-section') {
         var host = sel.type === 'chapter' ? chapterById(sel.id) : sel.type === 'section' ? chapterById(sel.chapterId) : null;
         if (!host || host.sections.length >= M().LIMITS.sections) return;
-        var pick = a.closest('.adv-add-row') && a.closest('.adv-add-row').querySelector('[data-ed-newkind]');
-        var ns = M().newSection(a.getAttribute('data-kind') || (pick && pick.value) || 'scene');
+        var em = a.closest('details.adv-event-menu'); if (em) em.open = false;
+        var ns = M().newSection(a.getAttribute('data-kind') || 'scene');
         var at = sel.type === 'section' ? host.sections.indexOf(sectionRef(host.id, sel.id).section) + 1 : host.sections.length;
         host.sections.splice(at, 0, ns);
         changed();
@@ -944,6 +971,18 @@
         }
         changed();
         refreshImages();
+      } else if (act === 'map-draw' || act === 'map-foggie') {
+        var mx = sel.type === 'asset' ? assetById(sel.id) : null;
+        if (!mx || !global.FogAdventureMaps) return;
+        (async function () {
+          var file = null;
+          if (act === 'map-draw') file = await global.FogAdventureMaps.draw();
+          else {
+            var made = await global.FogAdventureMaps.foggie({ title: mx.title, description: mx.summary, remake: (mx.images || []).length > 0, loadService: function () { return global.FogFoggy ? null : router && router.loadScripts ? router.loadScripts(['Dashboard/foggy/foggy-service.js']) : null; } });
+            file = made && made.file;
+          }
+          if (file && alive && sel.type === 'asset' && sel.id === mx.id) addImages([file]);
+        })();
       } else if (act === 'add-asset') {
         if (doc.content.assets.length >= M().LIMITS.assets) return;
         var lcid = a.getAttribute('data-link-cid');
@@ -1247,6 +1286,68 @@
       foggie.open($('#adv-ed-menu summary') || btn); // the button itself sits in the closed "More" menu
     }
     $('#adv-foggie').addEventListener('click', openFoggie);
+    // Chapter rail: drag a chapter onto another to move it there; Alt+Up / Alt+Down on a focused chapter does the same.
+    var dragCid = null;
+    function olClear() { root.querySelectorAll('.adv-ol-chapter.is-drop-before, .adv-ol-chapter.is-drop-after, .adv-ol-chapter.is-dragging').forEach(function (li) { li.classList.remove('is-drop-before', 'is-drop-after', 'is-dragging'); }); }
+    function moveChapter(cid, to) {
+      var list = doc.content.chapters;
+      var from = list.indexOf(chapterById(cid));
+      to = Math.max(0, Math.min(list.length - 1, to));
+      if (from < 0 || from === to) return false;
+      list.splice(to, 0, list.splice(from, 1)[0]);
+      changed();
+      renderOutline();
+      renderMain(false);
+      return true;
+    }
+    function focusChapter(cid) {
+      var b = root.querySelector('.adv-ol-chapter[data-ol-cid="' + (global.CSS && CSS.escape ? CSS.escape(cid) : cid) + '"] [data-ed-sel="chapter"]');
+      if (b) b.focus();
+    }
+    root.addEventListener('dragstart', function (e) {
+      var li = e.target.closest && e.target.closest('.adv-ol-chapter[data-ol-cid]');
+      if (!li || !doc) return;
+      dragCid = li.getAttribute('data-ol-cid');
+      li.classList.add('is-dragging');
+      try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragCid); } catch (err) { /* old browser */ }
+    });
+    root.addEventListener('dragover', function (e) {
+      if (!dragCid) return;
+      var li = e.target.closest && e.target.closest('.adv-ol-chapter[data-ol-cid]');
+      if (!li) return;
+      e.preventDefault();
+      var r = li.getBoundingClientRect();
+      var before = e.clientY < r.top + r.height / 2;
+      olClear();
+      root.querySelector('.adv-ol-chapter[data-ol-cid="' + (global.CSS && CSS.escape ? CSS.escape(dragCid) : dragCid) + '"]').classList.add('is-dragging');
+      li.classList.add(before ? 'is-drop-before' : 'is-drop-after');
+    });
+    root.addEventListener('drop', function (e) {
+      if (!dragCid) return;
+      var li = e.target.closest && e.target.closest('.adv-ol-chapter[data-ol-cid]');
+      var cid = dragCid;
+      dragCid = null;
+      if (!li) { olClear(); return; }
+      e.preventDefault();
+      var list = doc.content.chapters;
+      var target = list.indexOf(chapterById(li.getAttribute('data-ol-cid')));
+      var from = list.indexOf(chapterById(cid));
+      var after = li.classList.contains('is-drop-after');
+      olClear();
+      var to = target + (after ? 1 : 0);
+      if (from < to) to -= 1;
+      if (moveChapter(cid, to)) focusChapter(cid);
+    });
+    root.addEventListener('dragend', function () { dragCid = null; olClear(); });
+    root.addEventListener('keydown', function (e) {
+      if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      var b = e.target.closest && e.target.closest('.adv-ol-chapter [data-ed-sel="chapter"]');
+      if (!b || !doc) return;
+      e.preventDefault();
+      var cid = b.getAttribute('data-cid');
+      var i = doc.content.chapters.indexOf(chapterById(cid));
+      if (moveChapter(cid, i + (e.key === 'ArrowUp' ? -1 : 1))) focusChapter(cid);
+    });
     root.addEventListener('dragover', onDragOver);
     root.addEventListener('dragleave', onDragLeave);
     root.addEventListener('drop', onDrop);
@@ -1267,11 +1368,11 @@
       if (focusSummary) m.querySelector('summary').focus();
     }
     function onDocClickMenu(e) {
-      root.querySelectorAll('details.adv-ed-menu[open], details.adv-order-tools[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+      root.querySelectorAll('details.adv-ed-menu[open], details.adv-order-tools[open], details.adv-event-menu[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
     }
     function onMenuKey(e) {
       if (e.key !== 'Escape') return;
-      var open = root.querySelector('details.adv-ed-menu[open], details.adv-order-tools[open]');
+      var open = root.querySelector('details.adv-ed-menu[open], details.adv-order-tools[open], details.adv-event-menu[open]');
       if (open && open.contains(document.activeElement)) { e.preventDefault(); open.open = false; open.querySelector('summary').focus(); }
     }
     document.addEventListener('click', onDocClickMenu);

@@ -530,9 +530,73 @@
     return { ok: true, adventure: a, droppedImages: dropped };
   }
 
+  /**
+   * Import from Markdown or plain text (2026-12-27): an adventure written anywhere else becomes a draft.
+   *   # Title                 the adventure's title (else the file name)
+   *   ## Chapter              a chapter; text right under it is its overview
+   *   ### Section             a section (a scene; "Encounter: …", "NPC: …", "Location: …", "Clue: …", "Reward: …",
+   *                           "Hook: …", "Object: …" or "Note: …" in the heading picks that kind and is dropped from the title)
+   *   > quoted lines          "For the players" (read-aloud text)
+   *   any other text          DM notes (private by default, so nothing is shown to players by mistake)
+   * A file without ## headings: each # after the title is a chapter; a file without any heading is one chapter, one scene.
+   */
+  var KIND_WORDS = { encounter: 'encounter', fight: 'encounter', combat: 'encounter', npc: 'npc', location: 'location', place: 'location', clue: 'clue', secret: 'clue', reward: 'reward', treasure: 'reward', hook: 'hook', object: 'object', item: 'object', note: 'note', scene: 'scene' };
+  function fromText(text, fileName) {
+    if (typeof text !== 'string' || !text.trim()) return { ok: false, message: 'This file is empty.' };
+    if (text.length > FILE_MAX_CHARS) return { ok: false, message: 'This file is too large to be an adventure.' };
+    var lines = text.replace(/\r\n?/g, '\n').split('\n');
+    var heads = lines.map(function (l) { var m = /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(l); return m ? m[1].length : 0; });
+    var hasH2 = heads.indexOf(2) >= 0;
+    var title = '';
+    var desc = '';
+    var hasHeadings = heads.some(function (n) { return n > 0; });
+    var chapters = [];
+    var ch = null, sec = null;
+    var buf = { player: [], dm: [] };
+    function flush() {
+      var player = buf.player.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      var dmText = buf.dm.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      buf = { player: [], dm: [] };
+      if (!player && !dmText) return;
+      if (sec) { sec.playerText = player.slice(0, LIMITS.text); sec.dmNotes = dmText.slice(0, LIMITS.text); return; }
+      if (!ch && title && hasHeadings) { desc = (desc ? desc + '\n\n' : '') + (player || dmText); return; } // under the title: the description
+      if (!ch) { ch = newChapter('Chapter 1'); chapters.push(ch); }
+      if (player) { var s0 = newSection('scene', 'Opening'); s0.playerText = player.slice(0, LIMITS.text); s0.dmNotes = dmText.slice(0, LIMITS.text); ch.sections.push(s0); return; }
+      ch.summary = (ch.summary ? ch.summary + '\n\n' : '') + dmText.slice(0, LIMITS.summary);
+    }
+    lines.forEach(function (l, i) {
+      var level = heads[i];
+      var h = level ? /^#{1,3}\s+(.+?)\s*#*\s*$/.exec(l)[1] : '';
+      if (level === 1 && !title) { flush(); title = h; return; }
+      if (level === 2 || (level === 1 && !hasH2)) { flush(); ch = newChapter(line(h, LIMITS.chapterTitle) || 'Chapter ' + (chapters.length + 1)); chapters.push(ch); sec = null; return; }
+      if (level === 3 || level === 1) {
+        flush();
+        if (!ch) { ch = newChapter('Chapter 1'); chapters.push(ch); }
+        var km = /^(\w+)\s*[:\u2013\u2014-]\s*(.+)$/.exec(h);
+        var kind = km && KIND_WORDS[km[1].toLowerCase()] ? KIND_WORDS[km[1].toLowerCase()] : 'scene';
+        sec = newSection(kind, line(kind !== 'scene' || (km && KIND_WORDS[km[1].toLowerCase()]) ? km[2] : h, LIMITS.sectionTitle));
+        ch.sections.push(sec);
+        return;
+      }
+      var q = /^\s*>\s?(.*)$/.exec(l);
+      if (q) buf.player.push(q[1]); else buf.dm.push(l);
+    });
+    flush();
+    if (!chapters.length) return { ok: false, message: 'Nothing to import was found in this file.' };
+    if (chapters.length > LIMITS.chapters) return { ok: false, message: 'An adventure can have at most ' + LIMITS.chapters + ' chapters.' };
+    var crowded = chapters.filter(function (c) { return c.sections.length > LIMITS.sections; })[0];
+    if (crowded) return { ok: false, message: '"' + crowded.title + '" has more than ' + LIMITS.sections + ' sections.' };
+    var fallback = String(fileName || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+    var a = normalize({ title: line(title || fallback || 'Imported adventure', LIMITS.title), description: desc.slice(0, LIMITS.description), status: 'draft', content: { chapters: chapters } });
+    var errs = validate(a);
+    if (errs.length) return { ok: false, message: errs[0] };
+    return { ok: true, adventure: a, droppedImages: 0 };
+  }
+
   global.FogAdventureModel = {
     toFile: toFile,
     fromFile: fromFile,
+    fromText: fromText,
     fileName: fileName,
     FILE_FORMAT: FILE_FORMAT,
     LIMITS: LIMITS,

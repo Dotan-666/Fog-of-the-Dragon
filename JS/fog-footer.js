@@ -41,14 +41,20 @@
             '<a href="' + PREFIX + 'Pages/library.html">Monsters &amp; Spells</a>' +
           '</div>' +
           '<div class="footer-col">' +
-            '<h4>Legal &amp; Support</h4>' +
-            '<a href="' + termsHref + '">Terms of Service</a>' +
-            '<a href="' + privacyHref + '">Privacy Policy</a>' +
-            '<a href="' + PREFIX + 'Pages/contact.html">Contact &amp; Support</a>' +
+            '<h4>Company</h4>' +
             '<a href="' + PREFIX + 'Pages/about.html">About Us</a>' +
+            '<a href="' + PREFIX + 'Pages/contact.html">Contact &amp; Support</a>' +
             '<a href="' + supportHref + '">Support Us</a>' +
+          '</div>' +
+          '<div class="footer-col">' +
+            '<h4>Community</h4>' +
             '<a href="https://discord.gg/8gJwdv6S7" target="_blank" rel="noopener noreferrer">Discord</a>' +
             '<a href="https://www.youtube.com/channel/UCeiLoY5WbbPVeS5C5DJLhNA" target="_blank" rel="noopener noreferrer">YouTube</a>' +
+          '</div>' +
+          '<div class="footer-col">' +
+            '<h4>Legal</h4>' +
+            '<a href="' + termsHref + '">Terms of Service</a>' +
+            '<a href="' + privacyHref + '">Privacy Policy</a>' +
           '</div>' +
         '</div>' +
       '</div>' +

@@ -55,3 +55,28 @@ html[data-fod-dragon] .cw-card-title {
 @media (prefers-reduced-motion: reduce) {
   .fod-embers { display: none; }
 }
+
+/* Battle effects (JS/fod-perks.js, 2026-12-27): short, click-through, none with reduced motion. Added on top of the theme. */
+.fod-moment { position: fixed; inset: 0; z-index: 9000; pointer-events: none; overflow: hidden; }
+/* War horn: a band of dragon-fire light sweeps across the top of the screen */
+.fod-warhorn::before { content: ''; position: absolute; top: 0; left: -40%; width: 40%; height: 5px;
+  background: linear-gradient(90deg, transparent, #ff9a3c 35%, #ffd27a 50%, #d62839 70%, transparent);
+  box-shadow: 0 0 18px 4px rgba(255, 140, 60, 0.55); animation: fod-horn 1.4s cubic-bezier(.3, .6, .3, 1) forwards; }
+.fod-warhorn::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 30% at 50% 0%, rgba(255, 120, 40, 0.18), transparent 70%); animation: fod-fade 1.4s ease-out forwards; }
+@keyframes fod-horn { to { left: 100%; } }
+/* Critical sparks: a gold burst from the middle and a gold edge flash */
+.fod-crit { box-shadow: inset 0 0 0 0 rgba(255, 205, 90, 0); animation: fod-critedge 1.2s ease-out forwards; }
+.fod-crit span { position: absolute; left: 50%; top: 42%; width: 7px; height: 7px; margin: -3px; border-radius: 50%;
+  background: radial-gradient(circle, #fff6d0, #ffc845 55%, rgba(255, 160, 40, 0) 72%); opacity: 0;
+  animation: fod-spark 0.95s cubic-bezier(.15, .7, .3, 1) var(--t, 0s) forwards; }
+@keyframes fod-spark { 0% { opacity: 1; transform: translate(0, 0) scale(1.2); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); } }
+@keyframes fod-critedge { 0% { box-shadow: inset 0 0 60px 6px rgba(255, 205, 90, 0.55); } 100% { box-shadow: inset 0 0 0 0 rgba(255, 205, 90, 0); } }
+/* Dragon's claim: three claw slashes drawn across the screen, then fading */
+.fod-claim svg { position: absolute; left: 50%; top: 50%; width: min(70vw, 640px); height: min(42vw, 380px); transform: translate(-50%, -50%); overflow: visible; animation: fod-fade 1.15s ease-in forwards; }
+.fod-claim path { fill: none; stroke: #d62839; stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(214, 40, 57, 0.8));
+  stroke-dasharray: 1; stroke-dashoffset: 1; animation: fod-slash 0.28s ease-out forwards; vector-effect: non-scaling-stroke; }
+.fod-claim path:nth-child(2) { animation-delay: 0.07s; }
+.fod-claim path:nth-child(3) { animation-delay: 0.14s; }
+@keyframes fod-slash { to { stroke-dashoffset: 0; } }
+@keyframes fod-fade { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fod-moment { display: none; } }

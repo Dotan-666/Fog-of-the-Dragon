@@ -105,12 +105,12 @@
             <div class="accordion-content">
               <div class="setting-row">
                 <div class="setting-info">
-                  <label for="fog-opacity-slider" class="setting-label">DM Fog Opacity</label>
-                  <span class="setting-desc">Kept for map fog on your DM screen, which isn’t available yet.</span>
+                  <label for="edge-fog-slider" class="setting-label">Edge fog</label>
+                  <span class="setting-desc">A soft fog around the edges of the screen that drifts slowly, so the middle stays clear.</span>
                 </div>
                 <div class="slider-group">
-                  <input type="range" id="fog-opacity-slider" class="setting-range" min="10" max="100" value="40">
-                  <span id="fog-val" class="slider-value">40%</span>
+                  <input type="range" id="edge-fog-slider" class="setting-range" min="0" max="60" step="5" value="0" aria-describedby="edge-fog-val">
+                  <span id="edge-fog-val" class="slider-value">Off</span>
                 </div>
               </div>
   
@@ -163,6 +163,16 @@
                 </div>
                 <label class="toggle-switch">
                   <input type="checkbox" id="perks-dragon" data-perk>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-row">
+                <div class="setting-info">
+                  <label for="perks-battle" class="setting-label">Battle effects</label>
+                  <span class="setting-desc">A war-horn sweep when a fight starts, gold sparks on a critical hit, and claw marks when a foe falls.</span>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="perks-battle" data-perk>
                   <span class="toggle-slider"></span>
                 </label>
               </div>

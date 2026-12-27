@@ -24,12 +24,16 @@
     const sliders = [
       ['#bg-music-slider', '#music-val', 'musicVolume'],
       ['#sfx-slider', '#sfx-val', 'sfxVolume'],
-      ['#fog-opacity-slider', '#fog-val', 'fogOpacity'],
+      ['#edge-fog-slider', '#edge-fog-val', 'edgeFog'],
     ];
     sliders.forEach(([input, label, key]) => {
       const el = $(input);
       el.value = settings[key];
-      const update = () => { $(label).textContent = el.value + '%'; };
+      // Edge fog shows its effect while the slider moves (FogSettings.edgeFog), before it is saved.
+      const update = () => {
+        $(label).textContent = key === 'edgeFog' && Number(el.value) === 0 ? 'Off' : el.value + '%';
+        if (key === 'edgeFog' && global.FogSettings.edgeFog) global.FogSettings.edgeFog(Number(el.value));
+      };
       el.addEventListener('input', update);
       update();
     });
@@ -68,7 +72,7 @@
       musicOn: $('#music-toggle').checked,
       musicVolume: Number($('#bg-music-slider').value),
       sfxVolume: Number($('#sfx-slider').value),
-      fogOpacity: Number($('#fog-opacity-slider').value),
+      edgeFog: Number($('#edge-fog-slider').value),
       dice3d: document.getElementById('3d-dice-toggle').checked,
       autosave: $('#autosave-select').value,
     });

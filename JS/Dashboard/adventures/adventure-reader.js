@@ -13,6 +13,8 @@
  * The Campaign workspace shows this same reader (Adventures → Reading mode). It passes params.adventure to show a
  * given adventure instead of loading one by id; with params.playersOnly the reader stays in Player view and hides the
  * DM/Player switch (players never get the adventure itself, only what the DM shared, so there is nothing else to show).
+ * 2026-12-27 (owner): the DM/Player switch belongs to running the game, so it shows only in the Campaign workspace
+ * (params.inCampaign). Opened from the Dashboard editor, the reader is always the DM's copy, without the switch.
  *
  * Ways out (2026-12-27): "← Adventures" goes straight back to the Adventures library (or, when the editor was opened from a
  * campaign, "← Back to <campaign>"), and Edit opens the editor. In a campaign both stay hidden: the campaign's Adventure
@@ -106,7 +108,7 @@
     var doc = null;
     var alive = true;
     var page = 0;
-    var mode = playersOnly || pref(MODE_KEY) === 'players' ? 'players' : 'dm';
+    var mode = playersOnly || (inCampaign && pref(MODE_KEY) === 'players') ? 'players' : 'dm';
     var size = SIZES.indexOf(Number(pref(SIZE_KEY))) >= 0 ? Number(pref(SIZE_KEY)) : 1;
     var dm = function () { return mode === 'dm'; };
 
@@ -440,6 +442,7 @@
       edit.setAttribute('href', '#adventures/' + encodeURIComponent(doc.id) + wayBackQs());
       edit.hidden = inCampaign || playersOnly || !!injected;
       if (inCampaign) $('#rd-back').hidden = true;
+      if (!inCampaign) { var swd = root.querySelector('.rd-mode'); if (swd) swd.hidden = true; }
       if (playersOnly) {
         $('#rd-back').hidden = true;
         var sw = root.querySelector('.rd-mode');

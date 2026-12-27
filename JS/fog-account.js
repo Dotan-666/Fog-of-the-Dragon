@@ -411,11 +411,19 @@
   // Gold Coins: the server counts AI work in meter units; 20 units are one Gold Coin ($0.01 of AI time).
   // private.coin_units() in migration 20261223130000_foggie_credit_packs.sql; keep the two equal.
   var COIN_UNITS = 20;
-  /** Meter units → Gold Coins, to one decimal (a picture is 3.5 coins). */
-  function coins(units) { return Math.floor(((Number(units) || 0) / COIN_UNITS) * 10 + 1e-9) / 10; } // down: 2,999 units are 149.9, not 150
-  /** "1,234" or "3.5" Gold Coins, for the page. */
-  // Rounded DOWN to a tenth: never shows more than the account holds (149.95 coins reads 149.9, not 150).
-  function formatCoins(n) { return (Math.floor((Number(n) || 0) * 10 + 1e-9) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }); }
+  /** Meter units → Gold Coins, exact (one unit is 0.05 of a coin; a picture is 3.5 coins). Since 2026-12-27 the state keeps
+   *  the exact value and only formatCoins rounds it, down, for the screen (2,999 units: 149.95 kept, "149" shown). */
+  function coins(units) { return Math.round(((Number(units) || 0) / COIN_UNITS) * 100) / 100; }
+  /** "1,234" or "3.5" Gold Coins, for the page: never shows more than the account holds. */
+  /** Gold Coins on screen (2026-12-27): the balance stays exact (Foggie can cost a tenth of a coin, 1 coin = 20 units),
+   *  and the UI shows it rounded down: whole coins from 10 up, one decimal below that. exactCoins gives the precise value
+   *  (up to two decimals) for a title or an accessible name. */
+  function formatCoins(n) {
+    var v = Number(n) || 0;
+    var r = Math.abs(v) >= 10 ? Math.floor(v + 1e-9) : Math.floor(v * 10 + 1e-9) / 10;
+    return r.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  }
+  function exactCoins(n) { return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
 
   /** { credits (meter units), coins, supporter, cosmetics, supporterLevel, supporterRecurring }: Gold Coins
    *  left; supporter = marked by hand by the owner (lifts the campaign limit); cosmetics = the Supporter look is
@@ -715,7 +723,7 @@
     textSize: 'medium',
     musicVolume: 65,
     sfxVolume: 80,
-    fogOpacity: 40,
+    edgeFog: 0, // Edge fog (2026-12-27): 0 = off, up to 60 (% strength); replaces the unused fogOpacity
     dice3d: true,
     autosave: '5',
   };
@@ -761,6 +769,23 @@
       } catch (e) { /* old browsers */ }
     }
     if (global.FogAudio) global.FogAudio.apply(s);
+    applyEdgeFog(s.edgeFog);
+  }
+
+  /** Edge fog: a fixed, click-through layer of fog at the screen's edges (Styles/Dashboard/dashboard-shared.css
+   *  .fod-edge-fog), its strength from the setting; it drifts slowly unless the device asks for less motion. */
+  var edgeFogEl = null;
+  function applyEdgeFog(v) {
+    var n = Math.max(0, Math.min(60, Number(v) || 0));
+    if (!document.body) { if (n) document.addEventListener('DOMContentLoaded', function () { applyEdgeFog(n); }, { once: true }); return; }
+    if (!n) { if (edgeFogEl) { edgeFogEl.remove(); edgeFogEl = null; } return; }
+    if (!edgeFogEl) {
+      edgeFogEl = document.createElement('div');
+      edgeFogEl.className = 'fod-edge-fog';
+      edgeFogEl.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(edgeFogEl);
+    }
+    edgeFogEl.style.setProperty('--fod-edge-fog', String(n / 100));
   }
 
   // ---------------------------------------------------------------------------
@@ -921,6 +946,7 @@
     SUPPORTER_TITLES: SUPPORTER_TITLES,
     coins: coins,
     formatCoins: formatCoins,
+    exactCoins: exactCoins,
     COIN_UNITS: COIN_UNITS,
     accountLabel: accountLabel,
     refreshPlan: refreshPlan,
@@ -934,7 +960,7 @@
     relativeTime: relativeTime,
     friendlyAuthError: friendlyAuthError,
   };
-  global.FogSettings = { get: getSettings, save: saveSettings, apply: applySettings, TEXT_SIZES: TEXT_SIZES };
+  global.FogSettings = { get: getSettings, save: saveSettings, apply: applySettings, edgeFog: applyEdgeFog, TEXT_SIZES: TEXT_SIZES };
   global.FogNotifications = {
     list: listNotifications,
     add: addNotification,
