@@ -56,13 +56,16 @@
       return chain.then(function () {
         var src = SCRIPT_BASE + file;
         if (!scriptPromises[src]) {
-          scriptPromises[src] = new Promise(function (resolve, reject) {
+          var run = function () { return new Promise(function (resolve, reject) {
             var s = document.createElement('script');
             s.src = src;
             s.onload = resolve;
             s.onerror = function () { delete scriptPromises[src]; reject(new Error('Failed to load ' + src)); };
             document.body.appendChild(s);
-          });
+          }); };
+          // The 2024 rules data never lands in the 2014 rules (FogEditions.asDefault, 2026-12-28)
+          var Ed = global.FogEditions;
+          scriptPromises[src] = Ed && Ed.asDefault && Ed.isDefaultData(file) ? Ed.asDefault(run) : run();
         }
         return scriptPromises[src];
       });

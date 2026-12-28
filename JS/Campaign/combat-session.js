@@ -11,15 +11,25 @@
   var M = function () { return global.FogCombatModel; };
   var D = function () { return global.FogCampaignData; };
 
-  /** SRD 5.2.1 condition names (from the rules glossary: the entries tagged "Condition"). */
-  function conditionNames() {
-    var g = (global.FogRules && global.FogRules.glossary) || {};
-    return Object.keys(g).map(function (k) { return g[k]; }).filter(function (e) { return e.tag === 'Condition'; }).map(function (e) { return e.name; }).sort();
+  /**
+   * The conditions of the active rules as [{ name, text }]: the 2014 rules (SRD 5.1, a 2014 campaign) have their own
+   * list; the 2024 rules (SRD 5.2.1) keep them in the rules glossary as the entries tagged "Condition".
+   */
+  function conditionEntries() {
+    var R = global.FogRules || {};
+    var E = global.FogEditions;
+    if (E && R.meta && E.normalize(R.meta.edition) === '5e-2014') {
+      var raw = R.conditions || (R.srd && R.srd.conditions) || (global.FogRules2014 && global.FogRules2014.conditions) || [];
+      if (Array.isArray(raw) && raw.length) return raw.map(function (c) { return { name: c.name, text: c.description || '' }; });
+    }
+    var d = E && E.rulesFor ? E.rulesFor('5e-2024') : null;
+    var g = R.glossary || (d && d.glossary) || {};
+    return Object.keys(g).map(function (k) { return g[k]; }).filter(function (e) { return e.tag === 'Condition'; }).map(function (e) { return { name: e.name, text: e.text }; });
   }
+  function conditionNames() { return conditionEntries().map(function (e) { return e.name; }).sort(); }
 
   function conditionText(name) {
-    var g = (global.FogRules && global.FogRules.glossary) || {};
-    var hit = Object.keys(g).map(function (k) { return g[k]; }).filter(function (e) { return e.tag === 'Condition' && e.name === name; })[0];
+    var hit = conditionEntries().filter(function (e) { return e.name === name; })[0];
     return hit ? hit.text : '';
   }
 

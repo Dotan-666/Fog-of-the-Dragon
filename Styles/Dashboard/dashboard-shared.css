@@ -452,7 +452,9 @@
 /* ---- page change (9.3): the page fades in once, as a whole ---- */
 @keyframes fog-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .cw-page, :is(.dashboard-fragment, .campaigns-page-container, .settings-page, .upgrade-page-container, .profile-wrapper) {
-  animation: fog-enter var(--fod-dur-base) var(--fod-ease-enter) both;
+  /* backwards, not both (2026-12-28): a fill that stays after the end keeps an identity transform on the page, which made
+     position: fixed children (the Join a campaign box) line up with the page instead of the window */
+  animation: fog-enter var(--fod-dur-base) var(--fod-ease-enter) backwards;
 }
 
 /* ---- empty states (8.15): still, with one next step ---- */
@@ -635,3 +637,13 @@ body:has(.notification-panel.is-active) .fod-toasts { display: none; }
 @media (max-width: 480px) {
   .fod-coinpill-bal { padding: 0 7px; gap: 4px; }
 }
+
+/* Inline editing (JS/fod-inline.js, 2026-12-28): the text itself is the field */
+.fod-inline { border-radius: 4px; outline: 1px dashed transparent; outline-offset: 3px; cursor: text; transition: outline-color 0.15s ease, background-color 0.15s ease; }
+.fod-inline:hover { outline-color: var(--fod-border-strong); }
+.fod-inline:focus { outline: 2px solid var(--primary-crimson-hover); background: rgba(0, 0, 0, 0.18); }
+.fod-inline:empty::before { content: attr(data-placeholder); color: var(--text-secondary); font-style: italic; }
+.fod-inline[aria-busy="true"] { opacity: 0.6; }
+.fod-inline-note { display: block; margin-top: 0.3rem; font: 400 0.95rem/1.4 var(--fod-font-ui); color: var(--text-secondary); }
+.fod-inline-note.is-error { color: var(--fod-danger, #ff8a80); }
+@media (prefers-reduced-motion: reduce) { .fod-inline { transition: none; } }

@@ -3,6 +3,8 @@
  * search, sorting, create, duplicate and delete. Data comes from FogHomebrewStore; the editor is #grimoire/<id>.
  * Content bought in the former Marketplace (closed 2026-12-22; FogHomebrewModel.isBought) stays read-only: a "Bought"
  * badge, no Duplicate, and Remove instead of Delete.
+ * More (2026-12-28): Import homebrew (a .json export file, from here or another account) and Export to a file (the
+ * entries shown, your own only, without pictures: FogHomebrewStore.exportFile).
  */
 (function (global) {
   'use strict';
@@ -186,7 +188,46 @@
       }
     }
 
+    function closeMore() { var d = root.querySelector('details.hb-more'); if (d) d.open = false; }
+    function exportShown() {
+      var list = filtered();
+      var file = Store().exportFile(list.length ? list : entries);
+      if (!file.entries.length) { showStatus('There is nothing of your own to export yet.'); return; }
+      var blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'homebrew-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      showStatus('Exported ' + file.entries.length + ' entr' + (file.entries.length === 1 ? 'y' : 'ies') + '.');
+    }
+    async function importFile(file) {
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) { showStatus('That file is too large: an import file can be up to 5 MB.'); return; }
+      var json = null;
+      try { json = JSON.parse(await file.text()); } catch (err) { showStatus('That file isn\'t a homebrew export: it isn\'t readable JSON.'); return; }
+      var items = Store().entriesOfFile(json);
+      if (!items || !items.length) { showStatus('That file has no homebrew entries in it.'); return; }
+      busy = true; showStatus('Importing ' + items.length + ' entr' + (items.length === 1 ? 'y' : 'ies') + '…');
+      var res = await Store().importEntries(items);
+      busy = false;
+      if (!alive) return;
+      if (!res.ok) { showStatus(res.message); return; }
+      await load();
+      showStatus('Imported ' + res.created.length + ' of ' + items.length + (res.skipped.length ? '; skipped ' + res.skipped.map(function (s) { return s.name + ' (' + s.message + ')'; }).join(', ') : '') + '.');
+    }
+    var fileInput = root.querySelector('#hb-import-file');
+    if (fileInput) fileInput.addEventListener('change', function () { var f = fileInput.files && fileInput.files[0]; fileInput.value = ''; importFile(f); });
+
     async function onClick(e) {
+      var io = e.target.closest('[data-hb-act="import"], [data-hb-act="export"]');
+      if (io && root.contains(io)) {
+        closeMore();
+        if (busy) return;
+        if (io.getAttribute('data-hb-act') === 'import') fileInput.click(); else exportShown();
+        return;
+      }
+      if (!e.target.closest('details.hb-more')) closeMore();
       var open = e.target.closest('[data-hb-open]');
       if (open && root.contains(open)) {
         e.preventDefault();

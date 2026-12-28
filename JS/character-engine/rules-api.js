@@ -122,7 +122,12 @@
   }
 
   function getGlossary(id) {
-    return (id && rules().glossary && rules().glossary[id]) || null;
+    if (!id) return null;
+    var g = rules().glossary;
+    if (g && g[id]) return g[id];
+    // The 2014 glossary holds only its conditions: other rules terms come from the 2024 glossary
+    var d = global.FogEditions && global.FogEditions.rulesFor ? global.FogEditions.rulesFor('5e-2024') : null;
+    return (d && d.glossary && d.glossary[id]) || null;
   }
 
   function listClasses() {

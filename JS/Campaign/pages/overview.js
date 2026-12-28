@@ -34,7 +34,10 @@
     return '<section class="cw-ov-hero' + (c.coverUrl ? ' has-cover' : '') + '" aria-labelledby="ov-about">' +
       '<img class="cw-ov-hero-img" src="' + esc(c.coverUrl || (global.FodPlates ? global.FodPlates.campaignHero(c.id) : DEFAULT_PLATE)) + '" alt="" loading="eager">' +
       '<div class="cw-ov-hero-body"><h2 class="cw-visually-hidden" id="ov-about">About this campaign</h2>' +
-      (c.description ? '<p class="cw-ov-lead">“' + esc(c.description) + '”</p>' : '<p class="cw-ov-lead cw-ov-lead-empty">No description yet' + (ctx.isDm ? ', so <a href="#settings">add one in Campaign Settings</a>.' : '.') + '</p>') +
+      // The DM edits the description right here (2026-12-28, FodInline); players read it.
+      (ctx.isDm && c.status !== 'archived' && global.FodInline
+        ? '<p class="cw-ov-lead"><span class="cw-ov-desc" data-ov-desc>' + esc(c.description || '') + '</span></p>'
+        : c.description ? '<p class="cw-ov-lead">“' + esc(c.description) + '”</p>' : '<p class="cw-ov-lead cw-ov-lead-empty">No description yet.</p>') +
       '<dl class="cw-ov-facts">' + rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></div></section>';
   }
 
@@ -157,6 +160,15 @@
       var recap = lastSessionCard(state.logbook, ctx);
       body.innerHTML = welcomeNote() + setupBanner(ctx) + (ctx.isDm ? '<div id="ov-session" class="cw-ov-session"></div>' : playerPrep()) + heroCard(ctx) +
         '<div class="cw-grid cw-ov-grid">' + (soon() ? recap + when : when + recap) + partyCard(ctx) + '</div>';
+      var desc = body.querySelector('[data-ov-desc]');
+      if (desc && global.FodInline) global.FodInline.bind(desc, {
+        label: 'Campaign description', multiline: true, max: 2000, allowEmpty: true, placeholder: 'Add a short description of the campaign',
+        save: async function (text) {
+          var r = await global.FogCampaignStore.update(ctx.id, { description: text });
+          if (r.ok) ctx.campaign.description = text;
+          return r;
+        },
+      });
     }
 
     async function load() {
@@ -197,6 +209,8 @@
     };
     draw();
     await load();
+    // A player's first visit: a few optional Yes / No questions (player-welcome.js, 2026-12-28)
+    if (!ctx.isDm && alive && global.FogPlayerWelcome) global.FogPlayerWelcome.maybeShow(ctx);
     timer = global.setInterval(function () {
       root.querySelectorAll('[data-countdown]').forEach(function (el) { el.textContent = UI().countdown(el.getAttribute('data-countdown')); });
     }, 30000);

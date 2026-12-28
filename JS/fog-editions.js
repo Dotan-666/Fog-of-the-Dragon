@@ -95,10 +95,31 @@
     if (active) return active;
     return global.FogRules && global.FogRules.meta ? normalize(global.FogRules.meta.edition) : DEFAULT;
   }
+  // The 2024 data files add themselves to whatever window.FogRules is (var rules = global.FogRules = global.FogRules || {}).
+  // Loaded for the first time while the 2014 rules are active (a 2014 campaign, a 2014 character sheet), they used to
+  // write the 2024 classes, species and meta INTO the 2014 rules (bug found 2026-12-28). asDefault(run) puts the 2024
+  // object (or a fresh one) in window.FogRules while run() loads the file, keeps what the file built, then switches back.
+  var pendingDefault = null; // a 2024 object being built that has no meta yet (the glossary file loaded before the core)
+  function asDefault(run) {
+    var prev = activeEdition();
+    if (prev === DEFAULT) return run();
+    captureCurrent();
+    global.FogRules = registry[DEFAULT] || pendingDefault || undefined;
+    var done = function () {
+      var built = global.FogRules;
+      if (built && built.meta && normalize(built.meta.edition) === DEFAULT) { if (!registry[DEFAULT]) registry[DEFAULT] = built; pendingDefault = null; }
+      else if (built && !built.meta) pendingDefault = built;
+      use(prev);
+    };
+    return Promise.resolve().then(run).then(function (v) { done(); return v; }, function (e) { done(); throw e; });
+  }
+  /** True for a file of the 2024 rules data (character-engine/data/srd-5.2.1-*.js), which needs asDefault. */
+  function isDefaultData(src) { return /character-engine\/data\/srd-5\.2\.1-[\w-]+\.js/.test(String(src || '')); }
 
   global.FogEditions = {
     EDITIONS: EDITIONS, DEFAULT: DEFAULT,
     list: function () { return ORDER.map(function (k) { return EDITIONS[k]; }); },
+    asDefault: asDefault, isDefaultData: isDefaultData,
     normalize: normalize, get: get,
     label: function (e) { return get(e).label; },
     short: function (e) { return get(e).short; },

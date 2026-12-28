@@ -174,7 +174,7 @@
   <div class="sidebar-scroll-container">
     <nav class="sidebar-nav">
       <!-- Free core (owner, 2026-12-22): one short list. Profile, Settings and Billing are in the account menu (top right);
-           Music opens from the campaign. Homebrew and Gold Coins joined the list on 2026-12-27 (owner); Homebrew hides
+           Music opens from the campaign. Homebrew joined the list on 2026-12-27 (owner; Gold Coins left again on 2026-12-28: the header coin and its "+" and the account menu reach it); Homebrew hides
            itself while creating homebrew is switched off (FOD_HOMEBREW_EDITOR, router.js). -->
       <div class="nav-group">
         <a href="#" class="fod-nav-item fod-dragon-nav nav-item-active" data-page="home">
@@ -249,18 +249,6 @@
           <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6"/><path d="M10 3v6L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 14h9"/></svg>
           <span class="fod-nav-label">Homebrew</span>
         </a>
-        <a href="#" class="fod-nav-item fod-dragon-nav" data-page="upgrade">
-          <div class="fod-dragon-layer">
-            <img src="../Assets/Pictures/fog-dragon-frames/start.png" class="fod-dragon-frame fod-dragon-idle" alt="" />
-            <video class="fod-dragon-video" muted playsinline preload="auto">
-              <source src="../Assets/Videos/dragonV.mp4" type="video/mp4">
-            </video>
-            <img src="../Assets/Pictures/fog-dragon-frames/end.png" class="fod-dragon-frame fod-dragon-final" alt="" />
-            <div class="fod-dragon-mask"></div>
-          </div>
-          <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><path d="M12 9.5v5M10 12h4"/></svg>
-          <span class="fod-nav-label">Gold Coins</span>
-        </a>
         <!-- Dungeon Master Academy: hidden from the navigation for now; the #academy route still exists in code.
         <a href="#" class="fod-nav-item fod-dragon-nav" data-page="academy">
           <div class="fod-dragon-layer">
@@ -301,6 +289,7 @@
   <script src="../JS/Dashboard/admin/admin-link.js"></script><!-- shows the Admin menu link to administrators only -->
   <script src="../JS/campaign-notifications.js"></script>
   <script src="../JS/fod-ui.js"></script><!-- shared dialogs and toasts (Design System) -->
+  <script src="../JS/fod-inline.js"></script><!-- edit a name or short text where it is shown -->
   <script src="../JS/support.js"></script><!-- the Patreon / Support link -->
   <script src="../JS/fod-perks.js"></script><!-- Supporter cosmetics: Dragon Attack look -->
   <script src="../JS/fod-coin-pill.js"></script><!-- Gold Coins balance and "+" in the header -->

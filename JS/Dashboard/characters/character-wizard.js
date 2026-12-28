@@ -2064,6 +2064,8 @@
         });
         return;
       }
+      // A new character opens on its Character Guide (the rules engine writes it: no Gold Coins, 2026-12-28).
+      if (mode !== 'edit' && mode !== 'levelup') { try { global.sessionStorage.setItem('fod_char_fresh', stored.id); } catch (e) { /* storage blocked */ } }
       global.FogDashboardRouter.navigateTo('#characters/' + stored.id);
     }
 

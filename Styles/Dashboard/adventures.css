@@ -575,3 +575,7 @@
 .adv-map-dialog .adv-field { display: grid; gap: 0.3rem; margin-top: 0.75rem; }
 .adv-map-dialog .adv-help { margin: 0.6rem 0 0; font-size: 0.95rem; color: var(--fod-text-muted); }
 .adv-map-dialog .adv-form-error { margin: 0.5rem 0 0; color: var(--fod-danger, #e0606a); }
+
+/* Outline: "+ Scene" at the end of the open chapter (2026-12-28) */
+.adventure-editor-page .adv-ol-addscene { color: var(--text-secondary); }
+.adventure-editor-page .adv-ol-addscene:hover, .adventure-editor-page .adv-ol-addscene:focus-visible { color: var(--fod-accent-text); }

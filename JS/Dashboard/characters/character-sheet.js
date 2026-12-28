@@ -271,7 +271,7 @@
 
     root.querySelector('#sheet-hero').innerHTML =
       '<div class="sheet-portrait">' + UI().portraitHtml(doc.narrative.portraitDataUrl, '', cls && cls.name) + '</div>' +
-      '<div class="sheet-identity"><h1>' + esc(doc.narrative.name) + '</h1>' +
+      '<div class="sheet-identity"><h1><span data-sheet-name>' + esc(doc.narrative.name) + '</span></h1>' +
       '<div class="sheet-chips">' +
       '<span class="sheet-chip">Level ' + c.level + ' ' + esc(cls.name) + (sub ? ' (' + esc(sub.name) + ')' : '') + tip('class:' + cls.id, cls.name) + '</span>' +
       speciesChips +
@@ -318,6 +318,30 @@
       });
       root.querySelectorAll('.sheet-panel').forEach(function (p) { p.classList.toggle('is-active', p.id === 'panel-' + id); });
       writeTab(id);
+    }
+
+    // The name is edited in place (2026-12-28, FodInline): the rest of the character changes in Edit.
+    var nameEl = root.querySelector('[data-sheet-name]');
+    if (nameEl && global.FodInline) global.FodInline.bind(nameEl, {
+      label: 'Character name', max: 80,
+      save: function (text) {
+        doc.narrative.name = text;
+        var r = Store().save(doc);
+        if (r.ok) document.title = text + ' — Fog of the Dragon';
+        return Promise.resolve(r);
+      },
+    });
+    // Just created (character-wizard.js): the Character Guide opens first, with a line saying what it is.
+    var fresh = false;
+    try { fresh = global.sessionStorage.getItem('fod_char_fresh') === doc.id; if (fresh) global.sessionStorage.removeItem('fod_char_fresh'); } catch (e) { /* storage blocked */ }
+    if (fresh && root.querySelector('#panel-guide')) {
+      selectTab('guide');
+      var gp = root.querySelector('#panel-guide');
+      var hello = document.createElement('p');
+      hello.className = 'sheet-guide-fresh';
+      hello.setAttribute('role', 'status');
+      hello.textContent = 'Your character guide is ready: how ' + (doc.narrative.name || 'your character') + ' plays, turn by turn, free with every character.';
+      gp.insertBefore(hello, gp.firstChild);
     }
 
     function saveNow() {

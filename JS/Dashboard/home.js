@@ -107,7 +107,11 @@
         '<div class="fh-body">' +
         '<h2 class="fh-campaign" id="fh-resume-h">' + esc(c.name) + '</h2>' + when +
         '<div class="fh-party" id="fh-party">' + partyFromList(c) + '</div>' +
-        '<div class="fh-actions"><a class="btn btn-primary fh-go" href="' + esc(campaignUrl(c.id, 'overview')) + '">Resume Campaign</a>' +
+        // The DM's button runs the session (2026-12-28): the Overview starts it, or continues the one already running, and
+        // opens Combat (session-card.js, #overview?session=go). Players open the campaign.
+        (c.role === 'dm'
+          ? '<div class="fh-actions"><a class="btn btn-primary fh-go" href="' + esc(campaignUrl(c.id, 'overview?session=go')) + '">' + (next && new Date(next.startsAt).getTime() <= Date.now() ? 'Run the session' : 'Start a session') + '</a>'
+          : '<div class="fh-actions"><a class="btn btn-primary fh-go" href="' + esc(campaignUrl(c.id, 'overview')) + '">Resume Campaign</a>') +
         '<nav class="fh-quick" aria-label="Shortcuts into ' + esc(c.name) + '">' +
         '<a class="fh-q" href="' + esc(campaignUrl(c.id, 'combat')) + '">' + ICON.combat + '<span>Go to Combat</span></a>' +
         '<a class="fh-q" href="' + esc(campaignUrl(c.id, 'logbook/recaps')) + '">' + ICON.recap + '<span>Last recap</span></a>' +

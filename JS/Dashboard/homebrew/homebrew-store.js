@@ -126,5 +126,46 @@
     return { ok: true };
   }
 
-  global.FogHomebrewStore = { list: list, get: get, create: create, save: save, duplicate: duplicate, remove: remove };
+  /**
+   * Import (2026-12-28): entries from a file (FogHomebrewStore.exportFile, one entry, or a list) become new entries of
+   * yours. Each one is cleaned by the model like a save; pictures and "bought" marks never come along, so an import is
+   * always your own editable copy. → { ok, created: [entry], skipped: [{ name, message }] }
+   */
+  async function importEntries(items) {
+    var nr = notReady();
+    if (nr) return nr;
+    var list = Array.isArray(items) ? items : [];
+    var created = [], skipped = [];
+    for (var i = 0; i < list.length && i < 200; i++) {
+      var src = list[i] && typeof list[i] === 'object' ? list[i] : {};
+      var data = src.data && typeof src.data === 'object' ? JSON.parse(JSON.stringify(src.data)) : {};
+      delete data.image; delete data.source;
+      var e = M().normalize({ id: null, kind: src.kind, name: src.name, summary: src.summary, data: data });
+      var errs = M().validate(e);
+      if (errs.length) { skipped.push({ name: String(src.name || 'Entry ' + (i + 1)), message: errs[0] }); continue; }
+      var res = await sb().from('homebrew').insert(Object.assign({ kind: e.kind }, toRow(e))).select('*').single();
+      if (res.error) { skipped.push({ name: e.name, message: fail(res.error, 'Could not import it.').message }); continue; }
+      created.push(fromRow(res.data));
+    }
+    if (list.length > 200) skipped.push({ name: (list.length - 200) + ' more', message: 'A file can bring up to 200 entries at a time.' });
+    return { ok: true, created: created, skipped: skipped };
+  }
+
+  /** The export file for some entries: your own only (bought entries stay in your library), without picture files. */
+  function exportFile(entries) {
+    var own = (entries || []).filter(function (e) { return !M().isBought(e); });
+    return {
+      format: 'fod-homebrew', version: 1, exportedAt: new Date().toISOString(),
+      entries: own.map(function (e) { var d = JSON.parse(JSON.stringify(e.data || {})); delete d.image; delete d.source; return { kind: e.kind, name: e.name, summary: e.summary, data: d }; }),
+    };
+  }
+  /** The entries in an import file: an export file, a list of entries, or one entry. null when it isn't homebrew. */
+  function entriesOfFile(json) {
+    if (Array.isArray(json)) return json;
+    if (json && Array.isArray(json.entries)) return json.entries;
+    if (json && typeof json === 'object' && json.kind && json.name) return [json];
+    return null;
+  }
+
+  global.FogHomebrewStore = { list: list, get: get, create: create, save: save, duplicate: duplicate, remove: remove, importEntries: importEntries, exportFile: exportFile, entriesOfFile: entriesOfFile };
 })(window);

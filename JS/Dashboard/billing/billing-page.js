@@ -93,7 +93,12 @@
     var run = plan ? plan.activeCampaigns : lim && lim.campaignsRun, party = lim ? lim.partySize : plan && plan.maxPeople;
     // Free core (2026-12-22): 1000 on the server means no practical limit.
     var cap = function (n) { return n == null || n === Infinity || Number(n) >= 1000 ? 'unlimited' : 'up to ' + n; };
-    var facts = '<dl class="bl-facts"><div><dt>Campaigns you run</dt><dd>' + esc(cap(run)) + '</dd></div><div><dt>People per campaign</dt><dd>up to ' + esc(party) + '</dd></div></dl>';
+    // Characters (2026-12-28): the ones in this browser against the account's limit (the server keeps the real count).
+    var chars = 0;
+    try { var cl = JSON.parse(global.localStorage.getItem('fog_characters_v1') || '[]'); chars = Array.isArray(cl) ? cl.length : 0; } catch (e) { chars = 0; }
+    var charCap = plan && plan.characters != null ? plan.characters : null;
+    var facts = '<dl class="bl-facts"><div><dt>Campaigns you run</dt><dd>' + esc(cap(run)) + '</dd></div><div><dt>People per campaign</dt><dd>up to ' + esc(party) + '</dd></div>' +
+      (charCap ? '<div><dt>Characters</dt><dd>' + esc(chars + ' of ' + charCap) + '</dd></div>' : '') + '</dl>';
     var body;
     if (!a) body = '<p class="bl-muted">Checking this month\'s use…</p>';
     else if (!a.ent) body = '<p class="bl-muted">This month\'s use will appear here once the server has been updated.</p>';

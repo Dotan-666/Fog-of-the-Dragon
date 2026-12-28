@@ -793,3 +793,6 @@
 /* 40px tap areas: the sort menu and an archived campaign's View Archive */
 .form-select-dark { min-height: 40px; }
 .archived-row .btn.btn-sm { min-height: 40px; }
+
+/* The Join box's close button: 40px on phones (2026-12-28) */
+@media (max-width: 600px) { .modal-close-btn { min-width: 40px; min-height: 40px; display: inline-grid; place-items: center; } }

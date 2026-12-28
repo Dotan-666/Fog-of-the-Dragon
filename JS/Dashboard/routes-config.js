@@ -206,7 +206,7 @@
     adventures: {
       fragment: 'adventures.html',
       styles: ['adventures.css', 'foggy.css'],
-      scripts: ['Dashboard/adventures/adventure-model.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js'].concat(FOGGIE_SCRIPTS, ['Dashboard/foggy/foggie-adventures.js', 'Dashboard/adventures/adventures-library.js']),
+      scripts: ['Dashboard/adventures/adventure-model.js', 'Dashboard/adventures/adventure-pdf-import.js', 'Dashboard/content-images.js', 'Dashboard/adventures/adventure-store.js'].concat(FOGGIE_SCRIPTS, ['Dashboard/foggy/foggie-adventures.js', 'Dashboard/adventures/adventures-library.js']),
       initName: 'adventures',
       alwaysReload: true,
     },

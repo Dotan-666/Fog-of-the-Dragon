@@ -395,9 +395,21 @@
       if (!file || busy) return;
       var toast = function (msg, kind) { if (global.FodUI && global.FodUI.toast) global.FodUI.toast(msg, { kind: kind || 'info' }); };
       var text;
-      try { text = await file.text(); } catch (err) { showStatus('This file couldn\'t be read.'); return; }
-      // An adventure file (.json) or an adventure written elsewhere in Markdown or plain text (FogAdventureModel.fromText).
-      var parsed = /\.(md|markdown|txt)$/i.test(file.name || '') ? M().fromText(text, file.name) : M().fromFile(text);
+      var isPdf = /\.pdf$/i.test(file.name || '') || file.type === 'application/pdf';
+      if (isPdf) {
+        // A PDF (2026-12-28): its text is read here in the browser (adventure-pdf.js) and imported like Markdown.
+        if (!global.FogAdventurePdfImport) { showStatus('PDF import couldn\'t load: reload the page and try again.'); return; }
+        showStatus('Reading the PDF…');
+        var pdf;
+        try { pdf = await global.FogAdventurePdfImport.toOutline(await file.arrayBuffer()); } catch (err) { pdf = { ok: false, message: 'This PDF couldn\'t be read.' }; }
+        if (!alive) return;
+        if (!pdf.ok) { showStatus(pdf.message); return; }
+        text = pdf.text;
+      } else {
+        try { text = await file.text(); } catch (err) { showStatus('This file couldn\'t be read.'); return; }
+      }
+      // An adventure file (.json) or an adventure written elsewhere in Markdown, plain text or a PDF (FogAdventureModel.fromText).
+      var parsed = isPdf || /\.(md|markdown|txt)$/i.test(file.name || '') ? M().fromText(text, file.name) : M().fromFile(text);
       if (!parsed.ok) { showStatus(parsed.message); return; }
       var r = await run(function () { return Store().create(parsed.adventure); });
       if (!alive || !r || !r.ok) return;

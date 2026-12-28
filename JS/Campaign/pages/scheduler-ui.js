@@ -33,7 +33,8 @@
   ];
   // The answer buttons say what they mean (owner, 2026-12-24), in the same words as the meeting cards on Schedule
   // (meetings.js ANSWERS, 2026-12-25). The stored values stay yes / maybe / no.
-  var RSVP = [['yes', 'I can make it'], ['maybe', 'Maybe'], ['no', 'I can\'t']];
+  // Since 2026-12-28 the question is answered Yes or No ("Can you come on Thu 31 Dec?"), and Maybe is the quiet third.
+  var RSVP = [['yes', 'Yes'], ['no', 'No'], ['maybe', 'Not sure yet']];
   var LEVEL_SHORT = { free: 'Free', sometimes: 'Some', no: 'No' };
 
   function mountAuto(host, ctx, hooks) {
@@ -148,12 +149,12 @@
       if (ask.one) {
         var s1 = ask.slots[0];
         var rid = esc(ask.request.id);
-        // The button names the day it is about (the next session's own answer may be on the same card).
+        // A Yes / No question (2026-12-28): the question names the day, and each button's label says the whole answer.
         var day1 = M().shortDate(M().dateKey(new Date(s1.start)));
         return '<div class="cw-auto-ask is-one" role="group" aria-labelledby="sa-ask-h" aria-describedby="sa-ask-d"><p><strong id="sa-ask-h">Could you make ' + esc(label(s1)) + '</strong>' +
           '<span id="sa-ask-d">' + (ask.onlyMe ? ', when everyone else can?' : ', which works for most of the party?') + '</span></p><div class="cw-auto-ask-opts">' +
-          '<button type="button" class="btn btn-primary btn-sm" data-sa="ask" data-one="1" data-id="' + rid + '" data-slot="' + esc(s1.id) + '" aria-label="' + esc('I can make ' + label(s1)) + '">I can make ' + esc(day1) + '</button>' +
-          '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask-none" data-one="1"' + (ask.last ? ' data-last="1"' : '') + ' data-id="' + rid + '" aria-label="' + esc('I can\'t make ' + label(s1)) + '">I can\'t</button></div></div>';
+          '<button type="button" class="btn btn-primary btn-sm" data-sa="ask" data-one="1" data-id="' + rid + '" data-slot="' + esc(s1.id) + '" aria-label="' + esc('I can make ' + label(s1)) + '">Yes</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-sa="ask-none" data-one="1"' + (ask.last ? ' data-last="1"' : '') + ' data-id="' + rid + '" aria-label="' + esc('I can\'t make ' + label(s1)) + '">No</button></div></div>';
       }
       return '<div class="cw-auto-ask" role="group" aria-labelledby="sa-ask-h"><p id="sa-ask-h"><strong>Could you make one of these</strong>' +
         (ask.onlyMe ? ', when everyone else can?' : ', which work for most of the party?') + '</p><div class="cw-auto-ask-opts">' +

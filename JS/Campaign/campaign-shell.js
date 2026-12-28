@@ -87,7 +87,9 @@
       // a group without a name is a plain list: no title, nothing to fold
       return '<div class="nav-group' + (g && isCollapsed ? ' nav-group-collapsed' : '') + '" data-nav-group="' + esc(g) + '">' +
         (g ? '<button type="button" class="nav-group-toggle" data-toggle-group="' + esc(g) + '">' +
-        '<span class="nav-group-title">' + esc(g.toUpperCase()) + '</span>' + chevron + '</button>' : '') +
+        '<span class="nav-group-title">' + esc(g.toUpperCase()) + '</span>' + chevron + '</button>'
+        // the plain list is titled with the place you are in (2026-12-28): this campaign, not the whole Dashboard
+        : '<span class="nav-group-title cw-nav-title">' + (ctx.isDm ? 'Your campaign' : 'Campaign') + '</span>') +
         '<div class="nav-group-items">' + items.map(function (k) {
         var badge = k === 'feed' && unread > 0 ? '<span class="cw-badge" aria-label="' + unread + ' new messages">' + (unread > 9 ? '9+' : unread) + '</span>' : '';
         if (k === 'combat' && ctx.__combatLive) badge = '<span class="cw-badge cw-badge-live">Live</span>';

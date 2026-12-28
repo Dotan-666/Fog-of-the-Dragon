@@ -220,8 +220,18 @@
     });
 
     draw();
-    load();
+    load().then(fromHome);
     var loadTimer = null;
+    /** Home's "Start a session" / "Run the session" (#overview?session=go): continue the running session, else start one. Once. */
+    function fromHome() {
+      var R = global.FogCampaignRouter;
+      var q = R && R.parseHash ? R.parseHash().query : {};
+      if (!alive || !q || q.session !== 'go') return;
+      try { global.history.replaceState(null, '', global.location.pathname + global.location.search + '#overview'); } catch (e) { /* the address keeps the query */ }
+      if (ctx.campaign.status === 'archived' || st.notSetUp || st.error) return;
+      var b = host.querySelector(active() ? '[data-ss="continue"]' : '[data-ss="start"]');
+      if (b && !b.disabled) b.click();
+    }
     function debouncedLoad() { if (loadTimer) clearTimeout(loadTimer); loadTimer = setTimeout(function () { loadTimer = null; load(); }, 2000); }
     var offs = [ctx.on('session', load), ctx.on('meeting', debouncedLoad)];
     return function () { alive = false; if (loadTimer) clearTimeout(loadTimer); offs.forEach(function (o) { o(); }); };

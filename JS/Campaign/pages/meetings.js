@@ -10,7 +10,8 @@
   var UI = function () { return global.FogCampaignUI; };
   var P = function () { return global.FogCampaignParty; };
   // The same words as the scheduler's card (scheduler-ui.js RSVP); the stored values stay yes / maybe / no.
-  var ANSWERS = [['yes', 'I can make it'], ['maybe', 'Maybe'], ['no', 'I can\'t']];
+  // Yes / No first (2026-12-28), as the question above them asks; Maybe stays as "Not sure yet".
+  var ANSWERS = [['yes', 'Yes, I\'m coming'], ['no', 'No, I can\'t'], ['maybe', 'Not sure yet']];
 
   function esc(s) { return UI().esc(s); }
 

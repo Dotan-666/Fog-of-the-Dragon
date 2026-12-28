@@ -199,3 +199,20 @@
 /* Homebrew is back (2026-12-27): 40px targets on its two pages (the shared small button is 32px). */
 .homebrew-page .btn.btn-sm, .homebrew-editor-page .btn.btn-sm, .homebrew-page .hb-kind-tab { min-height: 2.5rem; }
 .homebrew-editor-page .hb-back { min-height: 2.5rem; margin-bottom: 0; }
+
+/* More menu (Import / Export, 2026-12-28) */
+.homebrew-page .hb-more { position: relative; }
+.homebrew-page .hb-more > summary { list-style: none; cursor: pointer; }
+.homebrew-page .hb-more > summary::-webkit-details-marker { display: none; }
+.homebrew-page .hb-more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 220px; padding: 0.35rem;
+  border: 1px solid var(--fod-border); border-radius: var(--fod-radius-md); background: var(--fod-surface-3); box-shadow: var(--fod-elev-4, 0 12px 28px rgba(0, 0, 0, 0.45)); }
+.homebrew-page .hb-more-menu button { display: block; width: 100%; min-height: 2.5rem; padding: 0.5rem 0.7rem; border: 0; border-radius: 8px; background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.homebrew-page .hb-more-menu button:hover, .homebrew-page .hb-more-menu button:focus-visible { background: var(--bg-dark-surface); }
+@media (max-width: 600px) { .homebrew-page .hb-more-menu { left: 0; right: auto; } }
+/* Folded editor groups (2026-12-28): the title is the switch */
+.homebrew-editor-page .hb-card-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 2.5rem; margin: -0.35rem 0; padding: 0 0.4rem; list-style: none; cursor: pointer; }
+.homebrew-editor-page .hb-card-fold > summary::-webkit-details-marker { display: none; }
+.homebrew-editor-page .hb-card-fold > summary::after { content: '+'; font-size: 1.25rem; color: var(--text-secondary); }
+.homebrew-editor-page .hb-card-fold[open] > summary { margin-bottom: 0.8rem; }
+.homebrew-editor-page .hb-card-fold[open] > summary::after { content: '−'; }
+.homebrew-editor-page .hb-card-fold > summary:focus-visible { outline: 2px solid var(--primary-crimson-hover); outline-offset: 2px; border-radius: 6px; }

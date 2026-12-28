@@ -102,7 +102,7 @@
 .su-box { display: grid; gap: var(--fod-space-4); }
 .su-box .gc-section-head { margin-bottom: 0; }
 .su-amounts { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 760px; }
-.su-other { display: grid; gap: var(--fod-space-1); max-width: 240px; }
+.su-other { display: grid; gap: var(--fod-space-1); max-width: 360px; }
 .su-other label { font-size: 0.95rem; color: var(--fod-text-muted); }
 .su-other-input { min-height: 44px; padding: 0 var(--fod-space-3); border: 1px solid var(--fod-border-control, var(--fod-border)); border-radius: var(--fod-radius-sm); background: var(--fod-surface); color: var(--fod-text); font: inherit; font-size: 1rem; }
 .su-other-input:focus-visible { outline: 2px solid var(--fod-focus, var(--fod-accent-text)); outline-offset: 2px; }
@@ -161,3 +161,10 @@
 
 /* Price per coin on each pack (the coin floor, FogPayments.COIN_FLOOR) */
 .fc-pack-rate { display: block; font-size: 0.95rem; font-weight: 400; color: var(--fod-text-muted); }
+
+/* Support: larger amounts in one tap under "Any amount" (2026-12-28) */
+.su-quick { display: flex; flex-wrap: wrap; gap: var(--fod-space-2); margin-top: var(--fod-space-1); }
+.su-quick-btn { min-height: 40px; min-width: 64px; padding: 0 var(--fod-space-3); border: 1px solid var(--fod-border); border-radius: var(--fod-radius-sm); background: transparent; color: var(--fod-text); font: inherit; font-size: 0.95rem; cursor: pointer; }
+.su-quick-btn:hover { border-color: var(--fod-border-strong); }
+.su-quick-btn[aria-pressed="true"] { border-color: var(--fod-accent-text); color: var(--fod-accent-text); }
+.su-quick-btn:focus-visible { outline: 2px solid var(--fod-focus, var(--fod-accent-text)); outline-offset: 2px; }

@@ -59,7 +59,7 @@
     overview: {
       label: 'Overview', group: '', navOrder: 1, access: 'all', page: 'overview',
       icon: icon('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
-      scripts: PARTY.concat(ADVENTURE, ['Campaign/schedule-model.js', 'Campaign/pages/scheduler-ui.js', 'Campaign/session-recap.js', 'Campaign/session-card.js', 'Campaign/pages/overview.js']),
+      scripts: PARTY.concat(ADVENTURE, ['Campaign/schedule-model.js', 'Campaign/pages/scheduler-ui.js', 'Campaign/session-recap.js', 'Campaign/session-card.js', 'Campaign/player-welcome.js', 'Campaign/pages/overview.js']),
       styles: ['Dashboard/campaign-view.css'], // the scheduler card
     },
     feed: {
@@ -96,7 +96,8 @@
       styles: [],
     },
     content: {
-      label: 'Adventure', nav: false, access: 'dm', page: 'content',
+      // In the DM's sidebar since 2026-12-28 (players never see it): the adventure the table is running, opened on Run
+      label: 'Adventure', group: '', navOrder: 1.5, access: 'dm', page: 'content',
       icon: icon('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'),
       // (the DM's encounter tools load their own scripts after the page appears: see pages/content.js)
       scripts: PARTY.concat(ADVENTURE, ['Dashboard/adventures/adventure-pdf.js', 'Dashboard/adventures/adventure-reader.js', 'Campaign/pages/content.js']),

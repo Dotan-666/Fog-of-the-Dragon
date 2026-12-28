@@ -588,7 +588,29 @@
         } else M().log(enc, 'The party fell: no rewards.');
         return { ok: true };
       }, 'the saved result', { noOutcome: true });
-      recordResult();
+      recordResult().then(autoClear, autoClear);
+    }
+    /**
+     * Since 2026-12-28 the encounter clears by itself once its result is saved and written (the battle is in the Logbook
+     * and the session): everyone's combat view empties and the next fight starts clean. A toast says so, with the way
+     * back to the adventure when the fight came from one.
+     */
+    async function autoClear() {
+      if (!alive || !isDm || archived || !enc || !enc.result || !enc.result.saved) return;
+      for (var i = 0; i < 80 && saving; i++) await new Promise(function (r) { setTimeout(r, 100); }); // the saved result is stored first
+      if (!alive || !enc || !enc.result || !enc.result.saved) return;
+      var src = enc.source && enc.source.adventureId ? { sid: enc.source.sectionId } : null;
+      var res = await D().clearCombat(ctx.id);
+      if (!alive) return;
+      if (!res.ok) { UI().notice('The result is saved, but the encounter couldn\'t be cleared: ' + res.message, 'error'); return; }
+      enc = null; version = null; flow = null; saveState = { status: 'idle' }; draw();
+      var said = 'The result is saved in the Logbook, and the encounter is cleared for the next fight.';
+      var back = src ? function () {
+        if (global.FogCampaignReturn) global.FogCampaignReturn.go('content', src.sid ? [src.sid] : [], 'Combat');
+        else global.FogCampaignRouter.navigateTo('content', src.sid ? [src.sid] : []);
+      } : null;
+      if (global.FodUI && global.FodUI.toast) global.FodUI.toast(said, back ? { kind: 'success', actionLabel: 'Back to the adventure', onAction: back, duration: 10000 } : { kind: 'success' });
+      else UI().notice(said);
     }
     function outcomeTitle(o) { return o === 'victory' ? 'Victory' : o === 'defeat' ? 'Defeat' : 'Combat ended'; }
     /** DM: the result of the finished fight, its rewards to check and save; once saved, the summary and what comes next. */
@@ -646,11 +668,16 @@
     function condTip(n) {
       var t = String(Sess().conditionText(n) || '');
       var lines = [];
-      t.split(/\n\s*\n/).forEach(function (para) {
-        var m = /^_([^_]+?)\.?_\s*(.*)$/.exec(para.trim());
-        if (!m) return;
-        var dot = m[2].search(/\.(\s|$)/);
-        lines.push(m[1] + ': ' + (dot > 0 ? m[2].slice(0, dot + 1) : m[2]));
+      var paras = t.split(/\n\s*\n|\n(?=[*•-]\s)/).map(function (p) { return p.trim(); }).filter(Boolean);
+      // 2024 wording: "_Heading._ effect" per paragraph; 2014 wording (a 2014 campaign): plain paragraphs or bullets
+      var headed = paras.some(function (p) { return /^_[^_]+?\.?_/.test(p); });
+      paras.forEach(function (para) {
+        var m = /^_([^_]+?)\.?_\s*(.*)$/.exec(para);
+        if (headed && !m) return;
+        var body = m ? m[2] : para.replace(/^[*•-]\s+/, '');
+        var dot = body.search(/\.(\s|$)/);
+        var first = dot > 0 ? body.slice(0, dot + 1) : body;
+        lines.push(m ? m[1] + ': ' + first : first);
       });
       if (!lines.length && t) { var d = t.search(/\.\s/); lines.push(d > 0 ? t.slice(0, d + 1) : t); }
       var out = [], len = 0;
@@ -2792,7 +2819,14 @@
         var keepMode = enc && enc.autoMode; // the last fight's monster turns carry on (else the campaign's choice, see chosenMode)
         enc = M().newEncounter('Encounter'); version = null;
         if (keepMode) enc.autoMode = keepMode;
-        mutate(function () { return { ok: true }; });
+        // The party is in from the start (2026-12-28): tonight's players when the session knows them, else everyone with
+        // a character. Initiative is rolled for all of them at Start combat; Remove takes anyone out.
+        mutate(function (x) {
+          var players = ctx.campaign.roster.filter(function (m) { return m.role === 'player' && m.character; });
+          var here = tableIds ? players.filter(function (m) { return tableIds.indexOf(m.userId) >= 0; }) : [];
+          (here.length ? here : players).forEach(function (m) { M().addCombatant(x, Sess().pcCombatant(m, ctx.campaign)); });
+          return { ok: true };
+        }, 'the new encounter');
       }
       else if (a === 'save-to-adv') {
         if (!hasAdventure() || !enc) return;

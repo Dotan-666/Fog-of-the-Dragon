@@ -71,6 +71,7 @@
         b.tabIndex = on ? 0 : -1;
       });
       otherWrap.hidden = pick !== 'other';
+      $$('#su-other-wrap [data-quick]').forEach((b) => b.setAttribute('aria-pressed', String(other.value === b.getAttribute('data-quick'))));
 
       const ex = extras();
       const per = PER[cadence];
@@ -142,6 +143,9 @@
       if (cad) { cadence = cad.getAttribute('data-cadence'); say(status, ''); drawAmounts(); draw(); return; }
       const p = t.closest('#su-amounts [data-pick]');
       if (p) { pick = p.getAttribute('data-pick'); say(status, ''); draw(); if (pick === 'other') other.focus(); return; }
+      // Larger amounts in one tap (2026-12-28): fills "Any amount"; any whole amount up to $1,000 can still be typed.
+      const q = t.closest('[data-quick]');
+      if (q) { other.value = q.getAttribute('data-quick'); say(status, ''); draw(); return; }
       if (t.closest('#su-give')) support();
     }
     function onKey(e) {

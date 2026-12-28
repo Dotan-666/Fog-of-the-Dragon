@@ -138,7 +138,9 @@
     var kindFilter = '';
     // Read (the book) or Run (progress, sharing, the section's tools). A link to one section opens Run on it, so the
     // section is on screen at once; the plain page opens the book.
-    var mode = params.rest[0] ? 'running' : 'reading';
+    // Since 2026-12-28 the sidebar's Adventure tab opens Run once the table has started (a current section or a
+    // finished one); an adventure nobody has started yet opens the book.
+    var mode = params.rest[0] || progress.currentSection || (progress.completed && progress.completed.length) ? 'running' : 'reading';
     var readerCleanup = null;
     var readerToken = 0;
     var firstSection = (chapters[0] && chapters[0].sections[0] && chapters[0].sections[0].id) || null;

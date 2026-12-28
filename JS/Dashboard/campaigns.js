@@ -131,6 +131,19 @@
       pageMessage.textContent = text;
       pageMessage.hidden = !text;
     }
+    // An invite link (…dashboard.html#join/FOD-1234-AB) or a code typed in any case → the code (2026-12-28)
+    function codeOf(text) {
+      const raw = String(text || '');
+      let s = raw;
+      try { s = decodeURIComponent(raw); } catch (e) { s = raw; }
+      const m = /FOD-\d{4}-[A-Z]{2}/i.exec(s);
+      return m ? m[0].toUpperCase() : raw.trim();
+    }
+    // A pasted link shows as its code at once, so the box reads what will be sent
+    codeInput.addEventListener('paste', () => setTimeout(() => {
+      const c = codeOf(codeInput.value);
+      if (c !== codeInput.value && /^FOD-\d{4}-[A-Z]{2}$/.test(c)) codeInput.value = c;
+    }, 0));
 
     let campaigns = [];
     let alive = true;
@@ -328,7 +341,7 @@
       if (submit) submit.disabled = true;
       joinStatus.textContent = 'Joining…';
       joinStatus.hidden = false;
-      const res = await store.join(codeInput.value);
+      const res = await store.join(codeOf(codeInput.value));
       if (submit) submit.disabled = false;
       if (!alive) return;
       if (!res.ok) {

@@ -403,3 +403,6 @@
   color: var(--text-secondary);
 }
 .character-sheet-page .sheet-chip-edition { color: var(--text-secondary); border-style: dashed; }
+
+/* A new character opens on its guide (2026-12-28): one line saying what the guide is */
+.sheet-guide-fresh { margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-left: 3px solid var(--primary-crimson-hover); background: rgba(139, 0, 0, 0.12); color: var(--text-primary); font-size: 1rem; }

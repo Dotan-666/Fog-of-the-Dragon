@@ -319,11 +319,12 @@
           '<span class="adv-ol-grip" aria-hidden="true">⋮⋮</span><span class="adv-ol-num">' + (ci + 1) + '</span><span class="adv-ol-text">' + esc(c.title) + '</span><span class="adv-ol-count">' + c.sections.length + '</span></button>' +
           '<button type="button" class="adv-ol-trash" data-ed-act="chapter-delete" data-cid="' + esc(c.id) + '" aria-label="Delete chapter ' + (ci + 1) + ': ' + esc(c.title) + '" title="Delete chapter">' +
           '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></button></div>' +
-          (c.sections.length ? '<ol class="adv-ol-sections">' + c.sections.map(function (s) {
+          // The open chapter ends with "+ Scene": a new scene at its end in one click (2026-12-28)
+          (c.sections.length || open ? '<ol class="adv-ol-sections">' + c.sections.map(function (s) {
             var on = cur.type === 'section' && cur.id === s.id;
             return '<li><button type="button" class="adv-ol-item adv-ol-section' + (on ? ' is-current' : '') + '" data-ed-sel="section" data-cid="' + esc(c.id) + '" data-sid="' + esc(s.id) + '"' + (on ? ' aria-current="true"' : '') + '>' +
               '<span class="adv-ol-icon" aria-hidden="true" title="' + esc(M().KINDS[s.kind].label) + '">' + esc(M().KINDS[s.kind].icon) + '</span><span class="adv-ol-text">' + esc(s.title) + '</span></button></li>';
-          }).join('') + '</ol>' : '') + '</li>';
+          }).join('') + (open && c.sections.length < M().LIMITS.sections ? '<li><button type="button" class="adv-ol-item adv-ol-addscene" data-ed-act="ol-add-scene" data-cid="' + esc(c.id) + '"><span class="adv-ol-icon" aria-hidden="true">+</span><span class="adv-ol-text">Scene</span></button></li>' : '') + '</ol>' : '') + '</li>';
       }).join('') + '</ol>' +
         '<button type="button" class="btn btn-secondary btn-sm adv-ol-add" data-ed-act="add-chapter"' + (doc.content.chapters.length >= M().LIMITS.chapters ? ' disabled' : '') + '>+ Add chapter</button>' +
         '<div class="adv-ol-head"><span>Encounters</span><span class="adv-ol-count">' + (doc.content.encounters || []).length + '</span></div>' +
@@ -930,6 +931,13 @@
         if (wasOpen) select_(after ? { type: 'chapter', id: after.id } : { type: 'details' }, false);
         else { renderOutline(); renderMain(false); }
         undoToast('Chapter "' + cd.title + '" deleted.');
+      } else if (act === 'ol-add-scene') {
+        var oc = chapterById(a.getAttribute('data-cid'));
+        if (!oc || oc.sections.length >= M().LIMITS.sections) return;
+        var os = M().newSection('scene');
+        oc.sections.push(os);
+        changed();
+        select_({ type: 'section', chapterId: oc.id, id: os.id }, true);
       } else if (act === 'add-section') {
         var host = sel.type === 'chapter' ? chapterById(sel.id) : sel.type === 'section' ? chapterById(sel.chapterId) : null;
         if (!host || host.sections.length >= M().LIMITS.sections) return;

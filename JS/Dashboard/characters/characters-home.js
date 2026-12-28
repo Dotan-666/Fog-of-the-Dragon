@@ -146,7 +146,7 @@
       container.querySelectorAll('#btn-create-character, #btn-empty-create-character, [data-create-foggie]').forEach(function (b) {
         b.setAttribute('aria-disabled', String(full));
         b.classList.toggle('is-limit', full);
-        b.title = full ? 'Free plan limit reached: 3 characters' : '';
+        b.title = full ? 'Character limit reached' + (u && u.limit != null ? ': ' + u.limit + ' characters' : '') : '';
       });
       // Slots used by characters that aren't in this browser (characters are stored per browser).
       var ids = (u && u.ids) || [];

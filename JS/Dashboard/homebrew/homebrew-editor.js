@@ -98,10 +98,21 @@
       opts = opts || {};
       return '<label class="hb-check' + (opts.wide ? ' hb-field-wide' : '') + '"><input type="checkbox"' + attrs(path, 'bool', opts.rerender ? ' data-rerender' : '') + (getPath(entry, path) ? ' checked' : '') + '> <span>' + esc(label) + '</span></label>';
     }
+    // Lighter editor (2026-12-28): the groups most entries never need start folded; one that holds anything opens by
+    // itself after drawing (openFilledFolds), so nothing you wrote is ever hidden.
+    var FOLDED = { 'Skills': 1, 'Senses, languages & defenses': 1, 'Personality': 1, 'Languages': 1, 'Proficiencies': 1, 'Equipment': 1, 'Feature (2014)': 1, 'Subclass': 1 };
     function card(title, body, opts) {
       opts = opts || {};
-      return '<fieldset class="hb-card"' + (opts.id ? ' id="' + opts.id + '"' : '') + '><legend class="hb-card-title">' + esc(title) + '</legend>' +
-        (opts.intro ? '<p class="hb-help hb-card-intro">' + esc(opts.intro) + '</p>' : '') + '<div class="hb-fields">' + body + '</div></fieldset>';
+      var inner = (opts.intro ? '<p class="hb-help hb-card-intro">' + esc(opts.intro) + '</p>' : '') + '<div class="hb-fields">' + body + '</div>';
+      if (FOLDED[title]) return '<details class="hb-card hb-card-fold"' + (opts.id ? ' id="' + opts.id + '"' : '') + '><summary class="hb-card-title">' + esc(title) + '</summary>' + inner + '</details>';
+      return '<fieldset class="hb-card"' + (opts.id ? ' id="' + opts.id + '"' : '') + '><legend class="hb-card-title">' + esc(title) + '</legend>' + inner + '</fieldset>';
+    }
+    function openFilledFolds(scope) {
+      scope.querySelectorAll('details.hb-card-fold').forEach(function (d) {
+        var filled = Array.prototype.some.call(d.querySelectorAll('textarea, input[type="text"], input:not([type])'), function (i) { return String(i.value || '').trim(); }) ||
+          !!d.querySelector('input[type="checkbox"]:checked');
+        if (filled) d.open = true;
+      });
     }
     function datalist(id, values) {
       return '<datalist id="' + id + '">' + values.map(function (v) { return '<option value="' + esc(v) + '"></option>'; }).join('') + '</datalist>';
@@ -417,6 +428,7 @@
       var html = k === 'monster' ? basics() + statBlockForm() + card('Description', fArea('data.description', 'Lore & behavior', { optional: true, rows: 4, help: MARKUP_HINT }))
         : k === 'npc' ? npcForm() : k === 'spell' ? spellForm() : k === 'magic-item' ? itemFormKind() : k === 'feat' ? featForm() : k === 'race' ? raceForm() : k === 'class' ? classForm() : k === 'background' ? backgroundForm() : otherForm();
       form.innerHTML = html + datalist('hb-types', M().TYPES) + datalist('hb-aligns', M().ALIGNMENTS) + datalist('hb-cast', M().CASTING_TIMES) + datalist('hb-other', M().OTHER_CATEGORIES);
+      openFilledFolds(form);
       refreshDerived();
     }
 

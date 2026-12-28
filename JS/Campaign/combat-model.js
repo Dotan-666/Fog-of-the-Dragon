@@ -434,6 +434,13 @@
     var before = c.hp;
     c.hp = Math.min(c.hpMax, c.hp + n);
     pushLog(enc, c.name + ' regains ' + (c.hp - before) + ' Hit Points.');
+    // Healing past the maximum becomes Temporary Hit Points (owner, 2026-12-28), shown in blue. They don't stack: the
+    // larger of the old and the new amount stays.
+    var over = before + n - c.hpMax;
+    if (over > 0 && over > (c.tempHp || 0)) {
+      c.tempHp = over;
+      pushLog(enc, c.name + ' has ' + over + ' Temporary Hit Points from the healing above the maximum.');
+    }
     if (c.kind === 'pc' && before === 0 && c.hp > 0) revive(enc, c);
     return { ok: true };
   }
