@@ -193,7 +193,7 @@
       else if (a === 'recap' && s) o.openEditor(null, { kind: 'recap', title: 'Recap: Session ' + s.number, meetingId: s.meetingId || '', occurredOn: (s.startedAt || '').slice(0, 10), visibility: 'players', sessionId: s.id });
       else if (a === 'foggy' && s) foggyDraft(s);
       else if (a === 'end' && s) {
-        var cap = global.FogSessionRecap && global.FogSessionRecap.capture ? await global.FogSessionRecap.capture('session ' + s.number)
+        var cap = global.FogSessionRecap && global.FogSessionRecap.capture ? await global.FogSessionRecap.capture('session ' + s.number, { campaignId: ctx.id })
           : (await UI().confirm({ title: 'End session ' + s.number + '?', confirmLabel: 'End session' })) ? {} : null;
         if (!cap) return;
         var r = await D().endSession(s.id);

@@ -201,7 +201,7 @@
         var a = active();
         if (!a) return;
         // Three quick answers while the table is still fresh; they lead the recap draft (session-recap.js capture).
-        var cap = global.FogSessionRecap && global.FogSessionRecap.capture ? await global.FogSessionRecap.capture(a.title)
+        var cap = global.FogSessionRecap && global.FogSessionRecap.capture ? await global.FogSessionRecap.capture(a.title, { campaignId: ctx.id })
           : (await UI().confirm({ title: 'End ' + titleOf(a) + '?', confirmLabel: 'End session' })) ? {} : null;
         if (!cap) return;
         busy = true; draw();
@@ -213,7 +213,8 @@
         var dr = global.FogSessionRecap ? await global.FogSessionRecap.draft(ctx, a, cap) : { made: false };
         if (!alive) return;
         var openRecap = function () { ctx.goBack('logbook', ['recaps'], 'the Overview'); };
-        var said = dr.made ? titleOf(a) + ' ended, and your recap draft is ready.' : titleOf(a) + ' ended, so write the recap in the Logbook.';
+        var said = dr.made ? titleOf(a) + ' ended, and ' + (dr.foggie ? 'Foggie wrote your recap draft from what it heard.' : 'your recap draft is ready.') : titleOf(a) + ' ended, so write the recap in the Logbook.';
+        if (dr.foggieError) said += ' ' + dr.foggieError;
         if (global.FodUI) global.FodUI.toast(said, { kind: 'success', actionLabel: dr.made ? 'Open the recap' : 'Open the Logbook', onAction: openRecap, duration: 12000 });
         else UI().notice(said);
       }

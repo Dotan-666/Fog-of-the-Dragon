@@ -3,8 +3,12 @@
  *
  * Privacy and control: the microphone is opened ONLY when the DM presses "Start listening" (never on entering a campaign),
  * a red "Foggy is listening" bar with an immediate Stop stays on screen while it is on (in every section), audio is kept in
- * memory only as the current few seconds, sent once to the server (Edge Function foggy-listen) and dropped. Nothing is
- * recorded or stored, on the device or the server. The DM can pause automatic music, play cues by hand, or stop at any time.
+ * memory only as the current few seconds, sent once to the server (Edge Function foggy-listen) and dropped. The audio is
+ * never recorded or stored. The DM can pause automatic music, play cues by hand, or stop at any time.
+ * Since 2026-12-28 (owner's yes) the WORDS the server understood are kept in this browser tab (sessionStorage
+ * fod_heard_<campaign>, at most ~60,000 characters, the oldest dropped first) so "End session" can let Foggie draft the
+ * Logbook recap from them in one call (session-recap.js). They are deleted from the tab when the session ends, and closing
+ * the tab deletes them too. Nothing of them is stored on the server until the DM's recap draft is saved.
  *
  *   FogVoicePolicy.create(opts) → decide({ cueId, confidence, at }) → { play: cue | null, reason }   (pure; unit-tested)
  *       same cue: not again within cueCooldownMs; any cue: at least minGapMs apart; below minConfidence: ignored;
@@ -117,6 +121,21 @@
   // ---------------------------------------------------------------------------------------------------------------
   // Director (one per page): listening state, the on-screen indicator, sending chunks, playing cues
   // ---------------------------------------------------------------------------------------------------------------
+  // What Foggie understood at the table, for the session's Logbook draft (read and deleted by session-recap.js)
+  var HEARD_KEY = 'fod_heard_', HEARD_MAX = 60000;
+  function keepHeard(campaignId, text) {
+    text = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!campaignId || text.length < 3 || !global.sessionStorage) return;
+    try {
+      var lines = JSON.parse(global.sessionStorage.getItem(HEARD_KEY + campaignId) || '[]');
+      if (!Array.isArray(lines)) lines = [];
+      lines.push({ at: Date.now(), text: text.slice(0, 2000) });
+      var total = lines.reduce(function (n, l) { return n + l.text.length; }, 0);
+      while (total > HEARD_MAX && lines.length > 1) total -= lines.shift().text.length;
+      global.sessionStorage.setItem(HEARD_KEY + campaignId, JSON.stringify(lines));
+    } catch (e) { /* storage full or blocked: the music still works */ }
+  }
+
   var D = { status: 'off', campaignId: null, cues: [], policy: null, recorder: null, error: '', last: null, log: [], listeners: [], busy: false };
   function emit() { var s = state(); D.listeners.slice().forEach(function (fn) { try { fn(s); } catch (e) { /* listener */ } }); drawBar(); }
   function state() { return { status: D.status, error: D.error, last: D.last, log: D.log.slice(-8), paused: !!(D.policy && D.policy.isPaused()), cues: D.cues.length }; }
@@ -141,7 +160,7 @@
     bar.hidden = false;
     var paused = D.policy && D.policy.isPaused();
     bar.innerHTML = '<span class="fv-dot" aria-hidden="true"></span><strong>' + (D.status === 'starting' ? 'Starting the microphone…' : 'Foggy is listening') + '</strong>' +
-      '<span class="fv-sub">' + (paused ? 'automatic music paused' : 'music follows the story') + '</span>' +
+      '<span class="fv-sub">' + (paused ? 'automatic music paused' : 'music follows the story') + ', and the words are kept for the Logbook</span>' +
       '<button type="button" class="fv-btn" data-fv="pause">' + (paused ? 'Resume auto music' : 'Pause auto music') + '</button><button type="button" class="fv-btn is-stop" data-fv="stop">Stop listening</button>';
   }
 
@@ -168,6 +187,7 @@
     }
     var d = D.policy.decide({ cueId: r.cueId, confidence: r.confidence, at: Date.now() });
     D.last = { heard: (r.transcript || '').slice(0, 160), cueId: r.cueId, reason: d.reason };
+    keepHeard(D.campaignId, r.transcript);
     if (d.play) {
       var ok = await playCue(d.play);
       D.log.push({ at: Date.now(), text: (ok ? '▶ ' : 'Couldn\'t play ') + d.play.moment });
